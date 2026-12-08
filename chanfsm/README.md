@@ -147,9 +147,19 @@ the `Persist` before it has been written; `Open` sets `Verified` from the
 the height and the digest. A `Signer` is asked twice for the same height
 only with the same digest, to retransmit, and must return a signature it may
 release again; a stateful scheme that randomizes its signatures needs to
-keep the first one. The tests use an in-package fake whose signature is a
+keep the first one. The unit tests use an in-package fake whose signature is a
 plain string, and which errors if one height is ever signed with two digests
 (property P4).
+
+`sigadapter.go` closes the seam with package `chansig`. `SignerOf` and
+`VerifierOf` turn a `chansig.Signer` or `chansig.Verifier` into a `Signer` or
+`Verifier`, and `DigestHash` is the one conversion between the two packages,
+because the ledger names a commitment by a `Digest` string and `chansig` signs
+32 bytes: the SHA-256 of the string, which stands in for the sighash of a
+commitment transaction this repository does not build. The adapter holds no
+key, picks no mode and keeps no state. The simulation below runs through it
+in all three modes with real keys, and `TestSigAdapter` checks a signature made
+through it in each mode.
 
 The wire form `Wire` carries the digest next to the signature, as the
 ledger's message does. A real `commitment_signed` carries only the
@@ -317,17 +327,71 @@ if the two differ.
 
 `TestTableConformance` logged, on 2026-12-07: "40 runs: 10458 transitions
 taken, 10 runs failed on a corrupted signature; 141 sampled states, 521958
-probe transitions". `go test -race -cover ./chanfsm/` reported 97.6% of
+probe transitions". `go test -race -cover ./chanfsm/` reported 97.7% of
 statements.
+
+## The simulation and the replay bridge
+
+`dst_test.go` (`TestSimulation`) is a deterministic simulation test. Two
+machines, one per node, run under one seeded scheduler on one goroutine with no
+clock. Each node has a disk, a real `chansig` signer and verifier behind the
+adapter, with a real SHRINCS tree of depth 4 (16 leaves), and a driver that
+carries out one effect at a time. A step of the scheduler is a local command,
+the delivery of the next message in one direction, one effect of a node, a cut,
+a crash, a restart or a reconnection. Because effects are carried out one per
+step, a crash lands before a `Persist` is written, between a `Persist` and the
+`Send` after it, and between two messages of one `Send`. A crashed node keeps
+only its disk. After every step the simulation checks `PersistDiscipline`,
+`TurnExclusive`, `Agreement`, `OneInFlight` and `BothHalves` under the names of
+the ledger harness, `NoLeafReuse` and `ExactReplay` as events happen, and after
+the run, with faults off, turn liveness: a node that asks for the turn gets it.
+A failing run prints its seed and transcript, and `CHANFSM_DST_SEED` with
+`CHANFSM_DST_MODE` replays one. `TestSimulationDeterminism` checks that a seed
+gives the same transcript twice.
+
+Two byzantine events can happen once per run, chosen by the seed: a flipped bit
+in a signature in flight, and a validly signed `commitment_signed` the peer
+sends out of turn. Each must fail the channel.
+
+One run of `go test ./chanfsm -run 'TestSimulation$' -v` (100 seeds of 200 to
+800 steps in each of the three modes), copied from its log, for the PQC mode:
+
+```text
+pqc: 100 runs, 42004 steps, 718 turns; crashes: 498 idle, 112 before a write, 76 between a write and its send, 373 before a send, 485 mid-send; 81 cuts, 1412 reconnections; 171 commitment_signed resent, 301 re-signed byte-identical; failed on 15 corrupted and 22 injected messages; 13 reached the last leaf; 50 liveness checks passed; 83 of 135 table entries taken
+```
+
+The ECC run took 84 of 135 table entries and the Hybrid run 83. The test
+requires each kind of crash, resends, byte-identical re-signing, both failures
+and a liveness check to occur at least once, and, in the stateful modes, a run
+that reaches the last leaf.
+
+`TestSimulationLastLeaf` pins what happens at the end of the tree. Leaf 15
+signs; at height 16 the signer returns its error and nothing of that `Send`
+goes out. The turn is already persisted, so the machine stays in `Signed`, and
+after a reconnection it replays the turn and fails to sign again. The channel
+neither advances nor fails. What should happen is open (issue 3 of the
+repository).
+
+`pmodel_bridge_test.go` (`TestPModelBridge`) replays the runs recorded by the P
+model in `pmodel/traces/` into this machine and compares what it emits with
+what the model's node printed, line by line, with three differences by design
+mapped explicitly. The model and the machine were written separately from the
+same spec, so each checks the other. See [../pmodel/README.md](../pmodel/README.md).
+
+What the simulation does not reach. Random runs take 83 or 84 of the 135 table
+entries, not all, so the rest are covered only by `TestTableConformance`, which
+takes every entry on purpose. Receiver checks against messages an honest peer
+never sends, and every `channel_reestablish` rejection (E7), are covered only
+by those other tests, since the simulation's peers are honest apart from its two
+byzantine events. The simulation uses depth 4, not the depth a channel would
+use, and it does not model a lost write (issue 6).
 
 ## What is not covered
 
-The deterministic simulation test is not here: these runs are random but
-small, check only the table, P4 and P8, and do not check the ledger's
-invariants or crash at every write. Nothing persists the `Failed` state, so
-a restarted node forgets that its channel failed. There is no forwarding
-(P9), no data loss recovery, no `error` message, no timer and no limit on the
-commitment number. Nothing here is a security proof.
+Nothing persists the `Failed` state, so a restarted node forgets that its
+channel failed. There is no forwarding (P9), no data loss recovery, no `error`
+message, no timer and no limit on the commitment number. Nothing here is a
+security proof.
 
 One transition is not in the spec: a peer message other than
 `channel_reestablish` while reestablishing fails the channel with
