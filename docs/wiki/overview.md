@@ -34,10 +34,10 @@ covers all four and the order of work across them.
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
-| SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; depth 20 too slow |
-| Three signature modes | [chansig](implementation/chansig.md) | ECC (stand-in), PQC, Hybrid |
+| SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; signs through the node cache |
+| Three signature modes | [chansig](implementation/chansig.md) | ECC (stand-in), PQC, Hybrid; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
-| Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | in progress on other branches |
+| Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |
 
 ## Where to read next
 

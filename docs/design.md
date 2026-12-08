@@ -452,7 +452,8 @@ done: the ledger and the PlusCal model. Stage two has the state machine
 commitment signature packages (`pqsig/`, `chansig/`) and the P models
 (`pmodel/`, a monitor per property and a counterexample profile per TLA+
 mutant). The simulation test and the bridge that replays P traces into the Go
-state machine are in progress on other branches and are not yet in the tree.
+state machine are in the tree (`chanfsm/dst_test.go`,
+`chanfsm/pmodel_bridge_test.go`).
 
 Properties to state and check, in the models first. The spec's section
 10 refines these into the checkable statements P1 to P9 that TLC and the
@@ -593,8 +594,8 @@ separated, and every hop's CLTV delta would have to exceed its
   fresh funding keys. Commitment numbers continue across a splice (BOLT 2
   splicing, recalled, not re-read), and a fresh tree starts at leaf 0, so
   the mapping needs an offset fixed at the splice or some other rule.
-- Signing times beyond depth 12 other than one run at depth 20, which showed
-  that the implementation needs cached tree nodes, and the latency of a turn
+- Signing times beyond depth 12 other than one run at depth 20 and the
+  `shrincs` module's own runs with the node cache, and the latency of a turn
   with real signatures, which is unmeasured.
 - The latency cost of turn taking, measured. For now an idle node keeps
   the turn until asked (spec section 9, point 5); whether it should hand
@@ -617,7 +618,7 @@ pq-lightning-channels/
   chansig/     The commitment signature in three modes.
   script/      Script and tree construction for each output.
   commitment/  Commitment and HTLC transaction construction and signing.
-  pmodel/      The P models and their recorded runs. The bridge is to come.
+  pmodel/      The P models and their recorded runs. The bridge is in `chanfsm`.
   tla/         The PlusCal model of the turn protocol.
   testdata/    Vectors.
 ```

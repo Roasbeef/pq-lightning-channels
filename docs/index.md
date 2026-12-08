@@ -29,13 +29,13 @@ describe them.
 - [The funding tree and the output trees](wiki/concepts/funding-tree.md): the three funding leaves and the ECC and PQC halves of every output.
 - [Signature modes](wiki/concepts/signature-modes.md): ECC, PQC and hybrid, matching the three leaves, and what is a stand-in.
 - [Reconnection](wiki/concepts/reconnection.md): the persisted records, the reestablish table, and the gaps the implementations filled.
-- [The cost of signing](wiki/concepts/cost-of-signing.md): measured SHRINCS signing times by depth, and why depth 20 is not yet usable.
-- [Verification layers](wiki/concepts/verification-layers.md): TLA+, the ledger harness, the state machine tests, the P model, and what is still to come.
+- [The cost of signing](wiki/concepts/cost-of-signing.md): measured SHRINCS signing times by depth, before and after the node cache.
+- [Verification layers](wiki/concepts/verification-layers.md): TLA+, the ledger harness, the state machine tests, the P model, the simulation test and the replay bridge.
 
 ## Implementation
 
 - [The ledger package](wiki/implementation/ledger.md): the value model of one node's protocol state.
-- [The chanfsm package](wiki/implementation/chanfsm.md): the state machine over the ledger, its transition table and its signature seam.
+- [The chanfsm package](wiki/implementation/chanfsm.md): the state machine over the ledger, its transition table, its signature seam, the simulation and the replay bridge.
 - [The pqsig package](wiki/implementation/pqsig.md): the SHRINCS half of `commitment_signed`.
 - [The chansig package](wiki/implementation/chansig.md): the commitment signature in three modes.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.

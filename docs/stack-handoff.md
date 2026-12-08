@@ -9,7 +9,7 @@ under one directory, and the commands below assume that.
 > Update of 2026-12-07, after step C2 below began: the channels row and the
 > C2 step are out of date. The channels repository now also has a state
 > machine, SHRINCS and commitment signature packages and a P model, and the
-> simulation test and the replay bridge are in progress. [next.md](next.md)
+> simulation test and the replay bridge are merged on branch `c2`. [next.md](next.md)
 > is the current handoff for it; the rest of this page is as written.
 
 ## Where the trees are
