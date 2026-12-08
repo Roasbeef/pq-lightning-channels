@@ -113,7 +113,7 @@ message that is not `channel_reestablish`. The table lists all of these.
 
 | Effect | Meaning | Driver must |
 |---|---|---|
-| `Persist` | the node's whole persisted state, a `ledger.Restored` | finish the write before any later effect of the same event |
+| `Persist` | the node's whole persisted state, a `ledger.Restored` | finish the write before any later effect of the same event; if the write fails, discard the machine and continue only from `Restart` with the disk's state |
 | `Send` | messages for the peer, in order | `Seal` them, which signs each `commitment_signed`, and send them |
 | `Refused` | a local command not allowed now | return the error to whoever gave the command |
 | `FailChannel` | a protocol violation (rule G4) | send `error` and stop the channel |

@@ -119,7 +119,11 @@ type Outbox interface {
 
 // Persist asks the driver to write the node's whole persisted state. The
 // driver must complete the write before it carries out any later effect of
-// the same event, in particular before it releases a Send (rule S2).
+// the same event, in particular before it releases a Send (rule S2). If the
+// write fails, the driver must carry out no later effect, discard the
+// machine, and continue only from Restart with what is on disk. A machine
+// kept after a failed write holds a state the disk does not, and a later
+// Disconnect would rebuild from it and sign a leaf the disk has no record of.
 type Persist struct {
 	// State is the state to write.
 	State ledger.Restored

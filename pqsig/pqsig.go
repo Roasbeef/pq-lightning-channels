@@ -132,7 +132,8 @@ func maxHeight(depth uint8) uint64 {
 // depth d (shrincs.Structure.leafSelect), so the counter passed here is the
 // height itself and leaf n signs commitment number n. The signature is a
 // pure function of (key, height, digest), as the stateful path draws on no
-// randomness. Sign recomputes the tree on every call, which is costly.
+// randomness. Sign reads the authentication path from the key's node cache,
+// and rebuilds one 1,024-leaf subtree when the height moves into a new one.
 //
 // A height past MaxHeight returns ErrHeightOutOfRange; Sign never falls back
 // to a stateless signature. The caller must ensure a height is never signed

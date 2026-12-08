@@ -207,3 +207,16 @@ commit `fb1633bf72b1` (raw sources are not edited; the wiki page says so), and
 the chansig README's cost table was not rerun after the cache. Ran `make check`;
 its lines are in `docs/next.md`. `tla/check.sh` and `pmodel/check.sh` were not
 rerun.
+
+## [2026-12-07] change | Independent review of stage two
+
+One adversarial pass over `chanfsm`, `pqsig`, `chansig` and the MuSig2 code,
+by a reader with no part in writing them. It found no case where a driver
+that follows the contract breaks leaf uniqueness, persist before send, or
+the both-halves rule. It found one gap in the contract: a failed write
+followed by a disconnect can sign a leaf the disk has no record of. The
+`Persist` comment and the `chanfsm` README now state what a driver does after
+a failed write, and the question of removing the case is issue 23. Two
+possible simplifications are issue 24. A stale comment in `pqsig` about
+recomputing the tree was corrected. The review read the code and ran a few
+targeted tests; it did not run `make check`.

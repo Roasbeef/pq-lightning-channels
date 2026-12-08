@@ -148,6 +148,18 @@ The state machine builds on lnd pull request 11229, still open, pinned at one co
 
 Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../chanfsm/README.md); [btcd source](sources/btcd-pr-2707.md). Tracked in [#22](https://github.com/Roasbeef/pq-lightning-channels/issues/22).
 
+**A failed write followed by a disconnect can reuse a leaf**
+
+`chanfsm` handles `Disconnect` by rebuilding the reconnection state from the ledger in memory, not from the disk. The two are equal while every write succeeds. If a write fails and the driver keeps the machine, a later disconnect and reconnect replays the turn and signs a leaf whose commitment is not on disk, and after a crash a new turn signs that leaf over a different digest. The `Persist` contract now says a driver must discard the machine after a failed write and continue only from `Restart`. Open is whether to remove the case instead, by dropping the `Disconnect` event so that reconnection always starts from the disk, and a failed-write step in the simulation, which neither test driver has. Found by the independent review of stage two, by reading the code; the sequence was not reproduced in a test.
+
+Blocks: calling the driver contract complete. Discussed in: [chanfsm README](../../chanfsm/README.md). Tracked in [#23](https://github.com/Roasbeef/pq-lightning-channels/issues/23).
+
+**The stateless path is unreachable, and the verifier's depth parameter**
+
+The state machine never asks for a stateless signature: `AllowStateless` in `chansig` and `SignStateless` in `pqsig` are used only by their own tests, and at the end of the tree the channel stalls. The spec gives the stateless signature no role yet. Separately, the `depth` argument of `pqsig.Verify` adds no security, since a stateful signature encodes its depth and the path is checked against the key's root; keeping it pins the peer's tree size as policy. Both were raised by the independent review of stage two as possible simplifications, and neither is a defect.
+
+Blocks: nothing. Discussed in: [pqsig](implementation/pqsig.md); [chansig](implementation/chansig.md). Tracked in [#24](https://github.com/Roasbeef/pq-lightning-channels/issues/24).
+
 ## Contradictions and stale statements found
 
 These are recorded and not resolved here, except where a document was
