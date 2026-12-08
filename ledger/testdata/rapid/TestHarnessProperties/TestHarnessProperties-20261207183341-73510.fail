@@ -1,0 +1,47 @@
+# 2026/12/07 18:33:41.637870 [TestHarnessProperties] [rapid] draw steps: 5
+# 2026/12/07 18:33:41.637874 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:41.637875 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:41.637877 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:33:41.637877 [TestHarnessProperties] [rapid] draw pick: 5
+# 2026/12/07 18:33:41.637878 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:41.637878 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:33:41.637880 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:41.637880 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:33:41.637881 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:33:41.637882 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:33:41.637882 [TestHarnessProperties] HonestNeverFails: B receiving yield: protocol violation on yield: unexpected yield
+# 
+v0.4.8#8646468036593987173
+0x0
+0x69e0000000000
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x5
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x7

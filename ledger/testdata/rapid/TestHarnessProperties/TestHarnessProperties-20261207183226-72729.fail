@@ -1,0 +1,31 @@
+# 2026/12/07 18:32:26.624140 [TestHarnessProperties] [rapid] draw steps: 3
+# 2026/12/07 18:32:26.624144 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:32:26.624145 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:32:26.624146 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:32:26.624147 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:32:26.624149 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:32:26.624150 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:32:26.624151 [TestHarnessProperties] PersistDiscipline: A changed its persisted state without a write
+# 
+v0.4.8#2339427124011549533
+0x0
+0x3800000000000
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

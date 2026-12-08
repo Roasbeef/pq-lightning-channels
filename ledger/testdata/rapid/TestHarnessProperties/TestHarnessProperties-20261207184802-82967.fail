@@ -1,0 +1,59 @@
+# 2026/12/07 18:48:02.135910 [TestHarnessProperties] [rapid] draw steps: 5
+# 2026/12/07 18:48:02.135914 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135915 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135916 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135916 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:48:02.135918 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135918 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:48:02.135919 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135919 [TestHarnessProperties] [rapid] draw pick: 6
+# 2026/12/07 18:48:02.135920 [TestHarnessProperties] [rapid] draw pick: 2
+# 2026/12/07 18:48:02.135920 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135921 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:48:02.135921 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:48:02.135921 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:48:02.135922 [TestHarnessProperties] BothHalves: B accepted a corrupted commitment_signed(h=1 leaf=1 verified=false)
+# 
+v0.4.8#9429120310114143042
+0x0
+0x69e0000000000
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x6
+0x0
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x7

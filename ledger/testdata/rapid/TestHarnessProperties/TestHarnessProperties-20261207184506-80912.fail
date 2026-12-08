@@ -1,0 +1,23 @@
+# 2026/12/07 18:45:06.043498 [TestHarnessProperties] [rapid] draw steps: 2
+# 2026/12/07 18:45:06.043501 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:45:06.043502 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:45:06.043503 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:45:06.043503 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:45:06.043504 [TestHarnessProperties] HonestNeverFails: B receiving commitment_signed(h=1 leaf=1 verified=true): protocol violation on commitment_signed(h=1 leaf=1 verified=true): commitment_signed with no updates
+# 
+v0.4.8#13935854862211111626
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x7

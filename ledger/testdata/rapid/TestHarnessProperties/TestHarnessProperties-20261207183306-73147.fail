@@ -1,0 +1,27 @@
+# 2026/12/07 18:33:06.581262 [TestHarnessProperties] [rapid] draw steps: 2
+# 2026/12/07 18:33:06.581265 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:06.581266 [TestHarnessProperties] [rapid] draw pick: 2
+# 2026/12/07 18:33:06.581266 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:06.581267 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:06.581268 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:33:06.581268 [TestHarnessProperties] HonestNeverFails: B receiving update_fulfill(0): protocol violation on update_fulfill(0): HTLC is not irrevocably committed
+# 
+v0.4.8#14178064710352541934
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x38e38e38e38e4
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7

@@ -1,0 +1,91 @@
+# 2026/12/07 18:39:40.410730 [TestHarnessProperties] [rapid] draw steps: 10
+# 2026/12/07 18:39:40.410737 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:39:40.410738 [TestHarnessProperties] [rapid] draw pick: 5
+# 2026/12/07 18:39:40.410741 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410741 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:39:40.410744 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410745 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:39:40.410747 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:39:40.410747 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410750 [TestHarnessProperties] [rapid] draw pick: 1
+# 2026/12/07 18:39:40.410750 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:39:40.410753 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410753 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:39:40.410755 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410755 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:39:40.410759 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410759 [TestHarnessProperties] [rapid] draw pick: 7
+# 2026/12/07 18:39:40.410762 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410763 [TestHarnessProperties] [rapid] draw pick: 11
+# 2026/12/07 18:39:40.410766 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410766 [TestHarnessProperties] [rapid] draw pick: 6
+# 2026/12/07 18:39:40.410767 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:39:40.410768 [TestHarnessProperties] HonestNeverFails: B reestablish: protocol violation on channel_reestablish(next_commitment=2 next_revocation=0 turn_unfinished=false): channel_reestablish cannot be reconciled: the peer expects a revocation we never sent
+# 
+v0.4.8#11420989121433394684
+0x0
+0x964b800000000
+0x9
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x5
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x7
+0x0
+0x0
+0x0
+0x0
+0x1f2b5a0e61c3a6
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x6
+0x0
+0x0
+0x0

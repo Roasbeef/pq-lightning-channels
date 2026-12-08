@@ -1,0 +1,31 @@
+# 2026/12/07 18:33:07.452478 [TestHarnessProperties] [rapid] draw steps: 3
+# 2026/12/07 18:33:07.452482 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:07.452482 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:07.452483 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:07.452483 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:33:07.452487 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:33:07.452487 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:33:07.452488 [TestHarnessProperties] ExactReplay: B height 1 signed as {owner=second h=1 {first/0=live} 1} and {owner=second h=1 {first/0=live} 2}
+# 
+v0.4.8#13872793701915908608
+0x0
+0x3800000000000
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4

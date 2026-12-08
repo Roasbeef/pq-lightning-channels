@@ -1,0 +1,1979 @@
+# 2026/12/07 18:36:57.084422 [TestHarnessProperties] [rapid] draw steps: 246
+# 2026/12/07 18:36:57.084432 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084433 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084436 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084436 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084438 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084438 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084440 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084440 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084452 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084452 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084454 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084455 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084456 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084457 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084458 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084458 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084461 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084462 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084464 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084464 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084467 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084467 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084469 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084469 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084472 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084472 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084474 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084475 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084476 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084477 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084480 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084480 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084484 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084484 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084489 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084489 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084491 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084492 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084496 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084496 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084499 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084500 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084508 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084508 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084511 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084511 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084515 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084515 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084518 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084518 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084523 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084523 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084527 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084528 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084531 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084531 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084535 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084536 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084540 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084540 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084562 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084563 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084569 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084570 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084574 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084575 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084581 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084582 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084588 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084588 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084603 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084604 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084610 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084610 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084618 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084618 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084804 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084806 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084832 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084833 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084849 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084849 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084863 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084863 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084879 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084880 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084916 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084917 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084972 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.084973 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085003 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085004 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085062 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085063 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085074 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085075 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085450 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085453 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085489 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085490 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085522 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085523 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085550 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085551 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085595 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085595 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085633 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085634 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085667 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085667 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085844 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085846 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085883 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085884 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085919 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085920 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085956 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085957 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085993 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.085994 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086185 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086186 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086224 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086225 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086416 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086419 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086462 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086462 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086502 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086507 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086560 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086561 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086602 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086603 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086676 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086677 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086718 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086723 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086771 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086772 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086818 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086819 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086877 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086882 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086948 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.086948 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087007 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087008 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087066 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087067 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087125 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087133 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087193 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087194 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087257 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087258 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087323 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087324 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087411 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087412 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087486 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087487 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087552 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087553 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087633 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087634 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087708 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087712 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087754 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.087754 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090642 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090644 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090672 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090673 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090702 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090702 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090747 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090747 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090771 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090772 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090805 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090805 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090830 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090830 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090857 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090857 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090922 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.090923 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091037 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091038 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091133 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091133 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091229 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091230 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091306 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091308 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091479 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091481 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091603 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091604 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091762 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.091763 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092228 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092255 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092310 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092311 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092361 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092362 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092388 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092388 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092410 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092410 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092532 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092536 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092573 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092576 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092753 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092754 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092792 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092792 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092834 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092834 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092856 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092857 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092879 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092880 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092903 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.092904 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093002 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093003 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093155 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093157 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093207 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093207 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093237 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093238 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093266 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093266 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093294 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093295 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093324 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093325 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093484 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093514 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093631 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093632 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093665 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093666 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093698 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093698 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093729 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093729 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093841 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093843 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093975 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.093977 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094015 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094015 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094049 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094049 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094086 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094086 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094279 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094280 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094324 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094325 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094357 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094357 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094388 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094388 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094480 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094482 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094615 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094616 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094655 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094655 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094691 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094691 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094727 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094728 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094822 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094825 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094937 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094937 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094980 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.094980 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095018 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095018 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095057 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095057 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095159 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095160 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095247 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095248 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095299 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095300 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095368 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095368 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095439 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095440 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095480 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095480 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095525 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095525 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095567 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095567 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095763 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095763 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095847 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095848 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095893 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.095893 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096005 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096010 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096162 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096163 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096207 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096207 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096305 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096306 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096463 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096464 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096516 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096516 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096564 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096564 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096727 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096748 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096796 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096796 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096843 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096843 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096947 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.096948 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097077 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097077 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097127 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097127 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097171 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097171 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097357 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097358 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097432 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097433 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097474 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097475 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097636 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097641 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097720 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097720 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097770 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097770 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097882 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.097884 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098030 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098031 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098084 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098084 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098199 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098207 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098358 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098358 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098414 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098415 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098532 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098535 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098697 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098698 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098749 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098749 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098867 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098868 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098983 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.098984 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099036 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099037 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099197 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099199 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099276 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099277 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099374 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099375 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099430 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099430 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099486 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099486 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099647 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099649 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099715 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099716 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099768 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099768 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099939 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099940 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099995 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.099995 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100155 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100156 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100217 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100217 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100312 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100313 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100435 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100436 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100490 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100491 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100631 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100632 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100712 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100712 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100830 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100832 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100945 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.100946 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101006 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101006 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101183 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101184 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101241 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101241 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101407 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101408 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101462 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101462 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101654 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101655 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101713 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101713 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101887 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101888 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101959 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.101960 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102084 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102085 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102215 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102215 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102356 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102357 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102476 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102476 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102588 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102589 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102709 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102709 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102823 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102825 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102972 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.102973 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103129 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103166 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103251 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103251 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103418 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103418 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103498 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103498 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103697 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103698 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103766 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103767 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103931 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.103931 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104025 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104025 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104158 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104160 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104320 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104320 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104503 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104519 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104607 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104607 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104751 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104752 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104873 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.104873 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105040 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105041 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105134 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105135 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105305 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105306 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105383 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105383 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105568 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105569 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105648 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105648 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105838 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.105839 [TestHarnessProperties] [rapid] draw pick: 4
+# 2026/12/07 18:36:57.106088 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.106089 [TestHarnessProperties] [rapid] draw pick: 6
+# 2026/12/07 18:36:57.106089 [TestHarnessProperties] [rapid] draw pick: 0
+# 2026/12/07 18:36:57.106109 [TestHarnessProperties] TurnLiveness: B asked and does not hold the turn
+# 
+v0.4.8#8071005942476546410
+0x0
+0x11c6b83c19b800
+0xf5
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x6
+0x0
+0x0
+0x0
