@@ -182,4 +182,4 @@ require (
 	sigs.k8s.io/yaml v1.2.0 // indirect
 )
 
-replace github.com/btcsuite/btcd/shrincs => github.com/Roasbeef/btcd/shrincs v0.0.0-20261207202751-fb1633bf72b1
+replace github.com/btcsuite/btcd/shrincs => github.com/Roasbeef/btcd/shrincs v0.0.0-20261208060403-8434cb598be7

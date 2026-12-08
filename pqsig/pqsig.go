@@ -44,10 +44,11 @@ const SeedSize = shrincs.SeedSize
 // PublicKeySize is the size in bytes of a serialized public key.
 const PublicKeySize = shrincs.PublicKeySize
 
-// MaxDepth is the deepest tree this package accepts. Signing at depth d costs
-// on the order of 2**d one-time key generations, so a deeper tree is not
-// usable, and the bound keeps 1<<depth far from overflowing a uint64.
-const MaxDepth = 32
+// MaxDepth is the deepest tree this package accepts. Generating a key at
+// depth d costs on the order of 2**d one-time key generations, so a deeper
+// tree is not usable. The bound is the deepest tree the SHRINCS node cache
+// holds, and it keeps 1<<depth far from overflowing a uint64.
+const MaxDepth = 30
 
 var (
 	// ErrBadDepth is returned for a tree depth outside 1 to MaxDepth.
@@ -85,7 +86,9 @@ type Signer struct {
 // GenerateKey derives a key from a SeedSize-byte seed, which must come from a
 // secure random source, with a balanced stateful tree of the given depth. The
 // tree holds 2**depth leaves, so it covers heights 0 to 2**depth - 1. The
-// cost is on the order of 2**depth one-time key generations.
+// cost is on the order of 2**depth one-time key generations, spread over all
+// CPUs. The key keeps a cache of tree nodes, so that a signature does not
+// recompute the tree.
 func GenerateKey(seed []byte, depth uint8) (*Signer, error) {
 	if depth < 1 || depth > MaxDepth {
 		return nil, ErrBadDepth
@@ -94,7 +97,7 @@ func GenerateKey(seed []byte, depth uint8) (*Signer, error) {
 	sk, err := shrincs.GenerateKey(seed, shrincs.Structure{
 		Shape: shrincs.ShapeBalanced,
 		Depth: depth,
-	})
+	}, shrincs.WithNodeCache())
 	if err != nil {
 		return nil, fmt.Errorf("pqsig: generate key: %w", err)
 	}

@@ -14,8 +14,8 @@ github.com/Microsoft/go-winio v0.6.1 h1:9/kr64B9VUZrLm5YYwbGtUJnMgqWVOdUAXu6Migc
 github.com/Microsoft/go-winio v0.6.1/go.mod h1:LRdKpFKfdobln8UmuiYcKPot9D2v6svN5+sAH+4kjUM=
 github.com/Nvveen/Gotty v0.0.0-20120604004816-cd527374f1e5 h1:TngWCqHvy9oXAN6lEVMRuU21PR1EtLVZJmdB18Gu3Rw=
 github.com/Nvveen/Gotty v0.0.0-20120604004816-cd527374f1e5/go.mod h1:lmUJ/7eu/Q8D7ML55dXQrVaamCz2vxCfdQBasLZfHKk=
-github.com/Roasbeef/btcd/shrincs v0.0.0-20261207202751-fb1633bf72b1 h1:jGCkZZyK2FzufS39vKfQ7J1a+wGauhvu7sE0zFy9Wok=
-github.com/Roasbeef/btcd/shrincs v0.0.0-20261207202751-fb1633bf72b1/go.mod h1:rHFlYf26lmR2KSBCOvyDZ80GXtZYvEPSGZi+cPvQUHY=
+github.com/Roasbeef/btcd/shrincs v0.0.0-20261208060403-8434cb598be7 h1:2q7lnDlTbPCjta3LBkfpgkYcCvVPQqteSShW+87wlj8=
+github.com/Roasbeef/btcd/shrincs v0.0.0-20261208060403-8434cb598be7/go.mod h1:rHFlYf26lmR2KSBCOvyDZ80GXtZYvEPSGZi+cPvQUHY=
 github.com/aead/chacha20 v0.0.0-20180709150244-8b13a72661da h1:KjTM2ks9d14ZYCvmHS9iAKVt9AyzRSqNU1qabPih5BY=
 github.com/aead/chacha20 v0.0.0-20180709150244-8b13a72661da/go.mod h1:eHEWzANqSiWQsof+nXEI9bUVUyV6F53Fp89EuCh2EAA=
 github.com/aead/siphash v1.0.1 h1:FwHfE/T45KPKYuuSAKyyvE+oPWcaQ+CUmFW0bPlM+kg=
