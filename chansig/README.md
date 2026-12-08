@@ -102,8 +102,11 @@ the signature the benchmark signed.
 
 The ECC rows are from depth 4 (0.148 ms and 0.112 ms); depths 8 and 10 gave
 0.142 to 0.145 ms and 0.107 ms. A hybrid signature is the two halves plus four
-bytes of lengths. Signing at depth 10 is dominated by SHRINCS, which recomputes
-the tree on every call (see `pqsig/README.md`), and verifying in Hybrid is
+bytes of lengths. These figures were taken before `pqsig` moved to the SHRINCS
+node cache, so the PQC and Hybrid signing times are those of an uncached
+signature, which recomputed the tree on every call; with the cache a signature
+at these depths takes tens of microseconds (see `pqsig/README.md`), and this
+table was not rerun. Verifying in Hybrid is
 dominated by the ECC half. btcec's `schnorr.Sign` verifies each signature it
 makes unless given `FastSign`, which this package does not pass, so the ECC
 signing figure includes one verification. Depths past 10 were not run here. A

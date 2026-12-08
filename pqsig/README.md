@@ -6,7 +6,7 @@ number n and there is no separate counter. The package comment in `pqsig.go`
 is the contract; this page records what was measured.
 
 The SHRINCS implementation is btcd pull request 2707 (module
-`github.com/btcsuite/btcd/shrincs`, head commit `fb1633bf72b1`). The commit
+`github.com/btcsuite/btcd/shrincs`, head commit `8434cb598be7`). The commit
 does not resolve through the base repository, so `go.mod` replaces the module
 with the author's fork, `github.com/Roasbeef/btcd/shrincs`, at the same
 commit. Drop the `replace` once the pull request merges.
@@ -29,38 +29,63 @@ depth and index, no more.
 The stateful path draws no randomness, and the stateless path is
 deterministic unless the caller supplies auxiliary randomness, which this
 package never does. A retransmission can therefore be re-signed to the same
-bytes, which the tests check. Storing the signature is still cheaper than
-re-signing at depth 20.
+bytes, which the tests check. With the node cache a re-signature is cheap
+unless it is the first in its bottom subtree; whether to store the signature
+instead is left to the caller.
 
 ## Measurements
+
+Every key is generated with the SHRINCS node cache (`shrincs.WithNodeCache`,
+in the commit of btcd pull request 2707 that `go.mod` now names). The cache
+holds public tree nodes only, never secret key material, and it does not change
+a signature: a cached and an uncached key sign the same bytes. It keeps the top
+of the tree and the one 1,024-leaf bottom subtree that holds the leaf in use,
+so a signature reads its authentication path from memory. The first signature
+in each new bottom subtree rebuilds that subtree, which costs the same as one
+uncached signature in a 1,024-leaf tree. `MaxDepth` is 30, the deepest tree the
+cache holds; a deeper tree could not be generated in practice either.
 
 Measured with
 
 ```text
-go test ./pqsig -run xxx -bench . -benchtime 20x -count=1
+go test ./pqsig -run xxx -bench 'KeyGen|BenchmarkSign$|BenchmarkVerify$' -benchtime 20x -count=1
 ```
 
-on an Apple M4 Max (16 cores, arm64, darwin), Go 1.27.3, one run, so treat
-the figures as an order of magnitude. Signing uses the last leaf. Signature
-size is the formula checked by `TestSignatureSize`, which the test confirms
-for each listed depth up to 12.
+on an Apple M4 Max (16 cores, arm64, darwin), Go 1.27.3, one run with other work
+running, so treat the figures as an order of magnitude. Signing uses the last
+leaf. The "before" columns are the same benchmark without the cache, from the
+earlier run of `go test ./pqsig -run xxx -bench . -benchtime 20x -count=1` on
+the same machine. Signature size is the formula checked by `TestSignatureSize`,
+which the test confirms for each listed depth up to 12.
 
-| depth | leaves | signature (bytes) | sign | verify | key generation |
-|------:|-------:|------------------:|-----:|-------:|---------------:|
-| 4 | 16 | 596 | 0.44 ms | 14 us | 17 ms |
-| 8 | 256 | 660 | 7.1 ms | 14 us | 25 ms |
-| 10 | 1024 | 693 | 28 ms | 15 us | 48 ms |
-| 12 | 4096 | 725 | 127 ms | 16 us | 140 ms |
+| depth | leaves | signature (bytes) | sign, before | sign, cached | verify | key generation, before | key generation, cached |
+|------:|-------:|------------------:|-------------:|-------------:|-------:|-----------------------:|-----------------------:|
+| 4 | 16 | 596 | 0.44 ms | 27 us | 18 us | 17 ms | 25 ms |
+| 8 | 256 | 660 | 7.1 ms | 27 us | 19 us | 25 ms | 35 ms |
+| 10 | 1024 | 693 | 28 ms | 25 us | 17 us | 48 ms | 63 ms |
+| 12 | 4096 | 725 | 127 ms | 1.8 ms | 18 us | 140 ms | 67 ms |
 
-A stateless signature is 5777 bytes; it took 94 ms to sign and 94 us to
-verify, independent of depth.
+The depth 12 cached figure is the mean of 20 signatures at the last leaf, and
+the first of them rebuilt the bottom subtree; the other 19 read the cache. In
+the `shrincs` module itself, on the same machine, one run each, signing at
+consecutive counters at depth 12 took 202 ms uncached and 86 us cached, and 89
+us cached at depth 16. Verification is about 17 to 19 us here against 14 to 16
+us before; the two runs were not made under the same load, and verification
+does not use the cache. Key generation at depths 4 to 10 is slower in this run
+than before and at depth 12 faster; with one run each and other work running,
+no difference in key generation is claimed.
 
-Sign and key generation grow about fourfold per two levels here. Depth 20 was
-not run. Extending the trend, signing at depth 20 would take on the order of
-30 seconds (127 ms times 256), and the stateful signature would be 854 bytes
-by the size formula. Both are extrapolations. Signing recomputes the whole
-tree on every call, so a production signer at depth 20 needs a cached tree
-that this package does not provide.
+At depth 20 the `shrincs` module measured, with the cache, key generation in
+8.36 s, a first signature in 96 ms (taken before a later change that keeps
+subtree zero, and not re-measured), a mean of 104 us over the first 4,096
+counters, a worst later signature of 52 ms (the rebuild at a new bottom
+subtree), and an 854-byte signature. Without the cache, an earlier single run
+through this package measured key generation in 48.0 s, signing in 55.2 s and
+verification in 95 us. So at depth 20 a node signs in microseconds except at
+a bottom-subtree boundary, which comes once every 1,024 commitments and costs
+tens of milliseconds, and it spends several seconds generating the key. A
+stateless signature is 5777 bytes; it took 94 ms to sign and 94 us to verify,
+independent of depth, and the cache does not apply to it.
 
 ## Tests
 
