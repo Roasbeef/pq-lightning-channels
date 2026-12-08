@@ -342,11 +342,21 @@ Two changes to PR 867 for this channel type:
    and a signature optimistically while it waits for `yield`. If the other
    side has started its own turn, that signature is ignored. Here an
    ignored signature would be a spent stateful leaf over a transaction
-   that never existed. An out-of-turn node sends `update_noop` or its
-   updates, and signs only after it receives `yield`.
+   that never existed. An out-of-turn node sends only `update_noop`, and
+   sends updates and signs only after it receives `yield`. (Settled in
+   [the spec](spec/turn-protocol.md), section 9, point 2; this sentence
+   first allowed updates before `yield`.)
 2. **No fee rule.** PR 867 requires `update_fee` to be alone in its
    commitment. Zero-fee commitments have no `update_fee`, so the rule and
    the cases it creates are gone.
+
+Writing the spec found that a third change is needed (spec section
+9, point 6). PR 867 decides whose turn is unfinished on reconnection from
+BOLT 2's two `channel_reestablish` counters, but when the holder's
+`commitment_signed` was never received, the other node's counters are the
+same as at rest, and so are the holder's. `channel_reestablish` therefore
+carries one more field, `turn_unfinished`. With the field removed, TLC finds both
+nodes holding the turn.
 
 The cost is latency. A node that wants to send while the other holds the
 turn waits for the turn to end or for a `yield`. PR 867 gives no numbers
@@ -374,10 +384,21 @@ as a reference. It does not build a link, a switch, or a wallet.
 Turn taking should make the state machine much smaller than lnd's. That
 one has `Synced` and `AwaitingRevocation` as resting states because either
 side can sign at any time. Here the resting states are "my turn, idle" and
-"their turn, idle", and a turn in progress is a short fixed sequence. The
-exact state list is the first thing the PlusCal model should settle.
+"their turn, idle", and a turn in progress is a short fixed sequence.
 
-Properties to state and check, in the models first:
+The state list is now settled, in
+[docs/spec/turn-protocol.md](spec/turn-protocol.md): seven phases per node,
+HoldIdle, Building, Signed and Revoked for the turn holder and WaitIdle,
+Following and Answered for the other node, plus reestablishing and failed.
+The PlusCal model in `tla/` and the Go package `ledger/` implement the same
+rules, and the spec maps each rule to both. Stage one of the table above is
+done: the ledger and the PlusCal model. The state machine, the simulation
+test and the P models are not started.
+
+Properties to state and check, in the models first. The spec's section
+10 refines these into the checkable statements P1 to P9 that TLC and the
+ledger's property tests check; forwarding (7 here, P9 there) is not checked
+yet.
 
 1. **One commitment in flight.** At most one unrevoked commitment exists
    per side, at every step, including across restarts.
@@ -509,8 +530,9 @@ separated, and every hop's CLTV delta would have to exceed its
   stands, as a hedge against a state-reuse bug.
 - The exact identity leaf, and whether unannounced channels carry it.
 - Stateless and stateful signing times on real hardware.
-- The latency cost of turn taking, measured, and whether an idle node
-  should hand the turn back early.
+- The latency cost of turn taking, measured. For now an idle node keeps
+  the turn until asked (spec section 9, point 5); whether it should hand
+  the turn back early is open until the cost is measured.
 - Which `protofsm` API to build on. lnd PR 11229, which adds the typed
   outbox and the transition table that the `chanfsm` stack uses, is still
   open.
