@@ -148,3 +148,62 @@ Delving topic is dated 2026-12-08 in a document dated 2026-12-07. Concepts
 mentioned without a page: none found beyond the open questions. Not done: the
 bridge and the simulation test are not in this tree, so nothing here describes
 them as done.
+
+## [2026-12-07] change | Replay bridge into the Go state machine
+
+Merged `chanfsm/pmodel_bridge_test.go` and the section of `pmodel/README.md`
+that describes it. `TestPModelBridge` replays every recorded P trace into the
+machine and compares what it emits with what the model's node printed; three
+differences are by design and mapped. One run replayed 4162 lines and 2066
+inputs with no divergence. Updated `chanfsm/README.md`, the pmodel page and the
+verification-layers page, which had said the bridge was in progress. Pages:
+wiki/implementation/pmodel.md, wiki/implementation/chanfsm.md,
+wiki/concepts/verification-layers.md.
+
+## [2026-12-07] change | Deterministic simulation test and signature adapter
+
+Merged `chanfsm/dst_test.go`, `dst_sig_test.go` and `sigadapter.go`: two
+machines under a seeded scheduler with real chansig keys in all three modes,
+crashes before a write, between a write and its send and mid-send, and two
+byzantine events. One run took 83 or 84 of the 135 table entries. It found that
+at the last leaf the channel neither advances nor fails (`TestSimulationLastLeaf`
+pins it); recorded on issue 3 in the open-questions page. Described in
+`chanfsm/README.md`, including what the simulation does not reach. Pages:
+wiki/implementation/chanfsm.md.
+
+## [2026-12-07] change | The MuSig2 form of the ECC half
+
+Merged `chansig/musig.go` and its tests: two-party key aggregation, a
+verification nonce per height, a 98-byte partial signature with its nonce, and
+completion at broadcast, on secp256k1. It is not wired into `Signer` or
+`Verifier`. Corrected two comments in `chansig/chansig.go` and `chansig/ecc.go`
+that said MuSig2 was left out and that `ecc.go` was the only file importing an
+elliptic-curve library. Summarized the nonce flow proposed in the design note
+on the chansig page, marked as argued from lnd's code and the spec and not model
+checked, with its open points on issue 8. Pages: wiki/implementation/chansig.md,
+wiki/concepts/signature-modes.md.
+
+## [2026-12-07] change | Sign through the SHRINCS node cache
+
+`pqsig` now generates every key with the node cache in the btcd pull request
+2707 commit `8434cb598be7` and `MaxDepth` is 30. Replaced the cost table and the
+depth-20 extrapolation in `pqsig/README.md` with the cached numbers, keeping the
+uncached ones as the before columns; the first signature in each 1,024-leaf
+bottom subtree rebuilds it. Updated the cost-of-signing, pqsig and btcd source
+pages, the design draft's depth-20 sentence, and noted in `chansig/README.md`
+that its signing times predate the cache. Issue 4's first option is done in the
+pull request. The numbers are one run each on one machine; I reran none of them.
+Pages: wiki/concepts/cost-of-signing.md, wiki/implementation/pqsig.md.
+
+## [2026-12-07] lint | The wiki after the merged stage two
+
+Matched every entry of the open-questions page to its issue (8 to 22), merged
+its two sections into one list, and removed the contradiction about the 30
+second extrapolation, which `pqsig/README.md` no longer carries. Searched the
+documents for statements the merges made stale and fixed them in the overview,
+the index, the stack handoff and the design draft. Contradictions left
+standing: `docs/raw/2026-12-07-btcd-pr-2707-shrincs.md` still names the earlier
+commit `fb1633bf72b1` (raw sources are not edited; the wiki page says so), and
+the chansig README's cost table was not rerun after the cache. Ran `make check`;
+its lines are in `docs/next.md`. `tla/check.sh` and `pmodel/check.sh` were not
+rerun.
