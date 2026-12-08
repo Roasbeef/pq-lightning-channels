@@ -1,0 +1,29 @@
+---
+title: The pqsig package
+type: implementation
+updated: 2026-12-07
+sources: [pqsig/README.md, pqsig/pqsig.go, go.mod]
+---
+
+# The pqsig package
+
+`pqsig` is the SHRINCS half of `commitment_signed`: signatures over a 32-byte
+digest where leaf *n* of a node's `pq_funding_key` signs commitment number *n*
+and there is no separate counter ([why](../concepts/commitment-number-is-leaf.md)).
+It is built on the implementation in btcd pull request 2707
+([source](../sources/btcd-pr-2707.md)).
+
+`Verify` reads the height byte and the leaf index spelled out in a stateful
+signature and requires depth and index to equal the expected depth and the
+commitment's height before the library checks the signature. That is the
+receiver-side leaf check that the spec's section 11 had left open, in the form
+the encoding allows. The verifier supplies the tree depth, since the public key
+does not carry it. The package refuses to sign past the last leaf and makes the
+stateless path an explicit call, so what to do at the end of a tree is the
+caller's choice. Signing draws no randomness, so a retransmission re-signs to the
+same bytes.
+
+Cost grows fast with depth because every stateful signature recomputes the tree;
+the measurements and the depth-20 consequence are on the
+[cost of signing page](../concepts/cost-of-signing.md). The package README is
+[here](../../../pqsig/README.md).

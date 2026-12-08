@@ -1,0 +1,51 @@
+---
+title: Overview
+type: overview
+updated: 2026-12-07
+sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md]
+---
+
+# Overview
+
+pq-lightning-channels is a Lightning channel type for a base layer with
+hash-based signatures. Every output is a script tree with an ECC half for daily
+use and a SHRINCS half, and both are signed on every update, so a channel
+always holds a complete exit that needs no elliptic curve ([the
+trees](concepts/funding-tree.md)). Updates take turns, as in BOLTs pull request
+867 ([turn taking](concepts/turn-taking.md)). It is a design draft with
+reference code for the core channel state machine only: no link, switch,
+wallet, transaction or script. Nothing about its security is proven.
+
+## Where it fits
+
+The repository is one of four. pq-sphinx is the onion packet, with the KEM that
+blinds each hop. pq-bolt-noise is the transport handshake. pq-lightning-gossip
+is gossip and invoice signatures, including the proof that the funding keys sign
+a channel announcement over the revealed leaves. This repository is the channel
+itself, the layer between them: it signs commitments for the funds that the
+onion routes through and the gossip announces. [`docs/stack-handoff.md`](../stack-handoff.md)
+covers all four and the order of work across them.
+
+## What exists
+
+| Part | Page | State |
+|---|---|---|
+| Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
+| TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
+| Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
+| State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
+| SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; depth 20 too slow |
+| Three signature modes | [chansig](implementation/chansig.md) | ECC (stand-in), PQC, Hybrid |
+| P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
+| Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | in progress on other branches |
+
+## Where to read next
+
+For the idea, read [design.md](../design.md), then
+[turn taking](concepts/turn-taking.md), [the commitment number is the leaf
+index](concepts/commitment-number-is-leaf.md) and [signature
+modes](concepts/signature-modes.md). For the rules, the [spec](../spec/turn-protocol.md).
+For what is unsettled, [open questions](open-questions.md). For where the work
+stands and what to do next, [the handoff](../next.md). The [catalog](../index.md)
+lists everything, and [AGENTS.md](../../AGENTS.md) says how these pages are
+kept.
