@@ -20,8 +20,9 @@ The design's ECC half is P-521, and the ECC leaf is a two-of-two MuSig2 key,
 so the real ECC half is a MuSig2 partial signature. Neither exists in a
 library. Here the ECC half is one BIP 340 Schnorr signature on secp256k1 by
 the sender's funding key (`github.com/btcsuite/btcd/btcec/v2/schnorr`).
-All of it is in `ecc.go`, so a P-521 half replaces one file. MuSig2 is
-deliberately not built; see the open questions below.
+All of it is in `ecc.go`, so a P-521 half replaces one file. The MuSig2
+form of the half is in `musig.go` but not yet wired in; see the section on
+it below.
 
 ## What each half signs
 
@@ -128,14 +129,103 @@ panic), since the PQC half's length check catches every other wrong length.
 The package's tests take about 12 seconds under `-race`, most of it the
 stateless signatures in `TestStateless`.
 
+## The MuSig2 ECC half
+
+In the design the ECC leaf is a two-of-two MuSig2 key, so the real ECC half
+of `commitment_signed` is a MuSig2 partial signature. `musig.go` builds it,
+following lnd's simple taproot channels (`lnwallet/musig_session.go`), with
+the musig2 package of `github.com/btcsuite/btcd/btcec/v2` doing all of the
+arithmetic. It is not yet wired into the modes: `Signer` and `Verifier`
+still use the single-signer half in `ecc.go`.
+
+`NewMuSig2(MuSig2Config)` takes the node's own funding scalar, the peer's
+funding public key, a 32-byte per-channel nonce seed and an optional
+32-byte script root. Both keys are sorted into the key set, so the two nodes
+agree on the aggregate key without agreeing on an order. With a script root
+the aggregate key is tweaked as BIP 341 tweaks an internal key
+(`InternalKey` is the untweaked one, `AggregateKey` the result).
+
+| Method | Used by | Does |
+|---|---|---|
+| `VerificationNonce(h)` | the owner of commitment *h* | returns the public verification nonce for its own height *h*, sent to the peer ahead of time |
+| `SignRemote(h, digest, nonce)` | the peer that signs commitment *h* | makes a fresh signing nonce and returns the partial signature with that nonce |
+| `VerifyRemote(h, digest, sig)` | the owner, on receipt | checks the partial signature against the peer's key and the owner's nonce for *h* |
+| `Complete(h, digest, sig)` | the owner, at broadcast | checks the partial signature, adds the owner's own, and returns a BIP 340 signature under `AggregateKey` |
+
+Each signs the same tagged message as the single-signer half (`half` = 1),
+so the domain separation above carries over unchanged.
+
+The sizes, from the constants in `musig.go` and pinned by
+`TestMuSig2Sizes`:
+
+| Item | Bytes |
+|---|--:|
+| funding public key in the key set (compressed point) | 33 |
+| public nonce (two compressed points) | 66 |
+| partial signature (the scalar *s*) | 32 |
+| partial signature with nonce, *s* then nonce, as lnd's `lnwire.PartialSigWithNonce` | 98 |
+| aggregate key (x-only) | 32 |
+| completed signature (BIP 340) | 64 |
+
+So the ECC half on the wire grows from 64 bytes to 98. A hybrid signature
+would grow by the same 34 bytes; the length-prefixed hybrid encoding parses
+it unchanged.
+
+What is a stand-in. secp256k1 stands in for P-521, as in `ecc.go`. The
+nonce seed stands in for lnd's taproot nonce shachain, which lnd derives
+from the revocation root by an HMAC (`chanstate.DeriveMusig2Shachain`) and
+indexes by height; here the randomness for height *h* is a tagged SHA-256 of
+the seed and *h*, fed to `musig2.GenNonces` in place of its CSPRNG with the
+node's public key, exactly as lnd feeds it the shachain preimage. The tag is
+a placeholder. The message is the package's tagged hash, not a BIP 341 or
+BIP 342 sighash.
+
+One check is added on top of the musig2 package: each signer nonce must be
+two valid compressed points. `musig2.AggregateNonces` alone reads 33 zero
+bytes as the point at infinity and accepts it (found by
+`TestMuSig2Malformed`); BIP 327 allows infinity only in an aggregate
+nonce. lnd makes the same check when it decodes a nonce
+(`lnwire.ValidateMusig2Nonce`).
+
+**Hazard 1: retransmission.** `SignRemote` makes a fresh signing nonce on
+every call, so it is not deterministic (`TestMuSig2FreshSigningNonce`), and
+two calls give two different valid partial signatures for one height. A
+retransmitted `commitment_signed` must therefore resend the stored bytes of
+the original, never sign again. That keeps spec rule C4 and property P5
+(a retransmission is the original) for the ECC half as well as the PQC
+half. lnd does the opposite: on reconnection it signs again with a fresh
+signing nonce (`resignMusigCommit` in `lnwallet/channel.go`).
+
+**Hazard 2: the owner's nonce.** The owner's verification nonce for height
+*h* is fixed by the seed and *h*. If the owner ever completed two
+signatures at height *h* over different pairs of aggregate nonce and
+message, it would sign twice with one secret nonce, which MuSig2 forbids
+and which can leak its funding key. `MuSig2` keeps no state and cannot
+prevent this. The caller must: at each height, persist exactly one partial
+signature, together with the commitment it signs and in the same write,
+never replace it, and call `Complete` only at broadcast and only with that
+one. Completing the same partial signature again is safe, since `Complete`
+is deterministic and returns the same bytes. The turn protocol's rules S2
+and E3 to E4 already mean an honest peer's partial signature is persisted
+at most once per height; resending stored bytes (hazard 1) means the owner
+is never even offered a second one.
+
+The tests cover the round trip at several heights with and without a tweak,
+binding to height, digest, verification nonce and signer key, malformed
+lengths, scalars and nonces, the nonce across a restart, heights and
+seeds, fresh signing nonces, and construction errors; `TestRapidMuSig2`
+draws random heights, digests and tweaks and flips one bit anywhere in the
+partial signature. Each rejecting check in `musig.go` was removed in turn
+and the MuSig2 tests run; every removal made at least one test fail. No
+benchmark was run for this half.
+
 ## Open questions
 
-- **The ECC half as a MuSig2 partial signature.** In the design the ECC leaf
-  is a MuSig2 key, so the ECC half of `commitment_signed` is a partial
-  signature. That needs a nonce exchange, a place in the ledger for the
-  nonces, and a rule for retransmission (the same partial signature needs
-  the same nonce, which must never sign a different message). MuSig2 on
-  P-521 is also unspecified. Not built.
+- **Wiring in the MuSig2 half.** `musig.go` exists (see above) but the
+  modes still use the single-signer half. Wiring it in needs the peer's
+  verification nonce at signing, a nonce in `revoke_and_ack`,
+  `channel_ready` and `channel_reestablish`, and the retransmission rule
+  above written into the spec. MuSig2 on P-521 is also unspecified.
 - **P-521.** The ECC half is secp256k1 standing in for P-521. The swap
   changes `ecc.go` and the ECC public key and signature sizes, and nothing
   that parses the hybrid encoding.
