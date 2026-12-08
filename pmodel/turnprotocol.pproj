@@ -1,0 +1,10 @@
+<Project>
+<ProjectName>TurnProtocolModels</ProjectName>
+<InputFiles>
+<PFile>src/node.p</PFile>
+<PFile>src/world.p</PFile>
+<PFile>src/spec.p</PFile>
+<PFile>test/turn_test.p</PFile>
+</InputFiles>
+<OutputDir>PGenerated</OutputDir>
+</Project>
