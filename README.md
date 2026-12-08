@@ -1,32 +1,254 @@
 # pq-lightning-channels
 
-A Lightning channel type for a base layer with hash-based signatures:
-every output is a script tree with an elliptic-curve half for daily use
-and a SHRINCS half that is signed on every update, so a channel always
-holds a complete exit that needs no elliptic curve. Updates take turns, as
-in `option_simplified_update`.
+A Lightning channel type for a base layer with hash-based signatures. Every
+output is a script tree with an elliptic-curve half for daily use and a
+SHRINCS half that is signed on every update, so a channel always holds a
+complete exit that needs no elliptic curve. Updates take turns, as in
+`option_simplified_update`, which is what makes stateful signing safe.
 
 This is a design draft with reference code for the core channel state
-machine: the update protocol's spec, a TLA+ model of it checked with TLC at
-small bounds, a Go value model of one node's protocol state, a state machine
-over it, the SHRINCS and commitment signature packages, and a P model. There
-is no transaction or script code, no link or wallet, the base-layer proposal it
-builds on has no BIP text yet, and nothing about its security is proven.
+machine, not a channel implementation. There is no transaction or script
+code, no link, switch or wallet, and no forwarding. The base-layer proposal
+it builds on has no BIP text yet, so every script in the design is an
+assumption about what that proposal will allow. The ECC half of the
+signature is a stand-in (secp256k1 Schnorr where the design has P-521). The
+wire format is a draft, and nothing about its security is proven. Don't route
+real payments with it.
 
-- [Overview](docs/wiki/overview.md) and the [catalog](docs/index.md) of
-  every document.
+## Why
+
+A BOLT 3 commitment transaction spends a 2-of-2 funding output and pays to
+keys that are tweaked per commitment: `to_local`, the HTLC outputs and the
+revocation path are all built on elliptic-curve keys. An attacker with a
+quantum computer can forge those signatures and take the funds. The
+base-layer proposal in [Delving 3338](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338)
+answers with a new output type that commits to a Merkle tree of scripts and
+has no key path. Its leaves are P-521 (ECC) or SHRINCS (hash-based, PQC),
+and ECC leaves may later be disabled by a soft fork.
+
+SHRINCS has no aggregation, no key tweaking and large signatures, and
+Lightning's key derivation and MuSig2 funding output rely on exactly what it
+lacks. So this design starts from
+[BOLTs pull request 1330](https://github.com/lightning/bolts/pull/1330) (zero
+fee taproot channels on version 3 transactions) and moves it onto the new
+output type. Each output becomes a tree with the ECC leaves of that pull
+request and a mirror set of SHRINCS leaves. Revocation in the SHRINCS leaves
+is by hash, as it was before revocation keys. Updates use the turn-taking
+protocol of [BOLTs pull request 867](https://github.com/lightning/bolts/pull/867),
+with the changes the spec makes to it.
+
+```text
+funding output:  root( ECC leaf: MuSig2 P-521 key
+                     | root( PQC leaf: both SHRINCS pq_funding_keys
+                           | combined leaf: MuSig2 key and both SHRINCS keys ) )
+hybrid signature:  ecc_len (2) | ecc | pqc_len (2) | pqc
+```
+
+The funding tree has exactly three leaves, so its root follows from the four
+funding keys alone. The sources are recorded in [docs/raw/](docs/raw/), and
+[design.md](docs/design.md) says how much of each was read.
+
+## Turn taking
+
+BOLT 2 lets both nodes propose updates and sign commitments at once, so each
+can hold a commitment whose inputs the other has not seen. This channel
+type uses turns instead. One node holds the turn and only it proposes
+updates. A turn is the holder's updates and `commitment_signed`, then the
+other node's `revoke_and_ack` and `commitment_signed`, then the holder's
+`revoke_and_ack`, which passes the turn. A node that wants the turn sends
+`update_noop` and the holder answers `yield`.
+
+Stateful signing needs this. A SHRINCS leaf that signs two different
+messages lets anyone forge, and under BOLT 2 a reconnection can lead a node
+to sign a different commitment at the same height. Under turn taking, an
+unfinished turn is retransmitted exactly, so the same updates produce the
+same transactions and the same signatures from the same leaf. At most one
+commitment is in flight, so at most one leaf is in flight and at most one
+MuSig2 nonce each way. The spec departs from pull request 867 in four
+places: an out-of-turn node sends only `update_noop` and never signs, there
+are no empty turns, an idle holder keeps the turn until asked, and
+`channel_reestablish` carries a `turn_unfinished` field. The last is there
+because BOLT 2's counters cannot tell a node that its peer's turn is
+unfinished; both models refute the mutant that ignores the field. The rules
+are in [the spec](docs/spec/turn-protocol.md).
+
+## The commitment number is the leaf index
+
+Leaf n of a node's `pq_funding_key` signs the peer's commitment number n.
+There is no separate counter to persist. A node already writes the commitment
+it signs before it releases the signature (spec rule S2), so the number is
+durable by the time it matters. Property P4, `NoLeafReuse`, says no
+commitment number is ever signed with two different digests.
+
+A tree does not have the 2^48 leaves of BOLT 2's commitment numbers.
+`pqsig` caps the depth at 30, and the receiver checks that a signature's
+depth and leaf index equal the expected depth and the commitment number. At
+the last leaf the channel stalls, and the simulation test pins that
+behaviour. What should happen there (a splice to fresh keys, stateless
+signing, or failing the channel) is an open question.
+
+## Three signature modes
+
+A channel type names its mode with one byte. ECC spends the ECC leaf, PQC
+spends the PQC leaf, and Hybrid carries both halves, which is what lets a
+channel fall back to SHRINCS if ECC leaves are disabled. The mode is not
+signed, so each half of a hybrid signature stands alone, and the downgrade
+protection is the verifier's configured mode: a hybrid verifier requires
+both halves.
+
+| Mode | Depth | Signature (bytes) | Sign, uncached | Verify |
+|---|---:|---:|---:|---:|
+| ECC | any | 64 | 0.15 ms | 0.11 ms |
+| PQC | 4 | 596 | 0.50 ms | 17 us |
+| PQC | 10 | 693 | 31 ms | 16 us |
+| Hybrid | 4 | 664 | 0.63 ms | 0.12 ms |
+| Hybrid | 10 | 761 | 30 ms | 0.12 ms |
+
+Those figures are from [chansig/README.md](chansig/README.md): one run of 20
+iterations on an Apple M4 Max, taken before `pqsig` turned on the SHRINCS
+node cache, and not rerun since. With the cache, [pqsig/README.md](pqsig/README.md)
+measures a stateful signature at 25 to 27 us at depths 4 to 10 and 1.8 ms at
+depth 12. At depth 20 the `shrincs` module's own run took 8.36 s for key
+generation and 52 ms for the worst signature, at a bottom-subtree boundary
+that comes once every 1,024 commitments. A stateless signature is 5,777
+bytes and took 94 ms to sign. These are single runs on one machine, so treat
+them as an order of magnitude. The design recommends stateful signing by
+default, and stateless after the last leaf or a restore from a backup.
+
+## Use
+
+Nothing drives these packages over a network. `ledger` is a value model of
+one node's protocol state, `chanfsm` is a state machine over it written with
+lnd's [protofsm](https://github.com/lightningnetwork/lnd/pull/11229) API,
+and `chansig` is the seam the machine calls to sign and verify. Signing and
+verifying a commitment in hybrid mode:
+
+```go
+seed := make([]byte, pqsig.SeedSize)
+rand.Read(seed)
+pq, _ := pqsig.GenerateKey(seed, 4) // depth 4: 16 leaves
+
+var ecc [32]byte
+rand.Read(ecc[:]) // the funding scalar
+
+signer, _ := chansig.NewSigner(chansig.ModeHybrid,
+	chansig.SignerKeys{ECC: ecc, PQC: pq})
+verifier, _ := chansig.NewVerifier(chansig.ModeHybrid,
+	chansig.VerifierKeys{PublicKey: signer.PublicKey(), Depth: pq.Depth()})
+
+digest := sha256.Sum256([]byte("commitment transaction"))
+sig, _ := signer.Sign(7, digest)       // leaf 7 signs commitment 7
+err := verifier.Verify(7, digest, sig) // nil; height 8 would fail
+```
+
+This example was compiled and run as a test, and produced a 664 byte
+signature. For the machine, `chanfsm.New` and `chanfsm.Restart` build one,
+and a driver applies events and carries out the effects in order, persisting
+before it sends; see [chanfsm/README.md](chanfsm/README.md).
+
+## What's been checked, and what hasn't
+
+`make check` passes on this tree. Statement coverage in that run was
+`chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.6% and `pqsig` 95.5%. The `ledger` package has a property harness and a
+determinism test, and a mutation pass of 50 mutants of which 49 were caught,
+which was run before the latest rulings and not rerun. The `chansig` README
+records that each rejecting check was removed in turn and a test failed; that
+was not rerun either. The `chanfsm` tests enforce a 126-entry transition
+table and step through the spec's three figures and every row of the
+reconnection table. A deterministic simulation drives two machines with real
+keys in all three modes, with crashes at every write, failed writes and two
+byzantine events, and checks the ledger's invariants after every step. One
+recorded run in PQC mode had 88 failed writes and took 76 of the 126 table
+entries.
+
+The model checking figures below are from the last full runs of
+`tla/check.sh` and `pmodel/check.sh`, recorded in
+[docs/next.md](docs/next.md) and [tla/README.md](tla/README.md). They were
+not rerun for this page, and nothing those scripts read has changed since.
+
+| Check | Result as recorded |
+|---|---|
+| TLC, `Safety.cfg` (2 HTLC ids, 1 fault) | 16,515,010 distinct states, no error |
+| TLC, `Faults.cfg` (1 id, 6 faults, 1 corruption) | 85,486 distinct states, no error |
+| TLC, `Liveness.cfg` | 42,553 distinct states, no error |
+| TLC, the witness and six mutants | each refuted with the violation its configuration names |
+| P model, three honest cases | 0 bugs in 2,000 schedules each |
+| P model, six mutant profiles | each fired its monitor |
+| Replay of recorded P traces into `chanfsm` | 4162 lines, 2066 inputs, 56 completed turns, no divergence |
+
+The TLA+ run is a bounded exhaustive check of a small instance, and the P
+model is randomised scheduling with monitors. Both are evidence about the
+rules, not proofs.
+
+What this does not give you:
+
+- No security proof and no independent implementation of the spec. The
+  first stage (spec, TLA+ model, ledger) has had no independent review. One
+  review of the state machine, simulation and signature packages found a gap
+  in the driver contract, which the code now closes
+  ([issue 23](https://github.com/Roasbeef/pq-lightning-channels/issues/23)).
+- No transactions, scripts, funding flow, link or wallet code. The scripts
+  in [design.md](docs/design.md) have not been built or run against any
+  base-layer implementation, and sizes it marks as arithmetic were not
+  produced by code.
+- The ECC half is secp256k1 Schnorr. The MuSig2 form of it is in
+  `chansig/musig.go` but is not wired into the signer or verifier, and its
+  nonce flow was argued from lnd's code, not model checked.
+- No forwarding (P9), no data loss recovery, no rule for the end of the
+  tree, and `chanfsm` does not persist the `Failed` state. The spec has two
+  reconnection gaps recorded as open points.
+- The `shrincs` library is an unmerged pull request, [btcd 2707](https://github.com/btcsuite/btcd/pull/2707),
+  pinned through a fork in `go.mod`, and `protofsm` is lnd's unmerged
+  pull request 11229.
+
+[The open-questions page](docs/wiki/open-questions.md) lists everything
+undecided. The open questions are tracked as GitHub issues in this
+repository.
+
+## Documents
+
+- [Handoff](docs/next.md): where the work stands, the rulings made, and what
+  to do next. [The stack handoff](docs/stack-handoff.md) covers all four
+  repositories.
 - [Design draft](docs/design.md): the outputs, the keys, the signature modes,
-  the turn-taking update protocol and the verification plan.
+  the update protocol and the verification plan.
 - [Turn protocol spec](docs/spec/turn-protocol.md): the rules, the
-  reconnection table and the properties.
-- [TLA+ model](tla/README.md), [P model](pmodel/README.md) and
-  [`ledger`](ledger/doc.go); [`chanfsm`](chanfsm/README.md),
-  [`pqsig`](pqsig/README.md) and [`chansig`](chansig/README.md).
-- [Handoff](docs/next.md): where the work is and what comes next.
+  reconnection table and the properties, with a map from each rule to the
+  model and the ledger.
+- [Wiki overview](docs/wiki/overview.md) and the [index](docs/index.md) of
+  every document, and the [log](docs/log.md) of changes.
 
-`make check` runs gofmt, vet, the Go tests and the documentation check.
-`make tla` runs TLC and `make pmodel` runs the P model.
+## Layout
 
-Related: [pq-sphinx](https://github.com/Roasbeef/pq-sphinx) for the onion,
-pq-bolt-noise for the transport handshake, and
-pq-lightning-gossip for gossip and invoice signatures.
+```text
+ledger/      Package ledger: the value model of one node's protocol state.
+chanfsm/     Package chanfsm: the state machine over the ledger.
+pqsig/       Package pqsig: the SHRINCS half of commitment_signed.
+chansig/     Package chansig: the commitment signature in three modes.
+tla/         The PlusCal/TLA+ model of the turn protocol, and its TLC runs.
+pmodel/      The P model of the turn protocol, with recorded traces.
+scripts/     doc_check.sh, the documentation check.
+docs/        Design, spec, handoffs, the wiki and the raw source pointers.
+```
+
+## Checks
+
+```sh
+make check    # gofmt, vet, race tests with coverage, doc check; about four minutes
+make tla      # TLC on every configuration; needs Java 11 or newer and tla2tools.jar
+make pmodel   # the P model; needs P 3.0.4 and a .NET SDK, about ten minutes
+```
+
+## Siblings
+
+The other repositories in this stack are
+[pq-sphinx](https://github.com/Roasbeef/pq-sphinx) for onion routing,
+[pq-bolt-noise](https://github.com/Roasbeef/pq-bolt-noise) for the transport
+handshake and [pq-lightning-gossip](https://github.com/Roasbeef/pq-lightning-gossip)
+for gossip and invoice signatures. This repository is the channel state
+machine. The gossip repository specifies how the funding keys sign the
+channel announcement over the revealed leaves.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

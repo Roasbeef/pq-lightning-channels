@@ -248,3 +248,17 @@ off, reproduced the leaf reuse of issue 23 (`NoLeafReuse`, seed 107). The
 details are in `chanfsm/README.md`. Pages: chanfsm/README.md,
 wiki/implementation/chanfsm.md, wiki/open-questions.md,
 wiki/concepts/verification-layers.md, pmodel/README.md, next.md.
+
+## [2026-12-07] change | Expand README.md
+
+Rewrote `README.md` to the shape of pq-sphinx's: what and why, the turn
+taking, the commitment number as the leaf index and the three signature
+modes with their sizes and costs, a hybrid signing example (compiled and run
+once as a test, then removed), what has and has not been checked, a guide to
+`docs/`, the layout, the gates and the sibling repositories. `make check`
+exited 0 in the same change. The model checking figures in it are quoted from
+`docs/next.md` and `tla/README.md`; `tla/check.sh` and `pmodel/check.sh` were
+not rerun. `docs/next.md` said `main` held stage one only and that stage two
+was unmerged on `c2`; the merge and push happened after it was written, and
+its opening paragraph, its issue range and its list of owner calls were
+corrected in this change.

@@ -1,8 +1,9 @@
 # Current handoff
 
-Written 2026-12-07 on branch `c2`, at the head of its stage-two merges. `c2`
-is not merged to `main` and nothing is pushed; `main` is at `6abf75c`, which
-holds stage one only. `git status` and `git log main..c2` are the check; do not
+Written 2026-12-07 on the integration branch `c2`, at the head of its
+stage-two merges. Since then `c2` was merged into `main` by fast-forward at
+`97d223b` and pushed, and the branch was deleted, so `main` holds stages one
+and two. `git status` and `git log origin/main..main` are the check; do not
 assume.
 
 This replaces the edition written on `c2-docs`. That edition said the
@@ -119,7 +120,8 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 ## Open points
 
 Every open question is on [wiki/open-questions.md](wiki/open-questions.md),
-with what it blocks and the issue that tracks it (issues 1 to 22). The ones
+with what it blocks and the issue that tracks it (issues 1 to 24; issue 23 is
+closed). The ones
 that gate the next steps:
 
 - Issue 8: the MuSig2 ECC half. Which leaf one partial signature serves, whether
@@ -130,8 +132,8 @@ that gate the next steps:
 - Issue 22: the unmerged dependencies, lnd pull request 11229 (`protofsm`) and
   btcd pull request 2707 (SHRINCS).
 
-Owner calls, not mine to make: merging `c2` into `main`, and whether to vendor
-`protofsm` or keep the lnd import (issue 22).
+Owner call, not mine to make: whether to vendor `protofsm` or keep the lnd
+import (issue 22).
 
 ## What to do next
 
