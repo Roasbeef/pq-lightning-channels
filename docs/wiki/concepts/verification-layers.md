@@ -1,0 +1,34 @@
+---
+title: Verification layers
+type: concept
+updated: 2026-12-07
+sources: [docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md]
+---
+
+# Verification layers
+
+Several independent checks cover the same rules, and each rule has an
+identifier (G, U, C, R, N, S, E) so that every layer can be tied back to the
+[spec](../../spec/turn-protocol.md). Every one checks a bounded instance or
+random runs; none is a proof, and the spec says so.
+
+| Layer | Checks | What it can show | State |
+|---|---|---|---|
+| [TLA+ model](../implementation/tla.md) | every behaviour of a small instance, P1 to P8, six mutants and a witness | no violation within the bounds; liveness under fairness | done, rerun by `make tla` |
+| [Ledger](../implementation/ledger.md) harness | random workloads with cuts, crashes and corrupted signatures, the same invariants under the same names | long runs of one node's rules | done, in `make check` |
+| [State machine](../implementation/chanfsm.md) tests | every listed transition is taken, an unlisted one fails, every sync plan occurs, honest runs never fail | the machine adds no rule of its own | done, in `make check` |
+| [P model](../implementation/pmodel.md) | random schedules with a crash between persist and send, a monitor per property, a profile per TLA+ mutant | the same rules with more faults and longer histories | done, rerun by `make pmodel` |
+| Deterministic simulation test | both state machines under a deterministic scheduler, crashes at every write | the ledger's invariants through the machine | in progress on another branch |
+| Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | in progress on another branch |
+
+The layers differ in kind. TLC explores all interleavings of at most two HTLC
+ids per node, which suits the turn and yield rules, where the bugs are races.
+P and the harness run longer, with more faults, and the recorded P traces are
+what the bridge replays. A schedule count says nothing about coverage of the
+state space.
+
+Each rule that matters has a mutant that removes it and that a check must
+refute: the TLA+ configurations `MutOutOfTurnSig`, `MutSignBeforePersist`,
+`MutReplayNewUpdates`, `MutNoTurnBit`, `MutRevokeBeforeVerify` and `MutNoYield`,
+and one P case of each name. An independent review of stage two has not been
+done. Forwarding (P9) is checked by none of them.

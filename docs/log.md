@@ -66,3 +66,85 @@ generated up front and then run out; the spec's open point on checking
 the peer's leaf indexes is reduced to whether the verifier checks the
 index inside the PQC half. TLC's results in `tla/README.md` and the
 coverage figure in `docs/next.md` are from fresh runs after the change.
+
+## [2026-12-07] change | Stage two: the state machine, `chanfsm/`
+
+Added package `chanfsm`: the state machine of one node on lnd's protofsm API
+(pull request 11229, pinned in `go.mod`), over `ledger`. Seven working states,
+`Disconnected`, `Reestablishing` and a terminal `Failed`; a transition table
+that the tests enforce, rendered into `chanfsm/README.md` and checked by
+`TestReadmeTable`; and a signature seam of two interfaces, `Signer` and
+`Verifier`, over a height and a digest. The README records two behaviours
+the spec does not state: while reestablishing, a local command is refused and a
+peer message other than `channel_reestablish` fails the channel. The
+simulation test is not here. Pages: wiki/implementation/chanfsm.md,
+wiki/concepts/reconnection.md, wiki/sources/lnd-chanfsm-stack.md.
+
+## [2026-12-07] change | Stage two: the SHRINCS signature, `pqsig/`
+
+Added package `pqsig` on btcd pull request 2707 (commit `fb1633bf72b1`, reached
+through a `replace` to the author's fork): leaf n of `pq_funding_key` signs
+commitment number n, and `Verify` checks that the depth and the leaf index in a
+stateful signature equal the expected depth and the height. Measured once on
+one machine, signing took 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms at
+depth 12; the implementation recomputes the tree on every signature. Pages:
+wiki/implementation/pqsig.md, wiki/concepts/cost-of-signing.md,
+wiki/sources/btcd-pr-2707.md.
+
+## [2026-12-07] change | Stage two: the commitment signature, `chansig/`
+
+Added package `chansig`: the commitment signature in three modes (ECC, PQC,
+Hybrid) behind one signer and one verifier, matching the three funding leaves.
+The ECC half is single-signer secp256k1 Schnorr standing in for a P-521 MuSig2
+partial signature; MuSig2 is not built. The mode is not signed, so each half of
+a hybrid signature stands alone. Pages: wiki/implementation/chansig.md,
+wiki/concepts/signature-modes.md.
+
+## [2026-12-07] change | Stage two: the P model, `pmodel/`
+
+Added `pmodel/`: two node machines, a world with cuts, crashes and corrupted
+signatures, one monitor per property P1 to P8, one counterexample profile per
+TLA+ mutant, `check.sh` and recorded honest traces. The README's recorded run
+exited 0 in 9 minutes 30 seconds with every mutant caught by its named monitor.
+The bridge that replays the traces into the Go state machine is in progress
+elsewhere. Pages: wiki/implementation/pmodel.md.
+
+## [2026-12-07] change | Restructure the docs as a wiki, record stage two
+
+Brought the documents to the wiki layout of pq-sphinx. Added `docs/index.md`,
+`docs/raw/` (eight pointer files for the external sources the documents rely
+on), `docs/wiki/` (an overview, an open-questions page, seven concept pages,
+six implementation pages and eight source pages), `scripts/doc_check.sh` and the
+`doc-check` and `pmodel` Makefile targets, and the wiki schema in `AGENTS.md`.
+`make check` now fails on a broken link, on a wiki page without frontmatter and
+on a document that `docs/index.md` does not list.
+
+Rewrote `docs/next.md` for the state after the four packages. Added a section
+on signature modes to `docs/design.md` (the owner's direction of 2026-12-07:
+hybrid, ECC-only and PQC-only, matching the three funding leaves), recorded the
+measured signing times in the funding key's budget, and updated the text that
+said the state machine and P models were not started. In
+`docs/spec/turn-protocol.md` section 11 the receiver-side leaf check is
+recorded as done in `pqsig.Verify`, and two reconnection gaps the
+implementations had to fill are added as open points, with no rule changed. In
+`tla/TurnProtocol.tla` two comments labelled `HonestNeverFails` as P7 and
+`TurnLiveness` as P8; they are now P8 and P7, as in the spec. Added a note to
+`docs/stack-handoff.md` and updated `README.md`.
+
+## [2026-12-07] lint | The wiki layout and stage two
+
+Checked the new pages against the existing documents. Ran `make check`, which
+now includes `scripts/doc_check.sh`, and `tla/check.sh` after the comment fix;
+both exited 0 (the numbers are in `docs/next.md`). `pmodel/check.sh` was not
+rerun. Checked every wiki page for frontmatter, an inbound link and an entry in
+`docs/index.md`, and every relative link; the script found none broken. Checked
+by hand that no document says the state machine, the P models or signatures do
+not exist: found it in `docs/design.md` (the verification section, the layout and
+the open question on signing times), `docs/next.md`, `docs/stack-handoff.md` and
+`README.md`, and updated each. Contradictions left standing and recorded in
+`docs/wiki/open-questions.md`: `pqsig/README.md` extrapolates about 30 seconds
+for a depth-20 signature and a later run measured 55.2 seconds, and the
+Delving topic is dated 2026-12-08 in a document dated 2026-12-07. Concepts
+mentioned without a page: none found beyond the open questions. Not done: the
+bridge and the simulation test are not in this tree, so nothing here describes
+them as done.

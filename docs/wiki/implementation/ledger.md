@@ -1,0 +1,35 @@
+---
+title: The ledger package
+type: implementation
+updated: 2026-12-07
+sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md]
+---
+
+# The ledger package
+
+`ledger` is a value model of one node's state in the turn protocol: the
+update log, the two commitments and whose turn it is. An HTLC is an id with a
+status, a commitment is a height and a table of statuses, and a signature is
+the digest of what it signed plus one boolean that says whether the ECC half
+and the PQC half both verified. It holds no amounts, scripts, keys or
+signatures. The leaf of `pq_funding_key` that signs a commitment is that
+commitment's height ([why](../concepts/commitment-number-is-leaf.md)), so the
+ledger keeps no leaf index.
+
+Every method returns a new ledger and a `Step` and leaves its receiver
+unchanged; there is no I/O, goroutine or clock. A `Step` says, as plain values,
+what must be persisted and then what must be sent. A command the protocol does
+not allow returns a `*Refusal` and the unchanged ledger, and a peer message it
+does not allow returns a `*Violation`, after which the channel must fail.
+Impossible states are made unrepresentable with sealed sums: seven phases
+(HoldIdle, Building, Signed, Revoked, WaitIdle, Following, Answered), four
+persisted records, and a sealed `SyncPlan` from `Restored.Reestablish`
+([reconnection](../concepts/reconnection.md)).
+
+Tests: unit tests, a property harness over random workloads with cuts, crashes
+and corrupted signatures that checks the spec's properties after every step
+under the same names as the model, and a determinism test. The numbers
+(coverage, the harness's run counts, the hand mutation pass) are in
+[next.md](../../next.md), which says which were rerun. The
+[state machine](chanfsm.md) is a thin shell around it. P9, forwarding, is not
+in it.
