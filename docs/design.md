@@ -2,10 +2,13 @@
 
 Date: 2026-12-07. Status: draft for the owner to rule on. The owner's
 rulings of 2026-12-07 on the funding tree and on the funding key's leaf
-index are applied. Nothing here is implemented, and nothing here is
-proven. The base-layer proposal it builds
-on is itself a high-level design with no BIP text yet, so every script
-below is an assumption about what that proposal will allow.
+index are applied, and the owner's direction of 2026-12-07 on signature
+modes is in the section "Signature modes". What is implemented is the core
+channel state machine and the commitment signature, not a transaction, a script
+or a channel (see "Verification and the reference implementation"), and
+nothing here is proven. The base-layer proposal it builds on is itself a
+high-level design with no BIP text yet, so every script below is an assumption
+about what that proposal will allow.
 
 ## Sources, and how much of each was read
 
@@ -274,8 +277,15 @@ a force close. That is true on chain. It is not true on the wire or in
 CPU: every update pays for it.
 
 Recommendation: stateful by default, stateless after the last leaf and
-after any restore from a backup. Signing time on real hardware was not
-measured, and the recommendation should be checked against a measurement.
+after any restore from a backup. Stateful signing through `pqsig` has been
+measured, once on one machine: 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms
+at depth 12, and in a separate single run at depth 20 key generation took 48.0
+s, one signature 55.2 s (854 bytes) and verification 95 microseconds. The
+implementation recomputes the tree on every signature, so depth 20 needs cached
+tree nodes before it is usable, and the budget above is a size a signer cannot
+yet reach. The figures and their provenance are on the wiki's
+[cost of signing](wiki/concepts/cost-of-signing.md) page. Stateless signing was
+measured at 94 ms.
 
 ### Message size bounds the HTLC count
 
@@ -287,6 +297,29 @@ transactions. So this channel type either lowers the limit further, to
 about 80, or splits `commitment_signed` across messages the way splicing
 already batches it. With stateless HTLC signatures the bound would be 11,
 which is why the per-commitment stateful key is in the design.
+
+## Signature modes
+
+The owner's direction of 2026-12-07 is that a channel can rely on the ECC
+signature at every level and also carry SHRINCS signatures, so that it can fall
+back to them. That is the hybrid mode. ECC-only and PQC-only are the other two
+modes. They match the three funding leaves: the ECC half spends the ECC leaf and
+the PQC half spends the PQC leaf, and a hybrid signature carries both halves.
+When a hybrid channel spends through the combined leaf is open (see the
+funding output). A channel type names its mode.
+
+The mode is not part of the signed message, so each half of a hybrid signature
+stands alone and a change of mode never makes a leaf sign two messages. Downgrade
+protection is the verifier's configured mode: a hybrid verifier requires both
+halves. The `chansig` package implements the three behind one signer and one
+verifier, and its README has the encoding, the sizes and the costs;
+[the wiki page](wiki/concepts/signature-modes.md) summarizes them.
+
+Two parts are stand-ins and are marked as such. The ECC half is secp256k1
+Schnorr where this design has P-521, and a single-signer signature where this
+design has a MuSig2 partial signature. How a channel negotiates its mode, and
+whether it may change it, is not written down (see
+[open questions](wiki/open-questions.md)).
 
 ## The update protocol: turn taking
 
@@ -412,8 +445,12 @@ HoldIdle, Building, Signed and Revoked for the turn holder and WaitIdle,
 Following and Answered for the other node, plus reestablishing and failed.
 The PlusCal model in `tla/` and the Go package `ledger/` implement the same
 rules, and the spec maps each rule to both. Stage one of the table above is
-done: the ledger and the PlusCal model. The state machine, the simulation
-test and the P models are not started.
+done: the ledger and the PlusCal model. Stage two has the state machine
+(`chanfsm/`, with its transition table and signature seam), the SHRINCS and
+commitment signature packages (`pqsig/`, `chansig/`) and the P models
+(`pmodel/`, a monitor per property and a counterexample profile per TLA+
+mutant). The simulation test and the bridge that replays P traces into the Go
+state machine are in progress on other branches and are not yet in the tree.
 
 Properties to state and check, in the models first. The spec's section
 10 refines these into the checkable statements P1 to P9 that TLC and the
@@ -554,7 +591,9 @@ separated, and every hop's CLTV delta would have to exceed its
   fresh funding keys. Commitment numbers continue across a splice (BOLT 2
   splicing, recalled, not re-read), and a fresh tree starts at leaf 0, so
   the mapping needs an offset fixed at the splice or some other rule.
-- Stateless and stateful signing times on real hardware.
+- Signing times beyond depth 12 other than one run at depth 20, which showed
+  that the implementation needs cached tree nodes, and the latency of a turn
+  with real signatures, which is unmeasured.
 - The latency cost of turn taking, measured. For now an idle node keeps
   the turn until asked (spec section 9, point 5); whether it should hand
   the turn back early is open until the cost is measured.
@@ -572,10 +611,11 @@ pq-lightning-channels/
     SPEC.md       Requirements derived from the models.
   ledger/      The value model of the protocol state.
   chanfsm/     The protofsm state machine and its transition table.
+  pqsig/       The SHRINCS half of commitment_signed.
+  chansig/     The commitment signature in three modes.
   script/      Script and tree construction for each output.
-  sig/         A signature interface, with SHRINCS and P-521 behind it.
   commitment/  Commitment and HTLC transaction construction and signing.
-  pmodel/      The P models, the bridge and its recorded runs.
+  pmodel/      The P models and their recorded runs. The bridge is to come.
   tla/         The PlusCal model of the turn protocol.
   testdata/    Vectors.
 ```

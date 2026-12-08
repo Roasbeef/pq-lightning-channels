@@ -544,10 +544,26 @@ step and also that a step's write is exactly the new persisted state.
 - The end of a `pq_funding_key` tree, after which the channel splices to
   fresh keys or signs statelessly (design doc, "The funding key's budget").
 - Forwarding (P9).
-- Whether the receiver checks that the leaf index inside the PQC half
-  equals the height. That depends on the SHRINCS signature encoding. There
-  is no index to track: rule C7 accepts only the receiver's next height,
-  so it never accepts two messages under one leaf of the peer's key.
+- The receiver-side leaf check. `pqsig.Verify` now checks that the leaf
+  named in a stateful signature is the leaf for the commitment number: the
+  depth and the leaf index must equal the expected depth and the height, in
+  the form the SHRINCS encoding of btcd pull request 2707 allows (see
+  `pqsig/README.md`). What stays open is whether this spec states the check
+  as a rule, which depends on the encoding becoming final, and how a
+  stateless signature, which names no leaf, is tied to its height. There is
+  no index to track: rule C7 accepts only the receiver's next height, so it
+  never accepts two messages under one leaf of the peer's key.
+- **Open point, not a rule: a local command during reconnection.** What a
+  node does with a command from its owner (add, fulfill, fail, sign or
+  request the turn) given after it reconnects and before it receives the
+  peer's `channel_reestablish`. The state machine (`chanfsm`) and the P model
+  both refuse it. The ledger has no state for it, since a restored node has
+  no ledger to ask until the peer's message arrives.
+- **Open point, not a rule: a first message that is not
+  `channel_reestablish`.** What a node does if, after reconnecting, the
+  peer's first message is anything else. BOLT 2 requires
+  `channel_reestablish` first. The state machine (`chanfsm`, with
+  `ErrReestablishFirst`) and the P model both fail the channel.
 - The latency cost of turn taking, and whether an idle holder should hand
   the turn back unasked (point 5). Not measured.
 

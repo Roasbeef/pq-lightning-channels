@@ -6,6 +6,12 @@ repository's own `docs/next.md` has the detail for that repository; for
 this one it is [next.md](next.md). The repositories sit side by side
 under one directory, and the commands below assume that.
 
+> Update of 2026-12-07, after step C2 below began: the channels row and the
+> C2 step are out of date. The channels repository now also has a state
+> machine, SHRINCS and commitment signature packages and a P model, and the
+> simulation test and the replay bridge are in progress. [next.md](next.md)
+> is the current handoff for it; the rest of this page is as written.
+
 ## Where the trees are
 
 | Repo | Visibility | HEAD on origin/main | Gates rerun before the push |
