@@ -605,10 +605,9 @@ func replayStep(n *node, lesser bool, in traceIn,
 	)
 	n.sent = nil
 	switch {
-	case in.reconnect == "cut":
-		effects = append(n.apply(Disconnect{}), n.apply(Connect{})...)
-
-	case in.reconnect == "crash":
+	// A cut and a crash are replayed alike: the node continues from Restart
+	// with its disk and then connects, as a driver does after either.
+	case in.reconnect != "":
 		n.restart()
 		effects = n.apply(Connect{})
 

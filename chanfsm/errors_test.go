@@ -156,7 +156,7 @@ func TestFailedAbsorbs(t *testing.T) {
 		require.ErrorIs(t, out[0].(Refused).Err, cause)
 	}
 	for _, ev := range []Event{PeerUpdate{}, PeerReestablish{},
-		Disconnect{}, Connect{}} {
+		Connect{}} {
 
 		next, out := process(t, failed, ev)
 		require.Same(t, failed, next)
@@ -193,16 +193,11 @@ func TestOffline(t *testing.T) {
 			ErrReestablishFirst)
 	}
 
-	back, out := process(t, reest, Disconnect{})
-	require.Empty(t, out)
-	require.Equal(t, disc, back)
-
 	bad := []struct {
 		from ChanState
 		ev   Event
 	}{
 		{disc, PeerNoop{}},
-		{disc, Disconnect{}},
 		{reest, Connect{}},
 		{New(true), Connect{}},
 	}
@@ -210,26 +205,6 @@ func TestOffline(t *testing.T) {
 		_, err := b.from.ProcessEvent(t.Context(), b.ev, &Env{})
 		require.ErrorIs(t, err, ErrUnexpectedEvent)
 	}
-}
-
-// TestDisconnectKeepsDisk checks rule E1 at the state machine level: a
-// disconnection keeps exactly the persisted state, so a turn that was not
-// signed is forgotten and a signed one is kept.
-func TestDisconnectKeepsDisk(t *testing.T) {
-	t.Parallel()
-
-	w := newWorld(t, nil)
-	w.a.apply(AddHTLC{})
-	w.disconnect()
-	r := w.a.state.(*Disconnected).Restored()
-	require.True(t, r.Equal(ledger.New(true).Restore()))
-
-	w = newWorld(t, nil)
-	w.a.apply(AddHTLC{})
-	w.a.apply(SignCommitment{})
-	w.disconnect()
-	require.True(t, w.a.state.(*Disconnected).Restored().Equal(w.a.disk))
-	require.IsType(t, ledger.HolderSigned{}, w.a.disk.Turn())
 }
 
 // TestPeerEvent checks that every ledger message maps to its event.

@@ -29,7 +29,7 @@ var (
 
 	// ErrUnexpectedEvent is returned, with no transition, for an event a
 	// correct driver never delivers: a peer message while disconnected, or
-	// a Connect or Disconnect that does not match the connection's state.
+	// a Connect to a machine that is not disconnected.
 	ErrUnexpectedEvent = errors.New("event the driver must not deliver " +
 		"in this state")
 )
@@ -122,15 +122,21 @@ func (offline) IsTerminal() bool {
 	return false
 }
 
-// Disconnected is the state of a node with no connection to the peer: after
-// a disconnection, or after a restart from disk.
+// Disconnected is the state of a node with no connection to the peer. Only
+// Restart builds it, from the disk, after a crash, a disconnection or a
+// failed write alike.
 type Disconnected struct{ offline }
 
 // Reestablishing is the state of a node that has sent its
-// channel_reestablish and awaits the peer's.
+// channel_reestablish and awaits the peer's. If the connection is lost here,
+// the driver goes back to Disconnected through Restart with what is on disk,
+// which is the persisted state this state holds.
 type Reestablishing struct{ offline }
 
 // Failed is the terminal state of a channel that saw a protocol violation.
+// It has no way back to Disconnected: the driver stops the channel on
+// FailChannel and does not restart it. Failed is not persisted, so a restart
+// from disk after a crash does not know the channel failed.
 type Failed struct {
 	// Err is the reason the channel failed.
 	Err error
@@ -155,8 +161,9 @@ func New(lesser bool) ChanState {
 }
 
 // Restart returns the state of a node restarted from what it has on disk.
-// This and Disconnect are the only ways into Disconnected, and Reestablish is
-// the only way out of it to a working state.
+// It is the only way into Disconnected: a driver calls it after a crash, a
+// lost connection or a failed write, always with the state on its disk.
+// Reestablish is the only way out of Disconnected to a working state.
 func Restart(r ledger.Restored) ChanState {
 	return &Disconnected{offline{r: r}}
 }
@@ -269,9 +276,6 @@ func (o open) ProcessEvent(_ context.Context, event Event,
 	case PeerReestablish:
 		l, step, err = o.l.Receive(e.Msg)
 
-	case Disconnect:
-		return emit(&Disconnected{offline{r: o.l.Restore()}})
-
 	default:
 		return nil, fmt.Errorf("%v: %w: %T", s, ErrUnexpectedEvent,
 			event)
@@ -327,9 +331,6 @@ func (s *Reestablishing) ProcessEvent(_ context.Context, event Event,
 		}
 
 		return transition(s, l, ledger.Step{Send: plan.Messages()}, nil)
-
-	case Disconnect:
-		return emit(&Disconnected{s.offline})
 
 	case Connect:
 		return nil, fmt.Errorf("%v: %w: %T", s, ErrUnexpectedEvent,

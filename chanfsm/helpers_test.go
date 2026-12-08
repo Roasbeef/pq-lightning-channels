@@ -276,15 +276,13 @@ func (w *world) flush() {
 	}
 }
 
-// disconnect drops the connection: both nodes forget what was in flight and
-// continue from disk.
+// disconnect drops the connection: both nodes discard their machines and
+// what was in flight, and continue from disk, as after a crash (rule E1).
 func (w *world) disconnect() {
 	w.t.Helper()
 
-	for _, n := range []*node{w.a, w.b} {
-		n.sent = nil
-		n.apply(Disconnect{})
-	}
+	w.a.restart()
+	w.b.restart()
 }
 
 // connect connects two disconnected nodes, which send channel_reestablish.

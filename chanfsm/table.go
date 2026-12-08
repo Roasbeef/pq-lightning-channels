@@ -64,15 +64,14 @@ func violations(why string, evs ...Event) []chanEntry {
 }
 
 // working lists what every state with a ledger does on the events they all
-// handle alike, after the state's own entries.
+// handle alike, after the state's own entries. No entry leaves a working
+// state for Disconnected: a driver that loses the connection discards the
+// machine and calls Restart with its disk (rule E1).
 func working(own ...[]chanEntry) []chanEntry {
 	var entries []chanEntry
 	for _, e := range own {
 		entries = append(entries, e...)
 	}
-
-	entries = append(entries, to(Disconnect{}, &Disconnected{},
-		"E1: continue from the persisted state."))
 
 	return append(entries, violations("G4: channel_reestablish outside "+
 		"reconnection.", PeerReestablish{})...)
@@ -247,10 +246,7 @@ var Transitions = chanTable{
 			"reestablished.", commands...)...),
 	}, {
 		FromState: &Reestablishing{},
-		Transitions: append(append(append(reestablished(),
-			to(Disconnect{}, &Disconnected{}, "E1: the "+
-				"connection dropped before the peer's "+
-				"channel_reestablish.")),
+		Transitions: append(append(reestablished(),
 			refused(&Reestablishing{}, "No ledger until "+
 				"reestablished.", commands...)...),
 			violations("BOLT 2: channel_reestablish must come "+
@@ -275,7 +271,7 @@ func failedEntries() []chanEntry {
 	}
 
 	others := append(append([]Event(nil), peerMessages...),
-		PeerReestablish{}, Disconnect{}, Connect{})
+		PeerReestablish{}, Connect{})
 	for _, ev := range others {
 		entries = append(entries, chanEntry{
 			Event:       ev,

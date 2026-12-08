@@ -32,7 +32,8 @@ import (
 // turn. Since effects are carried out one per step, a crash lands before a
 // Persist is written, between a Persist and the Send after it, and between
 // two messages of one Send. A crashed node keeps only its disk and comes
-// back through Restart and channel_reestablish.
+// back through Restart and channel_reestablish, and so does a node that
+// loses the connection.
 //
 // After every step the simulation checks the invariants of the ledger
 // harness (ledger/harness_test.go) under the same names, and after the run,
@@ -490,9 +491,19 @@ func (w *simWorld) effect(i int) {
 	if len(n.todo) == 0 {
 		n.wrote = false
 		if !w.up && simConnected(n.state) {
-			w.apply(i, Disconnect{}, simHonest)
+			w.fromDisk(i, "lost the connection")
 		}
 	}
+}
+
+// fromDisk discards node i's machine and continues the node from Restart
+// with its disk. A driver does this on a lost connection, as it does after a
+// crash (rule E1), so no reconnection state is ever built from a machine's
+// memory.
+func (w *simWorld) fromDisk(i int, why string) {
+	n := w.nodes[i]
+	n.state = Restart(n.disk)
+	w.logf("%s %s: restart from %T", n.name, why, n.disk.Turn())
 }
 
 // sealFailed handles a Send whose signer failed. The only failure an honest
@@ -580,15 +591,15 @@ func (w *simWorld) deliver(i int) {
 }
 
 // dropConn cuts the connection: everything in flight is lost, and each node
-// that is up, connected and between events learns of it. A node that is in
-// the middle of an event learns of it when it has carried out the event's
-// effects; what it sends until then is lost.
+// that is up, connected and between events learns of it and continues from
+// its disk. A node that is in the middle of an event learns of it when it
+// has carried out the event's effects; what it sends until then is lost.
 func (w *simWorld) dropConn() {
 	w.up = false
 	w.queue = [2][]simMsg{}
 	for i, n := range w.nodes {
 		if n.quiet() && simConnected(n.state) {
-			w.apply(i, Disconnect{}, simHonest)
+			w.fromDisk(i, "lost the connection")
 		}
 	}
 }

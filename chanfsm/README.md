@@ -188,7 +188,6 @@ if the two differ.
 | *HoldIdle | PeerCommitSig | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
 | *HoldIdle | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
 | *HoldIdle | PeerYield | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
-| *HoldIdle | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *HoldIdle | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Building | AddHTLC | *Building | Send | U1, U2: send update_add_htlc. |
 | *Building | FulfillHTLC | *Building | Send | U1, U3: send update_fulfill_htlc. |
@@ -202,7 +201,6 @@ if the two differ.
 | *Building | PeerCommitSig | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
 | *Building | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
 | *Building | PeerYield | *Failed (terminal) | FailChannel | U4, C6, R3, N5: the peer does not hold the turn and asked for nothing. |
-| *Building | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *Building | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Signed | PeerRevokeAndAck | *Revoked | Persist | R3, S2: the peer revoked; persist. |
 | *Signed | PeerNoop | *Signed |  | N3: ignore the request. |
@@ -215,7 +213,6 @@ if the two differ.
 | *Signed | PeerCommitSig | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
 | *Signed | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
 | *Signed | PeerYield | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
-| *Signed | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *Signed | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Revoked | PeerCommitSig | *WaitIdle | Persist, Send | R1, R2, S2: accept the answer, persist, then send the revoke_and_ack that ends the turn. |
 | *Revoked | PeerNoop | *Revoked |  | N3: ignore the request. |
@@ -228,7 +225,6 @@ if the two differ.
 | *Revoked | PeerCommitSig | *Failed (terminal) | FailChannel | U4, C7, R3, N5: out of turn, or a commitment_signed that fails C7. |
 | *Revoked | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U4, C7, R3, N5: out of turn, or a commitment_signed that fails C7. |
 | *Revoked | PeerYield | *Failed (terminal) | FailChannel | U4, C7, R3, N5: out of turn, or a commitment_signed that fails C7. |
-| *Revoked | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *Revoked | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *WaitIdle | RequestTurn | *WaitIdle | Send | N1: send update_noop. |
 | *WaitIdle | PeerUpdate | *Following |  | U5, U6, U7: the peer's turn starts. |
@@ -243,7 +239,6 @@ if the two differ.
 | *WaitIdle | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
 | *WaitIdle | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
 | *WaitIdle | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
-| *WaitIdle | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *WaitIdle | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Following | PeerUpdate | *Following |  | U5, U6: another update of the peer's turn. |
 | *Following | PeerCommitSig | *Answered | Persist, Send | C2, C7, R1, S2: accept, persist, then send revoke_and_ack and commitment_signed. |
@@ -257,7 +252,6 @@ if the two differ.
 | *Following | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
 | *Following | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
 | *Following | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
-| *Following | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *Following | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Answered | PeerRevokeAndAck | *HoldIdle | Persist | R3, S2: the peer's turn ends; persist and take the turn. |
 | *Answered | PeerNoop | *Answered |  | N3: ignore the request. |
@@ -270,7 +264,6 @@ if the two differ.
 | *Answered | PeerCommitSig | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
 | *Answered | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
 | *Answered | PeerYield | *Failed (terminal) | FailChannel | U4, C6, R3, N5: out of turn, or a revoke_and_ack for another height. |
-| *Answered | Disconnect | *Disconnected |  | E1: continue from the persisted state. |
 | *Answered | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Disconnected | Connect | *Reestablishing | Send | E2: send channel_reestablish. |
 | *Disconnected | AddHTLC | *Disconnected | Refused | No ledger until reestablished. |
@@ -287,7 +280,6 @@ if the two differ.
 | *Reestablishing | PeerReestablish | *Answered |  | E4, Await: the peer has our whole answer. |
 | *Reestablishing | PeerReestablish | *Answered | Send | E4, ResendAnswer: resend the part of our answer the peer lacks. |
 | *Reestablishing | PeerReestablish | *Failed (terminal) | FailChannel | E7: the peer's channel_reestablish cannot be reconciled. |
-| *Reestablishing | Disconnect | *Disconnected |  | E1: the connection dropped before the peer's channel_reestablish. |
 | *Reestablishing | AddHTLC | *Reestablishing | Refused | No ledger until reestablished. |
 | *Reestablishing | FulfillHTLC | *Reestablishing | Refused | No ledger until reestablished. |
 | *Reestablishing | FailHTLC | *Reestablishing | Refused | No ledger until reestablished. |
@@ -309,7 +301,6 @@ if the two differ.
 | *Failed | PeerNoop | *Failed (terminal) |  | Dropped: the channel failed. |
 | *Failed | PeerYield | *Failed (terminal) |  | Dropped: the channel failed. |
 | *Failed | PeerReestablish | *Failed (terminal) |  | Dropped: the channel failed. |
-| *Failed | Disconnect | *Failed (terminal) |  | Dropped: the channel failed. |
 | *Failed | Connect | *Failed (terminal) |  | Dropped: the channel failed. |
 
 <!-- end of transition table -->

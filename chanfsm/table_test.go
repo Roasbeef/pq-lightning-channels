@@ -200,7 +200,7 @@ func (e *explorer) step(w *world, corrupted *bool) {
 func (e *explorer) probeEvents() []Event {
 	evs := []Event{
 		AddHTLC{}, SignCommitment{}, RequestTurn{}, PeerNoop{},
-		PeerYield{}, Disconnect{}, Connect{},
+		PeerYield{}, Connect{},
 	}
 	for id := range uint64(3) {
 		evs = append(evs, FulfillHTLC{ID: id}, FailHTLC{ID: id})

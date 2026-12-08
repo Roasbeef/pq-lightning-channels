@@ -3,7 +3,7 @@ package chanfsm
 import "github.com/roasbeef/pq-lightning-channels/ledger"
 
 // Event is an input to the state machine: a command from the local node, a
-// message from the peer, or a change of the connection. It is a sealed sum,
+// message from the peer, or a connection coming up. It is a sealed sum,
 // so a switch over it is exhaustive. Events carry only what the ledger
 // takes; anything about amounts or routing is above this package.
 type Event interface {
@@ -68,13 +68,14 @@ type PeerReestablish struct {
 	Msg ledger.ChannelReestablish
 }
 
-// Disconnect tells the machine that the connection to the peer is gone. The
-// node continues from its persisted state (rule E1), so every state that has
-// a ledger drops to Disconnected with the ledger's persisted part.
-type Disconnect struct{}
-
 // Connect tells a disconnected machine that a connection to the peer is up,
 // so it sends its channel_reestablish (rule E2).
+//
+// There is no event for a lost connection. A driver handles a disconnection
+// exactly as it handles a crash: it discards the machine and continues from
+// Restart with what is on disk (rule E1). The reconnection state is then
+// always built from the disk, never from a machine whose memory may hold a
+// state that a failed write did not record.
 type Connect struct{}
 
 func (AddHTLC) chanEvent()          {}
@@ -88,7 +89,6 @@ func (PeerRevokeAndAck) chanEvent() {}
 func (PeerNoop) chanEvent()         {}
 func (PeerYield) chanEvent()        {}
 func (PeerReestablish) chanEvent()  {}
-func (Disconnect) chanEvent()       {}
 func (Connect) chanEvent()          {}
 
 // PeerEvent returns the event for a message received from the peer. It is
@@ -121,9 +121,9 @@ type Outbox interface {
 // driver must complete the write before it carries out any later effect of
 // the same event, in particular before it releases a Send (rule S2). If the
 // write fails, the driver must carry out no later effect, discard the
-// machine, and continue only from Restart with what is on disk. A machine
-// kept after a failed write holds a state the disk does not, and a later
-// Disconnect would rebuild from it and sign a leaf the disk has no record of.
+// machine, and continue only from Restart with what is on disk, as it does
+// after a crash or a disconnection. A machine kept after a failed write holds
+// a state the disk does not, and could sign a leaf the disk has no record of.
 type Persist struct {
 	// State is the state to write.
 	State ledger.Restored
