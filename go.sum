@@ -1,3 +1,5 @@
+github.com/Roasbeef/btcd/shrincs v0.0.0-20261207202751-fb1633bf72b1 h1:jGCkZZyK2FzufS39vKfQ7J1a+wGauhvu7sE0zFy9Wok=
+github.com/Roasbeef/btcd/shrincs v0.0.0-20261207202751-fb1633bf72b1/go.mod h1:rHFlYf26lmR2KSBCOvyDZ80GXtZYvEPSGZi+cPvQUHY=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=
