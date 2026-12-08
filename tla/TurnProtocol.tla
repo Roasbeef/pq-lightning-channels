@@ -644,7 +644,7 @@ NoLeafReuse ==
 \* P6. At most one node holds the turn.
 TurnExclusive == ~(Holder("A") /\ Holder("B"))
 
-\* P7. Honest nodes never fail the channel; only a corrupted signature does.
+\* P8. Honest nodes never fail the channel; only a corrupted signature does.
 HonestNeverFails == failed => corrupt > 0
 
 \* The model's own discipline: what is on disk is the projection of the
@@ -660,7 +660,7 @@ NoRemovalAfterFault ==
       /\ Resting("A") /\ Resting("B")
       /\ \E k \in Keys : mem["A"].lt[k] \in {"ful", "fail"})
 
-\* P8. A node that wants the turn gets it, unless the channel fails.
+\* P7. A node that wants the turn gets it, unless the channel fails.
 TurnLiveness == \A n \in Nodes : wants[n] ~> (Holder(n) \/ failed)
 
 =============================================================================
