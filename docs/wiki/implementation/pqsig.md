@@ -23,7 +23,12 @@ stateless path an explicit call, so what to do at the end of a tree is the
 caller's choice. Signing draws no randomness, so a retransmission re-signs to the
 same bytes.
 
-Cost grows fast with depth because every stateful signature recomputes the tree;
-the measurements and the depth-20 consequence are on the
+Every key is generated with the SHRINCS node cache, which keeps the top of the
+tree and the 1,024-leaf bottom subtree holding the leaf in use, so a signature
+reads its authentication path from memory; the first signature in each new bottom
+subtree rebuilds that subtree. `MaxDepth` is 30, the deepest tree the cache
+holds. Before the cache a stateful signature recomputed the whole tree, and cost
+grew about fourfold per two levels; the measurements before and after, and the
+depth-20 figures, are on the
 [cost of signing page](../concepts/cost-of-signing.md). The package README is
 [here](../../../pqsig/README.md).

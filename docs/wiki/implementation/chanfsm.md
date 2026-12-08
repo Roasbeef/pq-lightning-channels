@@ -2,7 +2,7 @@
 title: The chanfsm package
 type: implementation
 updated: 2026-12-07
-sources: [chanfsm/README.md, chanfsm/doc.go, chanfsm/table.go, chanfsm/sig.go, go.mod]
+sources: [chanfsm/README.md, chanfsm/doc.go, chanfsm/table.go, chanfsm/sig.go, chanfsm/sigadapter.go, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go, go.mod]
 ---
 
 # The chanfsm package
@@ -28,11 +28,38 @@ digest)`) and `Verifier` (`VerifyCommitment(height, digest, sig)`). Because
 the height is the leaf index, the seam carries no tree or counter
 ([why](../concepts/commitment-number-is-leaf.md)). The tests use a fake whose
 signature is a string and which errors if one height is signed with two
-digests; [`chansig`](chansig.md) provides real implementations of the seam.
+digests; [`chansig`](chansig.md) provides real implementations of the seam, and
+`sigadapter.go` connects them: `SignerOf` and `VerifierOf` wrap a chansig signer
+or verifier, and `DigestHash` turns the ledger's digest string into the 32 bytes
+chansig signs (a stand-in for a transaction sighash).
 
-What it does not cover, from its README: the deterministic simulation test,
-persisting the `Failed` state, forwarding, data loss recovery, an `error`
-message, timers and a limit on the commitment number. One behaviour is not in
+**The simulation.** `TestSimulation` runs two machines under one seeded
+scheduler with real keys in each signature mode (SHRINCS depth 4). A step is a
+command, a delivery, one effect of a node, a cut, a crash, a restart or a
+reconnection, so a crash falls before a write, between a write and its send and
+between two messages of one send. After every step it checks the ledger
+harness's invariants under the same names, and after the run turn liveness.
+Two byzantine events happen once per run: a flipped bit in a signature in
+flight and a validly signed `commitment_signed` out of turn, and each must fail
+the channel. One run of 100 seeds in PQC mode took 83 of the 135 table entries
+(84 in ECC mode), and its other counts are in the package README. A seed gives
+the same transcript twice. `TestSimulationLastLeaf` records a finding: at the
+last leaf the signer errors, the turn stays persisted, and the channel neither
+advances nor fails, even after a reconnection; what should happen is on issue 3
+([open questions](../open-questions.md)).
+
+**The replay bridge.** `TestPModelBridge` feeds the runs recorded by the
+[P model](pmodel.md) into the machine and compares what it emits with what the
+model's node printed, with three differences mapped by design. It replayed 4162
+lines and 2066 inputs with no divergence in one run.
+
+What the simulation does not reach: receiver checks against messages an honest
+peer never sends, every `channel_reestablish` rejection, and the 51 or 52 table
+entries random runs miss, which only the table conformance test covers.
+
+What it does not cover, from its README: persisting the `Failed` state,
+forwarding, data loss recovery, an `error` message, timers and a limit on the
+commitment number. One behaviour is not in
 the spec: while reestablishing, a peer message other than
 `channel_reestablish` fails the channel, and local commands are refused
 ([reconnection](../concepts/reconnection.md), [open questions](../open-questions.md)).

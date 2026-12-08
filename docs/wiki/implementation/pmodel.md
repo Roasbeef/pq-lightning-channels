@@ -2,7 +2,7 @@
 title: The P model
 type: implementation
 updated: 2026-12-07
-sources: [pmodel/README.md, pmodel/check.sh, Makefile]
+sources: [pmodel/README.md, pmodel/check.sh, chanfsm/pmodel_bridge_test.go, Makefile]
 ---
 
 # The P model
@@ -25,8 +25,15 @@ two recordings equal. It needs P 3.0.4. The README quotes one run: it exited
 mutant was caught.
 
 The recorded traces, in a line format described in the README, are what the
-replay bridge into the [Go state machine](chanfsm.md) will read. That bridge,
-and the deterministic simulation test, are in progress on other branches (see
-[verification layers](../concepts/verification-layers.md)). A passing honest
+replay bridge into the [Go state machine](chanfsm.md) reads
+(`chanfsm/pmodel_bridge_test.go`). Each node of each run becomes a machine, each
+input line is applied, and what the machine emits is compared with the node's
+output lines: refusals and failures by error identity, persisted records in full,
+messages with their fields, and the reconnection plan. Three differences are by
+design and mapped, and one run replayed 4162 lines and 2066 inputs with no
+divergence, so the model and the code agree on those runs. The traces cannot
+exercise E7, since honest cases fail the channel only on a corrupted signature.
+`pmodel/check.sh` was run in full on the pmodel branch and exited 0
+(`pmodel-verify.out`, not rerun on the merged tree). A passing honest
 case says only that these schedules found nothing. The README is
 [here](../../../pmodel/README.md).

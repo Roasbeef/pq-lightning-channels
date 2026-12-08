@@ -23,13 +23,19 @@ mode named by one byte (1 ECC, 2 PQC, 3 Hybrid). Three points carry weight:
   Hybrid mode.
 - Downgrade protection lies in the verifier's configured mode: a Hybrid
   verifier requires both halves.
-- Signatures are deterministic, so a retransmission is byte for byte the
+- Signatures are deterministic today, so a retransmission is byte for byte the
   original (rule C4).
 
 Two parts are stand-ins. The ECC half is a secp256k1 BIP 340 Schnorr signature
 where the design has P-521, and it is a single-signer signature where the
-design has a MuSig2 partial signature. Swapping the curve changes one file,
-`chansig/ecc.go`; MuSig2 needs a nonce exchange, a place in the ledger for
-the nonces and a retransmission rule, and is not built. The encoding, sizes and
+design has a MuSig2 partial signature. The MuSig2 form of the half is built in
+`chansig/musig.go` (two-party key aggregation, a verification nonce per height,
+a partial signature with its signing nonce, completion at broadcast), but it is
+not wired into `Signer` or `Verifier`: wiring it needs a nonce exchange, a
+place in the ledger for the nonces and a retransmission rule, and is waiting on
+the rulings on issue 8 ([chansig](../implementation/chansig.md)). Swapping the
+curve changes `chansig/ecc.go` and `chansig/musig.go`. One consequence of
+wiring it in: the ECC half would no longer be deterministic, so the third point
+above would hold for it only by resending the stored bytes. The encoding, sizes and
 costs are in [`chansig/README.md`](../../../chansig/README.md), summarized on the
 [chansig page](../implementation/chansig.md).

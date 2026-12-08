@@ -281,9 +281,11 @@ after any restore from a backup. Stateful signing through `pqsig` has been
 measured, once on one machine: 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms
 at depth 12, and in a separate single run at depth 20 key generation took 48.0
 s, one signature 55.2 s (854 bytes) and verification 95 microseconds. The
-implementation recomputes the tree on every signature, so depth 20 needs cached
-tree nodes before it is usable, and the budget above is a size a signer cannot
-yet reach. The figures and their provenance are on the wiki's
+implementation recomputed the tree on every signature. With the SHRINCS node
+cache, which `pqsig` now turns on, a signature takes tens of microseconds except
+the first in each 1,024-leaf bottom subtree, and at depth 20 the worst
+signature seen in the library's own run was 52 ms; key generation there took
+8.36 s. The figures and their provenance are on the wiki's
 [cost of signing](wiki/concepts/cost-of-signing.md) page. Stateless signing was
 measured at 94 ms.
 

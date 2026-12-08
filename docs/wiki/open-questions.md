@@ -9,8 +9,7 @@ sources: [docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-pr
 
 What has not been decided, built or verified, each entry self-contained so it
 can be filed as an issue. For what has, start at the [overview](overview.md).
-An entry says what it blocks and where it is discussed; one with an issue says
-which. When one is settled, move the answer to the page it belongs on and
+An entry says what it blocks, where it is discussed and which issue tracks it. When one is settled, move the answer to the page it belongs on and
 delete the entry here.
 
 ## Tracked as issues
@@ -31,13 +30,15 @@ Blocks: any text on splicing as the way out of an exhausted tree. Discussed in: 
 
 A balanced tree of depth d covers commitment numbers 0 to 2^d - 1, about a million at depth 20. The design says the channel then splices or signs statelessly, but nothing in the spec, the TLA+ model or the ledger bounds the commitment number or says which happens, who decides, or how the peer learns of it. `pqsig` refuses to sign past the last leaf and makes the stateless path an explicit call, so for now the choice is the caller's.
 
+The deterministic simulation test found what the code does today (`TestSimulationLastLeaf` pins it): the holder signs the last leaf, and at the next height the signer returns its error before anything is sent. The machine has already persisted the turn, so it stays in `Signed`, and after a reconnection it replays the turn and fails to sign again. The channel neither advances nor fails, and the peer waits. That is a record of behaviour, not a ruling.
+
 Blocks: a channel that lives past 2^d commitments. Discussed in: [spec](../spec/turn-protocol.md) section 11; [design.md](../design.md). Tracked in [#3](https://github.com/Roasbeef/pq-lightning-channels/issues/3).
 
 **Stateful SHRINCS signing recomputes the tree on every signature**
 
-The implementation in btcd pull request 2707 computes the authentication path from scratch on each stateful signature. Measured in `pqsig` on one machine, one run: 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms at depth 12, and a separate single run at depth 20 took 55.2 s for one signature, above the roughly 30 s that `pqsig/README.md` extrapolated, which is therefore low and not updated. A signer at depth 20 needs cached tree nodes or a traversal algorithm, in the library or a wrapper, and that changes what a node must store and protect.
+The implementation in btcd pull request 2707 computed the authentication path from scratch on each stateful signature: 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms at depth 12 in `pqsig`, and 55.2 s for one signature at depth 20 in a separate single run. The issue's first option, cached tree nodes in the library, is done in that pull request, and `pqsig` generates every key with the cache. A signature then takes tens of microseconds, except the first in each 1,024-leaf bottom subtree, which rebuilds the subtree (52 ms at worst at depth 20, one run). What remains open is what the cache costs a node to hold across a restart and at depth 20 (key generation took 8.36 s there), and the other options in the issue. See [cost of signing](concepts/cost-of-signing.md).
 
-Blocks: using depth 20 in practice, and any latency figure for turn taking with real signatures. Discussed in: [cost of signing](concepts/cost-of-signing.md). Tracked in [#4](https://github.com/Roasbeef/pq-lightning-channels/issues/4).
+Blocks: a latency figure for turn taking with real signatures at depth 20. Discussed in: [cost of signing](concepts/cost-of-signing.md). Tracked in [#4](https://github.com/Roasbeef/pq-lightning-channels/issues/4).
 
 **When does a channel spend through the combined funding leaf?**
 
@@ -57,116 +58,105 @@ With the leaf index equal to the commitment number, P4 is implied by P5 in the T
 
 Blocks: nothing; it is a cleanup of the spec, the model and the harness. Discussed in: [spec](../spec/turn-protocol.md) properties; `tla/TurnProtocol.tla`; `ledger/harness_test.go`. Tracked in [#7](https://github.com/Roasbeef/pq-lightning-channels/issues/7).
 
-## Not yet tracked
-
-### The state machine and the spec
-
 **What a node does with a local command between reconnecting and the peer's channel_reestablish**
 
 The spec does not say. `chanfsm` refuses add, fulfill, fail, sign and request while disconnected and while reestablishing ("no ledger until reestablished"), and the P model refuses them too. Whether the spec should require a refusal, or queue the command, is open.
 
-Blocks: a complete reconnection section in the spec. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md); [reconnection](concepts/reconnection.md).
+Blocks: a complete reconnection section in the spec. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md); [reconnection](concepts/reconnection.md). The replay bridge maps the two sides' refusals and counts 44 of them in its recorded traces ([P model](implementation/pmodel.md)). Tracked in [#9](https://github.com/Roasbeef/pq-lightning-channels/issues/9).
 
 **What a node does if the peer's first message is not channel_reestablish**
 
 BOLT 2 requires `channel_reestablish` first, and a restored ledger has no way to take any other message. `chanfsm` fails the channel with `ErrReestablishFirst` and the P model does the same, but the spec is silent.
 
-Blocks: the same section. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md) (what is not covered).
+Blocks: the same section. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md) (what is not covered). Tracked in [#10](https://github.com/Roasbeef/pq-lightning-channels/issues/10).
 
 **What remains of the receiver-side leaf check**
 
 `pqsig.Verify` now checks that the leaf named in a stateful signature equals the commitment's height, in the form the SHRINCS encoding of btcd pull request 2707 allows. That check is in `pqsig`, not in the ledger or the state machine, and no spec rule requires it. A stateless signature has no leaf, so it is tied to its height only by the message `chansig` signs. Whether the spec should state both as rules is open.
 
-Blocks: a spec rule for the check; any change of SHRINCS encoding. Discussed in: [spec](../spec/turn-protocol.md) section 11; [pqsig](implementation/pqsig.md).
+Blocks: a spec rule for the check; any change of SHRINCS encoding. Discussed in: [spec](../spec/turn-protocol.md) section 11; [pqsig](implementation/pqsig.md). Tracked in [#11](https://github.com/Roasbeef/pq-lightning-channels/issues/11).
 
 **The latency of turn taking, and whether an idle holder should yield unasked**
 
 An idle holder keeps the turn until asked (an interim ruling, spec section 9 point 5), so a node that does not hold the turn pays one round trip before it can send. Nothing has measured this, and real signing times add to every turn ([cost of signing](concepts/cost-of-signing.md)).
 
-Blocks: fixing the spec's point 5. Discussed in: [spec](../spec/turn-protocol.md) sections 9 and 11; [next.md](../next.md).
+Blocks: fixing the spec's point 5. Discussed in: [spec](../spec/turn-protocol.md) sections 9 and 11; [next.md](../next.md). Tracked in [#12](https://github.com/Roasbeef/pq-lightning-channels/issues/12).
 
 **Forwarding (P9) and data loss recovery**
 
 The ledger does not say which updates are locked in on which transition; under turn taking the non-holder learns that the holder's updates are locked in on the final `revoke_and_ack`. Data loss recovery, BOLT 2's `your_last_per_commitment_secret`, is not implemented: the ledger fails the channel where BOLT 2 would recover. The `Failed` state is not persisted, so a restarted node forgets that its channel failed.
 
-Blocks: any use of the machine in a real node. Discussed in: [next.md](../next.md); [spec](../spec/turn-protocol.md) section 11; [chanfsm](implementation/chanfsm.md).
+Blocks: any use of the machine in a real node. Discussed in: [next.md](../next.md); [spec](../spec/turn-protocol.md) section 11; [chanfsm](implementation/chanfsm.md). Tracked in [#13](https://github.com/Roasbeef/pq-lightning-channels/issues/13).
 
 **Liveness is checked only with one HTLC id per node**
 
 TLC checks liveness with one id and three faults. A run at two ids was not attempted; the safety run at that bound has 16,515,010 distinct states and took 452 seconds in the last recorded run. The P model checks liveness only as a drain at the end of each bounded run.
 
-Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in: [tla/README.md](../../tla/README.md); [verification layers](concepts/verification-layers.md).
-
-### The signature
+Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in: [tla/README.md](../../tla/README.md); [verification layers](concepts/verification-layers.md). Tracked in [#14](https://github.com/Roasbeef/pq-lightning-channels/issues/14).
 
 **The ECC half as a MuSig2 partial signature, and MuSig2 on P-521**
 
-The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. That needs a nonce exchange, a place in the ledger for the nonces and a rule for retransmission (the same partial signature needs the same nonce, which must never sign a different message). MuSig2 on P-521 is itself unspecified; the 521-bit group order is awkward for nonce and challenge derivation. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
+The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves, whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 is itself unspecified; the 521-bit group order is awkward for nonce and challenge derivation. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
 
-Blocks: the real ECC half; the P-521 swap changes only `chansig/ecc.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md).
+Blocks: the real ECC half; the P-521 swap changes `chansig/ecc.go` and `chansig/musig.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
 
 **How a channel names, negotiates and changes its signature mode**
 
 `chansig` names a mode with one byte and a channel type is meant to fix it, matching the three funding leaves. No document says how the mode is negotiated, whether it can change during a channel's life (for example falling back to PQC when ECC leaves are disabled), or what the peers do on disagreement. `chansig` only ensures a change of mode never makes a leaf sign two messages.
 
-Blocks: stating the fallback the hybrid mode exists for. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md).
+Blocks: stating the fallback the hybrid mode exists for. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md). Tracked in [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15).
 
 **The signed message tag and the deterministic ECC nonce**
 
 The tag `pq-lightning-channels/chansig/v0` is a placeholder until the spec fixes the message each half signs. The ECC half uses RFC 6979 nonces with no auxiliary randomness so that a retransmission is byte for byte the original, which gives up BIP 340's protection against fault and side-channel attacks. Both are choices to confirm.
 
-Blocks: a wire format for `commitment_signed`. Discussed in: [chansig README](../../chansig/README.md).
+Blocks: a wire format for `commitment_signed`. Discussed in: [chansig README](../../chansig/README.md). Tracked in [#16](https://github.com/Roasbeef/pq-lightning-channels/issues/16).
 
 **Whether a per-commitment HTLC key may reuse one stateless component**
 
 The SHRINCS specification's cheapest key generation is 309,054 compressions, most of it the stateless component. Reusing that component across the fresh per-commitment HTLC keys would avoid regenerating it each time. Answering it needs the part of the specification that was not read, and probably its authors.
 
-Blocks: the cost of the per-commitment HTLC key. Discussed in: [design.md](../design.md) (open questions); [SHRINCS source](sources/shrincs-spec.md).
-
-### The base layer and the channel type
+Blocks: the cost of the per-commitment HTLC key. Discussed in: [design.md](../design.md) (open questions); [SHRINCS source](sources/shrincs-spec.md). Tracked in [#17](https://github.com/Roasbeef/pq-lightning-channels/issues/17).
 
 **The base layer has no BIP text**
 
 Every script, leaf version, leaf hash, opcode and sighash flag in this repository is an assumption about a proposal with no BIP text. In particular it is unknown whether a signature can be checked against data on the stack; a way to verify one signature over a Merkle root of several transactions would remove the per-HTLC signatures.
 
-Blocks: anything on chain: scripts, transactions, vectors. Discussed in: [design.md](../design.md); [Delving source](sources/delving-3338.md).
+Blocks: anything on chain: scripts, transactions, vectors. Discussed in: [design.md](../design.md); [Delving source](sources/delving-3338.md). Tracked in [#18](https://github.com/Roasbeef/pq-lightning-channels/issues/18).
 
 **Fee bumping in PQC-only mode**
 
 The commitment pays no fee; a child that spends the anchor does, and version 3 rules limit it to 1,000 virtual bytes (recalled, not re-read). A wallet input signed with a stateless SHRINCS signature is 5,777 witness bytes, about 1,444 virtual bytes, so a node cannot bump with one. It needs wallet outputs spendable with stateful signatures, unless the relay limit or the witness discount changes. The owner is to raise it with the authors of the base-layer proposal.
 
-Blocks: a channel that works once only PQC leaves do. Discussed in: [design.md](../design.md) (force close); [stack handoff](../stack-handoff.md).
+Blocks: a channel that works once only PQC leaves do. Discussed in: [design.md](../design.md) (force close); [stack handoff](../stack-handoff.md). Tracked in [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 
 **max_accepted_htlcs against message size**
 
 A Lightning message is at most 65,535 bytes. With stateful HTLC signatures of about 645 bytes plus 132 for the ECC signature, one `commitment_signed` holds roughly 80 HTLCs, and 11 with stateless ones (arithmetic). The channel type either lowers `max_accepted_htlcs` from the 114 of pull request 1330 or splits the message.
 
-Blocks: the channel type's parameters. Discussed in: [design.md](../design.md); [stack handoff](../stack-handoff.md).
+Blocks: the channel type's parameters. Discussed in: [design.md](../design.md); [stack handoff](../stack-handoff.md). Tracked in [#20](https://github.com/Roasbeef/pq-lightning-channels/issues/20).
 
 **The feature bit, and the migration of existing channels**
 
 The channel type needs a feature bit, and whether it depends on 82 and 83 is for the BOLT issue. Moving an existing channel is a splice that changes the channel type (pull request 1340), which also renews an exhausted funding key.
 
-Blocks: a BOLT proposal. Discussed in: [design.md](../design.md) (moving existing channels); [related pull requests](sources/bolts-prs-related.md).
+Blocks: a BOLT proposal. Discussed in: [design.md](../design.md) (moving existing channels); [related pull requests](sources/bolts-prs-related.md). Tracked in [#21](https://github.com/Roasbeef/pq-lightning-channels/issues/21).
 
 **Which protofsm API, and the unmerged btcd dependency**
 
 The state machine builds on lnd pull request 11229, still open, pinned at one commit in `go.mod`. `pqsig` uses btcd pull request 2707 through a `replace` to the author's fork, to be dropped on merge. Either pull request changing shape changes this code.
 
-Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../chanfsm/README.md); [btcd source](sources/btcd-pr-2707.md).
+Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../chanfsm/README.md); [btcd source](sources/btcd-pr-2707.md). Tracked in [#22](https://github.com/Roasbeef/pq-lightning-channels/issues/22).
 
 ## Contradictions and stale statements found
 
 These are recorded and not resolved here, except where a document was
 updated to match the tree.
 
-- The depth-20 signing time. `pqsig/README.md` extrapolates about 30 seconds
-  and says depth 20 was not run; a later single run measured 55.2 s. The README
-  is outside the documentation's ownership and still carries the estimate, and
-  [cost of signing](concepts/cost-of-signing.md) states the measurement.
 - `docs/design.md` said the state machine, the simulation test and the P models
   were not started, and that signing time was not measured. The first is now
-  half true (the simulation test is not built) and the second partly measured.
+  false (the simulation test and the replay bridge are built) and the second
+  measured, including with the node cache.
   The design text was updated in the same change as this page.
 - `docs/stack-handoff.md` lists C2 as work to do and says channels has no
   signatures. It is dated 2026-12-07 as a baseline; a note on its channels row

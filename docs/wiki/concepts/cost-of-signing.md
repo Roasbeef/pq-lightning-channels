@@ -13,31 +13,46 @@ stateful signing but said signing time on real hardware had not been measured.
 These are the measurements so far. Each is one run on one machine, so treat
 them as orders of magnitude, and none says anything about security.
 
-**Depths 4 to 12.** `go test ./pqsig -run xxx -bench . -benchtime 20x -count=1`
-on an Apple M4 Max (16 cores, arm64, darwin), Go 1.27.3, one run, signing with
-the last leaf. Copied from [`pqsig/README.md`](../../../pqsig/README.md):
+**Depths 4 to 12, before and after the node cache.** `go test ./pqsig -run xxx
+-bench . -benchtime 20x -count=1` on an Apple M4 Max (16 cores, arm64, darwin),
+Go 1.27.3, signing with the last leaf, gave the "before" signing and key
+generation columns. The cached columns are from `go test ./pqsig -run xxx
+-bench 'KeyGen|BenchmarkSign$|BenchmarkVerify$' -benchtime 20x -count=1` on the
+same machine, one run with other work running. Copied from
+[`pqsig/README.md`](../../../pqsig/README.md):
 
-| depth | leaves | signature (bytes) | sign | verify | key generation |
-|------:|-------:|------------------:|-----:|-------:|---------------:|
-| 4 | 16 | 596 | 0.44 ms | 14 us | 17 ms |
-| 8 | 256 | 660 | 7.1 ms | 14 us | 25 ms |
-| 10 | 1024 | 693 | 28 ms | 15 us | 48 ms |
-| 12 | 4096 | 725 | 127 ms | 16 us | 140 ms |
+| depth | leaves | signature (bytes) | sign, before | sign, cached | verify | key generation, before | key generation, cached |
+|------:|-------:|------------------:|-------------:|-------------:|-------:|-----------------------:|-----------------------:|
+| 4 | 16 | 596 | 0.44 ms | 27 us | 18 us | 17 ms | 25 ms |
+| 8 | 256 | 660 | 7.1 ms | 27 us | 19 us | 25 ms | 35 ms |
+| 10 | 1024 | 693 | 28 ms | 25 us | 17 us | 48 ms | 63 ms |
+| 12 | 4096 | 725 | 127 ms | 1.8 ms | 18 us | 140 ms | 67 ms |
 
-**Depth 20.** A separate single run, reported to the agent that wrote this
-page and not recorded in a repository file, measured key generation at 48.0 s,
-one signature at 55.2 s (854 bytes) and verification at 95 microseconds. The
-machine and command were not recorded with it. The 854 bytes is the size the
-design draft gives for a depth-20 stateful signature, about 855.
+The depth 12 cached figure is the mean of 20 signatures at the last leaf, the
+first of which rebuilt the bottom subtree. Key generation differences between
+the two runs are not claimed, since each is one run under different load.
 
-Signing time grows about fourfold per two levels, and the implementation
-recomputes the whole tree on every signature. So depth 20, the size the design
-draft proposes for the funding key, is not usable until the tree nodes are
-cached, in the library or in a wrapper; the cost of that is what a node must
-then store and protect. The measured 55.2 s is above the roughly 30 s that
-`pqsig/README.md` extrapolated (127 ms times 256), so that extrapolation was low
-by almost a factor of two, and the README is not updated here. The
-[open question](../open-questions.md) is tracked in issue 4.
+**The node cache.** Stateful signing used to recompute the whole tree on every
+signature, so cost grew about fourfold per two levels. The cache, in the
+commit of btcd pull request 2707 that `go.mod` names, keeps the top of the tree
+and the one 1,024-leaf bottom subtree that holds the leaf in use. It holds
+public nodes only and does not change a signature. The first signature in each
+new bottom subtree rebuilds that subtree; every other one reads its path from
+memory. This is the first option of the issue that
+[open questions](../open-questions.md) tracks as issue 4, done in that pull
+request. `MaxDepth` in `pqsig` is now 30, the deepest tree the cache holds.
+
+**Depth 20.** Measured in the `shrincs` module on the same machine, one run
+each, with the cache: key generation 8.36 s; a first signature of 96 ms (taken
+before a later change that keeps subtree zero, not re-measured); a mean of 104
+us over the first 4,096 counters; a worst later signature of 52 ms, at a new
+bottom subtree; 854 bytes. Without the cache, an earlier single run through
+`pqsig` gave key generation 48.0 s, signing 55.2 s and verification 95 us. The
+`pqsig` README used to extrapolate about 30 s for the uncached signature, which
+was low; the extrapolation is gone from it. Depth 20, the size the design draft
+proposes for the funding key, is therefore usable for signing, and what is left
+open is what a node does at a bottom-subtree boundary (tens of milliseconds
+once per 1,024 commitments) and how long it takes to generate a key.
 
 **Stateless.** A stateless signature is 5,777 bytes; at the depths above it took
 94 ms to sign and 94 us to verify, whatever the depth (same README). The
@@ -46,6 +61,8 @@ specification, not measured here.
 
 **Modes.** `chansig` adds the ECC half. In [`chansig/README.md`](../../../chansig/README.md),
 ECC signs in 0.15 ms and verifies in 0.11 ms, and a Hybrid signature at depth
-10 is 761 bytes and signs in 30 ms, dominated by SHRINCS. See
+10 is 761 bytes; its 30 ms signing time was taken before the cache, so it was
+dominated by an uncached SHRINCS signature and has not been rerun. See
 [signature modes](signature-modes.md). A turn's latency with real signatures has
-not been measured, and depths past 12 are not in the repository's benchmarks.
+not been measured, and depths past 12 are in the repository's benchmarks only
+through the `shrincs` module's own runs quoted above.
