@@ -46,3 +46,23 @@ None is applied to the spec, the model or the ledger yet.
 Added `docs/stack-handoff.md`: where each of the four repositories is,
 the owner rulings, the order of the next steps across repositories, the
 open owner decisions and the gates. Linked from `docs/next.md`.
+
+## [2026-12-07] change | Apply the three owner rulings
+
+Applied the rulings that `docs/next.md` listed as not yet applied. The
+funding tree in `docs/design.md` has exactly three leaves (ECC with
+MuSig2, SHRINCS two-of-two, and a combined leaf), with no identity leaf;
+the announcement proof is left to pq-lightning-gossip. The commitment
+number is now the leaf index of `pq_funding_key`: the separate counter is
+gone from the spec (rules G1, C4, S1, S2, section 4 and the figures), the
+TLA+ model (the `leaf` and `pl` fields, the `leaf` field of messages and
+signature records, and `CounterPersisted`) and the ledger (`nextLeaf`,
+`NextLeaf`, and the `Leaf` fields of `CommitmentSigned` and `InFlight`).
+P4 `NoLeafReuse` is restated over commitment numbers in the spec, the
+model and the harness; it is now implied by P5 `ExactReplay`.
+`MutSignBeforePersist` is still refuted by `NoLeafReuse`. The
+stateful-signing text in design.md says that a tree's leaves are all
+generated up front and then run out; the spec's open point on checking
+the peer's leaf indexes is reduced to whether the verifier checks the
+index inside the PQC half. TLC's results in `tla/README.md` and the
+coverage figure in `docs/next.md` are from fresh runs after the change.

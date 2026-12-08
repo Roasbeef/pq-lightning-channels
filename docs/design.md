@@ -1,7 +1,9 @@
 # pq-lightning-channels: design draft
 
-Date: 2026-12-07. Status: draft for the owner to rule on. Nothing here is
-implemented, and nothing here is proven. The base-layer proposal it builds
+Date: 2026-12-07. Status: draft for the owner to rule on. The owner's
+rulings of 2026-12-07 on the funding tree and on the funding key's leaf
+index are applied. Nothing here is implemented, and nothing here is
+proven. The base-layer proposal it builds
 on is itself a high-level design with no BIP text yet, so every script
 below is an assumption about what that proposal will allow.
 
@@ -41,9 +43,9 @@ intended shape: zero or more ECC leaves and at least one PQC leaf in the
 same tree.
 
 SHRINCS has a 48-byte public key and two ways to sign under it. A stateful
-signature is 548 to 4,619 bytes and needs a counter that never repeats. A
-stateless signature is 5,777 bytes and needs no state. A verifier accepts
-either.
+signature is 548 to 4,619 bytes and needs a leaf index that never
+repeats. A stateless signature is 5,777 bytes and needs no state. A
+verifier accepts either.
 
 Three properties of SHRINCS shape everything below.
 
@@ -92,24 +94,34 @@ Changed, because there is no key path:
 
 ## The funding output
 
+The funding tree has exactly three leaves.
+
 ```mermaid
 flowchart TD
     root["Funding output: Merkle root"]
     ecc["ECC leaf<br/>P_agg OP_CHECKSIG<br/>P_agg = MuSig2 of both P-521 funding keys"]
     pqc["PQC leaf<br/>pq_funding_A OP_CHECKSIGVERIFY<br/>pq_funding_B OP_CHECKSIG"]
-    id["Identity leaf, never spent<br/>OP_RETURN, hash of both node ids"]
+    both["Combined leaf<br/>P_agg OP_CHECKSIGVERIFY<br/>pq_funding_A OP_CHECKSIGVERIFY<br/>pq_funding_B OP_CHECKSIG"]
     root --> ecc
     root --> n1[" "]
     n1 --> pqc
-    n1 --> id
+    n1 --> both
 ```
 
 The ECC leaf is one P-521 Schnorr signature made with MuSig2. The PQC leaf
-is a two-of-two with one SHRINCS signature each. The identity leaf commits
-to the two node identities so that a channel announcement can prove who
-owns the output without funding-key signatures. It is specified with the
-gossip analysis in
-pq-lightning-gossip (`docs/signatures.md`).
+is a two-of-two with one SHRINCS signature each. The combined leaf needs
+both: the MuSig2 signature and the two SHRINCS signatures. The scripts,
+the leaf versions and the leaf hashes are assumptions, since the base layer
+has no BIP text. In particular the combined leaf assumes that one leaf can
+check a P-521 signature and SHRINCS signatures together; the proposal
+describes a hybrid as a kind of signature in a PQC leaf, not as separate
+checks.
+
+The tree has no other leaf, so its root follows from the four funding keys
+alone. A channel announcement reveals the three leaves and the funding keys
+sign it, as BOLTs PR 1371 does with `merkle_root_hash`. That proof is
+specified in pq-lightning-gossip (`docs/spec/pq-gossip.md`, "The
+funding-key proof").
 
 The ECC leaf sits one level above the other two, so the path that is used
 most has the shortest proof.
@@ -238,14 +250,22 @@ are valid either way.
 `pq_funding_key` is fixed in the funding output and signs once per update.
 There are two ways to run it.
 
-*Stateful.* A balanced tree of depth 20 allows about a million updates at
-about 855 bytes each, and costs 547,649,022 compressions to generate (from
-the SHRINCS spec's table). Depth 16 allows 65,536 updates and costs
-34,502,142. When the tree is nearly used up, the channel splices to a new
-funding output with new keys. The counter is written in the same database
-transaction as the commitment it signs. A Lightning node already has to
-get this right: a node that rolls back its channel state loses funds
-today.
+*Stateful.* Leaf *n* of a node's `pq_funding_key` signs the peer's
+commitment number *n*: the commitment number is the leaf index. There is
+no separate counter to persist. A node already writes the commitment it
+signs before it releases the signature (spec rule S2), and turn taking
+with exact replay gives one transaction per commitment number, so a
+retransmission signs the same message with the same leaf. A node whose
+channel state rolls back loses funds today, and `channel_reestablish`
+already stops a node that is behind its peer from signing (spec rule E7).
+
+A tree does not have 2^48 leaves, the range of BOLT 2's commitment
+numbers. All of a tree's leaves are generated when the key is made. A
+balanced tree of depth 20 has about a million, at about 855 bytes a
+signature, and costs 547,649,022 compressions to generate (from the
+SHRINCS spec's table). Depth 16 has 65,536 and costs 34,502,142. Once the
+commitment number passes the last leaf, the channel splices to fresh
+funding keys or signs statelessly.
 
 *Stateless.* 5,777 bytes and about 1.7 million compressions per update,
 with a budget of 2^40 that no channel will reach. The SHRINCS spec itself
@@ -253,10 +273,9 @@ suggests this for Lightning, on the grounds that the size only matters in
 a force close. That is true on chain. It is not true on the wire or in
 CPU: every update pays for it.
 
-Recommendation: stateful by default, stateless as the rule after any
-restore or any doubt about the counter. Signing time on real hardware was
-not measured, and the recommendation should be checked against a
-measurement.
+Recommendation: stateful by default, stateless after the last leaf and
+after any restore from a backup. Signing time on real hardware was not
+measured, and the recommendation should be checked against a measurement.
 
 ### Message size bounds the HTLC count
 
@@ -321,10 +340,11 @@ same transactions, so the same signatures from the same leaves. The rule
 "an unfinished turn retransmits the same updates" is the rule the
 signature scheme needs.
 
-**One commitment in flight means one leaf in flight.** The counter for
-`pq_funding_key` advances once per turn, at a point both sides agree on.
-There is no window in which two unrevoked commitments each hold a
-signature whose leaf the signer has to track.
+**One commitment in flight means one leaf in flight.** Leaf *n* of
+`pq_funding_key` signs commitment number *n*, and each turn signs each
+node's next commitment once, at a point both sides agree on. There is no
+window in which two unrevoked commitments each hold a signature whose leaf
+the signer has to track.
 
 **The same holds for MuSig2 nonces.** The nonce bookkeeping in the simple
 taproot channels spec, with a list of nonces per active commitment in
@@ -374,7 +394,7 @@ as a reference. It does not build a link, a switch, or a wallet.
 
 | Layer | What it is | Modelled on |
 |---|---|---|
-| Ledger | A value model of the protocol state: the update log, the two commitments, whose turn it is, and the stateful signing counters. No amounts, scripts or signatures. Every method returns a new ledger | lnd 11270 |
+| Ledger | A value model of the protocol state: the update log, the two commitments, and whose turn it is. The commitment number doubles as the stateful leaf index. No amounts, scripts or signatures. Every method returns a new ledger | lnd 11270 |
 | State machine | `protofsm` states over the ledger. A transition returns the next state and a list of effects as values, and never signs or sends. A transition table lists every transition, and the tests fail on one that is not listed | lnd 11271 |
 | Simulation test | Both ends as real state machines in a deterministic scheduler, driven by a random workload with disconnections and crashes at every write, with a check that the same seed gives the same transcript | lnd 11272 |
 | P models | Two node machines and a world that drives them, with monitors, and counterexample profiles that each remove one rule and must be caught. A bridge replays recorded runs into the Go state machine | lnd 11274 |
@@ -407,8 +427,9 @@ yet.
 3. **Both halves or neither.** A node never revokes a commitment before it
    holds valid signatures for the next one in both the ECC and the PQC
    half.
-4. **No leaf signs twice.** For every stateful key, no leaf index signs
-   two different messages, across any sequence of retransmissions, yields,
+4. **No leaf signs twice.** For `pq_funding_key`, whose leaf index is the
+   commitment number, no commitment number is signed with two different
+   messages, across any sequence of retransmissions, yields,
    disconnections and crashes. This is the property the design leans on
    most and it is new to this channel type.
 5. **Exact replay.** After a reconnection, an unfinished turn's
@@ -526,9 +547,13 @@ separated, and every hop's CLTV delta would have to exceed its
   spec's cheapest key generation is 309,054 compressions, most of it the
   stateless component. This needs the part of the spec that was not read,
   and probably its authors.
-- Whether the PQC leaves should require hybrid signatures while P-521
-  stands, as a hedge against a state-reuse bug.
-- The exact identity leaf, and whether unannounced channels carry it.
+- When a channel spends the funding output through the combined leaf
+  rather than the ECC or the PQC leaf. The three-leaf tree is settled; its
+  use is not written down here.
+- How the leaf index relates to the commitment number after a splice to
+  fresh funding keys. Commitment numbers continue across a splice (BOLT 2
+  splicing, recalled, not re-read), and a fresh tree starts at leaf 0, so
+  the mapping needs an offset fixed at the splice or some other rule.
 - Stateless and stateful signing times on real hardware.
 - The latency cost of turn taking, measured. For now an idle node keeps
   the turn until asked (spec section 9, point 5); whether it should hand
@@ -559,5 +584,5 @@ The same rule as pq-sphinx: the transaction code is written against the
 signature interface and never names a scheme, so that a different
 hash-based scheme, or different parameters, is a new implementation of the
 interface and not a rewrite. The ledger and the state machine know nothing
-about signatures beyond the counters, so they can be built and checked
-before the base-layer script is final.
+about signatures beyond the commitment number and the digest, so they can
+be built and checked before the base-layer script is final.

@@ -50,8 +50,10 @@ about any of them is proven.
    the core channel state machine is wanted, as a reference. Verification
    uses P and PlusCal.
 
-Rulings 3, 4 and 5 are NOT applied to any repo yet. Each sibling's
-docs/next.md says so under "Owner rulings not yet applied".
+Rulings 3, 4 and 5 were not applied to any repo when this page was
+written. pq-lightning-channels and pq-lightning-gossip have since applied
+them (steps C1b and G2 below), in commits not pushed when this was
+revised; each one's docs/next.md lists them as rulings.
 
 ## What to do next, in order
 
@@ -60,8 +62,9 @@ docs/next.md says so under "Owner rulings not yet applied".
    counter from docs/spec/turn-protocol.md (rule S2, section 11),
    tla/TurnProtocol.tla and ledger/, restating NoLeafReuse over
    commitment numbers; rewrite design.md's stateful-signing text. That
-   repo's docs/next.md lists this as step 0. Done when `make check` and
-   `tla/check.sh` exit 0 and the mutants are still refuted.
+   repo's docs/next.md listed this as step 0. Done when `make check` and
+   `tla/check.sh` exit 0 and the mutants are still refuted. Applied on
+   2026-12-07.
 2. **G2, gossip rework** (pq-lightning-gossip). Remove the identity leaf
    from docs/spec/pq-gossip.md, scripts/sizes.py, docs/signatures.md and
    docs/next.md; supersede ADR-001 with a new ADR; drop the stated
