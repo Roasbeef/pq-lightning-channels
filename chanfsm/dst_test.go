@@ -26,14 +26,15 @@ import (
 // effects of each event one at a time: a Persist writes the disk, a Send is
 // sealed (which signs) and its wire messages are released one by one. A step
 // of the scheduler is one of: a local command, the delivery of the next
-// message in one direction, one effect of a node, a cut of the connection, a
-// crash, a restart, a reconnection, and two byzantine events, a flipped bit
-// in a signature in flight and a validly signed commitment_signed out of
-// turn. Since effects are carried out one per step, a crash lands before a
-// Persist is written, between a Persist and the Send after it, and between
-// two messages of one Send. A crashed node keeps only its disk and comes
-// back through Restart and channel_reestablish, and so does a node that
-// loses the connection.
+// message in one direction, one effect of a node, a failed write, a cut of
+// the connection, a crash, a restart, a reconnection, and two byzantine
+// events, a flipped bit in a signature in flight and a validly signed
+// commitment_signed out of turn. Since effects are carried out one per step,
+// a crash lands before a Persist is written, between a Persist and the Send
+// after it, and between two messages of one Send. A crashed node keeps only
+// its disk and comes back through Restart and channel_reestablish. A cut and
+// a failed write take the same path: the driver discards the machine and
+// continues from Restart with its disk.
 //
 // After every step the simulation checks the invariants of the ledger
 // harness (ledger/harness_test.go) under the same names, and after the run,
@@ -101,6 +102,7 @@ type simStats struct {
 	crashBeforeSend, crashMidSend int
 	crashAfterWrite               int
 	cuts, reconnects              int
+	failedWrites                  int
 	resent, identical             int
 	corruptFails, injectFails     int
 	exhausted, live               int
@@ -117,6 +119,7 @@ func (s *simStats) add(o *simStats) {
 	s.crashAfterWrite += o.crashAfterWrite
 	s.crashMidSend += o.crashMidSend
 	s.cuts += o.cuts
+	s.failedWrites += o.failedWrites
 	s.reconnects += o.reconnects
 	s.resent += o.resent
 	s.identical += o.identical
@@ -130,14 +133,14 @@ func (s *simStats) add(o *simStats) {
 func (s *simStats) String() string {
 	return fmt.Sprintf("%d runs, %d steps, %d turns; crashes: %d idle, "+
 		"%d before a write, %d between a write and its send, %d "+
-		"before a send, %d mid-send; %d cuts, %d reconnections; %d "+
-		"commitment_signed resent, %d re-signed byte-identical; "+
-		"failed on %d corrupted and %d injected messages; %d reached "+
-		"the last leaf; %d liveness checks passed", s.runs, s.steps,
-		s.turns, s.crashIdle, s.crashBeforeWrite, s.crashAfterWrite,
-		s.crashBeforeSend, s.crashMidSend, s.cuts, s.reconnects,
-		s.resent, s.identical, s.corruptFails, s.injectFails,
-		s.exhausted, s.live)
+		"before a send, %d mid-send; %d failed writes; %d cuts, %d "+
+		"reconnections; %d commitment_signed resent, %d re-signed "+
+		"byte-identical; failed on %d corrupted and %d injected "+
+		"messages; %d reached the last leaf; %d liveness checks "+
+		"passed", s.runs, s.steps, s.turns, s.crashIdle,
+		s.crashBeforeWrite, s.crashAfterWrite, s.crashBeforeSend,
+		s.crashMidSend, s.failedWrites, s.cuts, s.reconnects, s.resent,
+		s.identical, s.corruptFails, s.injectFails, s.exhausted, s.live)
 }
 
 // simWorld is one simulated channel.
@@ -155,10 +158,10 @@ type simWorld struct {
 	queue [2][]simMsg
 
 	// Fault weights of this run, drawn from the seed.
-	crashW, cutW int
-	byzantine    simTaint
-	byzAt        int
-	byzDone      bool
+	crashW, cutW, failW int
+	byzantine           simTaint
+	byzAt               int
+	byzDone             bool
 
 	failed    bool
 	exhausted bool
@@ -198,6 +201,7 @@ func newSimWorld(t testing.TB, keys *simKeys, seed uint64,
 	if w.byzantine > simInjected {
 		w.byzantine = simHonest
 	}
+	w.failW = w.rng.IntN(3)
 
 	for i := range 2 {
 		lesser := i == 0
@@ -222,8 +226,8 @@ func newSimWorld(t testing.TB, keys *simKeys, seed uint64,
 		hk := [2]uint64{uint64(1 - i), 0}
 		w.byHeight[hk] = simDigest(l.Remote(), ledger.Remote, lesser)
 	}
-	w.logf("seed %d mode %v crash %d cut %d byzantine %d", seed,
-		keys.mode, w.crashW, w.cutW, w.byzantine)
+	w.logf("seed %d mode %v crash %d cut %d fail %d byzantine %d", seed,
+		keys.mode, w.crashW, w.cutW, w.failW, w.byzantine)
 
 	return w
 }
@@ -497,13 +501,29 @@ func (w *simWorld) effect(i int) {
 }
 
 // fromDisk discards node i's machine and continues the node from Restart
-// with its disk. A driver does this on a lost connection, as it does after a
-// crash (rule E1), so no reconnection state is ever built from a machine's
-// memory.
+// with its disk. A driver does this on a lost connection and on a failed
+// write, as it does after a crash (rule E1), so no reconnection state is
+// ever built from a machine's memory.
 func (w *simWorld) fromDisk(i int, why string) {
 	n := w.nodes[i]
 	n.state = Restart(n.disk)
 	w.logf("%s %s: restart from %T", n.name, why, n.disk.Turn())
+}
+
+// failWrite makes node i's next effect, a write, fail. The driver carries out
+// no later effect of the event, discards the machine and continues from
+// Restart with its unchanged disk. The connection drops with it, because a
+// machine in Disconnected must send channel_reestablish before anything else.
+func (w *simWorld) failWrite(i int) {
+	n := w.nodes[i]
+	w.stats.failedWrites++
+	w.logf("%s write fails; %d effects dropped", n.name, len(n.todo))
+
+	n.todo, n.wrote = nil, false
+	w.fromDisk(i, "failed a write")
+	if w.up {
+		w.dropConn()
+	}
 }
 
 // sealFailed handles a Send whose signer failed. The only failure an honest
@@ -783,6 +803,9 @@ func (w *simWorld) actions() []simAction {
 			// simulation is for, so it is likelier there.
 			quiet = false
 			add(4*w.crashW, func() { w.crash(i) })
+			if n.todo[0].kind == todoPersist {
+				add(4*w.failW, func() { w.failWrite(i) })
+			}
 			add(120, func() { w.effect(i) })
 			continue
 		}
@@ -1091,6 +1114,7 @@ func TestSimulation(t *testing.T) {
 			require.Positive(t, total.crashBeforeWrite)
 			require.Positive(t, total.crashAfterWrite)
 			require.Positive(t, total.crashMidSend)
+			require.Positive(t, total.failedWrites)
 			require.Positive(t, total.resent)
 			require.Positive(t, total.identical)
 			require.Positive(t, total.corruptFails)
