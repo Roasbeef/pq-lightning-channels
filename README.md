@@ -1,0 +1,17 @@
+# pq-lightning-channels
+
+A Lightning channel type for a base layer with hash-based signatures:
+every output is a script tree with an elliptic-curve half for daily use
+and a SHRINCS half that is signed on every update, so a channel always
+holds a complete exit that needs no elliptic curve. Updates take turns, as
+in `option_simplified_update`.
+
+This is a design draft. There is no code, the base-layer proposal it
+builds on has no BIP text yet, and nothing about its security is proven.
+
+- [Design draft](docs/design.md): the outputs, the keys, the turn-taking
+  update protocol and the verification plan.
+
+Related: [pq-sphinx](https://github.com/Roasbeef/pq-sphinx) for the onion,
+pq-bolt-noise for the transport handshake, and
+pq-lightning-gossip for gossip and invoice signatures.

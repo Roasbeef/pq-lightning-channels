@@ -1,0 +1,541 @@
+# pq-lightning-channels: design draft
+
+Date: 2026-12-07. Status: draft for the owner to rule on. Nothing here is
+implemented, and nothing here is proven. The base-layer proposal it builds
+on is itself a high-level design with no BIP text yet, so every script
+below is an assumption about what that proposal will allow.
+
+## Sources, and how much of each was read
+
+| Source | What it is | Read |
+|---|---|---|
+| [Delving 3338](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338) | The base-layer proposal: a Merkle tree of scripts with two leaf versions | All seven posts as of 2026-12-08 00:47 UTC |
+| [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8/SHRINCS.md) | The hash-based signature scheme | Overview, performance, rationale, parameters. Not the algorithms or the state-management section |
+| [BOLTs PR 1330](https://github.com/lightning/bolts/pull/1330) | Zero-fee taproot channels on v3 transactions, feature 82/83, open | Summarized from the diff by a research pass |
+| [BOLTs PR 1228](https://github.com/lightning/bolts/pull/1228) | Zero-fee commitments, feature 40/41, merged 2026-05-04 | Same |
+| [BOLTs PR 995](https://github.com/lightning/bolts/pull/995) | Simple taproot channels, merged 2026-05-04 | Same |
+| [BOLTs PR 1340](https://github.com/lightning/bolts/pull/1340) | Upgrade channel type when splicing, open | Same |
+| [BOLTs PR 1324](https://github.com/lightning/bolts/pull/1324) | TLVs for splicing taproot channels, open | Same |
+| [BOLTs PR 1371](https://github.com/lightning/bolts/pull/1371) | Gossip version 2, open | Same |
+| [BOLTs PR 867](https://github.com/lightning/bolts/pull/867) | `option_simplified_update`, turn-taking updates, closed 2026-05-30 with a request to revive it | Same |
+| lnd PRs [11269](https://github.com/lightningnetwork/lnd/pull/11269) to [11274](https://github.com/lightningnetwork/lnd/pull/11274) | The `chanfsm` stack: ledger, state machine and actor, simulation test, Lean proofs, P models | PR descriptions and the package README, read directly |
+
+The BOLT facts were gathered from the pull requests on 2026-12-07 and have
+not been checked a second time against the diffs. Sizes marked
+"arithmetic" are computed here and were not produced by code.
+
+## What the base layer gives us
+
+The proposal is a new output type that commits to the root of a Merkle
+tree of scripts. There is no key path. Leaves come in two versions:
+
+- **PQC leaves.** A signature is SHRINCS, or a hybrid of SHRINCS and
+  P-521.
+- **ECC leaves.** A signature is P-521.
+
+There is no secp256k1 in the new output type. ECC leaves may be disabled by
+a later soft fork, and a Tripwire sets that expectation in consensus. The
+proposal says wallets must provide a SHRINCS path so that funds are not
+stranded when that happens, and in the thread the authors confirm the
+intended shape: zero or more ECC leaves and at least one PQC leaf in the
+same tree.
+
+SHRINCS has a 48-byte public key and two ways to sign under it. A stateful
+signature is 548 to 4,619 bytes and needs a counter that never repeats. A
+stateless signature is 5,777 bytes and needs no state. A verifier accepts
+either.
+
+Three properties of SHRINCS shape everything below.
+
+1. **No aggregation.** Two parties means two signatures.
+2. **No key derivation by tweak.** There is no way to add a tweak to a
+   public key and get the matching private key. Lightning's per-commitment
+   key derivation and its revocation keys are built on exactly that.
+3. **Signatures are large and stateless signing is slow.** A stateless
+   signature costs 1,707,229 SHA-256 compressions on average.
+
+## Design in one paragraph
+
+The channel is PR 1330's channel, moved onto the new output type. Every
+output is a script tree with two halves. The ECC half is PR 1330's
+scripts with P-521 keys, and it is what the channel uses day to day: a
+MuSig2 signature for the funding output, small witnesses, familiar
+machinery. The PQC half mirrors it with SHRINCS keys. On every state
+update, each side sends the signatures for both halves, so that at every
+moment each side holds a complete, valid exit that uses hash-based
+signatures only. If ECC leaves are disabled, the channel does not need to
+close. It stops exchanging ECC signatures and carries on.
+
+## Starting point: PR 1330
+
+Taken from PR 1330 unchanged:
+
+- Commitment and HTLC transactions are version 3 and pay zero fee.
+- One shared anchor, the pay-to-anchor script `OP_1 <0x4e73>`, spendable
+  by anyone. Its amount is the trimmed and rounded value, capped at 240
+  satoshis. It has no key, so it needs no change for this design.
+- No `update_fee`. Fees come from a child of the anchor, and from added
+  inputs on HTLC transactions.
+- The remote's HTLC signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`.
+- No one-block delay on `to_remote`, so it can also pay for the
+  commitment.
+- HTLC second-level transactions are spent with two plain signatures, not
+  MuSig2.
+
+Changed, because there is no key path:
+
+- PR 1330 puts the revocation key in the internal key of `to_local` and of
+  the HTLC outputs, and spends `to_remote` by key path. Here each of those
+  becomes a leaf.
+- PR 1330's funding output is a MuSig2 key spent by key path. Here it is a
+  MuSig2 key in an ECC leaf.
+
+## The funding output
+
+```mermaid
+flowchart TD
+    root["Funding output: Merkle root"]
+    ecc["ECC leaf<br/>P_agg OP_CHECKSIG<br/>P_agg = MuSig2 of both P-521 funding keys"]
+    pqc["PQC leaf<br/>pq_funding_A OP_CHECKSIGVERIFY<br/>pq_funding_B OP_CHECKSIG"]
+    id["Identity leaf, never spent<br/>OP_RETURN, hash of both node ids"]
+    root --> ecc
+    root --> n1[" "]
+    n1 --> pqc
+    n1 --> id
+```
+
+The ECC leaf is one P-521 Schnorr signature made with MuSig2. The PQC leaf
+is a two-of-two with one SHRINCS signature each. The identity leaf commits
+to the two node identities so that a channel announcement can prove who
+owns the output without funding-key signatures. It is specified with the
+gossip analysis in
+pq-lightning-gossip (`docs/signatures.md`).
+
+The ECC leaf sits one level above the other two, so the path that is used
+most has the shortest proof.
+
+MuSig2 is still worth using without a key path. It makes the common spend
+one signature and one key where a script two-of-two would be two of each.
+What it needs is a MuSig2 specified for P-521, which does not exist. The
+521-bit group order is awkward for nonce and challenge derivation, since no
+standard hash has an output that wide; the Delving thread raises this and
+has no answer yet. This design depends on that work and does not attempt
+it.
+
+## Keys
+
+Each party has two sets of channel keys.
+
+| Purpose | ECC half (P-521) | PQC half (SHRINCS) |
+|---|---|---|
+| Funding | `funding_pubkey`, in the MuSig2 key | `pq_funding_key`, fixed until the next splice |
+| Revocation | `revocation_basepoint`, tweaked per commitment as today | `pq_revocation_key`, fixed. Revocation is by hash, see below |
+| Delayed payment | `delayed_payment_basepoint`, tweaked | `pq_delayed_key`, fixed |
+| HTLC | `htlc_basepoint`, tweaked | `pq_htlc_key`, fresh for each commitment |
+| Payment (`to_remote`) | `payment_basepoint`, static | `pq_payment_key`, fixed |
+
+The ECC column is PR 1330's key set on a different curve. P-521 is a
+prime-order curve, so the tweak derivations carry over in principle, with
+the same caveat about hashing to a 521-bit scalar.
+
+The PQC column cannot be derived per commitment. Three consequences.
+
+**Revocation is by hash.** The per-commitment secret and its shachain stay
+exactly as they are. In a PQC leaf the revocation condition is "the
+remote's fixed revocation key signs, and the witness contains the
+per-commitment secret":
+
+```text
+OP_SHA256 <SHA256(per_commitment_secret)> OP_EQUALVERIFY
+<remote pq_revocation_key> OP_CHECKSIG
+```
+
+Only the remote can use it, because its signature is required, and only
+after the local side has revealed the secret in `revoke_and_ack`. This is
+the revocation-hash construction Lightning used before revocation keys.
+
+**The HTLC key is fresh for each commitment, and stateful.** This is the
+key that signs second-level HTLC transactions for the other side, one per
+HTLC, on every update. The sender of `commitment_signed` generates a new
+SHRINCS key for that commitment, with a stateful tree just large enough
+for the HTLCs in it, and includes the public key in the message. Each leaf
+signs one HTLC transaction. The key is derived from a channel seed, the
+commitment number and a hash of the transactions it signs, so a
+retransmission reproduces the same signatures and a different set of
+transactions can never reuse a leaf. It is never used again, so there is
+no long-lived counter to protect.
+
+**Fixed keys that sign rarely use the stateful path.** `pq_delayed_key`,
+`pq_payment_key` and `pq_revocation_key` sign only when a commitment is on
+chain. If the node has lost state, it signs statelessly.
+
+## Commitment outputs
+
+Each output is one tree with ECC leaves and PQC leaves for the same
+conditions.
+
+**`to_local`**
+
+| Leaf | Version | Script |
+|---|---|---|
+| Delay | ECC | `<local_delayedpubkey> OP_CHECKSIGVERIFY <to_self_delay> OP_CHECKSEQUENCEVERIFY` |
+| Revocation | ECC | `<revocation_pubkey> OP_CHECKSIG` |
+| Delay | PQC | `<local pq_delayed_key> OP_CHECKSIGVERIFY <to_self_delay> OP_CHECKSEQUENCEVERIFY` |
+| Revocation | PQC | the hash construction above |
+
+**`to_remote`**
+
+| Leaf | Version | Script |
+|---|---|---|
+| Payment | ECC | `<remotepubkey> OP_CHECKSIG` |
+| Payment | PQC | `<remote pq_payment_key> OP_CHECKSIG` |
+
+**HTLC outputs.** Six leaves: timeout, success and revocation, in each
+version. The ECC leaves are PR 1330's. The PQC timeout and success leaves
+are the same scripts with `pq_htlc_key` for both parties, and the PQC
+revocation leaf is the hash construction.
+
+One change applies to both versions. Today's scripts check the payment
+preimage against a 160-bit hash. In this channel type the scripts check
+`OP_SHA256 <payment_hash>` in full. A 160-bit hash leaves about 80 bits
+against a quantum preimage search, which is below the level of everything
+else here, and the 12 extra bytes are inside a leaf.
+
+**Second-level HTLC transactions** pay to a tree with the same four leaves
+as `to_local`.
+
+**The anchor** is PR 1330's, unchanged.
+
+## What is signed on each update
+
+`commitment_signed` carries, for the receiver's new commitment:
+
+| Signature | Key | Count | Size each |
+|---|---|---:|---:|
+| MuSig2 partial signature and nonce | P-521 funding key | 1 | about 200 |
+| HTLC signatures, ECC leaves | P-521 HTLC key | N | about 132 |
+| Commitment signature, PQC leaf | `pq_funding_key` | 1 | about 855 stateful, 5,777 stateless |
+| `pq_htlc_key` for this commitment | | 1 | 48 |
+| HTLC signatures, PQC leaves | this commitment's `pq_htlc_key` | N | about 645 |
+
+N is the number of untrimmed HTLCs. All sizes are arithmetic. The P-521
+sizes assume a 66-byte scalar and a 67-byte compressed point; the proposal
+has not fixed an encoding. The stateful SHRINCS sizes assume a balanced
+tree, about 533 + 16d bytes at depth d, with d = 20 for the funding key
+and d = 7 for a per-commitment HTLC key.
+
+The receiver verifies every signature in both halves before it revokes its
+previous commitment. A state for which the PQC half is missing or invalid
+is not a state.
+
+The ECC and PQC signatures are over the same transactions. A witness is
+not part of a transaction id, so the commitment has one id whichever leaf
+spends the funding output, and the second-level transactions signed for it
+are valid either way.
+
+### The funding key's budget
+
+`pq_funding_key` is fixed in the funding output and signs once per update.
+There are two ways to run it.
+
+*Stateful.* A balanced tree of depth 20 allows about a million updates at
+about 855 bytes each, and costs 547,649,022 compressions to generate (from
+the SHRINCS spec's table). Depth 16 allows 65,536 updates and costs
+34,502,142. When the tree is nearly used up, the channel splices to a new
+funding output with new keys. The counter is written in the same database
+transaction as the commitment it signs. A Lightning node already has to
+get this right: a node that rolls back its channel state loses funds
+today.
+
+*Stateless.* 5,777 bytes and about 1.7 million compressions per update,
+with a budget of 2^40 that no channel will reach. The SHRINCS spec itself
+suggests this for Lightning, on the grounds that the size only matters in
+a force close. That is true on chain. It is not true on the wire or in
+CPU: every update pays for it.
+
+Recommendation: stateful by default, stateless as the rule after any
+restore or any doubt about the counter. Signing time on real hardware was
+not measured, and the recommendation should be checked against a
+measurement.
+
+### Message size bounds the HTLC count
+
+A Lightning message is at most 65,535 bytes. With stateful HTLC
+signatures at about 645 bytes plus about 132 for the ECC signature, one
+`commitment_signed` holds roughly 80 HTLCs (arithmetic). PR 1330 already
+lowers `max_accepted_htlcs` to 114 for the 10 kvB limit on version 3
+transactions. So this channel type either lowers the limit further, to
+about 80, or splits `commitment_signed` across messages the way splicing
+already batches it. With stateless HTLC signatures the bound would be 11,
+which is why the per-commitment stateful key is in the design.
+
+## The update protocol: turn taking
+
+Today's BOLT 2 lets both sides propose updates and sign commitments at
+the same time. Each side can then hold a commitment the other has not
+seen the inputs to, and most of the difficulty in implementing a channel
+is in that. This channel type does not inherit it. It uses the turn-taking
+protocol from PR 867, `option_simplified_update`, which was closed in a
+cleanup of stale pull requests with the note that someone should bring it
+back.
+
+The rules, from PR 867's text:
+
+- The nodes track whose turn it is. The first turn goes to the node with
+  the lesser node id.
+- A turn is: updates and `commitment_signed` from the node whose turn it
+  is, then `revoke_and_ack` and `commitment_signed` from the other, then
+  `revoke_and_ack` from the first. Both commitments are updated, and the
+  updates are locked in on both sides, before anything else happens.
+- Sending `revoke_and_ack` gives up the turn, and receiving it takes the
+  turn. So turns alternate with no extra message in a busy channel.
+- A node that wants to send out of turn asks, and the other replies with
+  `yield` if it has not started its own turn. If it has, the request is
+  ignored and the asker's changes are dropped, to be sent again later.
+- On reconnection, a node whose turn was unfinished must retransmit the
+  same updates. If neither turn is unfinished, the turn goes to the lesser
+  node id.
+
+```mermaid
+sequenceDiagram
+    participant A as A (has the turn)
+    participant B
+    A->>B: update_add_htlc (one or more)
+    A->>B: commitment_signed (ECC and PQC halves)
+    B->>A: revoke_and_ack
+    B->>A: commitment_signed (ECC and PQC halves)
+    A->>B: revoke_and_ack
+    Note over A,B: the turn passes to B
+```
+
+PR 867 lists the benefits as: only one commitment is in flight at a time,
+reconnection replays the turn exactly, and commitments at the same height
+always match. For this channel type each of those is worth more than it
+is today.
+
+**Exact replay is what makes stateful signing safe.** A stateful SHRINCS
+leaf must never sign two different messages. Under today's protocol a
+reconnection can lead a node to sign a different commitment at the same
+height. Under turn taking, a retransmission is the same updates, so the
+same transactions, so the same signatures from the same leaves. The rule
+"an unfinished turn retransmits the same updates" is the rule the
+signature scheme needs.
+
+**One commitment in flight means one leaf in flight.** The counter for
+`pq_funding_key` advances once per turn, at a point both sides agree on.
+There is no window in which two unrevoked commitments each hold a
+signature whose leaf the signer has to track.
+
+**The same holds for MuSig2 nonces.** The nonce bookkeeping in the simple
+taproot channels spec, with a list of nonces per active commitment in
+`revoke_and_ack` and `channel_reestablish`, exists because several
+commitments can be pending. With one in flight it reduces to one nonce
+each way per turn.
+
+**Batching is natural.** Every signature in this design is expensive in
+bytes or in hashing, and a turn carries any number of updates under one
+pair of commitment signatures.
+
+Two changes to PR 867 for this channel type:
+
+1. **No `commitment_signed` out of turn.** PR 867 lets a node send updates
+   and a signature optimistically while it waits for `yield`. If the other
+   side has started its own turn, that signature is ignored. Here an
+   ignored signature would be a spent stateful leaf over a transaction
+   that never existed. An out-of-turn node sends `update_noop` or its
+   updates, and signs only after it receives `yield`.
+2. **No fee rule.** PR 867 requires `update_fee` to be alone in its
+   commitment. Zero-fee commitments have no `update_fee`, so the rule and
+   the cases it creates are gone.
+
+The cost is latency. A node that wants to send while the other holds the
+turn waits for the turn to end or for a `yield`. PR 867 gives no numbers
+for this and its review never measured it. It should be measured here
+before the spec is fixed, since stateless signing, if a node is on that
+path, already adds time to every turn.
+
+## Verification and the reference implementation
+
+The plan follows the `chanfsm` stack in lnd (PRs 11269 to 11274), which
+does this for today's protocol: a pure model of the protocol state, a
+state machine over it, and several independent checks that each tie back
+to the code. This repository builds the core channel state machine only,
+as a reference. It does not build a link, a switch, or a wallet.
+
+| Layer | What it is | Modelled on |
+|---|---|---|
+| Ledger | A value model of the protocol state: the update log, the two commitments, whose turn it is, and the stateful signing counters. No amounts, scripts or signatures. Every method returns a new ledger | lnd 11270 |
+| State machine | `protofsm` states over the ledger. A transition returns the next state and a list of effects as values, and never signs or sends. A transition table lists every transition, and the tests fail on one that is not listed | lnd 11271 |
+| Simulation test | Both ends as real state machines in a deterministic scheduler, driven by a random workload with disconnections and crashes at every write, with a check that the same seed gives the same transcript | lnd 11272 |
+| P models | Two node machines and a world that drives them, with monitors, and counterexample profiles that each remove one rule and must be caught. A bridge replays recorded runs into the Go state machine | lnd 11274 |
+| PlusCal model | The turn protocol alone, small enough to check exhaustively with TLC for a bounded number of updates | new here |
+| Spec | Requirements derived from the models, each citing the model lines, the code and the evidence | lnd 11274's `SPEC.md` |
+
+Turn taking should make the state machine much smaller than lnd's. That
+one has `Synced` and `AwaitingRevocation` as resting states because either
+side can sign at any time. Here the resting states are "my turn, idle" and
+"their turn, idle", and a turn in progress is a short fixed sequence. The
+exact state list is the first thing the PlusCal model should settle.
+
+Properties to state and check, in the models first:
+
+1. **One commitment in flight.** At most one unrevoked commitment exists
+   per side, at every step, including across restarts.
+2. **Agreement.** When no turn is in progress, both sides hold the same
+   update set at the same height.
+3. **Both halves or neither.** A node never revokes a commitment before it
+   holds valid signatures for the next one in both the ECC and the PQC
+   half.
+4. **No leaf signs twice.** For every stateful key, no leaf index signs
+   two different messages, across any sequence of retransmissions, yields,
+   disconnections and crashes. This is the property the design leans on
+   most and it is new to this channel type.
+5. **Exact replay.** After a reconnection, an unfinished turn's
+   retransmission is byte-identical.
+6. **Turn liveness.** If both nodes are honest and connected, a node that
+   wants the turn gets it.
+7. **Forwarding.** Every locked-in update is handed on exactly once. lnd
+   PR 11273 proves this in Lean for today's protocol; the same proof over
+   a simpler ledger is optional here and comes after the models.
+
+P and PlusCal overlap, and each is used for what it is good at. PlusCal
+with TLC explores every interleaving of a small instance, which suits the
+turn and yield rules, where the bugs are races. P runs much longer random
+executions with crashes and a hostile peer, and its recorded runs can be
+replayed into the Go code, which ties the model to the implementation.
+
+## Force close
+
+While ECC leaves are enabled, a force close uses the ECC leaves and looks
+like PR 1330's, with witnesses a few hundred bytes larger for the P-521
+signatures and the Merkle proofs.
+
+Through the PQC leaves, with stateful signatures (arithmetic):
+
+| Spend | Witness |
+|---|---:|
+| Funding output | two signatures of about 855, a 100-byte script, a proof: about 1.9 KB |
+| `to_local` after the delay | one signature of 548 or a little more, script, proof: about 0.7 KB |
+| HTLC second level | about 645 from the remote, about 565 local, script, proof: about 1.4 KB |
+
+With stateless signatures the funding spend is about 11.7 KB of witness.
+
+**Fee bumping needs attention.** The commitment pays no fee; a child that
+spends the anchor pays it. That child also spends one of the node's own
+outputs. Version 3 rules limit the child to 1,000 virtual bytes (BIP 431,
+recalled, not re-read). A wallet input signed with a stateless SHRINCS
+signature is 5,777 witness bytes, which is about 1,444 virtual bytes on its
+own. So in a world where only PQC leaves work, a node cannot bump its
+commitment with a statelessly signed input. It needs wallet outputs it
+can spend with stateful signatures, kept ready for this purpose, unless
+the consensus change discounts these witnesses or the relay limit changes.
+This is the most serious constraint found in this draft and it should go to
+the authors of the base-layer proposal.
+
+The size limit on the commitment itself also needs recomputing for this
+channel type: the funding witness is larger, and every output script is 34
+bytes if the new witness program is 32 bytes.
+
+## When ECC leaves are disabled
+
+Because both halves are signed on every update, disabling ECC leaves does
+not strand a channel and does not force it to close. Both sides stop
+sending ECC signatures and nonces. Updates, force closes and cooperative
+closes go through PQC leaves. A cooperative close is then two fresh
+SHRINCS signatures, which can be stateful and small.
+
+Until then, the channel's funds are exactly as safe as P-521. Anyone who
+can forge a P-521 signature can spend the funding output through its ECC
+leaf. That is inherent in having an ECC leaf, and it is the base-layer
+proposal's own trade.
+
+## Moving existing channels
+
+PR 1340 lets a splice change the channel type: the initiator names the new
+type in `splice_init` and the responder echoes it in `splice_ack`. That is
+the migration path. A splice already replaces the funding output, so it
+can replace the funding keys with the two key sets above, and the same
+mechanism later renews a stateful funding key that is running out of
+leaves. PR 1324's nonce fields for splicing taproot channels are needed
+for the ECC half as they are.
+
+The channel type needs a feature bit. Which, and whether it depends on
+82/83, is for the BOLT issue.
+
+## Watchtowers
+
+A tower needs a signed justice transaction per revoked state. In the PQC
+half that is a SHRINCS signature by `pq_revocation_key` per state, made in
+advance. That key then signs once per update, like the funding key, and
+has the same choice between a large stateful tree and stateless
+signatures. A node that does not use a tower signs with it only on a
+breach.
+
+## Variants the owner may want
+
+**A PQC-only channel type.** No ECC leaves anywhere, hybrid signatures in
+the PQC leaves. It removes the dependence on P-521 for safety today, and
+removes MuSig2 and half the signatures per update. It costs two SHRINCS
+signatures on chain for every close, including cooperative ones. It could
+be a second channel type sharing all of the PQC machinery.
+
+**Hash revocation in the ECC half too.** One revocation mechanism in place
+of two, at 32 more witness bytes on a penalty spend. It moves the ECC half
+away from PR 1330, which costs review. Not recommended for the first
+draft.
+
+**No second-level HTLC transactions in the PQC half.** This would remove
+the N signatures per update. It was considered and rejected: without the
+second level, the HTLC timeout and the revocation delay cannot be
+separated, and every hop's CLTV delta would have to exceed its
+`to_self_delay`.
+
+## Open questions
+
+- What the new script actually offers: the opcodes, the sighash flags for
+  SHRINCS signatures, the witness program size, whether a signature can be
+  checked against data on the stack. A way to verify one signature over a
+  Merkle root of several transactions would remove the per-HTLC
+  signatures.
+- MuSig2 on P-521, and tweak derivation on P-521.
+- The fee-bumping constraint above.
+- `max_accepted_htlcs` for this type, or batching.
+- Whether a per-commitment HTLC key may reuse one stateless component
+  across commitments to avoid regenerating it each time. The SHRINCS
+  spec's cheapest key generation is 309,054 compressions, most of it the
+  stateless component. This needs the part of the spec that was not read,
+  and probably its authors.
+- Whether the PQC leaves should require hybrid signatures while P-521
+  stands, as a hedge against a state-reuse bug.
+- The exact identity leaf, and whether unannounced channels carry it.
+- Stateless and stateful signing times on real hardware.
+- The latency cost of turn taking, measured, and whether an idle node
+  should hand the turn back early.
+- Which `protofsm` API to build on. lnd PR 11229, which adds the typed
+  outbox and the transition table that the `chanfsm` stack uses, is still
+  open.
+
+## Proposed repository layout
+
+```text
+pq-lightning-channels/
+  docs/
+    design.md     This file.
+    spec/         The draft channel type, in BOLT form.
+    SPEC.md       Requirements derived from the models.
+  ledger/      The value model of the protocol state.
+  chanfsm/     The protofsm state machine and its transition table.
+  script/      Script and tree construction for each output.
+  sig/         A signature interface, with SHRINCS and P-521 behind it.
+  commitment/  Commitment and HTLC transaction construction and signing.
+  pmodel/      The P models, the bridge and its recorded runs.
+  tla/         The PlusCal model of the turn protocol.
+  testdata/    Vectors.
+```
+
+The same rule as pq-sphinx: the transaction code is written against the
+signature interface and never names a scheme, so that a different
+hash-based scheme, or different parameters, is a new implementation of the
+interface and not a rewrite. The ledger and the state machine know nothing
+about signatures beyond the counters, so they can be built and checked
+before the base-layer script is final.
