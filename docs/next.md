@@ -16,7 +16,8 @@ own note says.
 ## Where it is
 
 Stage one (the spec, the TLA+ model, the ledger) and stage two are merged on
-`c2`. Nothing here is proven, and no stage has had an independent review.
+`c2`. Nothing here is proven. Stage two has had one independent review; stage
+one has had none.
 
 | Artifact | Path | State |
 |---|---|---|
@@ -51,14 +52,14 @@ Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
   doc-check: ok
   ```
 
-- `tla/check.sh` was **not** rerun for this edition. It was last run on the
-  `c2-docs` branch, after the comment fix in `tla/TurnProtocol.tla`, and exited
-  0.
-- `pmodel/check.sh` was **not** rerun for this edition. A full run on the pmodel
-  branch exited 0 (every honest case with no bug, every mutant caught by its
-  named monitor, the recorded traces equal on a second recording). The replay
-  bridge reads the committed traces and ran in `make check`: 4162 lines, 2066
-  inputs, no divergence.
+- `tla/check.sh` was rerun on `c2` at 0eab907 and exited 0: Safety 16,515,010
+  distinct states, Faults 85,486, Liveness 42,553, the same counts as before
+  stage two; the witness and all six mutants refuted.
+- `pmodel/check.sh` was rerun on `c2` at 0eab907 and exited 0: the three honest
+  cases found 0 bugs in 2,000 schedules each, all six mutant profiles fired
+  their monitor, and the three traces recorded the same on a second recording.
+- The replay bridge reads the committed traces and ran in `make check`: 4162
+  lines, 2066 inputs, 56 completed turns, all five reconnection plans seen.
 - The simulation's counts for one run are in
   [chanfsm/README.md](../chanfsm/README.md) (for example, PQC mode: 83 of the 135
   table entries taken). `TestSimulationLastLeaf` pins the one behaviour it
@@ -72,7 +73,9 @@ Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
   I did not rerun either.
 - The MuSig2 nonce flow on the [chansig page](wiki/implementation/chansig.md) is
   argued from lnd's code and the spec's rules. It was not model checked.
-- No independent review of stage two has been done, and none of stage one.
+- One independent review of stage two has been done (see the log). It found no
+  defect under the driver contract and one gap in the contract, issue 23. No
+  independent review of stage one has been done.
 
 Neither TLC nor the harness found a bug in the first draft of the rules. The one
 design problem found in stage one, that BOLT 2's counters cannot tell the other
@@ -127,11 +130,13 @@ Owner calls, not mine to make: merging `c2` into `main`, and whether to vendor
 
 ## What to do next
 
-1. **An independent review of stage two.** One fresh reader on `ledger/`,
-   `chanfsm/`, `pqsig/`, `chansig/` and `pmodel/`, report only, then
-   disposition. Include the two reconnection gaps, the leaf check, and the
-   simulation's and bridge's own assumptions. Exit: findings dispositioned and
-   recorded in the log.
+1. **Close the failed-write gap the review found (issue 23).** The contract is
+   stated; the owner decides whether to remove the case by dropping the
+   `Disconnect` event so that reconnection always starts from the disk. Either
+   way, add a failed-write step to the simulation. Exit: the simulation fails
+   on a driver that keeps the machine after a failed write. An independent
+   review of `ledger/` and `pmodel/`, which the stage two review did not
+   cover, is still owed.
 2. **Wire the MuSig2 half.** Needs the rulings on issue 8 first. Then the spec
    (rules for the stored signature and the owner's one-signature-per-height
    invariant), `ledger`'s in-flight record, `chanfsm.Seal`, the models, and
