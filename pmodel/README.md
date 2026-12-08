@@ -239,7 +239,7 @@ checker prefixes it with `<PrintLog> ` under `-v`, and
 |---|---|
 | `A begin lesser=1` | `New(lesser)` |
 | `A in cmd add`, `fulfill id=N`, `fail id=N`, `sign`, `request` | a local command |
-| `A out refuse ErrX` | the command is refused with the ledger error of that name (`ErrReestablishing` has no ledger counterpart; see below) |
+| `A out refuse ErrX` | the command is refused with the ledger error of that name (`ErrReestablishing` has no ledger counterpart; see the replay bridge below) |
 | `A in msg <msg>` | a peer message received |
 | `A out send <msg>` | a message released to the peer |
 | `A out persist <record> local=(...) remote=(...) ...` | the write of `Step.Persist`, printed as the record type and its fields |
@@ -257,3 +257,59 @@ messages.
 
 `traces/` holds the honest cases recorded with `KEEP_TRACES=1
 TRACE_RUNS=5`, seed 1.
+
+## The replay bridge
+
+`chanfsm/pmodel_bridge_test.go` (`TestPModelBridge`) replays every trace
+in `traces/` into the Go state machine of [../chanfsm/](../chanfsm/). The
+model and the machine were written separately from the same spec, so the
+bridge checks each against the other. Each node of each run becomes a
+`chanfsm` machine driven by the package's test driver, and each `in` line
+of that node is applied to it in order: a command, a received message, or
+a cut (`Disconnect`, then `Connect`) or crash (`Restart` from the node's
+disk, then `Connect`). What the machine emits for the input is printed in
+the trace format and compared with the node's `out` lines for that input:
+the refusal or failure by error identity (`errors.Is` against the named
+error; a failure's reason text is not compared), each persisted record in
+full, each message with its fields and digest, in order, and the
+reconnection plan. The plan is not an effect of the machine, so the
+bridge computes it from the same `Restored` and message with
+`Restored.Reestablish`, which is a pure function. Signatures are the
+test fake of `chanfsm/helpers_test.go`: a received `ok=1` carries the
+peer's fake signature and `ok=0` another key's, and a sent `cs` prints
+`ok=1` only if the machine's sealed signature verifies. The first
+difference fails the test with the trace, the line number and both
+sides. A line the parser does not know is an error, an empty trace
+directory or a trace file with no node lines fails the test, and the test
+requires every plan of the reconnection table to appear.
+
+Three differences are by design, and the bridge maps each explicitly.
+
+| Model | Machine | Why |
+|---|---|---|
+| `refuse ErrReestablishing` for a command between a reconnection and the peer's `channel_reestablish` | `Refused` with `chanfsm.ErrNotReestablished` in `Reestablishing` | the ledger has no command on a `Restored`; each side names the refusal itself |
+| `fail ErrNotReestablished` for a first message that is not `channel_reestablish` | `FailChannel` with `chanfsm.ErrReestablishFirst` | the same rule under another name; the model's name is the machine's name for the refusal above |
+| `persist`, then a crash or cut with no `send` | `Persist` and `Send` from one transition | the model splits the transition so a crash can fall between the write and the send; the bridge keeps the machine's `Persist`, which is on the node's disk when it restarts, and drops its `Send` |
+
+E7 (a `channel_reestablish` that cannot be reconciled) cannot appear in
+these traces: the honest cases fail the channel only on a corrupted
+signature, and `HonestNeverFails` checks that. The second mapping did not
+occur either, since a cut empties both links and each node's first
+message after it is its `channel_reestablish`.
+
+One run of `go test ./chanfsm/ -run TestPModelBridge -v` on the traces
+recorded above, copied from its log:
+
+```text
+tcCorrupt.trace: 5 runs, 827 lines
+tcFaults.trace: 5 runs, 1736 lines
+tcHonest.trace: 5 runs, 1599 lines
+replayed 4162 lines, 2066 inputs, 56 completed turns
+plans: map[Await:12 ReplayTurn:3 ResendAnswer:6 ResendRevocation:2 Resume:36]
+mapped: map[refuse ErrReestablishing:44]; crash between persist and send: 4
+```
+
+No input diverged. A completed turn is counted when a node in `Answered`
+takes the turn on `revoke_and_ack`. Set `CHANFSM_PMODEL_TRACES` to a
+directory to replay other traces, for example ones recorded with a
+different `TRACE_SEED`.
