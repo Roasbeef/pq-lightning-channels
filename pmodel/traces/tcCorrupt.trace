@@ -1,0 +1,827 @@
+B begin lesser=0
+A begin lesser=1
+A in cmd fulfill id=1
+A out refuse ErrNotRemovable
+B in cmd request
+B out send noop
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd fail id=2
+B out refuse ErrNotHolder
+A in cmd fulfill id=0
+A out refuse ErrNotRemovable
+A in cmd fail id=2
+A out refuse ErrNotRemovable
+A in msg noop
+A out send yield
+A in crash
+A out send reest nc=1 nr=0 unf=0
+B in cut
+B out send reest nc=1 nr=0 unf=0
+B in msg reest nc=1 nr=0 unf=0
+B out plan Resume
+A in cmd add
+A out refuse ErrReestablishing
+A in crash
+A out send reest nc=1 nr=0 unf=0
+B in cut
+B out send reest nc=1 nr=0 unf=0
+B in cmd fulfill id=3
+B out refuse ErrReestablishing
+A in msg reest nc=1 nr=0 unf=0
+A out plan Resume
+B in msg reest nc=1 nr=0 unf=0
+B out plan Resume
+A in crash
+A out send reest nc=1 nr=0 unf=0
+B in cut
+B out send reest nc=1 nr=0 unf=0
+A in msg reest nc=1 nr=0 unf=0
+A out plan Resume
+B in cmd request
+B out refuse ErrReestablishing
+A in cmd fail id=4
+A out refuse ErrNotRemovable
+B in msg reest nc=1 nr=0 unf=0
+B out plan Resume
+A in cmd fulfill id=0
+A out refuse ErrNotRemovable
+A in cmd fulfill id=3
+A out refuse ErrNotRemovable
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+A in cmd request
+A out send noop
+B in cmd sign
+B out refuse ErrNotHolder
+B in msg yield
+B in msg noop
+B out send yield
+A in msg yield
+A in cmd fail id=1
+A out refuse ErrNotRemovable
+A in cmd fail id=5
+A out refuse ErrNotRemovable
+A in cmd add
+A out send add id=0
+B in msg add id=0
+B in cmd fail id=1
+B out refuse ErrNotHolder
+B in cmd add
+B out refuse ErrNotHolder
+B in cmd fulfill id=2
+B out refuse ErrNotHolder
+A in cmd sign
+A out persist HolderSigned local=(h=0 {}) remote=(h=0 {}) upd=[add id=0] pending=(owner=second h=1 {first/0=live})
+B in cmd fulfill id=2
+B out refuse ErrNotHolder
+B in cmd sign
+B out refuse ErrNotHolder
+B in cmd request
+B out refuse ErrTurnInProgress
+A out send cs h=1 ok=1 d=owner=second h=1 {first/0=live}
+B in msg cs h=1 ok=1 d=owner=second h=1 {first/0=live}
+B out persist ResponderAnswered local=(h=1 {first/0=live}) remote=(h=0 {}) pending=(owner=first h=1 {first/0=live})
+A in cmd add
+A out refuse ErrAlreadySigned
+A in cmd fulfill id=1
+A out refuse ErrAlreadySigned
+B out send raa h=0
+B out send cs h=1 ok=1 d=owner=first h=1 {first/0=live}
+A in msg raa h=0
+A out persist HolderRevoked local=(h=0 {}) remote=(h=1 {first/0=live}) upd=[add id=0]
+A in cmd request
+A out refuse ErrHolder
+B in cmd fail id=1
+B out refuse ErrNotHolder
+B in cmd sign
+B out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in msg cs h=1 ok=1 d=owner=first h=1 {first/0=live}
+A out persist AtRest local=(h=1 {first/0=live}) remote=(h=1 {first/0=live})
+B in cmd sign
+B out refuse ErrNotHolder
+B in cmd add
+B out refuse ErrNotHolder
+A out send raa h=0
+B in msg raa h=0
+B out persist AtRest local=(h=1 {first/0=live}) remote=(h=1 {first/0=live})
+B in cmd add
+B out send add id=0
+A in msg add id=0
+A in cmd fulfill id=4
+A out refuse ErrNotHolder
+A in cmd fulfill id=1
+A out refuse ErrNotHolder
+B in cmd sign
+B out persist HolderSigned local=(h=1 {first/0=live}) remote=(h=1 {first/0=live}) upd=[add id=0] pending=(owner=first h=2 {first/0=live second/0=live})
+A in cmd sign
+A out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrNotHolder
+B out send cs h=2 ok=1 d=owner=first h=2 {first/0=live second/0=live}
+A in msg cs h=2 ok=1 d=owner=first h=2 {first/0=live second/0=live}
+A out persist ResponderAnswered local=(h=2 {first/0=live second/0=live}) remote=(h=1 {first/0=live}) pending=(owner=second h=2 {first/0=live second/0=live})
+B in cmd add
+B out refuse ErrAlreadySigned
+A out send raa h=1
+A out send cs h=2 ok=1 d=owner=second h=2 {first/0=live second/0=live}
+B in msg raa h=1
+B out persist HolderRevoked local=(h=1 {first/0=live}) remote=(h=2 {first/0=live second/0=live}) upd=[add id=0]
+B in cmd request
+B out refuse ErrHolder
+B in msg cs h=2 ok=0 d=owner=second h=2 {first/0=live second/0=live}
+B out fail ErrBadSignature
+A begin lesser=1
+B begin lesser=0
+A in cmd add
+A out send add id=0
+B in msg add id=0
+B in cmd sign
+B out refuse ErrNotHolder
+B in cmd request
+B out refuse ErrTurnInProgress
+A in cmd sign
+A out persist HolderSigned local=(h=0 {}) remote=(h=0 {}) upd=[add id=0] pending=(owner=second h=1 {first/0=live})
+A out send cs h=1 ok=1 d=owner=second h=1 {first/0=live}
+B in msg cs h=1 ok=1 d=owner=second h=1 {first/0=live}
+B out persist ResponderAnswered local=(h=1 {first/0=live}) remote=(h=0 {}) pending=(owner=first h=1 {first/0=live})
+A in cut
+A out send reest nc=1 nr=0 unf=1
+B in crash
+B out send reest nc=2 nr=0 unf=0
+A in msg reest nc=2 nr=0 unf=0
+A out plan Await
+A in cmd request
+A out refuse ErrHolder
+B in msg reest nc=1 nr=0 unf=1
+B out plan ResendAnswer
+B out send raa h=0
+B out send cs h=1 ok=1 d=owner=first h=1 {first/0=live}
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in msg raa h=0
+A out persist HolderRevoked local=(h=0 {}) remote=(h=1 {first/0=live}) upd=[add id=0]
+A in cmd add
+A out refuse ErrAlreadySigned
+A in crash
+A out send reest nc=1 nr=1 unf=1
+B in cut
+B out send reest nc=2 nr=0 unf=0
+A in msg reest nc=2 nr=0 unf=0
+A out plan Await
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in cmd add
+A out refuse ErrAlreadySigned
+A in cmd fulfill id=0
+A out refuse ErrAlreadySigned
+B in cmd fail id=2
+B out refuse ErrReestablishing
+B in cmd sign
+B out refuse ErrReestablishing
+B in msg reest nc=1 nr=1 unf=1
+B out plan ResendAnswer
+B out send cs h=1 ok=1 d=owner=first h=1 {first/0=live}
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in msg cs h=1 ok=1 d=owner=first h=1 {first/0=live}
+A out persist AtRest local=(h=1 {first/0=live}) remote=(h=1 {first/0=live})
+B in cmd fail id=0
+B out refuse ErrNotHolder
+A out send raa h=0
+A in cmd request
+A out send noop
+A in cmd request
+A out refuse ErrRequestOutstanding
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in msg raa h=0
+B out persist AtRest local=(h=1 {first/0=live}) remote=(h=1 {first/0=live})
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in msg noop
+B out send yield
+B in cmd request
+B out send noop
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+A in msg yield
+A in cut
+A out send reest nc=2 nr=1 unf=0
+B in cut
+B out send reest nc=2 nr=1 unf=0
+A in cmd fulfill id=2
+A out refuse ErrReestablishing
+B in cmd fail id=5
+B out refuse ErrReestablishing
+A in msg reest nc=2 nr=1 unf=0
+A out plan Resume
+B in cmd add
+B out refuse ErrReestablishing
+B in msg reest nc=2 nr=1 unf=0
+B out plan Resume
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in msg yield
+A in cmd request
+A out send noop
+B in msg noop
+B out send yield
+B in cmd request
+B out send noop
+A in msg yield
+B in cmd request
+B out refuse ErrRequestOutstanding
+A in msg noop
+A out send yield
+B in msg yield
+A in cmd request
+A out send noop
+A in cmd sign
+A out refuse ErrNotHolder
+B in msg noop
+B out send yield
+A in msg yield
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in msg yield
+B in cmd sign
+B out refuse ErrNothingToSign
+B in cmd sign
+B out refuse ErrNothingToSign
+B in cmd fail id=0
+B out send fail id=0
+A in cmd request
+A out send noop
+A in msg fail id=0
+B in msg noop
+A in cmd request
+A out refuse ErrTurnInProgress
+B in cmd sign
+B out persist HolderSigned local=(h=1 {first/0=live}) remote=(h=1 {first/0=live}) upd=[fail id=0] pending=(owner=first h=2 {first/0=failed})
+B out send cs h=2 ok=1 d=owner=first h=2 {first/0=failed}
+A in cmd request
+A out refuse ErrTurnInProgress
+A in cmd fulfill id=5
+A out refuse ErrNotHolder
+B in cmd sign
+B out refuse ErrAlreadySigned
+A in msg cs h=2 ok=1 d=owner=first h=2 {first/0=failed}
+A out persist ResponderAnswered local=(h=2 {first/0=failed}) remote=(h=1 {first/0=live}) pending=(owner=second h=2 {first/0=failed})
+B in cmd add
+B out refuse ErrAlreadySigned
+A out send raa h=1
+A out send cs h=2 ok=1 d=owner=second h=2 {first/0=failed}
+A in cmd add
+A out refuse ErrNotHolder
+B in cmd request
+B out refuse ErrHolder
+B in cmd fulfill id=2
+B out refuse ErrAlreadySigned
+A in cmd add
+A out refuse ErrNotHolder
+B in msg raa h=1
+B out persist HolderRevoked local=(h=1 {first/0=live}) remote=(h=2 {first/0=failed}) upd=[fail id=0]
+B in msg cs h=2 ok=0 d=owner=second h=2 {first/0=failed}
+B out fail ErrBadSignature
+A begin lesser=1
+B begin lesser=0
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in msg yield
+B in cmd add
+B out send add id=0
+A in cmd request
+A out send noop
+A in cmd fail id=2
+A out refuse ErrNotHolder
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in msg noop
+A in cmd sign
+A out refuse ErrNotHolder
+B in cmd fulfill id=0
+B out refuse ErrNotRemovable
+A in msg add id=0
+A in cmd request
+A out refuse ErrTurnInProgress
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrNotHolder
+B in cmd sign
+B out persist HolderSigned local=(h=0 {}) remote=(h=0 {}) upd=[add id=0] pending=(owner=first h=1 {second/0=live})
+B out send cs h=1 ok=1 d=owner=first h=1 {second/0=live}
+A in cmd sign
+A out refuse ErrNotHolder
+A in msg cs h=1 ok=1 d=owner=first h=1 {second/0=live}
+A out persist ResponderAnswered local=(h=1 {second/0=live}) remote=(h=0 {}) pending=(owner=second h=1 {second/0=live})
+B in cmd fail id=4
+B out refuse ErrAlreadySigned
+A out send raa h=0
+A out send cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+B in cmd fail id=3
+B out refuse ErrAlreadySigned
+A in cmd sign
+A out refuse ErrNotHolder
+B in msg raa h=0
+B out persist HolderRevoked local=(h=0 {}) remote=(h=1 {second/0=live}) upd=[add id=0]
+B in msg cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+B out persist AtRest local=(h=1 {second/0=live}) remote=(h=1 {second/0=live})
+A in cut
+A out send reest nc=2 nr=0 unf=0
+B in crash
+B out send reest nc=2 nr=1 unf=0
+A in cmd add
+A out refuse ErrReestablishing
+A in msg reest nc=2 nr=1 unf=0
+A out plan Await
+B in cmd sign
+B out refuse ErrReestablishing
+B in cmd fail id=5
+B out refuse ErrReestablishing
+B in msg reest nc=2 nr=0 unf=0
+B out plan ResendRevocation
+B out send raa h=0
+A in msg raa h=0
+A out persist AtRest local=(h=1 {second/0=live}) remote=(h=1 {second/0=live})
+A in cmd fulfill id=2
+A out refuse ErrNotRemovable
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in msg yield
+A in cmd fail id=4
+A out refuse ErrNotHolder
+A in cmd request
+A out send noop
+A in cmd fulfill id=3
+A out refuse ErrNotHolder
+B in msg noop
+B out send yield
+B in cmd request
+B out send noop
+A in msg yield
+A in cmd fail id=1
+A out refuse ErrNotRemovable
+A in msg noop
+A out send yield
+B in msg yield
+B in cmd add
+B out send add id=1
+A in cmd request
+A out send noop
+A in cmd request
+A out refuse ErrRequestOutstanding
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in cmd add
+B out send add id=2
+A in cut
+A out send reest nc=2 nr=1 unf=0
+B in crash
+B out send reest nc=2 nr=1 unf=0
+A in msg reest nc=2 nr=1 unf=0
+A out plan Resume
+B in msg reest nc=2 nr=1 unf=0
+B out plan Resume
+B in cmd fail id=1
+B out refuse ErrNotHolder
+A in cmd add
+A out send add id=0
+B in msg add id=0
+A in cmd fulfill id=4
+A out refuse ErrNotRemovable
+B in cmd request
+B out refuse ErrTurnInProgress
+B in cmd request
+B out refuse ErrTurnInProgress
+B in cmd fail id=2
+B out refuse ErrNotHolder
+A in cmd fulfill id=1
+A out refuse ErrNotRemovable
+A in cmd request
+A out refuse ErrHolder
+A in cmd request
+A out refuse ErrHolder
+B in cmd fail id=5
+B out refuse ErrNotHolder
+A in cut
+A out send reest nc=2 nr=1 unf=0
+B in cut
+B out send reest nc=2 nr=1 unf=0
+A in msg reest nc=2 nr=1 unf=0
+A out plan Resume
+A in cmd add
+A out send add id=0
+B in cmd request
+B out refuse ErrReestablishing
+B in cmd fulfill id=3
+B out refuse ErrReestablishing
+B in cmd fulfill id=5
+B out refuse ErrReestablishing
+B in cmd sign
+B out refuse ErrReestablishing
+A in cmd sign
+A out persist HolderSigned local=(h=1 {second/0=live}) remote=(h=1 {second/0=live}) upd=[add id=0] pending=(owner=second h=2 {first/0=live second/0=live})
+B in cmd sign
+B out refuse ErrReestablishing
+B in msg reest nc=2 nr=1 unf=0
+B out plan Resume
+B in msg add id=0
+A out send cs h=2 ok=1 d=owner=second h=2 {first/0=live second/0=live}
+B in cmd fail id=0
+B out refuse ErrNotHolder
+B in cmd add
+B out refuse ErrNotHolder
+A in cmd request
+A out refuse ErrHolder
+B in msg cs h=2 ok=0 d=owner=second h=2 {first/0=live second/0=live}
+B out fail ErrBadSignature
+A begin lesser=1
+B begin lesser=0
+A in cmd request
+A out refuse ErrHolder
+A in cmd add
+A out send add id=0
+B in msg add id=0
+A in cmd sign
+A out persist HolderSigned local=(h=0 {}) remote=(h=0 {}) upd=[add id=0] pending=(owner=second h=1 {first/0=live})
+B in cmd fail id=0
+B out refuse ErrNotHolder
+B in cmd fail id=1
+B out refuse ErrNotHolder
+B in cmd sign
+B out refuse ErrNotHolder
+A out send cs h=1 ok=1 d=owner=second h=1 {first/0=live}
+A in cmd fail id=3
+A out refuse ErrAlreadySigned
+A in cmd sign
+A out refuse ErrAlreadySigned
+B in cmd sign
+B out refuse ErrNotHolder
+B in msg cs h=1 ok=0 d=owner=second h=1 {first/0=live}
+B out fail ErrBadSignature
+A begin lesser=1
+B begin lesser=0
+B in cmd request
+B out send noop
+A in cmd sign
+A out refuse ErrNothingToSign
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+A in cmd fulfill id=0
+A out refuse ErrNotRemovable
+A in cmd fail id=4
+A out refuse ErrNotRemovable
+A in cmd sign
+A out refuse ErrNothingToSign
+A in msg noop
+A out send yield
+B in msg yield
+B in cmd add
+B out send add id=0
+A in cmd request
+A out send noop
+A in msg add id=0
+A in cmd fulfill id=3
+A out refuse ErrNotHolder
+B in cmd sign
+B out persist HolderSigned local=(h=0 {}) remote=(h=0 {}) upd=[add id=0] pending=(owner=first h=1 {second/0=live})
+A in cut
+A out send reest nc=1 nr=0 unf=0
+B in crash
+B out send reest nc=1 nr=0 unf=1
+B in msg reest nc=1 nr=0 unf=0
+B out plan ReplayTurn
+B out send add id=0
+B out send cs h=1 ok=1 d=owner=first h=1 {second/0=live}
+A in msg reest nc=1 nr=0 unf=1
+A out plan Await
+A in cmd request
+A out send noop
+A in msg add id=0
+A in msg cs h=1 ok=1 d=owner=first h=1 {second/0=live}
+A out persist ResponderAnswered local=(h=1 {second/0=live}) remote=(h=0 {}) pending=(owner=second h=1 {second/0=live})
+A out send raa h=0
+A out send cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+A in cmd fulfill id=4
+A out refuse ErrNotHolder
+A in cut
+A out send reest nc=2 nr=0 unf=0
+B in cut
+B out send reest nc=1 nr=0 unf=1
+A in cmd sign
+A out refuse ErrReestablishing
+B in msg reest nc=2 nr=0 unf=0
+B out plan Await
+A in msg reest nc=1 nr=0 unf=1
+A out plan ResendAnswer
+A out send raa h=0
+A out send cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrNotHolder
+A in cut
+A out send reest nc=2 nr=0 unf=0
+B in cut
+B out send reest nc=1 nr=0 unf=1
+B in msg reest nc=2 nr=0 unf=0
+B out plan Await
+A in cmd add
+A out refuse ErrReestablishing
+B in cmd request
+B out refuse ErrHolder
+A in msg reest nc=1 nr=0 unf=1
+A out plan ResendAnswer
+A out send raa h=0
+A out send cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+B in msg raa h=0
+B out persist HolderRevoked local=(h=0 {}) remote=(h=1 {second/0=live}) upd=[add id=0]
+B in cmd add
+B out refuse ErrAlreadySigned
+A in cmd sign
+A out refuse ErrNotHolder
+A in cmd fail id=2
+A out refuse ErrNotHolder
+B in cmd fail id=4
+B out refuse ErrAlreadySigned
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd fulfill id=1
+A out refuse ErrNotHolder
+A in cmd fulfill id=1
+A out refuse ErrNotHolder
+A in cmd fulfill id=1
+A out refuse ErrNotHolder
+A in cmd fulfill id=5
+A out refuse ErrNotHolder
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd add
+A out refuse ErrNotHolder
+B in msg cs h=1 ok=1 d=owner=second h=1 {second/0=live}
+B out persist AtRest local=(h=1 {second/0=live}) remote=(h=1 {second/0=live})
+A in cmd sign
+A out refuse ErrNotHolder
+B out send raa h=0
+A in cmd fulfill id=0
+A out refuse ErrNotHolder
+B in cmd request
+B out send noop
+A in msg raa h=0
+A out persist AtRest local=(h=1 {second/0=live}) remote=(h=1 {second/0=live})
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+A in msg noop
+A out send yield
+B in msg yield
+A in cmd request
+A out send noop
+B in cmd add
+B out send add id=1
+A in msg add id=1
+B in cmd sign
+B out persist HolderSigned local=(h=1 {second/0=live}) remote=(h=1 {second/0=live}) upd=[add id=1] pending=(owner=first h=2 {second/0=live second/1=live})
+B out send cs h=2 ok=1 d=owner=first h=2 {second/0=live second/1=live}
+A in cmd request
+A out refuse ErrTurnInProgress
+B in msg noop
+A in msg cs h=2 ok=1 d=owner=first h=2 {second/0=live second/1=live}
+A out persist ResponderAnswered local=(h=2 {second/0=live second/1=live}) remote=(h=1 {second/0=live}) pending=(owner=second h=2 {second/0=live second/1=live})
+A out send raa h=1
+A out send cs h=2 ok=1 d=owner=second h=2 {second/0=live second/1=live}
+A in cmd add
+A out refuse ErrNotHolder
+A in cmd fail id=5
+A out refuse ErrNotHolder
+B in cmd sign
+B out refuse ErrAlreadySigned
+B in msg raa h=1
+B out persist HolderRevoked local=(h=1 {second/0=live}) remote=(h=2 {second/0=live second/1=live}) upd=[add id=1]
+A in cmd sign
+A out refuse ErrNotHolder
+B in msg cs h=2 ok=1 d=owner=second h=2 {second/0=live second/1=live}
+B out persist AtRest local=(h=2 {second/0=live second/1=live}) remote=(h=2 {second/0=live second/1=live})
+A in cmd sign
+A out refuse ErrNotHolder
+B out send raa h=1
+A in msg raa h=1
+A out persist AtRest local=(h=2 {second/0=live second/1=live}) remote=(h=2 {second/0=live second/1=live})
+A in cmd sign
+A out refuse ErrNothingToSign
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+A in cmd request
+A out send noop
+B in cmd request
+B out refuse ErrRequestOutstanding
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in msg yield
+B in cmd add
+B out send add id=2
+B in cmd sign
+B out persist HolderSigned local=(h=2 {second/0=live second/1=live}) remote=(h=2 {second/0=live second/1=live}) upd=[add id=2] pending=(owner=first h=3 {second/0=live second/1=live second/2=live})
+A in cmd request
+A out refuse ErrRequestOutstanding
+B out send cs h=3 ok=1 d=owner=first h=3 {second/0=live second/1=live second/2=live}
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in msg noop
+B in cmd request
+B out refuse ErrHolder
+A in cmd request
+A out refuse ErrRequestOutstanding
+A in msg add id=2
+A in msg cs h=3 ok=1 d=owner=first h=3 {second/0=live second/1=live second/2=live}
+A out persist ResponderAnswered local=(h=3 {second/0=live second/1=live second/2=live}) remote=(h=2 {second/0=live second/1=live}) pending=(owner=second h=3 {second/0=live second/1=live second/2=live})
+A out send raa h=2
+A out send cs h=3 ok=1 d=owner=second h=3 {second/0=live second/1=live second/2=live}
+B in cmd sign
+B out refuse ErrAlreadySigned
+B in msg raa h=2
+B out persist HolderRevoked local=(h=2 {second/0=live second/1=live}) remote=(h=3 {second/0=live second/1=live second/2=live}) upd=[add id=2]
+B in cmd add
+B out refuse ErrAlreadySigned
+B in msg cs h=3 ok=1 d=owner=second h=3 {second/0=live second/1=live second/2=live}
+B out persist AtRest local=(h=3 {second/0=live second/1=live second/2=live}) remote=(h=3 {second/0=live second/1=live second/2=live})
+B out send raa h=2
+A in msg raa h=2
+A out persist AtRest local=(h=3 {second/0=live second/1=live second/2=live}) remote=(h=3 {second/0=live second/1=live second/2=live})
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in msg yield
+B in cmd fulfill id=1
+B out refuse ErrNotRemovable
+B in cmd request
+B out refuse ErrHolder
+B in cmd fulfill id=1
+B out refuse ErrNotRemovable
+B in cmd add
+B out send add id=3
+A in cmd request
+A out send noop
+B in cmd sign
+B out persist HolderSigned local=(h=3 {second/0=live second/1=live second/2=live}) remote=(h=3 {second/0=live second/1=live second/2=live}) upd=[add id=3] pending=(owner=first h=4 {second/0=live second/1=live second/2=live second/3=live})
+A in cmd fulfill id=2
+A out refuse ErrNotHolder
+A in msg add id=3
+B out send cs h=4 ok=1 d=owner=first h=4 {second/0=live second/1=live second/2=live second/3=live}
+B in cmd fail id=0
+B out refuse ErrAlreadySigned
+B in msg noop
+A in msg cs h=4 ok=1 d=owner=first h=4 {second/0=live second/1=live second/2=live second/3=live}
+A out persist ResponderAnswered local=(h=4 {second/0=live second/1=live second/2=live second/3=live}) remote=(h=3 {second/0=live second/1=live second/2=live}) pending=(owner=second h=4 {second/0=live second/1=live second/2=live second/3=live})
+B in cmd sign
+B out refuse ErrAlreadySigned
+A out send raa h=3
+A out send cs h=4 ok=1 d=owner=second h=4 {second/0=live second/1=live second/2=live second/3=live}
+B in msg raa h=3
+B out persist HolderRevoked local=(h=3 {second/0=live second/1=live second/2=live}) remote=(h=4 {second/0=live second/1=live second/2=live second/3=live}) upd=[add id=3]
+A in cmd sign
+A out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrNotHolder
+B in msg cs h=4 ok=1 d=owner=second h=4 {second/0=live second/1=live second/2=live second/3=live}
+B out persist AtRest local=(h=4 {second/0=live second/1=live second/2=live second/3=live}) remote=(h=4 {second/0=live second/1=live second/2=live second/3=live})
+B out send raa h=3
+A in msg raa h=3
+A out persist AtRest local=(h=4 {second/0=live second/1=live second/2=live second/3=live}) remote=(h=4 {second/0=live second/1=live second/2=live second/3=live})
+A in cmd sign
+A out refuse ErrNothingToSign
+A in cmd sign
+A out refuse ErrNothingToSign
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+A in cmd request
+A out send noop
+B in msg yield
+B in msg noop
+B out send yield
+A in cmd request
+A out refuse ErrRequestOutstanding
+A in msg yield
+A in cmd sign
+A out refuse ErrNothingToSign
+B in cmd sign
+B out refuse ErrNotHolder
+A in cmd sign
+A out refuse ErrNothingToSign
+A in cmd sign
+A out refuse ErrNothingToSign
+B in cmd request
+B out send noop
+A in msg noop
+A out send yield
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in cmd request
+B out refuse ErrRequestOutstanding
+B in msg yield
+A in cmd request
+A out send noop
+B in msg noop
+B out send yield
+B in cmd request
+B out send noop
+A in msg yield
+A in cmd fulfill id=3
+A out send fulfill id=3
+B in msg fulfill id=3
+B in cmd request
+B out refuse ErrTurnInProgress
+A in cmd sign
+A out persist HolderSigned local=(h=4 {second/0=live second/1=live second/2=live second/3=live}) remote=(h=4 {second/0=live second/1=live second/2=live second/3=live}) upd=[fulfill id=3] pending=(owner=second h=5 {second/0=live second/1=live second/2=live second/3=fulfilled})
+A out send cs h=5 ok=1 d=owner=second h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}
+A in cmd sign
+A out refuse ErrAlreadySigned
+B in msg cs h=5 ok=1 d=owner=second h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}
+B out persist ResponderAnswered local=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}) remote=(h=4 {second/0=live second/1=live second/2=live second/3=live}) pending=(owner=first h=5 {second/0=live second/1=live second/2=live second/3=fulfilled})
+A in msg noop
+B out send raa h=4
+B out send cs h=5 ok=1 d=owner=first h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in msg raa h=4
+A out persist HolderRevoked local=(h=4 {second/0=live second/1=live second/2=live second/3=live}) remote=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}) upd=[fulfill id=3]
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in cmd sign
+A out refuse ErrAlreadySigned
+A in msg cs h=5 ok=1 d=owner=first h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}
+A out persist AtRest local=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}) remote=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled})
+A out send raa h=4
+A in cmd fulfill id=0
+A out refuse ErrNotHolder
+B in cmd request
+B out refuse ErrTurnInProgress
+A in cmd request
+A out send noop
+B in cmd sign
+B out refuse ErrNotHolder
+B in cmd request
+B out refuse ErrTurnInProgress
+B in msg raa h=4
+B out persist AtRest local=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled}) remote=(h=5 {second/0=live second/1=live second/2=live second/3=fulfilled})
+B in msg noop
+B out send yield
+B in cmd fulfill id=2
+B out refuse ErrNotHolder
+A in cmd request
+A out refuse ErrRequestOutstanding
+B in cmd request
+B out send noop
+A in msg yield
+A in cmd fulfill id=3
+A out refuse ErrNotRemovable
+A in cmd sign
+A out refuse ErrNothingToSign
+A in msg noop
+A out send yield
+A in cmd request
+A out send noop
+B in msg yield
+B in msg noop
+B out send yield
+A in msg yield
