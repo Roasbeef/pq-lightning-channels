@@ -191,9 +191,9 @@ func TestWrongKey(t *testing.T) {
 	}
 }
 
-// TestHybridDowngrade checks the hybrid verifier against a signature with one
-// half, and against halves that verify in their own mode but not in the hybrid
-// one.
+// TestHybridDowngrade checks that the hybrid verifier rejects a signature that
+// carries only one half, whether as that half's own mode encodes it or in the
+// hybrid encoding with the other half empty.
 func TestHybridDowngrade(t *testing.T) {
 	eccS, eccV := pair(t, ModeECC, false)
 	pqcS, pqcV := pair(t, ModePQC, false)
@@ -216,28 +216,58 @@ func TestHybridDowngrade(t *testing.T) {
 	require.Error(t, hybV.Verify(h, d, encodeHybrid(hybECC, nil)))
 	require.Error(t, hybV.Verify(h, d, encodeHybrid(nil, hybPQC)))
 
-	// The halves of ModeECC and ModePQC signatures verify in their own
-	// modes, but not as halves of a hybrid signature, since each signs its
-	// mode byte. Each half is checked on its own.
-	require.NoError(t, eccV.Verify(h, d, eccSig))
-	require.NoError(t, pqcV.Verify(h, d, pqcSig))
-	require.ErrorIs(
-		t, hybV.Verify(h, d, encodeHybrid(eccSig, hybPQC)),
-		ErrInvalidSignature,
-	)
-	require.ErrorIs(
-		t, hybV.Verify(h, d, encodeHybrid(hybECC, pqcSig)),
-		pqsig.ErrInvalidSignature,
-	)
-	require.Error(t, hybV.Verify(h, d, encodeHybrid(eccSig, pqcSig)))
-
 	// The control: the hybrid halves re-encoded verify.
 	require.NoError(t, hybV.Verify(h, d, encodeHybrid(hybECC, hybPQC)))
+
+	// The single-mode signatures verify in their own modes.
+	require.NoError(t, eccV.Verify(h, d, eccSig))
+	require.NoError(t, pqcV.Verify(h, d, pqcSig))
+}
+
+// TestHalvesStandAlone checks that the mode is not signed, so each half of a
+// hybrid signature stands alone: the ECC half verifies under a ModeECC
+// verifier and the PQC half under a ModePQC verifier with the same keys, and
+// a hybrid encoding of a ModeECC and a ModePQC signature of the same keys,
+// height and digest verifies under a ModeHybrid verifier.
+func TestHalvesStandAlone(t *testing.T) {
+	eccS, eccV := pair(t, ModeECC, false)
+	pqcS, pqcV := pair(t, ModePQC, false)
+	hybS, hybV := pair(t, ModeHybrid, false)
+
+	const h = 6
+	d := digestOf(6)
+	hybECC, hybPQC, err := decodeHybrid(sign(t, hybS, h, d))
+	require.NoError(t, err)
+
+	require.NoError(t, eccV.Verify(h, d, hybECC))
+	require.NoError(t, pqcV.Verify(h, d, hybPQC))
+
+	glued := encodeHybrid(sign(t, eccS, h, d), sign(t, pqcS, h, d))
+	require.NoError(t, hybV.Verify(h, d, glued))
+}
+
+// TestPQCHalfSameAcrossModes checks that leaf height signs the same bytes in
+// ModePQC and ModeHybrid for the same key, height and digest, so a channel
+// that changes mode never makes a leaf sign two messages. The ECC half is the
+// same across modes too.
+func TestPQCHalfSameAcrossModes(t *testing.T) {
+	eccS, _ := pair(t, ModeECC, false)
+	pqcS, _ := pair(t, ModePQC, false)
+	hybS, _ := pair(t, ModeHybrid, false)
+
+	for _, h := range []uint64{0, 9, 1<<testDepth - 1} {
+		d := digestOf(byte(h))
+		hybECC, hybPQC, err := decodeHybrid(sign(t, hybS, h, d))
+		require.NoError(t, err)
+
+		require.Equal(t, sign(t, pqcS, h, d), hybPQC, "height %d", h)
+		require.Equal(t, sign(t, eccS, h, d), hybECC, "height %d", h)
+	}
 }
 
 // TestSingleModeRejectsHybrid checks that the ECC and PQC verifiers reject a
-// hybrid signature, and the half of a hybrid signature that is theirs, rather
-// than reading the half they understand.
+// hybrid-encoded signature as bytes rather than reading the half they
+// understand out of it.
 func TestSingleModeRejectsHybrid(t *testing.T) {
 	_, eccV := pair(t, ModeECC, false)
 	_, pqcV := pair(t, ModePQC, false)
@@ -246,13 +276,9 @@ func TestSingleModeRejectsHybrid(t *testing.T) {
 	const h = 2
 	d := digestOf(2)
 	hyb := sign(t, hybS, h, d)
-	hybECC, hybPQC, err := decodeHybrid(hyb)
-	require.NoError(t, err)
 
 	require.ErrorIs(t, eccV.Verify(h, d, hyb), ErrInvalidSignature)
-	require.ErrorIs(t, eccV.Verify(h, d, hybECC), ErrInvalidSignature)
 	require.Error(t, pqcV.Verify(h, d, hyb))
-	require.ErrorIs(t, pqcV.Verify(h, d, hybPQC), pqsig.ErrInvalidSignature)
 }
 
 // TestHybridBothHalves checks that the hybrid verifier rejects a signature
@@ -472,13 +498,12 @@ func TestModeString(t *testing.T) {
 }
 
 // TestMessageSeparation checks that the message each half signs differs by
-// mode, half, height and digest.
+// half, height and digest.
 func TestMessageSeparation(t *testing.T) {
-	base := message(ModeHybrid, halfECC, 1, digestOf(1))
-	require.NotEqual(t, base, message(ModeECC, halfECC, 1, digestOf(1)))
-	require.NotEqual(t, base, message(ModeHybrid, halfPQC, 1, digestOf(1)))
-	require.NotEqual(t, base, message(ModeHybrid, halfECC, 2, digestOf(1)))
-	require.NotEqual(t, base, message(ModeHybrid, halfECC, 1, digestOf(2)))
+	base := message(halfECC, 1, digestOf(1))
+	require.NotEqual(t, base, message(halfPQC, 1, digestOf(1)))
+	require.NotEqual(t, base, message(halfECC, 2, digestOf(1)))
+	require.NotEqual(t, base, message(halfECC, 1, digestOf(2)))
 }
 
 // TestRapidRoundTrip checks, for random modes, heights and digests, that a

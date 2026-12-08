@@ -28,22 +28,25 @@ deliberately not built; see the open questions below.
 Neither half signs the caller's digest as is. Each signs the tagged hash
 
 ```text
-SHA-256(SHA-256(Tag) || SHA-256(Tag) || mode || half || height || digest)
+SHA-256(SHA-256(Tag) || SHA-256(Tag) || half || height || digest)
 ```
 
 where `Tag` is `pq-lightning-channels/chansig/v0` (a placeholder until the
-spec chooses one), `mode` is the mode byte, `half` is 1 for ECC and 2 for
-PQC, and `height` is eight big-endian bytes. The mode byte stops a signature
-made in one mode from verifying as a half of another. The height gives the
-ECC half, which has no leaf index, the tie to the commitment number that
-the PQC half's leaf gives it, and ties a stateless SHRINCS signature, which
-has no leaf, to its height. The caller's digest is assumed to commit to the
-channel and the commitment number; this package does not check that.
+spec chooses one), `half` is 1 for ECC and 2 for PQC, and `height` is eight
+big-endian bytes. The height gives the ECC half, which has no leaf index, the
+tie to the commitment number that the PQC half's leaf gives it, and ties a
+stateless SHRINCS signature, which has no leaf, to its height. The caller's
+digest is assumed to commit to the channel and the commitment number; this
+package does not check that.
 
-Because the mode is in what leaf n signs, a `pq_funding_key` that signs
-height n in two modes has used one leaf for two messages. A change of mode,
-such as an ECC cutover from Hybrid to PQC, must start at a height not yet
-signed. This is stated in the package comment and not enforced here.
+The mode is not signed, because each half of a hybrid signature must stand
+alone: the ECC leaf and the PQC leaf are each spent with one half, and
+falling back to the SHRINCS half is the point of Hybrid. A half therefore
+verifies in every mode that has it, and leaf n signs the same message in PQC
+and Hybrid mode, so a change of mode never makes a leaf sign two messages
+(`TestPQCHalfSameAcrossModes`). Downgrade protection lies in the verifier's
+configured mode: a Hybrid verifier requires both halves, and an ECC or PQC
+verifier rejects a hybrid-encoded signature as bytes.
 
 ## The hybrid encoding
 
@@ -111,9 +114,9 @@ measured stateless size; that size was not benchmarked in this package.
 The tests use a SHRINCS tree of depth 4 (heights 0 to 15). They cover the
 round trip per mode, determinism per mode, a signature for height n failing at
 every other height drawn (including stateless ones), the wrong digest and the
-wrong key, the hybrid downgrades (each half alone, halves from ECC-mode and
-PQC-mode signatures, a corrupted half), every truncation and a padding of a
-hybrid signature, single-mode verifiers handed hybrid signatures, the
+wrong key, the hybrid downgrades (each half alone, a corrupted half), every truncation and a padding of a
+hybrid signature, single-mode verifiers handed hybrid signatures, each half
+of a hybrid signature verifying alone in its own mode, the
 stateless opt-in on both sides, and construction errors. `TestRapidRoundTrip`
 checks the round trip, height and digest binding and a one-bit flip anywhere
 in the signature for random modes, heights and digests.
@@ -138,6 +141,3 @@ stateless signatures in `TestStateless`.
   that parses the hybrid encoding.
 - **The tag.** `Tag` is a placeholder until the spec fixes the message each
   half signs.
-- **Changing mode.** Whether and how a channel changes mode (an ECC cutover)
-  is not specified. The constraint this package imposes is above: never at a
-  height already signed.

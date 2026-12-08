@@ -10,7 +10,8 @@ import (
 // the tagged message and the caller's choice about stateless signatures.
 
 // pqcSigner is the PQC half's signer: leaf height of the sender's
-// pq_funding_key signs the tagged message for its mode. It inherits pqsig's
+// pq_funding_key signs the tagged message, the same in every mode, so leaf
+// height signs the same bytes in ModePQC and ModeHybrid. It inherits pqsig's
 // rule that it must not be used from two goroutines at once.
 type pqcSigner struct {
 	mode           Mode
@@ -49,7 +50,7 @@ func (s *pqcSigner) PublicKey() []byte {
 // allows stateless signatures, in which case it signs statelessly. The tagged
 // message binds the height, which a stateless signature otherwise lacks.
 func (s *pqcSigner) Sign(height uint64, digest [32]byte) ([]byte, error) {
-	msg := message(s.mode, halfPQC, height, digest)
+	msg := message(halfPQC, height, digest)
 
 	if height > s.key.MaxHeight() && s.allowStateless {
 		return s.key.SignStateless(msg), nil
@@ -96,7 +97,7 @@ func (v *pqcVerifier) Mode() Mode {
 func (v *pqcVerifier) Verify(height uint64, digest [32]byte,
 	sig []byte) error {
 
-	msg := message(v.mode, halfPQC, height, digest)
+	msg := message(halfPQC, height, digest)
 
 	return pqsig.Verify(
 		v.pub, v.depth, height, msg, sig, v.allowStateless,

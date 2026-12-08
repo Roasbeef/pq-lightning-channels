@@ -24,22 +24,22 @@
 // the channel and the commitment number. This package does not check that.
 //
 // Domain separation. Neither half signs the caller's digest directly. Each
-// half signs a BIP 340 style tagged hash of the mode byte, a byte naming the
-// half, the height as eight big-endian bytes, and the digest (see message).
-// Binding the mode means a signature made in one mode does not verify as a
-// half of another mode, so a verifier configured for ModeHybrid cannot be fed
-// an ECC-mode signature and a PQC-mode signature glued together. Binding the
-// height gives the ECC half, which has no leaf index, the same tie to the
-// commitment number that the PQC half's leaf gives it, and it ties a stateless
-// SHRINCS signature, which has no leaf either, to its height. The tag is a
-// placeholder until the spec chooses one.
+// half signs a BIP 340 style tagged hash of a byte naming the half, the height
+// as eight big-endian bytes, and the digest (see message). Binding the height
+// gives the ECC half, which has no leaf index, the same tie to the commitment
+// number that the PQC half's leaf gives it, and it ties a stateless SHRINCS
+// signature, which has no leaf either, to its height. The tag is a placeholder
+// until the spec chooses one.
 //
-// One consequence for SHRINCS. Because the mode is part of what leaf n signs,
-// a pq_funding_key that signed height n in one mode and then signs height n in
-// another has signed two different messages with one leaf, which lets anyone
-// forge. A channel must therefore not change mode at a height it has already
-// signed; a change of mode, such as an ECC cutover from ModeHybrid to ModePQC,
-// starts at a height not yet signed.
+// The mode is not signed, because each half of a hybrid signature must stand
+// alone: the ECC leaf and the PQC leaf of the funding tree are each spent
+// with one half, and falling back to the SHRINCS half is the point of
+// ModeHybrid. So a half verifies in every mode that has it, and leaf n of a
+// pq_funding_key signs the same message in ModePQC and ModeHybrid, which means
+// a change of mode never makes a leaf sign two messages. Downgrade protection
+// lies in the verifier's configured mode instead: a ModeHybrid verifier
+// requires both halves, and a ModeECC or ModePQC verifier rejects a
+// hybrid-encoded signature as bytes rather than reading one half out of it.
 //
 // Determinism. A retransmission of commitment_signed must be byte for byte the
 // original (spec rule C4). The PQC half is a pure function of (key, height,
@@ -249,16 +249,16 @@ const (
 var tagHash = sha256.Sum256([]byte(Tag))
 
 // message returns what a half signs: the BIP 340 style tagged hash
-// SHA-256(SHA-256(Tag) || SHA-256(Tag) || mode || half || height || digest),
-// with height as eight big-endian bytes.
-func message(mode Mode, h half, height uint64, digest [32]byte) [32]byte {
-	var buf [32 + 32 + 1 + 1 + 8 + 32]byte
+// SHA-256(SHA-256(Tag) || SHA-256(Tag) || half || height || digest), with
+// height as eight big-endian bytes. The mode is deliberately not in it; see
+// the package comment.
+func message(h half, height uint64, digest [32]byte) [32]byte {
+	var buf [32 + 32 + 1 + 8 + 32]byte
 	copy(buf[0:32], tagHash[:])
 	copy(buf[32:64], tagHash[:])
-	buf[64] = byte(mode)
-	buf[65] = byte(h)
-	binary.BigEndian.PutUint64(buf[66:74], height)
-	copy(buf[74:], digest[:])
+	buf[64] = byte(h)
+	binary.BigEndian.PutUint64(buf[65:73], height)
+	copy(buf[73:], digest[:])
 
 	return sha256.Sum256(buf[:])
 }

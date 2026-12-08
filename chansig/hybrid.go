@@ -6,7 +6,7 @@ import (
 )
 
 // This file composes the two halves into ModeHybrid. It signs and verifies
-// nothing itself; the halves do, each under the hybrid mode byte.
+// nothing itself; the halves do.
 
 // The hybrid encoding is two length-prefixed halves, ECC first:
 //
@@ -110,8 +110,7 @@ func (v *hybridVerifier) Mode() Mode {
 }
 
 // Verify decodes the two halves and returns nil only if both verify. A
-// signature with one half missing does not decode, and a half made in another
-// mode does not verify, since each half signs the mode byte.
+// signature with one half missing does not decode or does not verify.
 func (v *hybridVerifier) Verify(height uint64, digest [32]byte,
 	sig []byte) error {
 

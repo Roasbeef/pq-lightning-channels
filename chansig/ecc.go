@@ -17,8 +17,8 @@ const eccPubKeySize = schnorr.PubKeyBytesLen
 // eccSigner is the ECC half's signer. It stands in for the P-521 half of the
 // design, and for its MuSig2 partial signature, with a single-signer BIP 340
 // Schnorr signature on secp256k1 by the sender's funding key. It signs the
-// tagged message for its mode, so the same key makes different signatures in
-// ModeECC and as the half of ModeHybrid.
+// same tagged message in ModeECC and as the half of ModeHybrid, so its
+// signature is the same bytes in both. The mode is kept only for Mode.
 type eccSigner struct {
 	mode Mode
 	key  *btcec.PrivateKey
@@ -50,7 +50,7 @@ func (s *eccSigner) PublicKey() []byte {
 // nonce comes from RFC 6979, with no auxiliary randomness, so the signature is
 // deterministic.
 func (s *eccSigner) Sign(height uint64, digest [32]byte) ([]byte, error) {
-	msg := message(s.mode, halfECC, height, digest)
+	msg := message(halfECC, height, digest)
 
 	sig, err := schnorr.Sign(s.key, msg[:])
 	if err != nil {
@@ -93,7 +93,7 @@ func (v *eccVerifier) Verify(height uint64, digest [32]byte,
 		return fmt.Errorf("%w: %v", ErrInvalidSignature, err)
 	}
 
-	msg := message(v.mode, halfECC, height, digest)
+	msg := message(halfECC, height, digest)
 	if !s.Verify(msg[:], v.pub) {
 		return ErrInvalidSignature
 	}
