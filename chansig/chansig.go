@@ -16,8 +16,10 @@
 // channels nor MuSig2 on P-521 exists in a library or a spec. This package
 // uses a single-signer BIP 340 Schnorr signature on secp256k1 by the sender's
 // funding key in its place, behind the same Signer and Verifier interfaces, so
-// that the P-521 half can replace it without touching callers. MuSig2 is
-// deliberately left out; see chansig/README.md.
+// that the P-521 half can replace it without touching callers. The MuSig2 form
+// of the half is in musig.go but is not wired into Signer or Verifier, because
+// it needs a nonce exchange that commitment_signed does not yet carry; see
+// chansig/README.md.
 //
 // What the caller supplies. The 32-byte digest comes from the caller, and this
 // package assumes it commits to the commitment transaction, and through it to

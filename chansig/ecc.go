@@ -7,8 +7,10 @@ import (
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
 )
 
-// This file holds the ECC half. It is the only file that imports an
-// elliptic-curve library, so that the P-521 half can replace it here.
+// This file holds the single-signer ECC half that Signer and Verifier use.
+// The MuSig2 form of the half is in musig.go and is not wired in. Replacing
+// the curve with P-521 touches this file and musig.go, the two that import an
+// elliptic-curve library.
 
 // eccPubKeySize is the size of the ECC half's public key: a BIP 340 x-only
 // secp256k1 key.
