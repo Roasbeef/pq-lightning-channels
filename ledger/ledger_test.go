@@ -104,7 +104,7 @@ func requireRefusal(t *testing.T, err error, reason error,
 }
 
 // TestG1FirstTurnToLesser checks rule G1: at open, the lesser node id holds
-// the turn, both commitments are at height zero, and leaf zero is spent.
+// the turn and both commitments are at height zero.
 func TestG1FirstTurnToLesser(t *testing.T) {
 	t.Parallel()
 
@@ -115,7 +115,6 @@ func TestG1FirstTurnToLesser(t *testing.T) {
 	require.Equal(t, PhaseWaitIdle, b.Phase())
 	require.True(t, a.Lesser())
 	require.False(t, b.Lesser())
-	require.EqualValues(t, 1, a.NextLeaf())
 	require.EqualValues(t, 0, a.Local().Height)
 	require.EqualValues(t, 0, a.Remote().Height)
 }
@@ -123,8 +122,8 @@ func TestG1FirstTurnToLesser(t *testing.T) {
 // TestTurnSequence checks rules C1, C2, R1, R2 and R3 together: a turn is
 // updates and commitment_signed from the holder, revoke_and_ack and
 // commitment_signed from the other, then revoke_and_ack from the holder,
-// which passes the turn. Each signature takes one leaf, and each
-// transition that changes a commitment persists before it sends.
+// which passes the turn. Each signature is for the next commitment number,
+// and each transition that changes a commitment persists before it sends.
 func TestTurnSequence(t *testing.T) {
 	t.Parallel()
 
@@ -139,10 +138,8 @@ func TestTurnSequence(t *testing.T) {
 	require.Equal(t, PhaseSigned, a.Phase())
 	require.NotNil(t, sig.Persist)
 	require.True(t, sig.Persist.Equal(a.Restore()))
-	require.EqualValues(t, 2, a.NextLeaf())
 	cs := sig.Send[0].(CommitmentSigned)
 	require.EqualValues(t, 1, cs.Height)
-	require.EqualValues(t, 1, cs.Leaf)
 	require.True(t, cs.Verified)
 
 	b, _ = must(t)(b.Receive(s.Send[0]))
@@ -154,7 +151,6 @@ func TestTurnSequence(t *testing.T) {
 	require.Equal(t, RevokeAndAck{Height: 0}, ans.Send[0])
 	bcs := ans.Send[1].(CommitmentSigned)
 	require.EqualValues(t, 1, bcs.Height)
-	require.EqualValues(t, 1, bcs.Leaf)
 	require.EqualValues(t, 1, b.Local().Height)
 	require.Equal(t, Live, b.Local().Table.Status(HtlcKey{Remote, 0}))
 
@@ -430,11 +426,11 @@ func TestC7SignatureChecked(t *testing.T) {
 		reason error
 	}{
 		{"height", CommitmentSigned{Height: 2, Digest: good.Digest,
-			Leaf: good.Leaf, Verified: true}, ErrWrongHeight},
+			Verified: true}, ErrWrongHeight},
 		{"digest", CommitmentSigned{Height: 1, Digest: "other",
-			Leaf: good.Leaf, Verified: true}, ErrWrongDigest},
+			Verified: true}, ErrWrongDigest},
 		{"halves", CommitmentSigned{Height: 1, Digest: good.Digest,
-			Leaf: good.Leaf, Verified: false}, ErrBadSignature},
+			Verified: false}, ErrBadSignature},
 	}
 	for _, c := range cases {
 		next, step, err := b.Receive(c.msg)
@@ -453,20 +449,20 @@ func TestC7SignatureChecked(t *testing.T) {
 	require.Empty(t, step.Send)
 }
 
-// TestC4OneLeafPerNewCommitment checks rule C4: each node spends exactly one
-// leaf per turn, the digests differ, and the two nodes agree on each
-// digest.
+// TestC4OneLeafPerNewCommitment checks rule C4: each turn has each node sign
+// the peer's next commitment number, and so its next leaf, exactly once, the
+// digests differ, and the two nodes agree on each digest.
 func TestC4OneLeafPerNewCommitment(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
 	a, b = fullTurn(t, a, b, add)
-	require.EqualValues(t, 2, a.NextLeaf())
-	require.EqualValues(t, 2, b.NextLeaf())
+	require.EqualValues(t, 1, a.Remote().Height)
+	require.EqualValues(t, 1, b.Remote().Height)
 
 	b, a = fullTurn(t, b, a, add)
-	require.EqualValues(t, 3, a.NextLeaf())
-	require.EqualValues(t, 3, b.NextLeaf())
+	require.EqualValues(t, 2, a.Remote().Height)
+	require.EqualValues(t, 2, b.Remote().Height)
 
 	// Both compute the same digest for the same commitment.
 	require.Equal(t, a.Local().digest(Local, true),
@@ -639,11 +635,11 @@ func TestStringers(t *testing.T) {
 		require.Equal(t, want, p.String())
 	}
 	msgs := map[Message]string{
-		UpdateMsg{Update{Add, 1}}:                            "update_add(1)",
-		CommitmentSigned{Height: 1, Leaf: 2, Verified: true}: "commitment_signed(h=1 leaf=2 verified=true)",
-		RevokeAndAck{Height: 3}:                              "revoke_and_ack(h=3)",
-		UpdateNoop{}:                                         "update_noop",
-		Yield{}:                                              "yield",
+		UpdateMsg{Update{Add, 1}}:                   "update_add(1)",
+		CommitmentSigned{Height: 1, Verified: true}: "commitment_signed(h=1 verified=true)",
+		RevokeAndAck{Height: 3}:                     "revoke_and_ack(h=3)",
+		UpdateNoop{}:                                "update_noop",
+		Yield{}:                                     "yield",
 		ChannelReestablish{1, 0, true}: "channel_reestablish(next_commitment=1 " +
 			"next_revocation=0 turn_unfinished=true)",
 	}

@@ -303,15 +303,12 @@ func (c Commitment) canonical(lesser bool) string {
 }
 
 // InFlight is a commitment this node signed for its peer and holds no
-// revocation for yet: the commitment, the leaf of pq_funding_key that signed
-// it, and the digest the leaf signed. A retransmission of the commitment
-// reuses all three.
+// revocation for yet: the commitment and the digest that was signed. The
+// leaf of pq_funding_key that signed it is the commitment's height. A
+// retransmission of the commitment reuses both.
 type InFlight struct {
 	// Commitment is the peer's commitment that was signed.
 	Commitment Commitment
-
-	// Leaf is the leaf index that signed it.
-	Leaf uint64
 
 	// Digest is what the leaf signed.
 	Digest Digest
@@ -319,8 +316,7 @@ type InFlight struct {
 
 // Equal reports whether two in-flight records are the same.
 func (f InFlight) Equal(o InFlight) bool {
-	return f.Commitment.Equal(o.Commitment) && f.Leaf == o.Leaf &&
-		f.Digest == o.Digest
+	return f.Commitment.Equal(o.Commitment) && f.Digest == o.Digest
 }
 
 // sig returns the commitment_signed that carries this commitment.
@@ -328,7 +324,6 @@ func (f InFlight) sig() CommitmentSigned {
 	return CommitmentSigned{
 		Height:   f.Commitment.Height,
 		Digest:   f.Digest,
-		Leaf:     f.Leaf,
 		Verified: true,
 	}
 }

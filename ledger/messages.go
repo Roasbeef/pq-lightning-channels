@@ -20,17 +20,15 @@ type UpdateMsg struct {
 
 // CommitmentSigned is commitment_signed for the receiver's next commitment.
 // The real message carries an ECC half and a PQC half. Here both are reduced
-// to the leaf of the sender's pq_funding_key that signed, the digest it
-// signed, and whether both halves verify.
+// to the digest the sender signed and whether both halves verify. The PQC
+// half is signed with the leaf of the sender's pq_funding_key whose index is
+// Height, so the message carries no separate leaf index.
 type CommitmentSigned struct {
 	// Height is the commitment number of the receiver's new commitment.
 	Height uint64
 
 	// Digest is what the sender signed.
 	Digest Digest
-
-	// Leaf is the leaf index of the sender's pq_funding_key.
-	Leaf uint64
 
 	// Verified is true if both the ECC half and the PQC half of the
 	// message verify against the commitment the digest names. An honest
@@ -86,8 +84,8 @@ func (m UpdateMsg) String() string {
 
 // String returns the message in a short form.
 func (m CommitmentSigned) String() string {
-	return fmt.Sprintf("commitment_signed(h=%d leaf=%d verified=%v)",
-		m.Height, m.Leaf, m.Verified)
+	return fmt.Sprintf("commitment_signed(h=%d verified=%v)", m.Height,
+		m.Verified)
 }
 
 // String returns the message in a short form.

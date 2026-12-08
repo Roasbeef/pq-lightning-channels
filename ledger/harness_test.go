@@ -24,12 +24,6 @@ type tb interface {
 	Fatalf(format string, args ...any)
 }
 
-// sigRec is a released signature, as the ghost state records it.
-type sigRec struct {
-	digest Digest
-	leaf   uint64
-}
-
 // hnode is one node: its live ledger and what is on its disk.
 type hnode struct {
 	l    Ledger
@@ -52,13 +46,12 @@ type world struct {
 	corrupts int
 	faults   int
 
-	// Ghost state. leafUse maps (signer, leaf) to the digest the leaf
-	// signed: NoLeafReuse. byHeight maps (owner, height) to the
-	// signature for it: ExactReplay. revokedBelow[n] is one more than
-	// the highest height n revoked. accepted[n] holds the heights n
-	// accepted with both halves valid: BothHalves.
-	leafUse      map[[2]uint64]Digest
-	byHeight     map[[2]uint64]sigRec
+	// Ghost state. byHeight maps (owner, height) to the digest signed
+	// for that commitment by the other node, whose leaf index is the
+	// height: NoLeafReuse and ExactReplay. revokedBelow[n] is one more
+	// than the highest height n revoked. accepted[n] holds the heights
+	// n accepted with both halves valid: BothHalves.
+	byHeight     map[[2]uint64]Digest
 	revokedBelow [2]uint64
 	accepted     [2]map[uint64]bool
 
@@ -74,8 +67,7 @@ func name(i int) string {
 func newWorld(t tb) *world {
 	w := &world{
 		t:        t,
-		leafUse:  make(map[[2]uint64]Digest),
-		byHeight: make(map[[2]uint64]sigRec),
+		byHeight: make(map[[2]uint64]Digest),
 	}
 	for i := range 2 {
 		l := New(i == 0)
@@ -85,8 +77,7 @@ func newWorld(t tb) *world {
 		// Leaf 0 of each node signed the other's commitment 0 at
 		// funding.
 		d := l.Remote().digest(Remote, i == 0)
-		w.leafUse[[2]uint64{uint64(i), 0}] = d
-		w.byHeight[[2]uint64{uint64(1 - i), 0}] = sigRec{d, 0}
+		w.byHeight[[2]uint64{uint64(1 - i), 0}] = d
 	}
 
 	return w
@@ -115,22 +106,18 @@ func (w *world) send(i int, msgs []Message) {
 	}
 }
 
-// recordSig records a released signature and checks P4 and P5 at once.
+// recordSig records a released signature and checks P4 and P5 at once. The
+// signer's leaf is the commitment number, so a second digest for the same
+// owner and height is both a reused leaf and a retransmission that is not
+// the original.
 func (w *world) recordSig(signer int, m CommitmentSigned) {
-	key := [2]uint64{uint64(signer), m.Leaf}
-	if d, ok := w.leafUse[key]; ok && d != m.Digest {
-		w.t.Fatalf("NoLeafReuse: %s leaf %d signed %q and %q",
-			name(signer), m.Leaf, d, m.Digest)
-	}
-	w.leafUse[key] = m.Digest
-
 	hk := [2]uint64{uint64(1 - signer), m.Height}
-	rec := sigRec{m.Digest, m.Leaf}
-	if old, ok := w.byHeight[hk]; ok && old != rec {
-		w.t.Fatalf("ExactReplay: %s height %d signed as %v and %v",
-			name(1-signer), m.Height, old, rec)
+	if d, ok := w.byHeight[hk]; ok && d != m.Digest {
+		w.t.Fatalf("NoLeafReuse, ExactReplay: %s signed %s's "+
+			"commitment %d as %q and %q", name(signer),
+			name(1-signer), m.Height, d, m.Digest)
 	}
-	w.byHeight[hk] = rec
+	w.byHeight[hk] = m.Digest
 }
 
 // apply installs a transition of node i, checking the persistence
@@ -319,14 +306,7 @@ func (w *world) check() {
 		}
 	}
 
-	// CounterPersisted and PersistDiscipline.
-	for k := range w.leafUse {
-		if k[1] > 0 && k[1] >= w.nodes[k[0]].disk.NextLeaf() {
-			w.t.Fatalf("CounterPersisted: %s leaf %d released, disk "+
-				"counter %d", name(int(k[0])), k[1],
-				w.nodes[k[0]].disk.NextLeaf())
-		}
-	}
+	// PersistDiscipline.
 	for i := range 2 {
 		if !w.nodes[i].l.Restore().Equal(w.nodes[i].disk) {
 			w.t.Fatalf("PersistDiscipline: %s differs from its disk",

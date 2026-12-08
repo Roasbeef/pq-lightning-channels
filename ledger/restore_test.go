@@ -89,7 +89,6 @@ func TestE3ReplayUnreceivedTurn(t *testing.T) {
 	require.Nil(t, pb.Messages())
 	require.Equal(t, PhaseSigned, a.Phase())
 	require.Equal(t, PhaseWaitIdle, b.Phase())
-	require.EqualValues(t, 2, a.NextLeaf(), "no new leaf is spent")
 
 	// The replay completes the turn.
 	b, back := deliver(t, b, pa.Messages())
@@ -317,7 +316,6 @@ func TestRestoreDropsUnsigned(t *testing.T) {
 	require.IsType(t, ResponderAnswered{}, bs[1].Turn())
 	require.EqualValues(t, 1, as[3].Local().Height)
 	require.EqualValues(t, 1, as[3].Remote().Height)
-	require.EqualValues(t, 2, as[3].NextLeaf())
 	require.False(t, as[1].Equal(as[2]))
 	require.False(t, as[2].Equal(bs[1]))
 	require.True(t, bs[1].Equal(bs[1]))

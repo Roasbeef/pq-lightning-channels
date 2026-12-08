@@ -3,20 +3,18 @@ package ledger
 import "slices"
 
 // Ledger is one node's state in the turn protocol: its current commitment,
-// the peer's current commitment as it knows it, its turn phase with the data
-// the phase needs, and the next unused leaf of its pq_funding_key. Rule
-// identifiers in the comments (U1, C3, and so on) refer to
+// the peer's current commitment as it knows it, and its turn phase with the
+// data the phase needs. Rule identifiers in the comments (U1, C3, and so on) refer to
 // docs/spec/turn-protocol.md.
 //
 // A Ledger is a value. Every method returns a new ledger and leaves the
 // receiver unchanged, so a caller can compute what an event would do before
 // anything happens.
 type Ledger struct {
-	lesser   bool
-	local    Commitment
-	remote   Commitment
-	nextLeaf uint64
-	turn     Turn
+	lesser bool
+	local  Commitment
+	remote Commitment
+	turn   Turn
 }
 
 // Step is what a node must do after a transition, in order: write Persist if
@@ -33,10 +31,10 @@ type Step struct {
 
 // New returns the ledger of a freshly opened channel (rule G1). Both
 // commitments are at height zero with no HTLCs, and leaf zero of each node's
-// pq_funding_key signed the peer's commitment zero during funding, so the
-// next leaf is one. The node with the lesser node id holds the first turn.
+// pq_funding_key signed the peer's commitment zero during funding. The node
+// with the lesser node id holds the first turn.
 func New(lesser bool) Ledger {
-	l := Ledger{lesser: lesser, nextLeaf: 1, turn: WaitIdle{}}
+	l := Ledger{lesser: lesser, turn: WaitIdle{}}
 	if lesser {
 		l.turn = HoldIdle{}
 	}
@@ -57,11 +55,6 @@ func (l Ledger) Local() Commitment {
 // Remote returns the peer's current commitment as the node knows it.
 func (l Ledger) Remote() Commitment {
 	return l.remote
-}
-
-// NextLeaf returns the next unused leaf index of the node's pq_funding_key.
-func (l Ledger) NextLeaf() uint64 {
-	return l.nextLeaf
 }
 
 // Turn returns the node's phase and its data. The returned value shares no
@@ -186,9 +179,9 @@ func (l Ledger) remove(cmd string, kind UpdateKind, id uint64) (Ledger, Step,
 
 // Sign returns the ledger after the turn holder signs the peer's next
 // commitment, which is the peer's current commitment with this turn's
-// updates (rules C1, C4 and S2). The signature takes the next leaf, and the
-// leaf counter, the signed commitment and the turn's updates are persisted
-// before the commitment_signed is sent.
+// updates (rules C1, C4 and S2). The signature uses the leaf whose index is
+// the commitment's height, and the signed commitment, its digest and the
+// turn's updates are persisted before the commitment_signed is sent.
 func (l Ledger) Sign() (Ledger, Step, error) {
 	var updates []Update
 	switch t := l.turn.(type) {
@@ -208,12 +201,10 @@ func (l Ledger) Sign() (Ledger, Step, error) {
 	}
 	pending := InFlight{
 		Commitment: c,
-		Leaf:       l.nextLeaf,
 		Digest:     c.digest(Remote, l.lesser),
 	}
 
 	next := l
-	next.nextLeaf++
 	next.turn = Signed{Updates: slices.Clone(updates), Pending: pending}
 
 	return next, next.persisted(pending.sig()), nil
@@ -367,13 +358,11 @@ func (l Ledger) receiveSig(m CommitmentSigned) (Ledger, Step, error) {
 		answer := Commitment{Height: l.remote.Height + 1, Table: c.Table}
 		pending := InFlight{
 			Commitment: answer,
-			Leaf:       l.nextLeaf,
 			Digest:     answer.digest(Remote, l.lesser),
 		}
 
 		next := l
 		next.local = c
-		next.nextLeaf++
 		next.turn = Answered{Pending: pending}
 
 		return next, next.persisted(

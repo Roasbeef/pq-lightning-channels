@@ -45,8 +45,9 @@ persisted state, joined by two in-order message queues. Processes:
 | `link` | weakly | reconnects: both nodes rebuild from disk and apply the reconnection table |
 
 An HTLC is a key with a status; a commitment is a height and a table of
-statuses; a signature is a record of signer, owner, height, digest, leaf
-and the turn's updates. The ECC and PQC halves are one boolean, `ok`,
+statuses; a signature is a record of signer, owner, height, digest and
+the turn's updates. The signer's leaf is the height, so the model keeps no
+leaf index of its own. The ECC and PQC halves are one boolean, `ok`,
 which `env` can clear. The ghost variables `sent`, `revokedBelow` and
 `acceptedOK` record every released signature, every revocation and every
 accepted commitment, for the properties.
@@ -58,7 +59,7 @@ accepted commitment, for the properties.
 | `OneInFlight` | P1 | invariant |
 | `Agreement` | P2 | invariant |
 | `BothHalves` | P3 | invariant |
-| `NoLeafReuse`, `CounterPersisted` | P4 | invariant |
+| `NoLeafReuse` | P4: no node signs one commitment number, and so one leaf, with two digests. `ExactReplay` implies it | invariant |
 | `ExactReplay` | P5 | invariant |
 | `TurnExclusive` | P6 | invariant |
 | `TurnLiveness` and TLC's deadlock check | P7 | temporal, `wants[n] ~> (Holder(n) \/ failed)` |
@@ -90,59 +91,60 @@ The mutants, each removing one rule:
 | Mutant | Rule removed | What TLC finds |
 |---|---|---|
 | `MutOutOfTurnSig` | C3, C6: a node waiting for `yield` may sign optimistically, and the holder ignores the signature, as PR 867 allows | both nodes hold a signature for a next commitment at once |
-| `MutSignBeforePersist` | S2: the signature is released and the counter written in a later step | a crash in between, then a new turn, signs a different commitment with the same leaf |
+| `MutSignBeforePersist` | S2: the signature is released and the in-flight commitment written in a later step | a crash in between, then a new turn, signs the same commitment number, and so the same leaf, with a different digest |
 | `MutReplayNewUpdates` | E3, E8: a holder whose `commitment_signed` the peer never received abandons the turn and builds a new one | two different signatures for the same owner and height |
 | `MutNoTurnBit` | E2, E6: `turn_unfinished` is ignored | both nodes hold the turn after reconnection |
 | `MutRevokeBeforeVerify` | C7: the PQC half is not checked | a node revokes after accepting a corrupted signature |
 | `MutNoYield` | N2: an idle holder never answers `update_noop` | a node that wants the turn never gets it |
 
-The TLC summary lines of the final run of `check.sh` on 2026-12-07, copied
-from its output:
+The TLC summary lines of the run of `check.sh` started at 2026-12-08
+03:56 UTC, after the separate leaf index was removed from the model,
+copied from its output:
 
 ```text
-== Safety (161s)
+== Safety (452s)
 Model checking completed. No error has been found.
 44551033 states generated, 16515010 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 90.
 PASS: Safety
-== Faults (1s)
+== Faults (2s)
 Model checking completed. No error has been found.
 277819 states generated, 85486 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 55.
 PASS: Faults
-== Liveness (6s)
+== Liveness (5s)
 Model checking completed. No error has been found.
 131017 states generated, 42553 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 49.
 PASS: Liveness
 == Witness (1s)
 Error: Invariant NoRemovalAfterFault is violated.
-3205 states generated, 1212 distinct states found, 126 states left on queue.
-The depth of the complete state graph search is 23.
+2593 states generated, 1020 distinct states found, 95 states left on queue.
+The depth of the complete state graph search is 21.
 PASS: Witness refuted (NoRemovalAfterFault)
 == MutOutOfTurnSig (0s)
 Error: Invariant OneInFlight is violated.
-174 states generated, 112 distinct states found, 19 states left on queue.
+167 states generated, 105 distinct states found, 17 states left on queue.
 The depth of the complete state graph search is 11.
 PASS: MutOutOfTurnSig refuted (OneInFlight)
 == MutSignBeforePersist (1s)
 Error: Invariant NoLeafReuse is violated.
-1407 states generated, 654 distinct states found, 174 states left on queue.
-The depth of the complete state graph search is 16.
+1800 states generated, 809 distinct states found, 197 states left on queue.
+The depth of the complete state graph search is 18.
 PASS: MutSignBeforePersist refuted (NoLeafReuse)
 == MutReplayNewUpdates (1s)
 Error: Invariant ExactReplay is violated.
-719 states generated, 358 distinct states found, 91 states left on queue.
-The depth of the complete state graph search is 16.
+1450 states generated, 641 distinct states found, 149 states left on queue.
+The depth of the complete state graph search is 17.
 PASS: MutReplayNewUpdates refuted (ExactReplay)
 == MutNoTurnBit (1s)
 Error: Invariant TurnExclusive is violated.
-1242 states generated, 567 distinct states found, 151 states left on queue.
-The depth of the complete state graph search is 17.
+1148 states generated, 498 distinct states found, 124 states left on queue.
+The depth of the complete state graph search is 16.
 PASS: MutNoTurnBit refuted (TurnExclusive)
 == MutRevokeBeforeVerify (1s)
 Error: Invariant BothHalves is violated.
-362 states generated, 222 distinct states found, 69 states left on queue.
+319 states generated, 198 distinct states found, 60 states left on queue.
 The depth of the complete state graph search is 14.
 PASS: MutRevokeBeforeVerify refuted (BothHalves)
 == MutNoYield (1s)
@@ -152,11 +154,14 @@ PASS: MutNoYield refuted (TurnLiveness)
 exit 0
 ```
 
-The good configurations' state counts are the same on every run. The depth
-TLC reports for `Safety` was 90 on one run and 91 on another, and the
-mutants' counts change from run to run, since TLC stops at the first
-violation its parallel workers find. The Safety run took 161 seconds in
-this run and up to about four minutes in others on this machine; the rest take seconds each.
+The good configurations' state counts are the same as before the separate
+leaf index was removed, which is expected: it always equalled the height of
+the next commitment the node signed. The depth TLC reports for `Safety` was
+90 on this run and 91 on an earlier one, and the mutants' counts change
+from run to run, since TLC stops at the first violation its parallel
+workers find. The Safety run took 452 seconds in this run, which shared
+the machine with a `make check`; alone it took 161 seconds on an earlier
+run and up to about four minutes on others. The rest take seconds each.
 
 ## Not modelled
 

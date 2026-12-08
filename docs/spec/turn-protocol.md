@@ -68,9 +68,9 @@ in progress the two heights are equal.
 both nodes' current commitments, as in BOLT 2.
 
 **Leaf.** Each node's `pq_funding_key` is a stateful SHRINCS key. A leaf is
-one index of it, and must never sign two different messages. Leaf 0 signs
-the peer's commitment 0 during funding, so the first leaf an update uses
-is 1.
+one index of it, and must never sign two different messages. Leaf *n*
+signs the peer's commitment number *n*, starting with commitment 0 during
+funding. There is no separate counter.
 
 **Digest.** The message a leaf signs, reduced in the model to the
 commitment's owner, height and HTLC statuses. Both nodes compute the same
@@ -87,7 +87,7 @@ does not lose it.
 | `update_fulfill_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_malformed_htlc` | BOLT 2 | as `update_fail_htlc` | The model and the ledger fold it into `update_fail_htlc`: its effect on the protocol state is the same. |
-| `commitment_signed` | BOLT 2, extended | height, ECC half, PQC half | The design doc lists the halves. Here they are one outcome: both verify, or the message is invalid. The PQC half's funding signature carries its leaf index. |
+| `commitment_signed` | BOLT 2, extended | height, ECC half, PQC half | The design doc lists the halves. Here they are one outcome: both verify, or the message is invalid. The PQC half's funding signature is made with the leaf whose index is the height. |
 | `revoke_and_ack` | BOLT 2 | the height it revokes | |
 | `update_noop` | 129, PR 867 | `channel_id` | A request for the turn. |
 | `yield` | 138, PR 867 | `channel_id` | Hands the turn over in answer to `update_noop`. |
@@ -105,15 +105,14 @@ Answered. HoldIdle and WaitIdle are the resting phases.
 |---|---|---|---|
 | HoldIdle | yes | Has sent nothing in this turn. | none |
 | Building | yes | Has sent at least one update, not `commitment_signed`. | the turn's updates |
-| Signed | yes | Has sent `commitment_signed` for the peer's next commitment. | the turn's updates; the in-flight commitment, its leaf and digest |
+| Signed | yes | Has sent `commitment_signed` for the peer's next commitment. | the turn's updates; the in-flight commitment and its digest |
 | Revoked | yes | Has received the peer's `revoke_and_ack`; awaits its `commitment_signed`. | the turn's updates |
 | WaitIdle | no | Has received no update of the peer's turn. | whether an `update_noop` is outstanding |
 | Following | no | Has received at least one update of the peer's turn. | the updates received |
-| Answered | no | Has accepted the peer's `commitment_signed` and answered it. | the in-flight commitment it signed, its leaf and digest |
+| Answered | no | Has accepted the peer's `commitment_signed` and answered it. | the in-flight commitment it signed and its digest |
 
-Besides the phase, a node has its current commitment, the peer's current
-commitment as it knows it, and `next_leaf`, the next unused leaf of its
-`pq_funding_key`.
+Besides the phase, a node has its current commitment and the peer's
+current commitment as it knows it.
 
 "Has started its own turn" (PR 867's condition for ignoring a request)
 means the phase is Building, Signed or Revoked.
@@ -160,8 +159,8 @@ Each rule has an identifier. Tests in `ledger/` name the rule they pin.
 ### General
 
 - **G1.** A node MUST track whose turn it is. When the channel opens, the
-  node with the lesser node id holds the turn, both current commitments
-  are at height 0, and each node's `next_leaf` is 1.
+  node with the lesser node id holds the turn and both current commitments
+  are at height 0.
 - **G2.** The turn changes hands only by rule R2 and R3 (the
   `revoke_and_ack` that ends a turn), by rules N2 and N5 (`yield`), and by
   the reconnection rules E3 to E6. The `revoke_and_ack` that the non-holder
@@ -219,10 +218,10 @@ Sender:
 - **C3.** A node MUST NOT send `commitment_signed` in any other case. In
   particular, a node that does not hold the turn never signs before it
   holds the turn (design doc, change 1).
-- **C4.** A `commitment_signed` for a commitment the node has not signed
-  before MUST use leaf `next_leaf`, and `next_leaf` advances by exactly one.
-  A retransmission of a commitment MUST use the same leaf over the same
-  digest: it is the same message.
+- **C4.** The PQC half of a `commitment_signed` for the peer's commitment
+  number *n* MUST be signed with leaf *n* of the sender's `pq_funding_key`.
+  A retransmission of a commitment MUST carry the same digest: it is the
+  same message, signed with the same leaf.
 - **C5.** The node MUST persist per rule S2 before it sends the
   `commitment_signed`.
 
@@ -274,15 +273,15 @@ Receiver:
 ## 6. Persistence
 
 - **S1.** What a node persists, and so what survives a crash, is: its
-  current commitment, the peer's current commitment, `next_leaf`, and one
-  of four records of where it is in a turn.
+  current commitment, the peer's current commitment, and one of four
+  records of where it is in a turn.
 
   | Persisted record | Written in | Holds |
   |---|---|---|
   | AtRest | HoldIdle, Building, WaitIdle, Following | nothing more |
-  | HolderSigned | Signed | the turn's updates; the in-flight commitment, its leaf and digest |
+  | HolderSigned | Signed | the turn's updates; the in-flight commitment and its digest |
   | HolderRevoked | Revoked | the turn's updates |
-  | ResponderAnswered | Answered | the in-flight commitment, its leaf and digest |
+  | ResponderAnswered | Answered | the in-flight commitment and its digest |
 
   A real node also persists the signatures, the per-commitment secrets and
   everything else BOLT 2 requires. The model and the ledger reduce those
@@ -294,8 +293,8 @@ Receiver:
 
   | Transition | What changes |
   |---|---|
-  | Building to Signed (C1) | `next_leaf` plus one; HolderSigned with the turn's updates and the in-flight commitment, leaf and digest |
-  | Following to Answered (C2) | new current commitment (the old one is revoked); `next_leaf` plus one; ResponderAnswered |
+  | Building to Signed (C1) | HolderSigned with the turn's updates and the in-flight commitment and digest |
+  | Following to Answered (C2) | new current commitment (the old one is revoked); ResponderAnswered with the in-flight commitment and digest |
   | Signed to Revoked (R3) | peer's current commitment advances; HolderRevoked |
   | Revoked to WaitIdle (R2) | new current commitment (the old one is revoked); AtRest |
   | Answered to HoldIdle (R3) | peer's current commitment advances; AtRest |
@@ -304,12 +303,16 @@ Receiver:
   are not persisted until it is signed, and a request or a yield is never
   persisted.
 
-The leaf counter rule is the one the signature scheme needs: a leaf is
-released only inside a `commitment_signed` that follows a write recording
-both the advanced counter and the digest the leaf signed. After a crash
-the node either has that record, and so retransmits the same message with
-the same leaf, or never released the leaf. Mutant `MutSignBeforePersist`
-in `tla/` releases first and TLC finds a leaf reused.
+Rule S2 is the one the signature scheme needs. Leaf *n* is released only
+inside a `commitment_signed` for commitment *n*, after a write recording
+that commitment and its digest. After a crash the node either has that
+record, and so retransmits the same message, or never released the leaf.
+Mutant `MutSignBeforePersist` in `tla/` releases first, and TLC finds one
+commitment number signed with two different digests. This assumes a
+completed write is never lost. A rollback already loses funds under BOLT
+2, and rule E7 fails a node whose state is behind its peer's before it
+signs; a rollback of only the write before a `commitment_signed` the peer
+never received is not detected.
 
 ## 7. Reconnection
 
@@ -339,10 +342,10 @@ if it has one. Define:
 
 | Rule | Persisted record | Condition | Resumes in | Retransmits |
 |---|---|---|---|---|
-| E3 | HolderSigned | *synced*, *lacks*, peer not `turn_unfinished` | Signed | the turn's updates in their original order, then the same `commitment_signed` (same leaf, same digest) |
+| E3 | HolderSigned | *synced*, *lacks*, peer not `turn_unfinished` | Signed | the turn's updates in their original order, then the same `commitment_signed` (same digest) |
 | E3 | HolderSigned | *synced*, *has*, peer not `turn_unfinished` | Signed | nothing; the peer resends its answer |
 | E3 | HolderRevoked | *synced*, *has*, peer not `turn_unfinished` | Revoked | nothing; the peer resends its `commitment_signed` |
-| E4 | ResponderAnswered | (*owes* or *synced*), (*lacks* or *has*), and (peer `turn_unfinished` or (*synced* and *has*)) | Answered | `revoke_and_ack` if *owes*, then `commitment_signed` (same leaf, same digest) if *lacks* |
+| E4 | ResponderAnswered | (*owes* or *synced*), (*lacks* or *has*), and (peer `turn_unfinished` or (*synced* and *has*)) | Answered | `revoke_and_ack` if *owes*, then `commitment_signed` (same digest) if *lacks* |
 | E5 | AtRest | *has*, *owes*, peer not `turn_unfinished` | WaitIdle | the `revoke_and_ack` that ended our turn, which hands the peer the turn |
 | E6 | AtRest | *has*, *synced*, peer `turn_unfinished` | WaitIdle | nothing; the peer replays its turn or awaits our answer |
 | E6 | AtRest | *has*, *synced*, peer not `turn_unfinished` | HoldIdle if lesser node id, else WaitIdle | nothing |
@@ -367,11 +370,11 @@ sequenceDiagram
     participant A as A (holder)
     participant B
     A->>B: update_add_htlc (one or more)
-    Note over A: persist: leaf L, digest of B's h+1, updates
-    A->>B: commitment_signed (B's h+1, leaf L)
-    Note over B: check both halves (C7)<br/>persist: B's h+1, leaf L', digest of A's h+1
+    Note over A: persist: B's h+1, its digest, updates
+    A->>B: commitment_signed (B's h+1, A's leaf h+1)
+    Note over B: check both halves (C7)<br/>persist: B's h+1, A's h+1 and its digest
     B->>A: revoke_and_ack (B's h)
-    B->>A: commitment_signed (A's h+1, leaf L')
+    B->>A: commitment_signed (A's h+1, B's leaf h+1)
     Note over A: persist: B's current is h+1
     Note over A: check both halves<br/>persist: A's h+1
     A->>B: revoke_and_ack (A's h)
@@ -406,16 +409,16 @@ sequenceDiagram
     participant A as A (holder)
     participant B
     A->>B: update_add_htlc
-    A->>B: commitment_signed (leaf L)
+    A->>B: commitment_signed (B's h+1)
     Note over B: persist (Answered)
     B--xA: revoke_and_ack (lost)
-    B--xA: commitment_signed, leaf L' (lost)
+    B--xA: commitment_signed, A's h+1 (lost)
     Note over A,B: disconnect; both restore from disk
     A->>B: channel_reestablish (nc=h+1, nr=h, turn_unfinished)
     B->>A: channel_reestablish (nc=h+2, nr=h)
     Note over B: E4: owes and lacks
     B->>A: revoke_and_ack (B's h)
-    B->>A: commitment_signed (same leaf L', same digest)
+    B->>A: commitment_signed (A's h+1, same digest)
     A->>B: revoke_and_ack (A's h)
     Note over B: B holds the turn
 ```
@@ -423,7 +426,7 @@ sequenceDiagram
 If instead B had never received A's `commitment_signed`, B's
 `channel_reestablish` would be the same as at rest. Only `turn_unfinished`
 tells B that the turn is A's; A then replays the update and the same
-`commitment_signed` with leaf L (rule E3).
+`commitment_signed` (rule E3).
 
 ## 9. Open points settled here
 
@@ -516,8 +519,8 @@ TLA+ definitions in `tla/TurnProtocol.tla` and of the checks in
 | P1 | One commitment in flight | For each node, the commitments the peer has signed for it and it has not revoked number at most two (its current one and one next one). Over the channel they number at most three: only one next commitment exists at a time. | `OneInFlight` | `OneInFlight` |
 | P2 | Agreement | When both nodes are in a resting phase, both current commitments have the same height and the same HTLCs, and each node's view of the peer's commitment is the peer's commitment. | `Agreement` | `Agreement` |
 | P3 | Both halves or neither | A node revokes height *k* only after accepting a `commitment_signed` for height *k* + 1 whose ECC and PQC halves both verified. | `BothHalves` | `BothHalves` |
-| P4 | No leaf signs twice | For each node, no leaf of its `pq_funding_key` signs two different digests, across turns, yields, retransmissions, disconnections and crashes. The mechanism: every released leaf is below the counter on disk (`CounterPersisted`). | `NoLeafReuse`, `CounterPersisted` | `NoLeafReuse`, `CounterPersisted` |
-| P5 | Exact replay | Every `commitment_signed` ever sent for a given owner and height carries the same digest and leaf, and for the holder's signature the same turn updates. A retransmission is the original. | `ExactReplay` | `ExactReplay` |
+| P4 | No leaf signs twice | For each node, no commitment number is signed with two different digests, across turns, yields, retransmissions, disconnections and crashes. Since leaf *n* signs commitment *n*, this is the statement that no leaf of the node's `pq_funding_key` signs two different messages. P5 implies it. | `NoLeafReuse` | `NoLeafReuse` |
+| P5 | Exact replay | Every `commitment_signed` ever sent for a given owner and height carries the same digest, and for the holder's signature the same turn updates. A retransmission is the original. | `ExactReplay` | `ExactReplay` |
 | P6 | One holder | At no moment do both nodes hold the turn. | `TurnExclusive` | `TurnExclusive` |
 | P7 | Turn liveness | Under weak fairness of each node's protocol steps and of reconnection, with finitely many faults, a node that wants the turn eventually holds it, unless the channel failed. No reachable state is a deadlock. | `TurnLiveness`, TLC's deadlock check | `liveness` at the end of each run |
 | P8 | Honest runs do not fail | The channel fails only after a corrupted `commitment_signed`; honest nodes never violate each other's receiver rules or fail to reestablish. | `HonestNeverFails` | every violation and every reestablish error |
@@ -538,10 +541,13 @@ step and also that a step's write is exactly the new persisted state.
   `my_current_per_commitment_point`. A node that finds its state behind
   the peer's fails the channel under rule E7.
 - Shutdown, splicing and the quiescence they need.
+- The end of a `pq_funding_key` tree, after which the channel splices to
+  fresh keys or signs statelessly (design doc, "The funding key's budget").
 - Forwarding (P9).
-- Whether a receiver should track the peer's leaf indexes and reject a
-  reused one. This would protect the peer's key, not the receiver's funds,
-  and is left out.
+- Whether the receiver checks that the leaf index inside the PQC half
+  equals the height. That depends on the SHRINCS signature encoding. There
+  is no index to track: rule C7 accepts only the receiver's next height,
+  so it never accepts two messages under one leaf of the peer's key.
 - The latency cost of turn taking, and whether an idle holder should hand
   the turn back unasked (point 5). Not measured.
 

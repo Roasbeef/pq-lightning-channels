@@ -5,9 +5,11 @@
 // checked against the TLA+ model in tla/ before any state machine, signature
 // code or transaction code is written. It holds no amounts, scripts, keys or
 // signatures. An HTLC is an id with a status, a commitment is a height and a
-// table of statuses, and a signature is reduced to the leaf of the signer's
-// stateful pq_funding_key that made it, the digest of what it signed, and one
-// boolean that says whether both the ECC half and the PQC half verified.
+// table of statuses, and a signature is reduced to the digest of what it
+// signed and one boolean that says whether both the ECC half and the PQC half
+// verified. The leaf of the signer's stateful pq_funding_key that signs a
+// commitment is that commitment's height, so the ledger tracks no leaf index
+// of its own.
 //
 // A Ledger is the state of one node. Every method returns a new ledger and
 // leaves its receiver unchanged. Nothing here performs I/O, starts a

@@ -5,8 +5,9 @@
 (*                                                                         *)
 (* The model has no amounts, scripts or signatures. An HTLC is a key       *)
 (* <<offerer, id>> with a status, a commitment is a height and a table of  *)
-(* statuses, and a signature is a record of who signed what with which     *)
-(* leaf of the signer's stateful pq_funding_key. Both halves of a          *)
+(* statuses, and a signature is a record of who signed what. The leaf of   *)
+(* the signer's stateful pq_funding_key that signs a commitment is its     *)
+(* height, so the model keeps no leaf index of its own. Both halves of a   *)
 (* commitment_signed are one boolean, ok, which the environment can flip   *)
 (* in flight.                                                              *)
 (*                                                                         *)
@@ -28,7 +29,7 @@ CONSTANTS
     MaxFaults,             \* Cuts plus crashes in one behaviour.
     MaxCorrupt,            \* commitment_signed messages corrupted in flight.
     MutOutOfTurnSig,       \* Allow commitment_signed out of turn (PR 867).
-    MutSignBeforePersist,  \* Release a signature before the counter is written.
+    MutSignBeforePersist,  \* Release a signature before it is written.
     MutReplayNewUpdates,   \* Rebuild an unfinished turn after reconnection.
     MutNoTurnBit,          \* Ignore the turn_unfinished field on reconnection.
     MutRevokeBeforeVerify, \* Revoke without checking the PQC half.
@@ -70,33 +71,30 @@ Removable(s, owner, i) ==
     /\ ~RemovedIn(s.upd, i)
 
 (* Messages are uniform records so that TLC can compare any two.           *)
-MsgOf(t, id, h, d, l, ok) ==
-    [t |-> t, id |-> id, h |-> h, d |-> d, leaf |-> l, ok |-> ok]
-UpdMsg(u) == MsgOf(u.k, u.id, 0, <<>>, 0, TRUE)
+MsgOf(t, id, h, d, ok) == [t |-> t, id |-> id, h |-> h, d |-> d, ok |-> ok]
+UpdMsg(u) == MsgOf(u.k, u.id, 0, <<>>, TRUE)
 UpdMsgs(U) == [j \in 1..Len(U) |-> UpdMsg(U[j])]
-NoopMsg == MsgOf("noop", 0, 0, <<>>, 0, TRUE)
-YieldMsg == MsgOf("yield", 0, 0, <<>>, 0, TRUE)
-CsMsg(h, d, l) == MsgOf("cs", 0, h, d, l, TRUE)
-RaaMsg(h) == MsgOf("raa", 0, h, <<>>, 0, TRUE)
+NoopMsg == MsgOf("noop", 0, 0, <<>>, TRUE)
+YieldMsg == MsgOf("yield", 0, 0, <<>>, TRUE)
+CsMsg(h, d) == MsgOf("cs", 0, h, d, TRUE)
+RaaMsg(h) == MsgOf("raa", 0, h, <<>>, TRUE)
 
-(* A released signature: signer used leaf on digest d, the commitment of   *)
+(* A released signature: signer used leaf h on digest d, the commitment of *)
 (* owner at height h, sent with the turn updates upd.                      *)
-SigRec(signer, owner, h, d, l, U) ==
-    [signer |-> signer, owner |-> owner, h |-> h, d |-> d, leaf |-> l,
-     upd |-> U]
+SigRec(signer, owner, h, d, U) ==
+    [signer |-> signer, owner |-> owner, h |-> h, d |-> d, upd |-> U]
 
 (* A node's state. st is the phase; lh, lt are the node's current          *)
 (* commitment; rh, rt the peer's current commitment as the node knows it;  *)
-(* ph, pt, pl the commitment the node signed for the peer and has no       *)
-(* revocation for yet (ph = 0 for none) and the leaf that signed it; upd   *)
-(* the updates of the turn in progress; leaf the next unused leaf; req     *)
-(* whether an update_noop is outstanding; opt is used by MutOutOfTurnSig   *)
-(* only.                                                                   *)
+(* ph, pt the commitment the node signed for the peer and has no           *)
+(* revocation for yet (ph = 0 for none); upd the updates of the turn in    *)
+(* progress; req whether an update_noop is outstanding; opt is used by     *)
+(* MutOutOfTurnSig only.                                                   *)
 InitMem(n) ==
     [st |-> IF n = Lesser THEN "HoldIdle" ELSE "WaitIdle",
      lh |-> 0, lt |-> EmptyTable, rh |-> 0, rt |-> EmptyTable,
-     ph |-> 0, pt |-> EmptyTable, pl |-> 0,
-     upd |-> <<>>, leaf |-> 1, req |-> FALSE, opt |-> FALSE]
+     ph |-> 0, pt |-> EmptyTable,
+     upd |-> <<>>, req |-> FALSE, opt |-> FALSE]
 
 Class(st) == IF st \in {"Signed", "Revoked", "Answered"} THEN st ELSE "Rest"
 
@@ -138,10 +136,9 @@ RecvSig(n, s, m) ==
     IF s.st = "Following" THEN
         IF ~good THEN Bad
         ELSE Ok([s EXCEPT !.st = "Answered", !.lh = h, !.lt = t,
-                          !.ph = h2, !.pt = t, !.pl = s.leaf,
-                          !.leaf = s.leaf + 1, !.upd = <<>>],
-                <<RaaMsg(s.lh), CsMsg(h2, d2, s.leaf)>>, TRUE,
-                {SigRec(n, p, h2, d2, s.leaf, <<>>)}, s.lh, acc, FALSE)
+                          !.ph = h2, !.pt = t, !.upd = <<>>],
+                <<RaaMsg(s.lh), CsMsg(h2, d2)>>, TRUE,
+                {SigRec(n, p, h2, d2, <<>>)}, s.lh, acc, FALSE)
     ELSE IF s.st = "Revoked" THEN
         IF ~good THEN Bad
         ELSE Ok([s EXCEPT !.st = "WaitIdle", !.lh = h, !.lt = t,
@@ -183,11 +180,11 @@ Recv(n, s, m) ==
       [] m.t = "raa" ->
             IF s.st = "Signed" /\ m.h = s.rh
             THEN Ok([s EXCEPT !.st = "Revoked", !.rh = s.ph, !.rt = s.pt,
-                              !.ph = 0, !.pt = EmptyTable, !.pl = 0],
+                              !.ph = 0, !.pt = EmptyTable],
                     <<>>, TRUE, {}, -1, {}, FALSE)
             ELSE IF s.st = "Answered" /\ m.h = s.rh
             THEN Ok([s EXCEPT !.st = "HoldIdle", !.rh = s.ph, !.rt = s.pt,
-                              !.ph = 0, !.pt = EmptyTable, !.pl = 0,
+                              !.ph = 0, !.pt = EmptyTable,
                               !.req = FALSE, !.opt = FALSE],
                     <<>>, TRUE, {}, -1, {}, TRUE)
             ELSE Bad
@@ -198,10 +195,9 @@ SignRes(n, s) ==
         h == s.rh + 1
         t == ApplySeq(s.rt, n, s.upd)
         d == <<p, h, t>>
-    IN [s |-> [s EXCEPT !.st = "Signed", !.ph = h, !.pt = t, !.pl = s.leaf,
-                        !.leaf = s.leaf + 1],
-        msg |-> CsMsg(h, d, s.leaf),
-        sig |-> SigRec(n, p, h, d, s.leaf, s.upd)]
+    IN [s |-> [s EXCEPT !.st = "Signed", !.ph = h, !.pt = t],
+        msg |-> CsMsg(h, d),
+        sig |-> SigRec(n, p, h, d, s.upd)]
 
 \* MutOutOfTurnSig only: a node waiting for yield signs the other node's
 \* next commitment with no changes of its own, as PR 867 allows.
@@ -209,9 +205,9 @@ OptSignRes(n, s) ==
     LET p == Peer(n)
         h == s.rh + 1
         d == <<p, h, s.rt>>
-    IN [s |-> [s EXCEPT !.leaf = s.leaf + 1, !.opt = TRUE],
-        msg |-> CsMsg(h, d, s.leaf),
-        sig |-> SigRec(n, p, h, d, s.leaf, <<>>)]
+    IN [s |-> [s EXCEPT !.opt = TRUE],
+        msg |-> CsMsg(h, d),
+        sig |-> SigRec(n, p, h, d, <<>>)]
 
 (* channel_reestablish: BOLT 2's two counters and the one field this       *)
 (* protocol adds, turn_unfinished.                                         *)
@@ -231,17 +227,17 @@ Reest(n, d, r) ==
         unf == r.unf /\ ~MutNoTurnBit
         base == [d EXCEPT !.req = FALSE, !.opt = FALSE]
         dig == <<p, d.ph, d.pt>>
-        resend == CsMsg(d.ph, dig, d.pl)
+        resend == CsMsg(d.ph, dig)
     IN
     CASE d.st = "Signed" ->
             IF ~(synced /\ (lacks \/ has) /\ ~r.unf) THEN BadR
             ELSE IF lacks /\ MutReplayNewUpdates
             THEN OkR([base EXCEPT !.st = "HoldIdle", !.ph = 0,
-                                  !.pt = EmptyTable, !.pl = 0, !.upd = <<>>],
+                                  !.pt = EmptyTable, !.upd = <<>>],
                      <<>>, {})
             ELSE IF lacks
             THEN OkR(base, UpdMsgs(d.upd) \o <<resend>>,
-                     {SigRec(n, p, d.ph, dig, d.pl, d.upd)})
+                     {SigRec(n, p, d.ph, dig, d.upd)})
             ELSE OkR(base, <<>>, {})
       [] d.st = "Revoked" ->
             IF synced /\ has /\ ~r.unf THEN OkR(base, <<>>, {}) ELSE BadR
@@ -252,7 +248,7 @@ Reest(n, d, r) ==
             THEN OkR(base,
                      (IF owes THEN <<RaaMsg(d.lh - 1)>> ELSE <<>>)
                         \o (IF lacks THEN <<resend>> ELSE <<>>),
-                     IF lacks THEN {SigRec(n, p, d.ph, dig, d.pl, <<>>)}
+                     IF lacks THEN {SigRec(n, p, d.ph, dig, <<>>)}
                      ELSE {})
             ELSE BadR
       [] d.st = "Rest" ->
@@ -268,7 +264,7 @@ Reest(n, d, r) ==
             ELSE BadR
 
 InitSent ==
-    {SigRec(Peer(n), n, 0, <<n, 0, EmptyTable>>, 0, <<>>) : n \in Nodes}
+    {SigRec(Peer(n), n, 0, <<n, 0, EmptyTable>>, <<>>) : n \in Nodes}
 
 (***************************************************************************
 --algorithm TurnProtocol
@@ -615,13 +611,13 @@ Spec == /\ Init /\ [][Next]_vars
 -----------------------------------------------------------------------------
 (* Properties. docs/spec/turn-protocol.md numbers them P1 to P8.           *)
 
-\* P1a. For each owner and height, every signature released is for the same
-\* commitment, with the same leaf and the same turn updates. This is also
-\* exact replay (P5): a retransmission is the original.
+\* P5. For each owner and height, every signature released is for the same
+\* commitment, with the same turn updates: a retransmission is the
+\* original.
 ExactReplay ==
     \A x, y \in sent : x.owner = y.owner /\ x.h = y.h => x = y
 
-\* P1b. A node has at most one signed commitment beyond its current one, and
+\* P1. A node has at most one signed commitment beyond its current one, and
 \* the channel has at most one such commitment in flight at a time.
 OneInFlight ==
     /\ \A n \in Nodes : Cardinality(Unrevoked(n)) <= 2
@@ -639,15 +635,11 @@ Agreement ==
 BothHalves ==
     \A n \in Nodes : \A k \in 0..(revokedBelow[n] - 1) : k + 1 \in acceptedOK[n]
 
-\* P4. No leaf of a node's pq_funding_key signs two different messages.
+\* P4. No leaf of a node's pq_funding_key signs two different messages. The
+\* leaf is the commitment number, so this says that no node signs one
+\* commitment number with two different digests. ExactReplay implies it.
 NoLeafReuse ==
-    \A x, y \in sent : x.signer = y.signer /\ x.leaf = y.leaf => x.d = y.d
-
-\* P4, the mechanism: every leaf a node has released is below the counter on
-\* its disk.
-CounterPersisted ==
-    \A x \in sent : x.signer \in Nodes /\ x.leaf > 0 =>
-        x.leaf < disk[x.signer].leaf
+    \A x, y \in sent : x.signer = y.signer /\ x.h = y.h => x.d = y.d
 
 \* P6. At most one node holds the turn.
 TurnExclusive == ~(Holder("A") /\ Holder("B"))

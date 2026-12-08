@@ -26,7 +26,7 @@ type HolderSigned struct {
 	// Updates are the turn's updates, to be retransmitted as they were.
 	Updates []Update
 
-	// Pending is the signed commitment, leaf and digest.
+	// Pending is the signed commitment and its digest.
 	Pending InFlight
 }
 
@@ -54,22 +54,20 @@ func (ResponderAnswered) persisted() {}
 // crash, and the state it continues from after any disconnection (rule E1).
 // Its only way back to a Ledger is Reestablish.
 type Restored struct {
-	lesser   bool
-	local    Commitment
-	remote   Commitment
-	nextLeaf uint64
-	turn     Persisted
+	lesser bool
+	local  Commitment
+	remote Commitment
+	turn   Persisted
 }
 
 // Restore returns the ledger's persisted state: what is on disk if every
 // Step's Persist was written.
 func (l Ledger) Restore() Restored {
 	r := Restored{
-		lesser:   l.lesser,
-		local:    l.local,
-		remote:   l.remote,
-		nextLeaf: l.nextLeaf,
-		turn:     AtRest{},
+		lesser: l.lesser,
+		local:  l.local,
+		remote: l.remote,
+		turn:   AtRest{},
 	}
 
 	switch t := l.turn.(type) {
@@ -95,11 +93,6 @@ func (r Restored) Remote() Commitment {
 	return r.remote
 }
 
-// NextLeaf returns the persisted leaf counter.
-func (r Restored) NextLeaf() uint64 {
-	return r.nextLeaf
-}
-
 // Turn returns the persisted phase.
 func (r Restored) Turn() Persisted {
 	return r.turn
@@ -108,8 +101,7 @@ func (r Restored) Turn() Persisted {
 // Equal reports whether two persisted states are the same.
 func (r Restored) Equal(o Restored) bool {
 	return r.lesser == o.lesser && r.local.Equal(o.local) &&
-		r.remote.Equal(o.remote) && r.nextLeaf == o.nextLeaf &&
-		persistedEqual(r.turn, o.turn)
+		r.remote.Equal(o.remote) && persistedEqual(r.turn, o.turn)
 }
 
 // persistedEqual reports whether two persisted phases are the same.
@@ -180,7 +172,7 @@ type Await struct{}
 
 // ReplayTurn means this node's turn is unfinished and the peer never
 // received its commitment_signed. The node retransmits the turn's updates
-// and the same commitment_signed, with the same leaf over the same digest
+// and the same commitment_signed, over the same digest with the same leaf
 // (rule E3).
 type ReplayTurn struct {
 	// Updates are the turn's updates, in their original order.
@@ -207,7 +199,7 @@ type ResendAnswer struct {
 	Revocation *RevokeAndAck
 
 	// Sig is the commitment_signed to resend, if any, with its original
-	// leaf and digest.
+	// digest.
 	Sig *CommitmentSigned
 }
 
@@ -287,10 +279,9 @@ func (r Restored) Reestablish(peer ChannelReestablish) (Ledger, SyncPlan,
 	}
 
 	l := Ledger{
-		lesser:   r.lesser,
-		local:    r.local,
-		remote:   r.remote,
-		nextLeaf: r.nextLeaf,
+		lesser: r.lesser,
+		local:  r.local,
+		remote: r.remote,
 	}
 
 	switch t := r.turn.(type) {

@@ -66,7 +66,8 @@ The ledger is a pure value model: every method returns a new value and an
 error, nothing mutates, and there is no I/O, no goroutine and no clock.
 Impossible states are made unrepresentable with sealed sums rather than
 checked at run time. The ledger knows nothing about signatures beyond the
-leaf counter, the digest and one boolean per `commitment_signed`.
+digest and one boolean per `commitment_signed`; the leaf of
+`pq_funding_key` that signs a commitment is its commitment number.
 
 A check that rejects input has a test that fails when the check is removed.
 The same holds for a TLA+ rule: a rule that matters has a mutant
