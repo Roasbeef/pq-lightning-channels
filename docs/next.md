@@ -4,6 +4,9 @@ Written 2026-12-07 at the end of stage one, against `main` at `e6900d3`
 with all of stage one uncommitted in the working tree. `git status` is the
 check; do not assume.
 
+For the state of the other three repositories and the order of work
+across them, see [stack-handoff.md](stack-handoff.md).
+
 ## Where it is
 
 Stage one of the reference implementation is done: the turn protocol is

@@ -40,3 +40,9 @@ was written: a three-leaf funding tree with no identity leaf, the
 commitment number as the stateful leaf index with no separate counter,
 and the matching rewrite of the stateful-signing text in `docs/design.md`.
 None is applied to the spec, the model or the ledger yet.
+
+## [2026-12-07] change | Add the handoff for the whole stack
+
+Added `docs/stack-handoff.md`: where each of the four repositories is,
+the owner rulings, the order of the next steps across repositories, the
+open owner decisions and the gates. Linked from `docs/next.md`.
