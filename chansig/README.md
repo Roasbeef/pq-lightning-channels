@@ -224,8 +224,8 @@ benchmark was run for this half.
 
 ## Open questions
 
-- **Wiring in the MuSig2 half.** `musig.go` exists (see above) but the
-  modes still use the single-signer half. Wiring it in needs the peer's
+- **Wiring in the MuSig2 half** (issue 8 of the repository). `musig.go` exists
+  (see above) but the modes still use the single-signer half. Wiring it in needs the peer's
   verification nonce at signing, a nonce in `revoke_and_ack`,
   `channel_ready` and `channel_reestablish`, and the retransmission rule
   above written into the spec. MuSig2 on P-521 is also unspecified.

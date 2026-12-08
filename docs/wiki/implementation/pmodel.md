@@ -34,6 +34,6 @@ design and mapped, and one run replayed 4162 lines and 2066 inputs with no
 divergence, so the model and the code agree on those runs. The traces cannot
 exercise E7, since honest cases fail the channel only on a corrupted signature.
 `pmodel/check.sh` was run in full on the pmodel branch and exited 0
-(`pmodel-verify.out`, not rerun on the merged tree). A passing honest
+(not rerun on the merged tree). A passing honest
 case says only that these schedules found nothing. The README is
 [here](../../../pmodel/README.md).

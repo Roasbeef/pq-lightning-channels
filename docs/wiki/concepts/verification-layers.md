@@ -2,7 +2,7 @@
 title: Verification layers
 type: concept
 updated: 2026-12-07
-sources: [docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md]
+sources: [docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
 ---
 
 # Verification layers
@@ -18,17 +18,19 @@ random runs; none is a proof, and the spec says so.
 | [Ledger](../implementation/ledger.md) harness | random workloads with cuts, crashes and corrupted signatures, the same invariants under the same names | long runs of one node's rules | done, in `make check` |
 | [State machine](../implementation/chanfsm.md) tests | every listed transition is taken, an unlisted one fails, every sync plan occurs, honest runs never fail | the machine adds no rule of its own | done, in `make check` |
 | [P model](../implementation/pmodel.md) | random schedules with a crash between persist and send, a monitor per property, a profile per TLA+ mutant | the same rules with more faults and longer histories | done, rerun by `make pmodel` |
-| Deterministic simulation test | both state machines under a deterministic scheduler, crashes at every write | the ledger's invariants through the machine | in progress on another branch |
-| Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | in progress on another branch |
+| Deterministic simulation test | both state machines with real signatures under a seeded scheduler, a crash before a write, between a write and its send and mid-send, two byzantine events | the ledger's invariants through the machine | done, in `make check` |
+| Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | done, in `make check` |
 
 The layers differ in kind. TLC explores all interleavings of at most two HTLC
 ids per node, which suits the turn and yield rules, where the bugs are races.
 P and the harness run longer, with more faults, and the recorded P traces are
 what the bridge replays. A schedule count says nothing about coverage of the
-state space.
+state space; the simulation's random runs take 83 or 84 of the 135 table
+entries, and the rest are covered by the table conformance test.
 
 Each rule that matters has a mutant that removes it and that a check must
 refute: the TLA+ configurations `MutOutOfTurnSig`, `MutSignBeforePersist`,
 `MutReplayNewUpdates`, `MutNoTurnBit`, `MutRevokeBeforeVerify` and `MutNoYield`,
-and one P case of each name. An independent review of stage two has not been
+and one P case of each name. The simulation found one behaviour the spec does not rule on: at the last leaf
+the channel neither advances nor fails (issue 3). An independent review of stage two has not been
 done. Forwarding (P9) is checked by none of them.
