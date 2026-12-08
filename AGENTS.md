@@ -12,30 +12,94 @@ and the rules for the code. Read it before changing either.
 what is deliberately open, and what to do next. Read it before planning.
 Rewrite it when you finish a body of work.
 
-`docs/design.md` is the design draft for the channel type. The spec in
-`docs/spec/` is the normative text for what has been specified so far.
+`docs/index.md` catalogs every document, and `docs/wiki/overview.md` is the
+place to start reading. `docs/design.md` is the design draft for the channel
+type. The spec in `docs/spec/` is the normative text for what has been
+specified so far.
 
 ## Layout
 
 ```text
 README.md          Short entry point for humans.
 AGENTS.md          This file.
+Makefile           The gates: check, tla and pmodel.
+scripts/           doc_check.sh, the documentation check that make check runs.
 ledger/            Package ledger: the value model of one node's protocol state.
+chanfsm/           Package chanfsm: the state machine over the ledger.
+pqsig/             Package pqsig: the SHRINCS half of commitment_signed.
+chansig/           Package chansig: the commitment signature in three modes.
 tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
                    configurations and tla/check.sh.
+pmodel/            The P model of the turn protocol, its check.sh and traces.
 docs/
-  design.md        The design draft.
   next.md          The handoff.
-  log.md           Append-only record of changes, queries and lints.
+  stack-handoff.md The handoff for the whole stack of four repositories.
+  design.md        The design draft.
+  log.md           Append-only record of ingests, queries, lints and changes.
+  index.md         Catalog of every document in docs/. Read this first.
   spec/            The normative protocol text.
-  adr/             Decision records, append-only numbering.
+  raw/             Sources, as pointers. Read them, never edit them.
+  wiki/            Pages maintained by the agent.
+    overview.md
+    open-questions.md
+    concepts/        One page per idea or mechanism.
+    implementation/  One page per code package, model or script.
+    sources/         One summary page per file in docs/raw/.
 ```
 
 The Go code and the TLA+ model are ground truth for what is implemented.
 The spec is ground truth for what is intended. The three implement the same
 rules: a change to a rule changes the spec, the model and the ledger
 together, and the rule map at the end of `docs/spec/turn-protocol.md` says
-where each rule lives in each.
+where each rule lives in each. The state machine, the P model and the
+signature packages implement the same rules again and are checked against
+the spec's rule identifiers.
+
+## The wiki
+
+The docs follow the "LLM wiki" pattern: raw sources that never change, a
+wiki of pages the agent that maintains it keeps current, and this schema.
+The older documents (the design draft, the spec, the handoffs and the log)
+stay where they are and are the wiki's own sources.
+
+Every wiki page starts with YAML frontmatter:
+
+```yaml
+---
+title: Short title
+type: overview | concept | implementation | source | questions
+updated: YYYY-MM-DD
+sources: [paths relative to the repo root]
+---
+```
+
+Pages link to each other with relative markdown links, so they render on
+GitHub and in Obsidian alike. Every page has at least one inbound link, and
+`docs/index.md` lists all of them. Keep a page to one subject.
+
+A wiki page distils what the repository already says. It adds no claim that
+the code, the spec or the model does not make. Where two documents
+disagree, the page does not pick a winner: it records the disagreement in
+`docs/wiki/open-questions.md`.
+
+**Ingest.** A new external source lands in `docs/raw/` under a dated name, as
+a pointer: the URL or citation, the revision or date read, and what was read
+and what was not. Do not copy copyrighted text. Write a summary page in
+`docs/wiki/sources/`, update every concept and implementation page it
+touches, flag any claim it contradicts, update `docs/index.md`, and append
+to `docs/log.md`.
+
+**Query.** Read `docs/index.md`, then the pages it points to, then the code,
+the spec and the raw sources where a page is not enough. If the answer is
+something a future reader would want, file it as a page or a section and
+log it.
+
+**Lint.** Check for contradictions between pages, claims the code has made
+stale, pages with no inbound link, concepts mentioned without a page, and
+broken links. Run `make check`, which runs `scripts/doc_check.sh`: it fails
+on a broken relative link, on a wiki page with no frontmatter, and on a wiki
+page that `docs/index.md` does not list. Run `make tla` and `make pmodel`
+when a page quotes their output. Log the pass.
 
 ## Documents
 
@@ -44,6 +108,7 @@ memory. Each claim says how it is known: stated in a source, tested,
 measured, model checked, or argued in prose. If something was not run, say
 so. Nothing about this channel type's security is proven; no page may
 suggest otherwise. A TLC run checks a bounded instance; say which bounds.
+A measurement says what it was run on and how many times.
 
 Prose is plain and direct. No em dashes. Paragraphs over bullet lists, and
 tables for anything with more than two columns of facts.
@@ -74,7 +139,8 @@ The same holds for a TLA+ rule: a rule that matters has a mutant
 configuration in `tla/` that removes it and that TLC must refute.
 
 `make check` passes before anything is called done. `make tla` passes
-before any change to the protocol's rules is called done.
+before any change to the protocol's rules is called done, and so does
+`make pmodel` once the rule is in the P model.
 
 When a change alters a fact a document states (a state count, a coverage
 figure, what is or is not implemented), update the affected pages and the
