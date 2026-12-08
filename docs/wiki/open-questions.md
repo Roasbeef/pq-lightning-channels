@@ -148,11 +148,13 @@ The state machine builds on lnd pull request 11229, still open, pinned at one co
 
 Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../chanfsm/README.md); [btcd source](sources/btcd-pr-2707.md). Tracked in [#22](https://github.com/Roasbeef/pq-lightning-channels/issues/22).
 
-**A failed write followed by a disconnect can reuse a leaf**
+**A failed write followed by a disconnect could reuse a leaf (decided and done)**
 
-`chanfsm` handles `Disconnect` by rebuilding the reconnection state from the ledger in memory, not from the disk. The two are equal while every write succeeds. If a write fails and the driver keeps the machine, a later disconnect and reconnect replays the turn and signs a leaf whose commitment is not on disk, and after a crash a new turn signs that leaf over a different digest. The `Persist` contract now says a driver must discard the machine after a failed write and continue only from `Restart`. Open is whether to remove the case instead, by dropping the `Disconnect` event so that reconnection always starts from the disk, and a failed-write step in the simulation, which neither test driver has. Found by the independent review of stage two, by reading the code; the sequence was not reproduced in a test.
+`chanfsm` handled `Disconnect` by rebuilding the reconnection state from the ledger in memory, not from the disk. If a write failed and the driver kept the machine, a later disconnect and reconnect replayed the turn and signed a leaf whose commitment was not on disk, and after a crash a new turn signed that leaf over a different digest. Found by the independent review of stage two, by reading the code.
 
-Blocks: calling the driver contract complete. Discussed in: [chanfsm README](../../chanfsm/README.md). Tracked in [#23](https://github.com/Roasbeef/pq-lightning-channels/issues/23).
+Decided on 2026-12-07 by removing the case: the `Disconnect` event and its table rows are gone, `Restart` from the disk is the only way into `Disconnected`, and a driver handles a lost connection, a crash and a failed write alike, by discarding the machine and calling `Restart`. The simulation now has a failed-write step, and requires at least one per mode. Tested, on a scratch copy: a driver that keeps its machine after a failed write is caught at the next step by `PersistDiscipline`, and on the tree before the change the same variant reproduced the leaf reuse (`NoLeafReuse`) once the simulation's disk checks were turned off; the details are in the [chanfsm README](../../chanfsm/README.md). What remains: the issue can be closed, and a real driver must still follow the `Persist` contract, which nothing in the package enforces. A failed channel is still not persisted ([#13](https://github.com/Roasbeef/pq-lightning-channels/issues/13)), and a write that completes and is later lost is a separate question ([#6](https://github.com/Roasbeef/pq-lightning-channels/issues/6)).
+
+Blocks: nothing. Discussed in: [chanfsm README](../../chanfsm/README.md); [chanfsm](implementation/chanfsm.md). Tracked in [#23](https://github.com/Roasbeef/pq-lightning-channels/issues/23).
 
 **The stateless path is unreachable, and the verifier's depth parameter**
 

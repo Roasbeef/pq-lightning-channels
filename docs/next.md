@@ -25,7 +25,7 @@ one has had none.
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
-| Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real keys in all three modes, crashes at every write, two byzantine events, the ledger harness's invariants after every step |
+| Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real keys in all three modes, crashes at every write, failed writes, two byzantine events, the ledger harness's invariants after every step |
 | Replay bridge | `chanfsm/pmodel_bridge_test.go` | the P model's recorded traces replayed into the machine, no divergence |
 | SHRINCS signing | `pqsig/` | leaf n signs commitment n; signs through the SHRINCS node cache; `MaxDepth` is 30 |
 | Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
@@ -40,15 +40,16 @@ Not in the tree: any transaction, script, link or wallet code; forwarding
 
 Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
 
-- `make check` exits 0. Its output, with the elapsed times of that run:
+- `make check` exits 0. Its output, with the elapsed times of the run made
+  after the `Disconnect` event was removed (issue 23):
 
   ```text
   go vet ./...
   go test -race -count=1 -cover ./...
-  ok  	github.com/roasbeef/pq-lightning-channels/chanfsm	21.938s	coverage: 97.7% of statements
-  ok  	github.com/roasbeef/pq-lightning-channels/chansig	25.026s	coverage: 95.7% of statements
-  ok  	github.com/roasbeef/pq-lightning-channels/ledger	103.625s	coverage: 96.6% of statements
-  ok  	github.com/roasbeef/pq-lightning-channels/pqsig	7.259s	coverage: 95.5% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/chanfsm	20.919s	coverage: 97.6% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/chansig	24.280s	coverage: 95.7% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/ledger	102.503s	coverage: 96.6% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/pqsig	5.981s	coverage: 95.5% of statements
   doc-check: ok
   ```
 
@@ -61,8 +62,8 @@ Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
 - The replay bridge reads the committed traces and ran in `make check`: 4162
   lines, 2066 inputs, 56 completed turns, all five reconnection plans seen.
 - The simulation's counts for one run are in
-  [chanfsm/README.md](../chanfsm/README.md) (for example, PQC mode: 83 of the 135
-  table entries taken). `TestSimulationLastLeaf` pins the one behaviour it
+  [chanfsm/README.md](../chanfsm/README.md) (for example, PQC mode: 88 failed
+  writes, 76 of the 126 table entries taken). `TestSimulationLastLeaf` pins the one behaviour it
   found: at the last leaf the channel neither advances nor fails.
 - The new signing numbers are one run each on one machine, in
   [pqsig/README.md](../pqsig/README.md); the `shrincs` module's own depth 12, 16
@@ -93,6 +94,10 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 - `channel_reestablish` carries `turn_unfinished`. (Point 6.)
 - A node continues from its persisted state after any disconnection, not
   only after a crash (rule E1), as lnd does.
+- `chanfsm` has no `Disconnect` event. A driver handles a lost connection and
+  a failed write exactly as a crash: it discards the machine and continues
+  from `Restart` with its disk, so no reconnection state is built from memory.
+  (Owner, 2026-12-07, issue 23.)
 - The in-flight commitment and its digest, and the turn's updates, are
   written in one write before the `commitment_signed` is released (rule S2).
 - The funding tree has exactly three leaves: P-521 with MuSig2, SHRINCS
@@ -130,13 +135,13 @@ Owner calls, not mine to make: merging `c2` into `main`, and whether to vendor
 
 ## What to do next
 
-1. **Close the failed-write gap the review found (issue 23).** The contract is
-   stated; the owner decides whether to remove the case by dropping the
-   `Disconnect` event so that reconnection always starts from the disk. Either
-   way, add a failed-write step to the simulation. Exit: the simulation fails
-   on a driver that keeps the machine after a failed write. An independent
-   review of `ledger/` and `pmodel/`, which the stage two review did not
-   cover, is still owed.
+1. **Done: the failed-write gap the review found (issue 23).** The
+   `Disconnect` event is removed, the simulation has a failed-write step, and
+   a driver variant that keeps its machine after a failed write fails the
+   simulation on `PersistDiscipline` (on a scratch copy; the variant is not in
+   the tree, and the details are in the chanfsm README). The issue is not
+   closed on GitHub. An independent review of `ledger/` and `pmodel/`, which
+   the stage two review did not cover, is still owed.
 2. **Wire the MuSig2 half.** Needs the rulings on issue 8 first. Then the spec
    (rules for the stored signature and the owner's one-signature-per-height
    invariant), `ledger`'s in-flight record, `chanfsm.Seal`, the models, and

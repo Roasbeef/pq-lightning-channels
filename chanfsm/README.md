@@ -38,9 +38,14 @@ clock. A caller drives a state with `protofsm.ApplyEvents`, one event at a
 time on one goroutine, and carries out the effects in order. The tests'
 driver (`node` in `helpers_test.go`) is a complete example.
 
-`Disconnect` takes any working state to `Disconnected` with the ledger's
-persisted part, and `Restart` builds the same state from what is on disk, so
-a disconnection and a crash take the same path back (rule E1). The only way
+There is no event for a lost connection. `Restart` is the only way into
+`Disconnected`, and it builds the state from what is on disk: a driver that
+loses the connection, crashes, or fails a write discards the machine and
+calls `Restart` with its disk, so all three take the same path back (rule
+E1), and no path builds the reconnection state from the ledger in memory.
+That holds in `Reestablishing` too, whose persisted state is the disk's. A
+`Failed` channel has no way back: the driver stops it on `FailChannel` and
+does not restart it. The only way
 from `Disconnected` to a working state is `Connect`, which sends
 `channel_reestablish`, and then the peer's `channel_reestablish`, which goes
 to `ledger.Restored.Reestablish`; the sealed `SyncPlan` it returns decides
@@ -83,15 +88,7 @@ stateDiagram-v2
     Following --> Following: PeerUpdate
     Following --> Answered: PeerCommitSig / Persist, Send
     Answered --> HoldIdle: PeerRevokeAndAck / Persist
-    HoldIdle --> Disconnected: Disconnect
-    Building --> Disconnected: Disconnect
-    Signed --> Disconnected: Disconnect
-    Revoked --> Disconnected: Disconnect
-    WaitIdle --> Disconnected: Disconnect
-    Following --> Disconnected: Disconnect
-    Answered --> Disconnected: Disconnect
     Disconnected --> Reestablishing: Connect / Send channel_reestablish
-    Reestablishing --> Disconnected: Disconnect
     Reestablishing --> HoldIdle: E6 Resume, lesser node id
     Reestablishing --> WaitIdle: E6 Resume or Await
     Reestablishing --> WaitIdle: E5 ResendRevocation / Send
@@ -107,13 +104,15 @@ stateDiagram-v2
 Left out of the diagram: every working state goes to `Failed` with
 `FailChannel` on a peer message the ledger rejects, and a command the ledger
 refuses loops back with `Refused`. `Reestablishing` also fails on a peer
-message that is not `channel_reestablish`. The table lists all of these.
+message that is not `channel_reestablish`. The table lists all of these. No
+arrow leads from a working state or `Reestablishing` back to `Disconnected`:
+the driver discards the machine and starts again from `Restart`.
 
 ## Effects and their order
 
 | Effect | Meaning | Driver must |
 |---|---|---|
-| `Persist` | the node's whole persisted state, a `ledger.Restored` | finish the write before any later effect of the same event; if the write fails, discard the machine and continue only from `Restart` with the disk's state |
+| `Persist` | the node's whole persisted state, a `ledger.Restored` | finish the write before any later effect of the same event; if the write fails, carry out no later effect, discard the machine and continue only from `Restart` with the disk's state, as after a crash or a lost connection |
 | `Send` | messages for the peer, in order | `Seal` them, which signs each `commitment_signed`, and send them |
 | `Refused` | a local command not allowed now | return the error to whoever gave the command |
 | `FailChannel` | a protocol violation (rule G4) | send `error` and stop the channel |
@@ -313,13 +312,14 @@ if the two differ.
 | `TestTableHasNoDuplicates`, `TestTableListsEveryPhase`, `TestUnlistedTransitionFails` | The table's shape: no two entries alike, a state for every ledger phase, and an unlisted transition rejected. |
 | `TestFigure1Turn`, `TestFigure2Yield`, `TestFigure3LostAnswer` | The spec's three figures, step by step, with each step's effects. |
 | `TestReconnectionTable`, `TestReconnectionE7` | Every row of the reconnection table, from pairs of persisted states taken from a real turn. |
-| `TestRefusalsKeepState`, `TestViolationsFail`, `TestBadSignatureFails`, `TestFailedAbsorbs`, `TestOffline`, `TestDisconnectKeepsDisk` | Refusals come back with the state unchanged, violations fail the channel, a bad signature fails it with nothing persisted or sent, and the states without a ledger behave as listed. |
+| `TestRefusalsKeepState`, `TestViolationsFail`, `TestBadSignatureFails`, `TestFailedAbsorbs`, `TestOffline` | Refusals come back with the state unchanged, violations fail the channel, a bad signature fails it with nothing persisted or sent, and the states without a ledger behave as listed. |
 | `TestSealSignsOnlyCommitments`, `TestOpenVerifies` | The signature seam. |
 
-`TestTableConformance` logged, on 2026-12-07: "40 runs: 10458 transitions
-taken, 10 runs failed on a corrupted signature; 141 sampled states, 521958
-probe transitions". `go test -race -cover ./chanfsm/` reported 97.7% of
-statements.
+`TestTableConformance` logged, on 2026-12-07 after `Disconnect` was removed:
+"40 runs: 9366 transitions taken, 10 runs failed on a corrupted signature;
+141 sampled states, 521178 probe transitions". `make check`, which runs
+`go test -race -count=1 -cover ./...`, reported 97.6% of statements for the
+package in the same change.
 
 ## The simulation and the replay bridge
 
@@ -328,11 +328,15 @@ machines, one per node, run under one seeded scheduler on one goroutine with no
 clock. Each node has a disk, a real `chansig` signer and verifier behind the
 adapter, with a real SHRINCS tree of depth 4 (16 leaves), and a driver that
 carries out one effect at a time. A step of the scheduler is a local command,
-the delivery of the next message in one direction, one effect of a node, a cut,
-a crash, a restart or a reconnection. Because effects are carried out one per
-step, a crash lands before a `Persist` is written, between a `Persist` and the
-`Send` after it, and between two messages of one `Send`. A crashed node keeps
-only its disk. After every step the simulation checks `PersistDiscipline`,
+the delivery of the next message in one direction, one effect of a node, a
+failed write, a cut, a crash, a restart or a reconnection. Because effects are
+carried out one per step, a crash lands before a `Persist` is written, between a
+`Persist` and the `Send` after it, and between two messages of one `Send`. A
+crashed node keeps only its disk. A cut and a failed write take the same path
+back: the driver discards the machine and continues from `Restart` with its
+disk. A failed write also carries out no later effect of its event and drops
+the connection, since a machine in `Disconnected` must send
+`channel_reestablish` first. After every step the simulation checks `PersistDiscipline`,
 `TurnExclusive`, `Agreement`, `OneInFlight` and `BothHalves` under the names of
 the ledger harness, `NoLeafReuse` and `ExactReplay` as events happen, and after
 the run, with faults off, turn liveness: a node that asks for the turn gets it.
@@ -348,13 +352,30 @@ One run of `go test ./chanfsm -run 'TestSimulation$' -v` (100 seeds of 200 to
 800 steps in each of the three modes), copied from its log, for the PQC mode:
 
 ```text
-pqc: 100 runs, 42004 steps, 718 turns; crashes: 498 idle, 112 before a write, 76 between a write and its send, 373 before a send, 485 mid-send; 81 cuts, 1412 reconnections; 171 commitment_signed resent, 301 re-signed byte-identical; failed on 15 corrupted and 22 injected messages; 13 reached the last leaf; 50 liveness checks passed; 83 of 135 table entries taken
+pqc: 100 runs, 42140 steps, 715 turns; crashes: 520 idle, 100 before a write, 66 between a write and its send, 379 before a send, 433 mid-send; 88 failed writes; 79 cuts, 1448 reconnections; 223 commitment_signed resent, 327 re-signed byte-identical; failed on 13 corrupted and 24 injected messages; 11 reached the last leaf; 52 liveness checks passed; 76 of 126 table entries taken
 ```
 
-The ECC run took 84 of 135 table entries and the Hybrid run 83. The test
-requires each kind of crash, resends, byte-identical re-signing, both failures
-and a liveness check to occur at least once, and, in the stateful modes, a run
-that reaches the last leaf.
+The ECC and Hybrid runs also took 76 of 126 table entries. The test requires
+each kind of crash, a failed write, resends, byte-identical re-signing, both
+failures and a liveness check to occur at least once, and, in the stateful
+modes, a run that reaches the last leaf.
+
+The failed-write step was checked against a driver that keeps its machine
+after a failed write, which the driver contract allowed until the
+failed-write rule was added to the `Persist` row. On a scratch copy, that variant failed every mode at the step after
+its first failed write with "PersistDiscipline: B in Signed differs from its
+disk", the check of a quiet node's machine against its disk in `check`. With
+that check also turned off, 200 seeds in each of the ECC and PQC modes found
+no leaf reuse and no signature over a commitment the disk did not record: the
+kept machine stalled (`TurnLiveness`), was failed by its peer at
+reconnection (`HonestNeverFails`), or was handed a `Connect` it rejects. With
+`Disconnect` gone, a lost connection always restarts from the disk, so a
+kept machine has no path to sign from memory. The same variant on the tree
+before the change, where `Disconnect` rebuilt from memory, failed 52 of the
+400 seeds in the signer's check of rule S2 (for example PQC seed 1:
+"PersistDiscipline: B signs height 10 before its disk records it"), and with
+that check off too, seed 107 failed in both modes with `NoLeafReuse`: one leaf
+asked to sign height 3 over two digests, the case of issue 23.
 
 `TestSimulationLastLeaf` pins what happens at the end of the tree. Leaf 15
 signs; at height 16 the signer returns its error and nothing of that `Send`
@@ -369,13 +390,14 @@ what the model's node printed, line by line, with three differences by design
 mapped explicitly. The model and the machine were written separately from the
 same spec, so each checks the other. See [../pmodel/README.md](../pmodel/README.md).
 
-What the simulation does not reach. Random runs take 83 or 84 of the 135 table
+What the simulation does not reach. Random runs take 76 of the 126 table
 entries, not all, so the rest are covered only by `TestTableConformance`, which
 takes every entry on purpose. Receiver checks against messages an honest peer
 never sends, and every `channel_reestablish` rejection (E7), are covered only
 by those other tests, since the simulation's peers are honest apart from its two
 byzantine events. The simulation uses depth 4, not the depth a channel would
-use, and it does not model a lost write (issue 6).
+use. It models a write that fails and says so, but not a lost write, one
+that completed and is later gone (issue 6).
 
 ## What is not covered
 

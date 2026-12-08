@@ -25,7 +25,7 @@ The layers differ in kind. TLC explores all interleavings of at most two HTLC
 ids per node, which suits the turn and yield rules, where the bugs are races.
 P and the harness run longer, with more faults, and the recorded P traces are
 what the bridge replays. A schedule count says nothing about coverage of the
-state space; the simulation's random runs take 83 or 84 of the 135 table
+state space; the simulation's random runs take 76 of the 126 table
 entries, and the rest are covered by the table conformance test.
 
 Each rule that matters has a mutant that removes it and that a check must

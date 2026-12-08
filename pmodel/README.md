@@ -266,8 +266,9 @@ model and the machine were written separately from the same spec, so the
 bridge checks each against the other. Each node of each run becomes a
 `chanfsm` machine driven by the package's test driver, and each `in` line
 of that node is applied to it in order: a command, a received message, or
-a cut (`Disconnect`, then `Connect`) or crash (`Restart` from the node's
-disk, then `Connect`). What the machine emits for the input is printed in
+a cut or a crash, which are replayed alike, as `Restart` from the node's
+disk and then `Connect`, since the machine has no event for a lost
+connection. What the machine emits for the input is printed in
 the trace format and compared with the node's `out` lines for that input:
 the refusal or failure by error identity (`errors.Is` against the named
 error; a failure's reason text is not compared), each persisted record in

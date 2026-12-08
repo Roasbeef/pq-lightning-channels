@@ -220,3 +220,31 @@ a failed write, and the question of removing the case is issue 23. Two
 possible simplifications are issue 24. A stale comment in `pqsig` about
 recomputing the tree was corrected. The review read the code and ran a few
 targeted tests; it did not run `make check`.
+
+## [2026-12-07] change | Remove the Disconnect event (issue 23)
+
+On the owner's decision, `chanfsm` no longer has a `Disconnect` event. A
+driver handles a lost connection exactly as a crash or a failed write: it
+discards the machine and continues from `Restart` with its disk, which is
+now the only way into `Disconnected`, so no path builds the reconnection
+state from the ledger in memory. The table lost nine entries, one per
+working state, one from `Reestablishing` and one `Failed` dropped, and now
+has 126. A failed channel still has no way back; it is still not persisted
+(issue 13). `TestDisconnectKeepsDisk` was deleted, since it covered only
+the rebuild from memory. The test driver, the simulation and the replay
+bridge restart a node from its disk on a cut; the bridge replays a cut in a
+P trace as it replays a crash, and every committed trace still replays with
+no divergence. The P model and the TLA+ model are unchanged, and neither
+`tla/check.sh` nor `pmodel/check.sh` was rerun.
+
+The simulation gained a failed-write step: at a `Persist` the scheduler may
+fail the write, and the driver carries out no later effect, discards the
+machine, restarts from its unchanged disk and drops the connection. One run
+of 100 seeds per mode had 88 failed writes in PQC mode, and the test
+requires at least one per mode. On a scratch copy, a driver that keeps its
+machine after a failed write failed every mode on `PersistDiscipline`; on
+the tree before the change the same variant, with the disk checks turned
+off, reproduced the leaf reuse of issue 23 (`NoLeafReuse`, seed 107). The
+details are in `chanfsm/README.md`. Pages: chanfsm/README.md,
+wiki/implementation/chanfsm.md, wiki/open-questions.md,
+wiki/concepts/verification-layers.md, pmodel/README.md, next.md.

@@ -17,7 +17,11 @@ and `FailChannel`, with `Persist` always before `Send` in one transition.
 There is no link, switch, wallet or transaction.
 
 States: the seven working phases, plus `Disconnected`, `Reestablishing` and a
-terminal `Failed`. The transition table in `table.go` lists every transition,
+terminal `Failed`. There is no event for a lost connection: `Restart`, from
+the disk, is the only way into `Disconnected`. A driver that loses the
+connection, crashes or fails a write discards the machine and calls `Restart`,
+so the reconnection state is never built from memory (issue 23, decided by
+removing the `Disconnect` event; [open questions](../open-questions.md)). The transition table in `table.go` lists every transition,
 and `TestReadmeTable` fails if the table in the package README differs from
 it; another test fails on an unlisted transition and every table entry must be
 taken. The package README renders the whole table and the state diagram, so
@@ -35,14 +39,17 @@ chansig signs (a stand-in for a transaction sighash).
 
 **The simulation.** `TestSimulation` runs two machines under one seeded
 scheduler with real keys in each signature mode (SHRINCS depth 4). A step is a
-command, a delivery, one effect of a node, a cut, a crash, a restart or a
-reconnection, so a crash falls before a write, between a write and its send and
-between two messages of one send. After every step it checks the ledger
+command, a delivery, one effect of a node, a failed write, a cut, a crash, a
+restart or a reconnection, so a crash falls before a write, between a write and
+its send and between two messages of one send. A failed write and a cut both
+discard the machine and restart the node from its disk. After every step it checks the ledger
 harness's invariants under the same names, and after the run turn liveness.
 Two byzantine events happen once per run: a flipped bit in a signature in
 flight and a validly signed `commitment_signed` out of turn, and each must fail
-the channel. One run of 100 seeds in PQC mode took 83 of the 135 table entries
-(84 in ECC mode), and its other counts are in the package README. A seed gives
+the channel. One run of 100 seeds in each mode took 76 of the 126 table
+entries, with 88 failed writes in PQC mode; its other counts, and a driver
+variant that keeps its machine after a failed write and is caught, are in the
+package README. A seed gives
 the same transcript twice. `TestSimulationLastLeaf` records a finding: at the
 last leaf the signer errors, the turn stays persisted, and the channel neither
 advances nor fails, even after a reconnection; what should happen is on issue 3
@@ -54,7 +61,7 @@ model's node printed, with three differences mapped by design. It replayed 4162
 lines and 2066 inputs with no divergence in one run.
 
 What the simulation does not reach: receiver checks against messages an honest
-peer never sends, every `channel_reestablish` rejection, and the 51 or 52 table
+peer never sends, every `channel_reestablish` rejection, and the 50 table
 entries random runs miss, which only the table conformance test covers.
 
 What it does not cover, from its README: persisting the `Failed` state,
