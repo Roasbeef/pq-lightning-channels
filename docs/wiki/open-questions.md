@@ -1,8 +1,8 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-07
-sources: [docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
+updated: 2026-12-08
+sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
 # Open questions
@@ -161,6 +161,18 @@ Blocks: nothing. Discussed in: [chanfsm README](../../chanfsm/README.md); [chanf
 The state machine never asks for a stateless signature: `AllowStateless` in `chansig` and `SignStateless` in `pqsig` are used only by their own tests, and at the end of the tree the channel stalls. The spec gives the stateless signature no role yet. Separately, the `depth` argument of `pqsig.Verify` adds no security, since a stateful signature encodes its depth and the path is checked against the key's root; keeping it pins the peer's tree size as policy. Both were raised by the independent review of stage two as possible simplifications, and neither is a defect.
 
 Blocks: nothing. Discussed in: [pqsig](implementation/pqsig.md); [chansig](implementation/chansig.md). Tracked in [#24](https://github.com/Roasbeef/pq-lightning-channels/issues/24).
+
+**Nothing in production code enforces persist-before-sign**
+
+`pqsig.Signer` holds no state: the leaf index is the `height` argument, and `Sign` checks only that it is within the tree. Neither `pqsig`, `chansig` nor `chanfsm.Seal` reads the disk when it signs. Persisting the in-flight commitment before the signature is released is a duty of the driver, stated in the comments on `Seal` and `Persist`, and the only code that checks it at the moment of signing is the simulation's test signer. The Lean models show why the duty matters (`release_first_reuses` signs one commitment number with two digests when the check is dropped, and `no_leaf_reuse_record` holds when it is kept), and they are machine checked in Lean, but they model the rule and do not enforce it in the Go tree. Whether the signer should take a proof of persistence, such as a record the caller must pass, is open. See the [Lean README](../../docs/formal/lean/README.md).
+
+Blocks: nothing today, since there is no driver. Discussed in: [Lean README](../../docs/formal/lean/README.md); [pqsig](implementation/pqsig.md). Tracked in [#26](https://github.com/Roasbeef/pq-lightning-channels/issues/26).
+
+**The Go ledger has no amounts**
+
+The ledger holds HTLC statuses and no values, and the spec leaves amounts out (section 11). The Lean file `Amounts.lean` adds an accounting to the model: `conservation` holds for every table, and `negative_balance_reachable` shows a reachable state with a negative balance, since no rule bounds what a node offers. Both are theorems about the model's extension and not about the Go code. Non-negative balances will need a rule the ledger does not have.
+
+Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md).
 
 ## Contradictions and stale statements found
 

@@ -180,6 +180,21 @@ The TLA+ run is a bounded exhaustive check of a small instance, and the P
 model is randomised scheduling with monitors. Both are evidence about the
 rules, not proofs.
 
+The Lean models in [docs/formal/lean](docs/formal/lean/README.md) are run by
+`make lean`, which is not part of `make check`. They hold two models of the
+leaf-reuse rule, with a theorem over every trace and a mutant that breaks
+each, and a hand-written model of the ledger with invariants proved for every
+state one node can reach (`wf_reachable`, `no_settle_and_fail`,
+`ledger_no_leaf_reuse`). The ledger model agreed with 1625 recorded calls of
+the Go ledger. These are machine-checked theorems about models written by
+hand, for one node, with no hashing and no signature scheme; they are not a
+proof about the Go code or the security of the channel type. They show that
+`pqsig.Signer` holds no state, so persist-before-sign is enforced by no
+production code
+([issue 26](https://github.com/Roasbeef/pq-lightning-channels/issues/26)).
+The Go ledger has no amounts, so the conservation and negative-balance
+theorems are about the model's extension.
+
 What this does not give you:
 
 - No security proof and no independent implementation of the spec. The
@@ -227,6 +242,7 @@ pqsig/       Package pqsig: the SHRINCS half of commitment_signed.
 chansig/     Package chansig: the commitment signature in three modes.
 tla/         The PlusCal/TLA+ model of the turn protocol, and its TLC runs.
 pmodel/      The P model of the turn protocol, with recorded traces.
+docs/formal/lean/  The Lean models of the leaf-reuse rule and the ledger.
 scripts/     doc_check.sh, the documentation check.
 docs/        Design, spec, handoffs, the wiki and the raw source pointers.
 ```
@@ -237,6 +253,7 @@ docs/        Design, spec, handoffs, the wiki and the raw source pointers.
 make check    # gofmt, vet, race tests with coverage, doc check; about four minutes
 make tla      # TLC on every configuration; needs Java 11 or newer and tla2tools.jar
 make pmodel   # the P model; needs P 3.0.4 and a .NET SDK, about ten minutes
+make lean     # the Lean models and their check against the Go ledger; needs elan
 ```
 
 ## Siblings

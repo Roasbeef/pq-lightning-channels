@@ -22,7 +22,7 @@ specified so far.
 ```text
 README.md          Short entry point for humans.
 AGENTS.md          This file.
-Makefile           The gates: check, tla and pmodel.
+Makefile           The gates: check, tla, pmodel and lean.
 scripts/           doc_check.sh, the documentation check that make check runs.
 ledger/            Package ledger: the value model of one node's protocol state.
 chanfsm/           Package chanfsm: the state machine over the ledger.
@@ -31,6 +31,8 @@ chansig/           Package chansig: the commitment signature in three modes.
 tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
                    configurations and tla/check.sh.
 pmodel/            The P model of the turn protocol, its check.sh and traces.
+docs/formal/lean/  The Lean models of the leaf-reuse rule and of the ledger,
+                   and the check of the ledger model against Go. make lean.
 docs/
   next.md          The handoff.
   stack-handoff.md The handoff for the whole stack of four repositories.
@@ -140,7 +142,11 @@ configuration in `tla/` that removes it and that TLC must refute.
 
 `make check` passes before anything is called done. `make tla` passes
 before any change to the protocol's rules is called done, and so does
-`make pmodel` once the rule is in the P model.
+`make pmodel` once the rule is in the P model. A change to package `ledger`
+runs `make lean`, which fails if the recorded calls in the Lean model are
+stale; `make lean-vectors` rewrites them and is run on purpose, never to make
+`make lean` pass. The Lean theorems are about models of one node and prove
+nothing about the channel type's security.
 
 When a change alters a fact a document states (a state count, a coverage
 figure, what is or is not implemented), update the affected pages and the

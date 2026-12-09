@@ -17,7 +17,8 @@ own note says.
 ## Where it is
 
 Stage one (the spec, the TLA+ model, the ledger) and stage two are merged on
-`c2`. Nothing here is proven. Stage two has had one independent review; stage
+`c2`. Nothing about the channel type's security is proven; the Lean models prove
+properties of one node's models and nothing more. Stage two has had one independent review; stage
 one has had none.
 
 | Artifact | Path | State |
@@ -31,6 +32,7 @@ one has had none.
 | SHRINCS signing | `pqsig/` | leaf n signs commitment n; signs through the SHRINCS node cache; `MaxDepth` is 30 |
 | Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
+| Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1625 recorded Go ledger calls; `make lean`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
@@ -73,6 +75,15 @@ Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
   rulings and not rerun after. The `chansig` README records that each rejecting
   check in that package and in `musig.go` was removed in turn and a test failed;
   I did not rerun either.
+- The Lean models were built on a clean tree on 2026-12-08 and `make lean`
+  exited 0 (30 jobs, no warning), as the [Lean README](formal/lean/README.md)
+  records; the axiom audit shows only `propext`, `Quot.sound` and
+  `Classical.choice`. The theorems are about one node and about models
+  written by hand from the Go source. The model agreed with all 1625
+  recorded calls on its first run, which is evidence that it was transcribed
+  correctly and not a proof. Nothing is proved about two nodes, a signature
+  scheme, SHRINCS, `chanfsm`, the driver, `chansig` or `pqsig`, and P2
+  between nodes, P6 to P9 are not stated in Lean.
 - The MuSig2 nonce flow on the [chansig page](wiki/implementation/chansig.md) is
   argued from lnd's code and the spec's rules. It was not model checked.
 - One independent review of stage two has been done (see the log). It found no
@@ -120,7 +131,7 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 ## Open points
 
 Every open question is on [wiki/open-questions.md](wiki/open-questions.md),
-with what it blocks and the issue that tracks it (issues 1 to 24; issue 23 is
+with what it blocks and the issue that tracks it (issues 1 to 24 and 26; issue 23 is
 closed). The ones
 that gate the next steps:
 
@@ -132,11 +143,31 @@ that gate the next steps:
 - Issue 22: the unmerged dependencies, lnd pull request 11229 (`protofsm`) and
   btcd pull request 2707 (SHRINCS).
 
+Two findings from the Lean work are open (see the
+[open-questions page](wiki/open-questions.md)):
+
+- Issue 26: `pqsig.Signer` holds no state, and `Sign` takes the leaf index as
+  an argument, so persist-before-sign is enforced by no production code. It
+  is a duty of the driver, checked only by the simulation's test signer. The
+  Lean record model shows the leaf reuse that follows when the duty is not
+  met.
+- The Go ledger has no amounts. `conservation` and
+  `negative_balance_reachable` are theorems about the Lean model's
+  extension (`Amounts.lean`), not about the code, and the second shows that
+  no rule bounds what a node offers.
+
 Owner call, not mine to make: whether to vendor `protofsm` or keep the lnd
 import (issue 22).
 
 ## What to do next
 
+0. **Decide issue 26.** Whether `pqsig.Signer` or `chansig` should take a
+   record of persistence, so that signing without a prior write is a type
+   or run-time error. Exit: a ruling, and either code and a test that fails
+   when the check is removed, or a note in the spec that the duty stays
+   with the driver. Rerun `make lean` after any change to `ledger/` or to
+   `docs/formal/lean/gen`, and run `make lean-vectors` on purpose if the
+   ledger changed.
 1. **Done: the failed-write gap the review found (issue 23).** The
    `Disconnect` event is removed, the simulation has a failed-write step, and
    a driver variant that keeps its machine after a failed write fails the
