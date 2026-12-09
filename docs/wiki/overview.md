@@ -1,8 +1,8 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-07
-sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md]
+updated: 2026-12-09
+sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, docs/formal/lean/README.md]
 ---
 
 # Overview
@@ -37,6 +37,7 @@ covers all four and the order of work across them.
 | SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; signs through the node cache |
 | Three signature modes | [chansig](implementation/chansig.md) | ECC (stand-in), PQC, Hybrid; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
+| Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1625 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
 | Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |
 
 ## Where to read next

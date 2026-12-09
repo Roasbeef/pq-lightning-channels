@@ -1,10 +1,11 @@
 # Current handoff
 
 Written 2026-12-07 on the integration branch `c2`, at the head of its
-stage-two merges. Since then `c2` was merged into `main` by fast-forward at
-`97d223b` and pushed, and the branch was deleted, so `main` holds stages one
-and two. `git status` and `git log origin/main..main` are the check; do not
-assume.
+stage-two merges, and brought up to date by the lint pass of 2026-12-09. `c2`
+was merged into `main` by fast-forward at `97d223b` and the branch was deleted,
+so `main` holds stages one and two. Pull request 25 (`fv2-lean`, the Lean
+models) was then merged, and `main` was at `6b5db68` when the lint pass began.
+`git status` and `git log origin/main..main` are the check; do not assume.
 
 This replaces the edition written on `c2-docs`. That edition said the
 simulation test and the replay bridge were in progress on other branches, that
@@ -41,10 +42,13 @@ Not in the tree: any transaction, script, link or wallet code; forwarding
 
 ## What was verified, and how
 
-Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`.
+Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`, except
+where a line says 2026-12-09.
 
 - `make check` exits 0. Its output, with the elapsed times of the run made
-  after the `Disconnect` event was removed (issue 23):
+  after the `Disconnect` event was removed (issue 23). The same command was run
+  again on 2026-12-09 on `main` at `6b5db68` with the documentation edits of the
+  lint pass, and also exited 0 with the same coverage figures:
 
   ```text
   go vet ./...
@@ -131,8 +135,8 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 ## Open points
 
 Every open question is on [wiki/open-questions.md](wiki/open-questions.md),
-with what it blocks and the issue that tracks it (issues 1 to 24 and 26; issue 23 is
-closed). The ones
+with what it blocks and the issue that tracks it (issues 1 to 22, 24 and 26; issue 23
+is closed and has no entry, and 25 is a pull request). The ones
 that gate the next steps:
 
 - Issue 8: the MuSig2 ECC half. Which leaf one partial signature serves, whether
@@ -172,8 +176,8 @@ import (issue 22).
    `Disconnect` event is removed, the simulation has a failed-write step, and
    a driver variant that keeps its machine after a failed write fails the
    simulation on `PersistDiscipline` (on a scratch copy; the variant is not in
-   the tree, and the details are in the chanfsm README). The issue is not
-   closed on GitHub. An independent review of `ledger/` and `pmodel/`, which
+   the tree, and the details are in the chanfsm README). The issue is closed
+   on GitHub. An independent review of `ledger/` and `pmodel/`, which
    the stage two review did not cover, is still owed.
 2. **Wire the MuSig2 half.** Needs the rulings on issue 8 first. Then the spec
    (rules for the stored signature and the owner's one-signature-per-height
@@ -194,8 +198,8 @@ import (issue 22).
   scratch files in a directory of your own.
 - The system Java is 1.8, too old for TLC 2.19. `tla/check.sh` looks for
   Homebrew's openjdk first.
-- `make check` takes about two and a half minutes under `-race`, most of it the
-  ledger harness. `tla/check.sh` takes about four minutes, most of it the
+- `make check` took 99 seconds under `-race` on 2026-12-09 (about two and a half
+  minutes on 2026-12-07), most of it the ledger harness. `tla/check.sh` takes about four minutes, most of it the
   `Safety` run. `pmodel/check.sh` takes about ten minutes and needs P 3.0.4.
 - TLC with several workers reports slightly different depths and, for
   mutants, different counts between runs. Copy numbers from one run and say

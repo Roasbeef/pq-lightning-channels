@@ -250,7 +250,7 @@ docs/        Design, spec, handoffs, the wiki and the raw source pointers.
 ## Checks
 
 ```sh
-make check    # gofmt, vet, race tests with coverage, doc check; about four minutes
+make check    # gofmt, vet, race tests with coverage, doc check; 99 seconds on one run
 make tla      # TLC on every configuration; needs Java 11 or newer and tla2tools.jar
 make pmodel   # the P model; needs P 3.0.4 and a .NET SDK, about ten minutes
 make lean     # the Lean models and their check against the Go ledger; needs elan

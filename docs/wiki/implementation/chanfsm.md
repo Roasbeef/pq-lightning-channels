@@ -1,7 +1,7 @@
 ---
 title: The chanfsm package
 type: implementation
-updated: 2026-12-07
+updated: 2026-12-09
 sources: [chanfsm/README.md, chanfsm/doc.go, chanfsm/table.go, chanfsm/sig.go, chanfsm/sigadapter.go, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go, go.mod]
 ---
 
@@ -21,7 +21,7 @@ terminal `Failed`. There is no event for a lost connection: `Restart`, from
 the disk, is the only way into `Disconnected`. A driver that loses the
 connection, crashes or fails a write discards the machine and calls `Restart`,
 so the reconnection state is never built from memory (issue 23, decided by
-removing the `Disconnect` event; [open questions](../open-questions.md)). The transition table in `table.go` lists every transition,
+removing the `Disconnect` event, and the issue is closed). The transition table in `table.go` lists every transition,
 and `TestReadmeTable` fails if the table in the package README differs from
 it; another test fails on an unlisted transition and every table entry must be
 taken. The package README renders the whole table and the state diagram, so

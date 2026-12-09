@@ -278,3 +278,25 @@ extension. Updated `docs/next.md`, the open-questions page, the verification
 layers page, `AGENTS.md` and `README.md`. The index entry for the Lean models
 was added earlier. The theorems are about one node and about models written by
 hand; none is a proof about the Go code or the channel type's security.
+
+## [2026-12-09] lint | After the Lean models merged
+
+Checked every page against the tree and against `docs/formal/lean/README.md`
+after pull request 25. The 1625 recorded Go calls, the 30-job build and the
+scope of the theorems (one node, hand-written models, nothing about security)
+read the same in the README, `docs/next.md`, `docs/index.md`, the verification
+layers page, the open-questions page and the log. Fixed: the verification
+layers page said no independent review of stage two had been done, against
+`docs/next.md`; `docs/next.md` said issue 23 was not closed, and the tracker
+shows it closed; its baseline paragraph stopped at `97d223b` and now names the
+merge of pull request 25 and `6b5db68`; the overview had no row for the Lean
+models, and the `ledger` and `pqsig` pages did not mention them (the `pqsig`
+page now says persist-before-sign is the driver's duty, issue 26). The
+open-questions entry for issue 23 was removed, since the issue is closed and the
+answer is on the `chanfsm` page and README; the Amounts entry now cites issue
+26, which covers it. Every open issue except 23 and the pull request 25 has an
+entry, including 3, 8, 22, 24 and 26, all still open on the tracker. The two
+`make check` timings quoted (four minutes, two and a half) were replaced by the
+measured 99 seconds. `make check` exited 0 before and after. Left alone: the
+dated baseline of `docs/stack-handoff.md`, and the spec's property table, which
+has no Lean column.
