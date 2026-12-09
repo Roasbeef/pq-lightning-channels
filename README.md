@@ -146,7 +146,7 @@ signature. For the machine, `chanfsm.New` and `chanfsm.Restart` build one,
 and a driver applies events and carries out the effects in order, persisting
 before it sends; see [chanfsm/README.md](chanfsm/README.md).
 
-## What's been checked, and what hasn't
+## Formal Verification & Testing
 
 `make check` passes on this tree. Statement coverage in that run was
 `chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.6% and `pqsig` 95.5%. The `ledger` package has a property harness and a
