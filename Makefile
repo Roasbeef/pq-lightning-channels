@@ -1,6 +1,6 @@
 # Gates for this repository. AGENTS.md says when to run which.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel
+.PHONY: check fmt-check vet test doc-check tla pmodel lean
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -30,3 +30,9 @@ tla:
 # pmodel/README.md. Takes about ten minutes. Not part of check.
 pmodel:
 	@bash pmodel/check.sh
+
+# Build the Lean models of the leaf-reuse rule and of the ledger and check
+# their proofs, including the axiom audit. Needs elan; see
+# docs/formal/lean/README.md. Not part of check.
+lean:
+	cd docs/formal/lean && lake build

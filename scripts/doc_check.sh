@@ -2,7 +2,8 @@
 # Checks the documentation: every relative markdown link resolves, every
 # wiki page starts with frontmatter that has the four required keys and a
 # known type, and docs/index.md lists every markdown file under docs/ other
-# than itself. Run by make check, from any directory.
+# than itself and the files of the proof projects under docs/formal/. Run by
+# make check, from any directory.
 set -u
 
 cd "$(dirname "$0")/.."
@@ -61,7 +62,7 @@ else
 			echo "not in docs/index.md: $doc"
 			status=1
 		fi
-	done < <(find docs -name '*.md' | sort)
+	done < <(find docs -name '*.md' -not -path 'docs/formal/*' | sort)
 fi
 
 [ "$status" -eq 0 ] && echo "doc-check: ok"
