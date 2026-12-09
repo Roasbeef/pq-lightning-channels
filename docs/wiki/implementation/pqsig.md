@@ -1,8 +1,8 @@
 ---
 title: The pqsig package
 type: implementation
-updated: 2026-12-07
-sources: [pqsig/README.md, pqsig/pqsig.go, go.mod]
+updated: 2026-12-09
+sources: [pqsig/README.md, pqsig/pqsig.go, docs/formal/lean/README.md, go.mod]
 ---
 
 # The pqsig package
@@ -21,7 +21,7 @@ the encoding allows. The verifier supplies the tree depth, since the public key
 does not carry it. The package refuses to sign past the last leaf and makes the
 stateless path an explicit call, so what to do at the end of a tree is the
 caller's choice. Signing draws no randomness, so a retransmission re-signs to the
-same bytes.
+same bytes. The `Signer` holds no state: the leaf index is the `height` argument, and nothing in the package reads the disk, so that the in-flight commitment is persisted before a signature is released is a duty of the driver, not something this code enforces. The Lean models of that rule are described in the [Lean README](../../../docs/formal/lean/README.md), and whether the signer should take proof of persistence is open ([open questions](../open-questions.md), issue 26).
 
 Every key is generated with the SHRINCS node cache, which keeps the top of the
 tree and the 1,024-leaf bottom subtree holding the leaf in use, so a signature

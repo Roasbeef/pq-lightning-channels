@@ -1,7 +1,7 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-08
+updated: 2026-12-09
 sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
@@ -148,14 +148,6 @@ The state machine builds on lnd pull request 11229, still open, pinned at one co
 
 Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../chanfsm/README.md); [btcd source](sources/btcd-pr-2707.md). Tracked in [#22](https://github.com/Roasbeef/pq-lightning-channels/issues/22).
 
-**A failed write followed by a disconnect could reuse a leaf (decided and done)**
-
-`chanfsm` handled `Disconnect` by rebuilding the reconnection state from the ledger in memory, not from the disk. If a write failed and the driver kept the machine, a later disconnect and reconnect replayed the turn and signed a leaf whose commitment was not on disk, and after a crash a new turn signed that leaf over a different digest. Found by the independent review of stage two, by reading the code.
-
-Decided on 2026-12-07 by removing the case: the `Disconnect` event and its table rows are gone, `Restart` from the disk is the only way into `Disconnected`, and a driver handles a lost connection, a crash and a failed write alike, by discarding the machine and calling `Restart`. The simulation now has a failed-write step, and requires at least one per mode. Tested, on a scratch copy: a driver that keeps its machine after a failed write is caught at the next step by `PersistDiscipline`, and on the tree before the change the same variant reproduced the leaf reuse (`NoLeafReuse`) once the simulation's disk checks were turned off; the details are in the [chanfsm README](../../chanfsm/README.md). What remains: the issue can be closed, and a real driver must still follow the `Persist` contract, which nothing in the package enforces. A failed channel is still not persisted ([#13](https://github.com/Roasbeef/pq-lightning-channels/issues/13)), and a write that completes and is later lost is a separate question ([#6](https://github.com/Roasbeef/pq-lightning-channels/issues/6)).
-
-Blocks: nothing. Discussed in: [chanfsm README](../../chanfsm/README.md); [chanfsm](implementation/chanfsm.md). Tracked in [#23](https://github.com/Roasbeef/pq-lightning-channels/issues/23).
-
 **The stateless path is unreachable, and the verifier's depth parameter**
 
 The state machine never asks for a stateless signature: `AllowStateless` in `chansig` and `SignStateless` in `pqsig` are used only by their own tests, and at the end of the tree the channel stalls. The spec gives the stateless signature no role yet. Separately, the `depth` argument of `pqsig.Verify` adds no security, since a stateful signature encodes its depth and the path is checked against the key's root; keeping it pins the peer's tree size as policy. Both were raised by the independent review of stage two as possible simplifications, and neither is a defect.
@@ -172,7 +164,7 @@ Blocks: nothing today, since there is no driver. Discussed in: [Lean README](../
 
 The ledger holds HTLC statuses and no values, and the spec leaves amounts out (section 11). The Lean file `Amounts.lean` adds an accounting to the model: `conservation` holds for every table, and `negative_balance_reachable` shows a reachable state with a negative balance, since no rule bounds what a node offers. Both are theorems about the model's extension and not about the Go code. Non-negative balances will need a rule the ledger does not have.
 
-Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md).
+Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md). Tracked in [#26](https://github.com/Roasbeef/pq-lightning-channels/issues/26), which covers both findings from the Lean work.
 
 ## Contradictions and stale statements found
 

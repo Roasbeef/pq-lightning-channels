@@ -1,7 +1,7 @@
 ---
 title: Verification layers
 type: concept
-updated: 2026-12-08
+updated: 2026-12-09
 sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
 ---
 
@@ -33,5 +33,4 @@ Each rule that matters has a mutant that removes it and that a check must
 refute: the TLA+ configurations `MutOutOfTurnSig`, `MutSignBeforePersist`,
 `MutReplayNewUpdates`, `MutNoTurnBit`, `MutRevokeBeforeVerify` and `MutNoYield`,
 and one P case of each name. The simulation found one behaviour the spec does not rule on: at the last leaf
-the channel neither advances nor fails (issue 3). An independent review of stage two has not been
-done. Forwarding (P9) is checked by none of them, and no layer is about two nodes in Lean.
+the channel neither advances nor fails (issue 3). One independent review of stage two has been done, and none of stage one. Forwarding (P9) is checked by none of them, and no layer is about two nodes in Lean.

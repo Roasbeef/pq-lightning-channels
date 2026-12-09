@@ -1,8 +1,8 @@
 ---
 title: The ledger package
 type: implementation
-updated: 2026-12-07
-sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md]
+updated: 2026-12-09
+sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md]
 ---
 
 # The ledger package
@@ -30,6 +30,6 @@ Tests: unit tests, a property harness over random workloads with cuts, crashes
 and corrupted signatures that checks the spec's properties after every step
 under the same names as the model, and a determinism test. The numbers
 (coverage, the harness's run counts, the hand mutation pass) are in
-[next.md](../../next.md), which says which were rerun. The
+[next.md](../../next.md), which says which were rerun. A hand-written Lean model of the package has invariants proved for every state one node can reach, and was checked against 1625 recorded calls of this code; the scope and limits are in the [Lean README](../../../docs/formal/lean/README.md). The
 [state machine](chanfsm.md) is a thin shell around it. P9, forwarding, is not
 in it.
