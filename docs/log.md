@@ -262,3 +262,19 @@ not rerun. `docs/next.md` said `main` held stage one only and that stage two
 was unmerged on `c2`; the merge and push happened after it was written, and
 its opening paragraph, its issue range and its list of owner calls were
 corrected in this change.
+
+## [2026-12-08] change | Lean models of the leaf-reuse rule and the ledger
+
+Added `docs/formal/lean/`: two models of the leaf-reuse rule (a counter signer
+and a record-based signer) with trace theorems and mutants, a hand-written
+model of the `ledger` package with `wf_reachable`, `no_settle_and_fail` and
+`ledger_no_leaf_reuse` proved for one node, an `Amounts.lean` extension with
+`conservation` and `negative_balance_reachable`, and a differential check of the
+ledger model against 1625 recorded calls of the Go ledger. `make lean` builds
+it. Two findings are recorded as open: `pqsig.Signer` holds no state, so
+persist-before-sign is enforced by no production code (issue 26), and the Go
+ledger has no amounts, so the two amount theorems are about the model's
+extension. Updated `docs/next.md`, the open-questions page, the verification
+layers page, `AGENTS.md` and `README.md`. The index entry for the Lean models
+was added earlier. The theorems are about one node and about models written by
+hand; none is a proof about the Go code or the channel type's security.

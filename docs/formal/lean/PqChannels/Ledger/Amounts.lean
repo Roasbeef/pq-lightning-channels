@@ -1,0 +1,111 @@
+import PqChannels.Ledger.Properties
+
+/-!
+# Amounts: a layer the Go ledger does not have
+
+The Go package `ledger` holds no amounts: an HTLC is an id with a status, and
+there are no balances. Balance conservation and non-negative balances are
+therefore not properties of the Go code, and nothing in this file is checked
+against it.
+
+What this file does is fix one accounting of a table, given an amount for each
+HTLC and the two opening balances, and prove two things about it. The
+accounting conserves value for every table, reachable or not, so conservation
+does not depend on any rule of the protocol. And balances can go negative in
+reachable states, because no ledger rule looks at an amount: `Add` succeeds
+whatever the HTLC is worth. A rule that bounds what a node may offer is what
+BOLT 2's reserve and balance checks are for, and the turn protocol's spec
+leaves amounts out (section 11).
+-/
+
+namespace PqChannels.Ledger
+
+/-- Amounts for a channel: what each HTLC is worth and what each side starts
+with. Not part of the Go ledger. -/
+structure Funding where
+  amt : HtlcKey → Nat
+  initLocal : Nat
+  initRemote : Nat
+
+/-- The sum of `amt i` over the entries of a column whose status satisfies
+`pred`, where the first entry has id `i`. -/
+def sumFrom (amt : Nat → Nat) (pred : Status → Bool) : Nat → Col → Nat
+  | _, [] => 0
+  | i, s :: c => (if pred s then amt i else 0) + sumFrom amt pred (i + 1) c
+
+/-- What has left the offerer's balance: its live and fulfilled HTLCs. -/
+def Funding.out (f : Funding) (t : Table) (p : Party) : Nat :=
+  sumFrom (fun i => f.amt ⟨p, i⟩) (fun s => s == .live || s == .fulfilled) 0
+    (t.col p)
+
+/-- What is locked in the offerer's live HTLCs. -/
+def Funding.locked (f : Funding) (t : Table) (p : Party) : Nat :=
+  sumFrom (fun i => f.amt ⟨p, i⟩) (fun s => s == .live) 0 (t.col p)
+
+/-- What the offerer's fulfilled HTLCs paid to the other party. -/
+def Funding.paid (f : Funding) (t : Table) (p : Party) : Nat :=
+  sumFrom (fun i => f.amt ⟨p, i⟩) (fun s => s == .fulfilled) 0 (t.col p)
+
+/-- A party's opening balance. -/
+def Funding.init (f : Funding) : Party → Nat
+  | .local => f.initLocal
+  | .remote => f.initRemote
+
+/-- A party's balance in a commitment with table `t`: its opening balance,
+less what it offered and has not had failed back, plus what the other party's
+fulfilled HTLCs paid it. An integer, so that a shortfall shows. -/
+def Funding.balance (f : Funding) (t : Table) (p : Party) : Int :=
+  (f.init p : Int) - f.out t p + f.paid t p.other
+
+/-- The total locked in live HTLCs of both parties. -/
+def Funding.pending (f : Funding) (t : Table) : Nat :=
+  f.locked t .local + f.locked t .remote
+
+theorem sumFrom_split (amt : Nat → Nat) (i : Nat) (c : Col) :
+    sumFrom amt (fun s => s == .live || s == .fulfilled) i c =
+      sumFrom amt (fun s => s == .live) i c +
+        sumFrom amt (fun s => s == .fulfilled) i c := by
+  induction c generalizing i with
+  | nil => rfl
+  | cons s c ih =>
+    simp only [sumFrom, ih]
+    cases s <;> simp <;> omega
+
+/-- **Conservation, for this accounting.** For every table, the two balances
+and the value locked in live HTLCs add up to the two opening balances. -/
+theorem conservation (f : Funding) (t : Table) :
+    f.balance t .local + f.balance t .remote + (f.pending t : Int) =
+      (f.initLocal : Int) + f.initRemote := by
+  have h₁ : f.out t .local = f.locked t .local + f.paid t .local :=
+    sumFrom_split _ _ _
+  have h₂ : f.out t .remote = f.locked t .remote + f.paid t .remote :=
+    sumFrom_split _ _ _
+  simp only [Funding.balance, Funding.pending, Funding.init, Party.other]
+  omega
+
+/-- **Balances are not kept non-negative by the ledger.** With an opening
+balance of 0 and HTLCs worth 1, the lesser node adds an HTLC, signs, and
+receives the revocation; the peer's commitment then has the node's balance at
+-1. Every step is one the ledger accepts. -/
+theorem negative_balance_reachable :
+    ∃ (f : Funding) (l : Ledger),
+      Reachable l ∧ f.balance l.rem.table .local < 0 := by
+  let f : Funding := ⟨fun _ => 1, 0, 0⟩
+  let l₀ := Ledger.new true
+  have r₀ : Reachable l₀ := .new true
+  have r₁ := Reachable.step (s := ⟨none, [.update ⟨.add, 0⟩]⟩) .add r₀
+    (l' := { l₀ with turn := .building [⟨.add, 0⟩] }) rfl
+  have r₂ := Reachable.step .sign r₁
+    (l' := afterSign { l₀ with turn := .building [⟨.add, 0⟩] } [⟨.add, 0⟩])
+    (s := (afterSign { l₀ with turn := .building [⟨.add, 0⟩] }
+      [⟨.add, 0⟩]).persisted [.commitSig (pendingSign
+        { l₀ with turn := .building [⟨.add, 0⟩] } [⟨.add, 0⟩]).sig])
+    rfl
+  have r₃ := Reachable.step (.receive (.revokeAndAck 0)) r₂
+    (l' := ⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩)
+    (s := (⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], []⟩⟩,
+      .revoked [⟨.add, 0⟩]⟩ : Ledger).persisted [])
+    rfl
+  exact ⟨f, _, r₃, by decide⟩
+
+end PqChannels.Ledger

@@ -1,0 +1,7 @@
+name = "pqchannels"
+defaultTargets = ["PqChannels"]
+
+# The leaf-reuse models, the ledger model and their theorems. No dependency
+# beyond the Lean core library. See README.md.
+[[lean_lib]]
+name = "PqChannels"

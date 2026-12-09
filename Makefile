@@ -1,6 +1,6 @@
 # Gates for this repository. AGENTS.md says when to run which.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel
+.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -30,3 +30,18 @@ tla:
 # pmodel/README.md. Takes about ten minutes. Not part of check.
 pmodel:
 	@bash pmodel/check.sh
+
+# Build the Lean models of the leaf-reuse rule and of the ledger, check their
+# proofs and the axiom audit, and run the ledger model against the calls
+# recorded from package ledger. Fails if the recorded data is stale. Needs
+# elan; see docs/formal/lean/README.md. Not part of check.
+lean:
+	@go run ./docs/formal/lean/gen 2>/dev/null \
+		| diff -q - docs/formal/lean/PqChannels/Vectors/Data.lean >/dev/null \
+		|| (echo "docs/formal/lean/PqChannels/Vectors/Data.lean is stale: run make lean-vectors" && exit 1)
+	cd docs/formal/lean && lake build
+
+# Rewrite the Lean model's recorded calls from package ledger. Run on purpose,
+# when the ledger or the generator changed, never to make make lean pass.
+lean-vectors:
+	go run ./docs/formal/lean/gen > docs/formal/lean/PqChannels/Vectors/Data.lean
