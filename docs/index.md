@@ -40,6 +40,7 @@ describe them.
 - [The chansig package](wiki/implementation/chansig.md): the commitment signature in three modes.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.
 - [The P model](wiki/implementation/pmodel.md): the P model, its monitors and mutant profiles.
+- [The Lean models](formal/lean/README.md): two models of the leaf-reuse rule with trace theorems and mutants, a hand-written model of the ledger with one-node invariants, and a check of that model against recorded calls of the Go ledger.
 
 ## Sources
 
