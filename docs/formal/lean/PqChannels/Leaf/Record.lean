@@ -173,6 +173,26 @@ theorem no_leaf_reuse_record {s : Node D} (h : RReach true s) :
     NoReuse s.log :=
   (inv_reach h).noReuse
 
+/-- The guarded model can do what the protocol needs: prepare, write, release,
+crash, release the same signature again, and take the revocation. -/
+theorem guarded_turn (d : D) :
+    RReach true (⟨⟨1, none⟩, ⟨0, some (1, d)⟩, [(1, d), (1, d)]⟩ : Node D) := by
+  have h₁ : RReach true (⟨⟨0, some (1, d)⟩, ⟨0, none⟩, []⟩ : Node D) :=
+    .step .init (.prepare Node.init d rfl)
+  have h₂ : RReach true
+      (⟨⟨0, some (1, d)⟩, ⟨0, some (1, d)⟩, []⟩ : Node D) :=
+    .step h₁ (.persist _)
+  have h₃ : RReach true
+      (⟨⟨0, some (1, d)⟩, ⟨0, some (1, d)⟩, [(1, d)]⟩ : Node D) :=
+    .step h₂ (.release _ 1 d rfl (fun _ => rfl))
+  have h₄ : RReach true
+      (⟨⟨0, some (1, d)⟩, ⟨0, some (1, d)⟩, [(1, d)]⟩ : Node D) :=
+    .step h₃ (.crash _)
+  have h₅ : RReach true
+      (⟨⟨0, some (1, d)⟩, ⟨0, some (1, d)⟩, [(1, d), (1, d)]⟩ : Node D) :=
+    .step h₄ (.release _ 1 d rfl (fun _ => rfl))
+  exact .step h₅ (.revoke _ 1 d rfl)
+
 /-- **The mutant.** With the persist-before-release condition dropped, the
 trace prepare, release, crash, prepare, release signs commitment 1 with two
 digests. This is the trace the TLA+ mutant `MutSignBeforePersist` finds. -/

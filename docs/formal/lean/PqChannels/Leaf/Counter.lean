@@ -186,6 +186,16 @@ theorem leaf_used_once {r : Raw D} (h : Reach true r) :
   obtain ⟨s, rfl⟩ := reach_lifts h
   exact List.pairwise_map.2 s.once
 
+/-- The guarded model is not empty of signatures: after reserving two leaves
+it signs two digests with leaves 0 and 1. -/
+theorem guarded_signs (d₁ d₂ : D) :
+    Reach true (⟨2, 2, [(1, d₂), (0, d₁)]⟩ : Raw D) := by
+  have h₁ : Reach true (⟨0, 2, []⟩ : Raw D) :=
+    .step .init (.persist Raw.init 2 (Nat.zero_le 2))
+  have h₂ : Reach true (⟨1, 2, [(0, d₁)]⟩ : Raw D) :=
+    .step h₁ (.sign _ d₁ (fun _ => (by decide : 0 < 2)))
+  exact .step h₂ (.sign _ d₂ (fun _ => (by decide : 1 < 2)))
+
 /-- **The mutant.** With the persist-before-sign condition dropped, the trace
 sign, crash, sign uses leaf 0 for two digests. -/
 theorem sign_first_reuses (d₁ d₂ : D) (hne : d₁ ≠ d₂) :
