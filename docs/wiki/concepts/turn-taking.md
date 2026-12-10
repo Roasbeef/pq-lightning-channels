@@ -1,7 +1,7 @@
 ---
 title: Turn taking
 type: concept
-updated: 2026-12-07
+updated: 2026-12-10
 sources: [docs/spec/turn-protocol.md, docs/design.md, tla/README.md]
 ---
 
@@ -15,6 +15,45 @@ other node. The first turn goes to the node with the lesser node id. The
 protocol comes from [BOLTs pull request 867](../sources/bolts-pr-867.md) and
 is specified in [the spec](../../spec/turn-protocol.md) as rules G, U, C, R, N,
 S and E, with properties P1 to P9.
+
+The diagram shows one turn held by A, from height n to height n+1, with the
+spec's phase names beside each node, and then a request for the turn by
+`update_noop`. The spec's section 4 has the state diagram of the phases,
+including reconnection.
+
+```mermaid
+sequenceDiagram
+    participant A as A (holds the turn)
+    participant B as B
+
+    Note over A,B: Both current commitments at height n. A is HoldIdle, B is WaitIdle.
+
+    A->>B: update_add_htlc / update_fulfill_htlc / update_fail_htlc
+    Note left of A: Building
+    Note right of B: Following
+
+    Note left of A: persist, then sign B's commitment n+1<br/>with leaf n+1 of pq_funding_key
+    A->>B: commitment_signed (height n+1, ECC half, PQC half)
+    Note left of A: Signed
+
+    Note right of B: verify both halves, persist,<br/>then sign A's commitment n+1 with leaf n+1
+    B->>A: revoke_and_ack (revokes B's commitment n)
+    B->>A: commitment_signed (height n+1, ECC half, PQC half)
+    Note right of B: Answered
+
+    Note left of A: verify both halves, persist
+    A->>B: revoke_and_ack (revokes A's commitment n)
+    Note left of A: WaitIdle
+    Note right of B: HoldIdle
+
+    Note over A,B: Both at height n+1. The turn has passed to B.
+
+    opt A wants the turn back while B is idle
+        A->>B: update_noop
+        B->>A: yield
+        Note over A,B: A is HoldIdle, B is WaitIdle
+    end
+```
 
 The design leans on it for three reasons, each argued in
 [design.md](../../design.md). Only one commitment is in flight, so there is one

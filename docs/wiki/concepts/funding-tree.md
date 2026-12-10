@@ -1,7 +1,7 @@
 ---
 title: The funding tree and the output trees
 type: concept
-updated: 2026-12-07
+updated: 2026-12-10
 sources: [docs/design.md, docs/stack-handoff.md]
 ---
 
@@ -17,6 +17,29 @@ leaves, by the owner's ruling and with no identity leaf:
 | ECC | one P-521 Schnorr signature, a MuSig2 of both funding keys |
 | PQC | a SHRINCS two-of-two, one signature from each node |
 | Combined | the MuSig2 signature and both SHRINCS signatures |
+
+The diagram shows the tree. The dotted links name the signature mode each
+leaf matches.
+
+```mermaid
+flowchart TD
+    FO["Funding output<br/>commits to the Merkle root, no key path"]
+    ROOT["Merkle root"]
+    BR["Branch"]
+    ECC["ECC leaf<br/>one P-521 Schnorr signature<br/>MuSig2 of both funding keys"]
+    PQC["PQC leaf<br/>SHRINCS two-of-two<br/>one signature from each node"]
+    COMB["Combined leaf<br/>the MuSig2 signature and<br/>both SHRINCS signatures"]
+
+    FO --> ROOT
+    ROOT --> ECC
+    ROOT --> BR
+    BR --> PQC
+    BR --> COMB
+
+    ECC -.- M1(["ECC mode"])
+    PQC -.- M2(["PQC mode"])
+    COMB -.- M3(["hybrid mode"])
+```
 
 The ECC leaf sits one level above the other two so the common spend has the
 shortest proof. The funding keys sign the channel announcement over the

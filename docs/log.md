@@ -300,3 +300,11 @@ entry, including 3, 8, 22, 24 and 26, all still open on the tracker. The two
 measured 99 seconds. `make check` exited 0 before and after. Left alone: the
 dated baseline of `docs/stack-handoff.md`, and the spec's property table, which
 has no Lean column.
+
+## [2026-12-10] change | Diagrams for the funding tree and a turn
+
+Added a mermaid flowchart of the three-leaf funding tree to the funding tree
+page and a mermaid sequence diagram of one turn, with the `update_noop` and
+`yield` request, to the turn taking page. Both were drawn from the pages'
+own text and from sections 2 to 5 of the turn protocol spec, and both render
+with `mmdc`. No rule, size or claim changed.
