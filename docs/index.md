@@ -21,6 +21,7 @@ describe them.
 
 - [Design draft](design.md): the outputs, the keys, the signature modes, the turn-taking protocol, and the verification plan.
 - [Turn protocol spec](spec/turn-protocol.md): the normative rules G, U, C, R, N, S and E, the reconnection table, properties P1 to P9, and the rule map.
+- [Channel spec](spec/channel.md): the keys, the funding output, the commitment and HTLC transactions with every leaf script and witness, the message fields, and the provisional choices and open points. A transcription of the design draft in BOLT form, with nothing built.
 
 ## Concepts
 

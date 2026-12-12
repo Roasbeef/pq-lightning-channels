@@ -1,8 +1,8 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-09
-sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, docs/formal/lean/README.md]
+updated: 2026-12-11
+sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, docs/spec/channel.md, docs/formal/lean/README.md]
 ---
 
 # Overview
@@ -31,6 +31,7 @@ covers all four and the order of work across them.
 | Part | Page | State |
 |---|---|---|
 | Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
+| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft; provisional choices and open points listed; nothing built |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
@@ -45,7 +46,8 @@ covers all four and the order of work across them.
 For the idea, read [design.md](../design.md), then
 [turn taking](concepts/turn-taking.md), [the commitment number is the leaf
 index](concepts/commitment-number-is-leaf.md) and [signature
-modes](concepts/signature-modes.md). For the rules, the [spec](../spec/turn-protocol.md).
+modes](concepts/signature-modes.md). For the rules, the [turn protocol](../spec/turn-protocol.md)
+and the [channel spec](../spec/channel.md).
 For what is unsettled, [open questions](open-questions.md). For where the work
 stands and what to do next, [the handoff](../next.md). The [catalog](../index.md)
 lists everything, and [AGENTS.md](../../AGENTS.md) says how these pages are

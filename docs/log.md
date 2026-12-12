@@ -339,3 +339,32 @@ two notes now use a comma. The local `mmdc` accepted the old text, so a pass
 there does not show that a diagram renders on GitHub. All ten mermaid blocks
 in the repository render with `mmdc` after the change, and none has a
 semicolon inside a statement.
+
+## [2026-12-11] change | A spec of the channel: keys, outputs, transactions, messages
+
+Added `docs/spec/channel.md`, a BOLT-style description of the channel type
+laid out like the simple taproot channels extension BOLT: the assumed
+base-layer forms, the two key sets, the three-leaf funding tree, the
+commitment and second-level transactions with every leaf script and tree
+shape, the witness of every spend, the fields of each channel message with
+sender and receiver requirements, what is signed and verified on each update
+tied to the turn protocol's rules, the commitment number as the leaf index,
+closing, fee bumping and the three signature modes. It transcribes
+`docs/design.md` and cites the turn protocol for the update rules. Where the
+design draft is silent the text picks the form nearest BOLTs pull request 1330
+and marks it provisional; section 16 lists 18 such choices and section 17 lists
+18 open points with their issues. Sources read for it: the saved diff of pull
+request 1330 up to its test vectors, pull request 995's diff compared against
+it, and the key and size statements of the libp521 drafts at `7dc20ce`.
+Nothing was built: no script, transaction or message code exists, and the
+sizes are the design draft's arithmetic. The five mermaid blocks render with
+`mmdc` and none has a semicolon. The index and the overview link the new page.
+
+Writing it found points the design draft does not settle and that have no
+issue: how the signer learns the owner's `per_commitment_hash` and the owner's
+own HTLC key, what the per-commitment HTLC key's derivation hashes given that
+the transactions it signs depend on the key, which leaf of that key signs the
+remote node's direct spend of an HTLC output, and which leaf of
+`pq_funding_key` signs a closing transaction or a node's own commitment at
+broadcast. They are in section 17 of the new spec and were not added to the
+open-questions page.
