@@ -153,9 +153,10 @@ sender offered adds 264 more. One message holds 54 to 70 PTLCs.
 
 ## In the code and the models
 
-The [ledger](../implementation/ledger.md) records the kind of lock of each
-entry, hash or point, and the kind is part of the digest a commitment
-signature signs. No rule of the turn protocol depends on it.
+By the owner's ruling the [ledger](../implementation/ledger.md) and the
+models are to record the kind of lock of each entry, hash or point, as part
+of the digest a commitment signature signs. No rule of the turn protocol
+depends on it. That change is not in the code yet.
 
 ## Open
 

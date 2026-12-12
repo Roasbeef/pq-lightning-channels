@@ -462,3 +462,21 @@ the ECC-leaf set once ECC leaves are disabled, and CL4 says every close
 spends reserved leaves. Provisional rows 15 and 25, the design draft's
 section on disabled ECC leaves and the handoff follow. The fields have no
 type numbers and no sizes were computed.
+
+## [2026-12-12] change | PTLCs in the channel spec, design and wiki
+
+The owner asked for PTLCs and ruled that they are an option while ECC leaves
+are enabled, with the same point lock in both kinds of leaf, and that the
+ledger and models record a lock kind. The channel spec gains section 19
+(rules PT1 to PT21): the lock held by a P-521 adaptor signature, the offered
+and received PTLC trees, the PTLC-claim transaction, witnesses, sizes,
+message fields, the argument for why turn taking lets `commitment_signed`
+carry the claim pre-signatures, and a walk through one forwarded PTLC. The
+design draft gains a PTLCs section and a variant that was not adopted, a hash
+beside the point. New wiki page `concepts/ptlcs.md`, and notes on the turn
+taking, overview, open questions and owner's direction pages and in the turn
+protocol's terms. Sizes are arithmetic: a claim of an offered PTLC is 502
+witness bytes through the ECC leaf and 1,103 through the hybrid leaf, and a
+`commitment_signed` holds 54 to 70 PTLCs. Not done: the lock kind in the Go
+ledger and the models, and the adaptor signature in libp521, which is an
+unmerged draft. `make doc-check` passes and the diagrams render locally.

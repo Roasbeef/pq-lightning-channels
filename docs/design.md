@@ -582,9 +582,10 @@ PTLC is 502 and 1,818 against 574 and 1,892. A PTLC adds 911 bytes to
 `commitment_signed`, as an HTLC does, and one the sender offered adds 264
 more, so a message holds 54 to 70 PTLCs.
 
-**In the code and the models** a PTLC is an entry of the ledger with a point
-lock. The turn protocol treats the two kinds alike, and the lock kind is
-part of what a commitment signature signs.
+**In the code and the models** a PTLC is to be an entry of the ledger with a
+point lock (the same ruling). The turn protocol treats the two kinds alike,
+and the lock kind is part of what a commitment signature signs. The code and
+the models do not record a lock kind yet.
 
 ## Verification and the reference implementation
 

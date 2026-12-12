@@ -1556,7 +1556,7 @@ owner's rulings of 2026-12-11.
 | CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none |
 | FC1 to FC6 | "Force close", rulings | none | none |
 | MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, three modes |
-| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger` and `chanfsm` record the lock kind of each entry and nothing else |
+| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | none yet: `ledger` and `chanfsm` have entries with no lock kind |
 
 ## 19. Point time locked contracts
 
@@ -1812,8 +1812,9 @@ Every field and type number here is a placeholder.
 - **PT16.** In the turn protocol a PTLC is an HTLC. Every rule that names an
   HTLC applies to a PTLC unchanged: when it may be added and removed, when it
   is irrevocably committed, how ids are allocated, and what is replayed after
-  a reconnection. The ledger records which kind of lock each entry has and
-  nothing else about it.
+  a reconnection. The kind of lock of each entry is part of the commitment
+  (an owner's ruling, 2026-12-12). The Go ledger and the models do not record
+  it yet.
 - **PT17.** In `commitment_signed`, the lists of rule MC5 have one entry for
   each untrimmed HTLC or PTLC output of the receiver's commitment, in output
   order. For a received PTLC, the entries of `p521_htlc_signatures` and

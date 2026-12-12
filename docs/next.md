@@ -130,7 +130,12 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
   `NoLeafReuse`). (Owner, 2026-12-07.)
 - Both sets of signatures, for the ECC leaves and for the hybrid leaves, are
   exchanged on every update and for every closing transaction, and the nodes
-  expect to publish only the ECC-leaf ones. Only pure ECC leaves are expected to be disabled, after which the
+  expect to publish only the ECC-leaf ones.
+- PTLCs are an option while ECC leaves are enabled (owner, 2026-12-12): a
+  point lock by P-521 adaptor signature in both kinds of leaf, only as
+  strong as P-521, and no PTLC is offered once ECC leaves are disabled. The
+  ledger and the models are to record each entry's lock kind, which is not
+  done yet. Channel spec section 19. Only pure ECC leaves are expected to be disabled, after which the
   channel keeps exchanging the hybrid ones. The top 1,024 leaves of each
   funding key (provisional) are a reserve for closing signatures and a node's
   own commitment at broadcast. Past the last usable leaf a channel may splice
