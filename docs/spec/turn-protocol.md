@@ -398,7 +398,7 @@ sequenceDiagram
     B->>A: update_add_htlc
     Note over B: Building: rule N3, the noop is ignored
     B->>A: commitment_signed
-    Note over A: the request is void (U7); A gets the turn when B's turn ends
+    Note over A: the request is void (U7), and A gets the turn when B's turn ends
 ```
 
 Figure 3, a reconnection in the middle of a turn: A's `commitment_signed`
@@ -413,7 +413,7 @@ sequenceDiagram
     Note over B: persist (Answered)
     B--xA: revoke_and_ack (lost)
     B--xA: commitment_signed, A's h+1 (lost)
-    Note over A,B: disconnect; both restore from disk
+    Note over A,B: disconnect, then both restore from disk
     A->>B: channel_reestablish (nc=h+1, nr=h, turn_unfinished)
     B->>A: channel_reestablish (nc=h+2, nr=h)
     Note over B: E4: owes and lacks
