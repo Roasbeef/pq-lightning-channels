@@ -1289,19 +1289,25 @@ the simplified close with RBF.
   partial signature in the same types and `next_closee_nonce`, 134 bytes, in
   type 22. The nonce rotation is PR 1330's. The lengths are arithmetic from
   the libp521 draft's sizes.
-- **CL2.** While ECC leaves are enabled a closing transaction carries no
-  hybrid-leaf signature, and uses no reserved leaf. Provisional: the ruling
-  that both sets are exchanged is about updates, and a closing transaction is
-  not one.
+- **CL2.** While ECC leaves are enabled, the nodes also exchange the
+  hybrid-leaf signatures for every closing transaction they sign (an owner's
+  ruling, 2026-12-11: the signatures are exchanged on close as on an update,
+  and kept off chain unless they are needed). Beside each ECC-leaf partial
+  signature it sends, in `closing_complete` or `closing_sig`, a node sends a
+  second MuSig2 partial signature made for the leaf `funding_hybrid`, with
+  its own nonces, and a SHRINCS signature of its `pq_funding_key` over the
+  same closing transaction. The second session needs a second nonce wherever
+  CL1 carries one. The fields that carry the hybrid set have no type numbers
+  yet. The nodes expect to publish the closing transaction through
+  `funding_ecc`.
 - **CL3.** When ECC leaves are disabled, a closing transaction spends the
-  funding output through `funding_hybrid`. The MuSig2 exchange is CL1's, with
-  the signatures made for the leaf `funding_hybrid`. Beside each partial
-  signature it sends, in `closing_complete` or `closing_sig`, a node also
-  sends a SHRINCS signature of its `pq_funding_key` over the same closing
-  transaction. The fields that carry it have no type numbers yet.
-- **CL4.** Each such SHRINCS signature uses one reserved leaf (rules LF3 and
-  LF5), whether the node signs as closer or as closee, and for each
-  transaction and each fee it signs.
+  funding output through `funding_hybrid`. The nodes send the hybrid-leaf
+  signatures of CL2 and no longer send the ECC-leaf ones.
+- **CL4.** Each SHRINCS closing signature uses one reserved leaf (rules LF3
+  and LF5), whether the node signs as closer or as closee, for each
+  transaction and each fee it signs, and whether or not ECC leaves are
+  enabled. Every cooperative close therefore spends reserved leaves, which
+  is why the cap of CL6 is needed from the first close.
 - **CL5.** A node that has lost its counter signs its closing signatures
   statelessly, 5,777 bytes each, and as closer it pays the fee for its own
   larger witness. The peer's signatures stay stateful (an owner's ruling,
@@ -1414,7 +1420,7 @@ ruling unless the row says so.
 | 12 | A retransmitted `commitment_signed` is the stored bytes, and the verification nonces for a height do not change | the chansig page's proposed flow | MC8, ME1, KY13 |
 | 13 | The nonce lists keep PR 1330's list form | PR 1330 | MV2 |
 | 14 | Rule S2 applies to the funding signatures | turn protocol | MF4 |
-| 15 | While ECC leaves are enabled a closing transaction carries the ECC-leaf signature only | PR 1330 | CL2 |
+| 15 | The hybrid-leaf signatures for a closing transaction travel in the closing messages beside the ECC-leaf ones, in fields with no type numbers yet (that both sets are exchanged is the owner's ruling, not provisional) | the two sessions of `commitment_signed` | CL2 |
 | 16 | The obscured commitment number uses the 67-byte `payment_basepoint`s | BOLT 3 | CT2 |
 | 17 | `announce_channel` is allowed when pq-lightning-gossip is in use, and duplicate `pq_funding_key`s are refused | none | MO5, MO9 |
 | 18 | The per-commitment point is the secret times the P-521 generator | BOLT 3 | KY2 |
@@ -1424,7 +1430,7 @@ ruling unless the row says so.
 | 22 | `pq_htlc_key` is derived from the seed, the commitment number and a hash of the commitment's contents other than the SHRINCS HTLC keys (the owner's direction to close the gap) | none | KY9 |
 | 23 | The remote node's direct HTLC spends are signed by its fixed `pq_payment_key` (the owner's direction) | none | KY11, HT3 |
 | 24 | Leaf *i* of each per-commitment HTLC key signs the *i*-th HTLC output's second-level transaction | BOLT 2's order of `htlc_signature` | KY8, KY10, MC5 |
-| 25 | A closing through `funding_hybrid` reuses PR 1330's closing nonce fields for the hybrid session and adds one SHRINCS signature beside each partial signature | PR 1330 | CL3 |
+| 25 | Once ECC leaves are disabled, the hybrid session of a close takes over PR 1330's closing nonce and signature fields, with one SHRINCS signature beside each partial signature | PR 1330 | CL3 |
 | 26 | Which unused reserved leaf a node takes is its own choice | none | LF5 |
 
 ## 17. Open points

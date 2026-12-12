@@ -752,7 +752,10 @@ leaves.
 
 A cooperative close is then a MuSig2 signature for the hybrid funding leaf
 and one fresh SHRINCS signature from each node, each made with a leaf from
-the reserve, so stateful and small. A node that has lost its counter signs
+the reserve, so stateful and small. The nodes exchange these hybrid-leaf
+signatures at every close, including while ECC leaves are enabled, when they
+expect to publish only the ECC-leaf one (an owner's ruling, 2026-12-11). A
+close therefore always spends reserved leaves. A node that has lost its counter signs
 its closing signatures statelessly: it is the one whose signature is 5,777
 bytes, and as closer it pays the fee for its own larger witness. The peer's
 signatures stay stateful (an owner's ruling, 2026-12-11).

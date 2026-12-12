@@ -450,3 +450,15 @@ totals for an open followed by a cooperative close (494, 1,248 and 6,324) or a
 force close (1,019, 2,224 and 11,223). All arithmetic from section 9.4's
 witness sizes, with a wallet input assumed to have `to_remote`'s tree. The
 design draft does not carry these tables.
+
+## [2026-12-11] change | Hybrid-leaf signatures are exchanged at close too
+
+The owner ruled on 2026-12-11 that the hybrid-leaf signatures are exchanged
+for closing transactions as they are for updates, and kept off chain unless
+needed. The channel spec's rule CL2 said the opposite, provisionally. CL2 now
+has each closing message carry a second MuSig2 partial signature for
+`funding_hybrid` and a SHRINCS signature beside the ECC-leaf one, CL3 drops
+the ECC-leaf set once ECC leaves are disabled, and CL4 says every close
+spends reserved leaves. Provisional rows 15 and 25, the design draft's
+section on disabled ECC leaves and the handoff follow. The fields have no
+type numbers and no sizes were computed.
