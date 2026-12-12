@@ -50,6 +50,7 @@ are documents 2, 3 and 4.
 | 28 | The hybrid claim leaf holds no SHRINCS key of the owner | none | PT9 |
 | 29 | A PTLC travels in `update_add_htlc` and `update_fulfill_htlc` with TLV types 66 and 68, and its claim pre-signatures in types 70 and 72 of `commitment_signed` | row 9 | PT15, PT18 |
 | 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the libp521 adaptor draft, which has no security proof | libp521 pull request 2 | PT6 |
+| 31 | A stateful commitment signature for commitment *n* uses leaf *n* and no other, and a stateless one, in the cases of LF7 and LF8, uses no leaf (resolution 1 of section 4) | the rulings of 2026-12-07 and 2026-12-11, read together | C4, MC3 |
 
 ## 2. Open points
 

@@ -51,7 +51,12 @@ Two limits follow. A tree has a fixed number of leaves (about a million at
 depth 20). Past the last usable leaf a channel may either splice to fresh
 funding keys or sign statelessly (both allowed by the ruling of 2026-12-11,
 the mechanism of each open), and a node that lost its counter signs
-statelessly at its own cost. Nothing in the turn protocol or the code bounds
+statelessly at its own cost. Rules C4 and MC3 were written with no exception
+for either; since 2026-12-12 they say that a stateful signature for
+commitment *n* uses leaf *n* and that a stateless one, in those two cases,
+uses no leaf (a resolution recorded in [appendix
+B](../../spec/appendix-open.md#4-resolutions-of-2026-12-12), provisional
+until the owner reviews it). Nothing in the turn protocol or the code bounds
 the commitment number. After a splice to fresh funding keys a new tree starts
 at leaf 0 while commitment numbers continue. These are
 [open questions](../open-questions.md); signing cost is in

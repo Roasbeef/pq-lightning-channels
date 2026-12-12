@@ -196,13 +196,19 @@ yet.
 - **LF7.** Past the last usable leaf, which is commitment number 2^*d* - *R* -
   1 for commitments and the last reserved leaf for the reserve, a channel may
   either splice to fresh funding keys or sign statelessly. Both are allowed
-  (an owner's ruling, 2026-12-11). How the nodes agree on a splice, and how a
+  (an owner's ruling, 2026-12-11). A stateless commitment signature past the
+  last commitment leaf is one of the two cases in which rules C4 and MC3 do
+  not name a leaf. How the nodes agree on a splice, and how a
   peer learns that signatures will be stateless, is not specified (open point
   4). In the reference code the signer refuses past the last leaf of the
   whole tree, knows no reserve, and the channel stalls.
 - **LF8.** A node that has lost its counter, or may have, MUST sign statelessly
   with its own keys, and bears the cost: the 5,777-byte signature is its own,
-  and the peer's signatures stay stateful (an owner's ruling, 2026-12-11). A
+  and the peer's signatures stay stateful (an owner's ruling, 2026-12-11).
+  For `pq_funding_key` the counter is the node's record of which leaves it
+  has released: the commitments it has signed (rule S2) and the reserve (rule
+  LF5). This is the other case in which rules C4 and MC3 do not name a leaf:
+  such a node signs a commitment statelessly and MUST NOT use leaf *n*. A
   stateless signature under `pq_funding_key` is valid to a base-layer verifier
   at any commitment number. The reference state machine never asks for one.
 - **LF9.** After a splice to fresh funding keys a new tree starts at leaf 0
@@ -417,8 +423,10 @@ The sender:
 - **MC2.** MUST sign the receiver's commitment with two MuSig2 partial
   signatures as in MF2, one for each funding leaf, each with the receiver's
   verification nonce for that leaf and height and a fresh signing nonce.
-- **MC3.** MUST sign the receiver's commitment number *n* with leaf *n* of its
-  `pq_funding_key` (turn protocol, rule C4), for a spend of `funding_hybrid`.
+- **MC3.** MUST sign the receiver's commitment number *n* under its
+  `pq_funding_key`, for a spend of `funding_hybrid`: with leaf *n* when the
+  signature is stateful, and with no leaf when it is stateless, which rules
+  LF7 and LF8 allow or require (turn protocol, rule C4).
 - **MC4.** MUST generate the `pq_htlc_key` for this commitment (rules KY8 and
   KY9) and send its public key.
 - **MC5.** MUST send, for each untrimmed HTLC of the receiver's commitment, in

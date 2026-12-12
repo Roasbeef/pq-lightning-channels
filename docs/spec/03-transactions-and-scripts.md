@@ -513,7 +513,7 @@ receiver's new commitment:
 |---|---|---|---:|---:|---|
 | MuSig2 partial signature and nonce | P-521 funding key | `funding_ecc` | 1 | 200 | `partial_signature_with_nonce` |
 | MuSig2 partial signature and nonce | P-521 funding key | `funding_hybrid` | 1 | 200 | `hybrid_partial_signature_with_nonce` |
-| SHRINCS commitment signature | `pq_funding_key`, leaf *n* | `funding_hybrid` | 1 | about 855 stateful, 5,777 stateless | `pq_commitment_signature` |
+| SHRINCS commitment signature | `pq_funding_key`, leaf *n* when stateful | `funding_hybrid` | 1 | about 855 stateful, 5,777 stateless | `pq_commitment_signature` |
 | `pq_htlc_key` for this commitment | | | 1 | 48 | `pq_htlc_key` |
 | P-521 HTLC signatures | P-521 HTLC key | ECC two-key leaf | N | 132 | `p521_htlc_signatures` |
 | P-521 HTLC signatures | P-521 HTLC key | hybrid two-key leaf | N | 132 | `hybrid_p521_htlc_signatures` |
@@ -531,9 +531,10 @@ A](appendix-sizes.md#4-the-size-of-commitment_signed).
   HTLC. The signature message differs by leaf (rule BL6).
 - **SG2.** The order within one turn is the turn protocol's (rules C1, C2, R1
   and R2, and its figure 1). The holder signs the peer's commitment *h* + 1
-  with leaf *h* + 1. The peer verifies, persists, revokes its commitment *h*,
-  and signs the holder's commitment *h* + 1 with its own leaf *h* + 1. The
-  holder verifies, persists and revokes.
+  with leaf *h* + 1, or statelessly in the cases of rule C4. The peer
+  verifies, persists, revokes its commitment *h*, and signs the holder's
+  commitment *h* + 1 with its own leaf *h* + 1, or statelessly in the same
+  cases. The holder verifies, persists and revokes.
 - **SG3.** A node that receives `commitment_signed` MUST make these checks, and
   MUST complete all of them before the write of rule S2 and before it sends
   `revoke_and_ack` (turn protocol, rules C7 and R1):

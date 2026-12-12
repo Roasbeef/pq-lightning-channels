@@ -80,7 +80,7 @@ nodes' current commitments, as in BOLT 2.
 **Leaf.** Each node's `pq_funding_key` is a stateful SHRINCS key. A leaf is one
 index of it, and must never sign two different messages. Leaf *n* signs the
 peer's commitment number *n*, starting with commitment 0 during funding. There
-is no separate counter.
+is no separate counter. A stateless SHRINCS signature uses no leaf.
 
 **Digest.** The message a leaf signs, reduced in the models to the
 commitment's owner, height and HTLC statuses. Both nodes compute the same
@@ -97,7 +97,7 @@ not lose it.
 | `update_fulfill_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_malformed_htlc` | BOLT 2 | as `update_fail_htlc` | The models and the ledger fold it into `update_fail_htlc`: its effect on the protocol state is the same. |
-| `commitment_signed` | BOLT 2, extended | height, ECC-leaf signatures, hybrid-leaf signatures | [Document 2](02-funding-and-messages.md#6-commitment_signed) lists the two sets. Here they are one outcome: all verify, or the message is invalid. The SHRINCS funding signature, one of the hybrid-leaf signatures, is made with the leaf whose index is the height. |
+| `commitment_signed` | BOLT 2, extended | height, ECC-leaf signatures, hybrid-leaf signatures | [Document 2](02-funding-and-messages.md#6-commitment_signed) lists the two sets. Here they are one outcome: all verify, or the message is invalid. The SHRINCS funding signature, one of the hybrid-leaf signatures, is made with the leaf whose index is the height, unless it is stateless (rule C4). |
 | `revoke_and_ack` | BOLT 2 | the height it revokes | |
 | `update_noop` | 129, PR 867 | `channel_id` | A request for the turn. |
 | `yield` | 138, PR 867 | `channel_id` | Hands the turn over in answer to `update_noop`. |
@@ -237,11 +237,18 @@ Sender:
 - **C3.** A node MUST NOT send `commitment_signed` in any other case. In
   particular, a node that does not hold the turn never signs before it
   holds the turn (design doc, change 1).
-- **C4.** The SHRINCS funding signature in a `commitment_signed` for the
-  peer's commitment number *n* MUST be made with leaf *n* of the sender's
-  `pq_funding_key`.
+- **C4.** A stateful SHRINCS funding signature in a `commitment_signed` for
+  the peer's commitment number *n* MUST be made with leaf *n* of the sender's
+  `pq_funding_key`, and with no other leaf. The signature is stateless, and
+  so uses no leaf, in two cases that [document
+  2](02-funding-and-messages.md#3-the-commitment-number-as-the-leaf-index)
+  states: the sender MUST sign statelessly when it has lost its record of the
+  leaves it has used, or may have (rule LF8), and MAY once *n* is past the
+  last commitment leaf (rule LF7). In no case does a node sign commitment *n*
+  with a leaf other than *n*.
   A retransmission of a commitment MUST carry the same digest: it is the
-  same message, signed with the same leaf.
+  same message, signed with the same leaf or with the same stateless
+  signature.
 - **C5.** The node MUST persist per rule S2 before it sends the
   `commitment_signed`.
 
@@ -265,7 +272,11 @@ for the Lean ledger model, one node: a step that changes the node's own
 commitment is the receipt of a verified `commitment_signed` for the next
 height over the digest the node computes (`both_halves`, in
 [`Properties.lean`](../formal/lean/PqChannels/Ledger/Properties.lean)). The
-signatures themselves are one boolean in every model.
+signatures themselves are one boolean in every model. No model has a stateless
+signature: each takes leaves to be unbounded and every signature to use leaf
+*n*. A stateless signature uses no leaf, so it cannot make a leaf sign twice
+(P4), and P5 holds of it as of any other; that is argued here and not
+modelled.
 
 ### `revoke_and_ack`
 
