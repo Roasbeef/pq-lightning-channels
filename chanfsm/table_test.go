@@ -118,7 +118,7 @@ func (e *explorer) command(n *node) Event {
 
 	switch e.rng.IntN(6) {
 	case 0, 1:
-		return AddHTLC{}
+		return AddHTLC{Lock: ledger.LockKind(e.rng.IntN(2))}
 	case 2:
 		return FulfillHTLC{ID: id}
 	case 3:
@@ -199,8 +199,8 @@ func (e *explorer) step(w *world, corrupted *bool) {
 // messages that no honest peer sends.
 func (e *explorer) probeEvents() []Event {
 	evs := []Event{
-		AddHTLC{}, SignCommitment{}, RequestTurn{}, PeerNoop{},
-		PeerYield{}, Connect{},
+		AddHTLC{}, AddHTLC{Lock: ledger.PointLock}, SignCommitment{},
+		RequestTurn{}, PeerNoop{}, PeerYield{}, Connect{},
 	}
 	for id := range uint64(3) {
 		evs = append(evs, FulfillHTLC{ID: id}, FailHTLC{ID: id})
@@ -211,6 +211,10 @@ func (e *explorer) probeEvents() []Event {
 				Update: ledger.Update{Kind: k, ID: id},
 			}})
 		}
+		evs = append(evs, PeerUpdate{Msg: ledger.UpdateMsg{
+			Update: ledger.Update{Kind: ledger.Add, ID: id,
+				Lock: ledger.PointLock},
+		}})
 	}
 	for h := range uint64(4) {
 		evs = append(evs, PeerRevokeAndAck{

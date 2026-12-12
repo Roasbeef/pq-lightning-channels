@@ -32,7 +32,7 @@ func deliver(t *testing.T, to Ledger, msgs []Message) (Ledger, []Message) {
 }
 
 // must returns a function that unwraps a transition that must succeed, used
-// as must(t)(l.Add()).
+// as must(t)(l.Add(HashLock)).
 func must(t *testing.T) func(Ledger, Step, error) (Ledger, Step) {
 	t.Helper()
 
@@ -74,7 +74,7 @@ func fullTurn(t *testing.T, holder, other Ledger,
 }
 
 // add is the Add command as a func value.
-func add(l Ledger) (Ledger, Step, error) { return l.Add() }
+func add(l Ledger) (Ledger, Step, error) { return l.Add(HashLock) }
 
 // fulfill returns the Fulfill command for an id.
 func fulfill(id uint64) func(Ledger) (Ledger, Step, error) {
@@ -129,9 +129,9 @@ func TestTurnSequence(t *testing.T) {
 
 	a, b := newPair()
 
-	a, s := must(t)(a.Add())
+	a, s := must(t)(a.Add(HashLock))
 	require.Nil(t, s.Persist, "an update is not persisted")
-	require.Equal(t, []Message{UpdateMsg{Update{Add, 0}}}, s.Send)
+	require.Equal(t, []Message{UpdateMsg{Update{Kind: Add, ID: 0}}}, s.Send)
 	require.Equal(t, PhaseBuilding, a.Phase())
 
 	a, sig := must(t)(a.Sign())
@@ -186,14 +186,14 @@ func TestU1UpdatesOnlyInTurn(t *testing.T) {
 
 	a, b := newPair()
 
-	next, s, err := b.Add()
+	next, s, err := b.Add(HashLock)
 	requireRefusal(t, err, ErrNotHolder)
 	require.Equal(t, b, next)
 	require.Empty(t, s.Send)
 
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	a, _ = must(t)(a.Sign())
-	next, _, err = a.Add()
+	next, _, err = a.Add(HashLock)
 	requireRefusal(t, err, ErrAlreadySigned)
 	require.Equal(t, a, next)
 
@@ -207,17 +207,17 @@ func TestU2AddIDs(t *testing.T) {
 	t.Parallel()
 
 	a, _ := newPair()
-	a, s1 := must(t)(a.Add())
-	a, s2 := must(t)(a.Add())
-	require.Equal(t, UpdateMsg{Update{Add, 0}}, s1.Send[0])
-	require.Equal(t, UpdateMsg{Update{Add, 1}}, s2.Send[0])
+	a, s1 := must(t)(a.Add(HashLock))
+	a, s2 := must(t)(a.Add(HashLock))
+	require.Equal(t, UpdateMsg{Update{Kind: Add, ID: 0}}, s1.Send[0])
+	require.Equal(t, UpdateMsg{Update{Kind: Add, ID: 1}}, s2.Send[0])
 
 	// The turn was never signed, so restoring forgets it.
 	l, _, err := a.Restore().Reestablish(New(false).Restore().
 		ChannelReestablish())
 	require.NoError(t, err)
-	_, s3 := must(t)(l.Add())
-	require.Equal(t, UpdateMsg{Update{Add, 0}}, s3.Send[0])
+	_, s3 := must(t)(l.Add(HashLock))
+	require.Equal(t, UpdateMsg{Update{Kind: Add, ID: 0}}, s3.Send[0])
 }
 
 // TestU3RemovalRules checks rule U3: the holder removes only an HTLC the
@@ -243,7 +243,7 @@ func TestU3RemovalRules(t *testing.T) {
 	requireRefusal(t, err, ErrNotHolder)
 
 	// B adds HTLC 0 of its own in the same turn; B cannot remove it.
-	probe, _ = must(t)(probe.Add())
+	probe, _ = must(t)(probe.Add(HashLock))
 	_, _, err = probe.Fail(0)
 	requireRefusal(t, err, ErrAlreadyRemoved, "A's HTLC 0 is already "+
 		"removed in this turn")
@@ -264,8 +264,8 @@ func TestU3NotYetCommitted(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	a, _ = must(t)(a.Add())
-	b, _ = must(t)(b.Receive(UpdateMsg{Update{Add, 0}}))
+	a, _ = must(t)(a.Add(HashLock))
+	b, _ = must(t)(b.Receive(UpdateMsg{Update{Kind: Add, ID: 0}}))
 
 	// B's local commitment gains the HTLC on accepting A's signature.
 	a, s := must(t)(a.Sign())
@@ -294,18 +294,18 @@ func TestU4UpdatesFromHolderOnly(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	msg := UpdateMsg{Update{Add, 0}}
+	msg := UpdateMsg{Update{Kind: Add, ID: 0}}
 
 	next, _, err := a.Receive(msg)
 	requireViolation(t, err, ErrOutOfTurn)
 	require.Equal(t, a, next)
 
 	// B answered A's turn: a further update is out of turn.
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	a, s := must(t)(a.Sign())
-	b, _ = deliver(t, b, []Message{UpdateMsg{Update{Add, 0}}, s.Send[0]})
+	b, _ = deliver(t, b, []Message{UpdateMsg{Update{Kind: Add, ID: 0}}, s.Send[0]})
 	require.Equal(t, PhaseAnswered, b.Phase())
-	_, _, err = b.Receive(UpdateMsg{Update{Add, 1}})
+	_, _, err = b.Receive(UpdateMsg{Update{Kind: Add, ID: 1}})
 	requireViolation(t, err, ErrOutOfTurn)
 
 	// An update of no known kind is rejected too.
@@ -319,11 +319,11 @@ func TestU5AddIDChecked(t *testing.T) {
 	t.Parallel()
 
 	_, b := newPair()
-	_, _, err := b.Receive(UpdateMsg{Update{Add, 1}})
+	_, _, err := b.Receive(UpdateMsg{Update{Kind: Add, ID: 1}})
 	requireViolation(t, err, ErrBadHtlcID)
 
-	b, _ = must(t)(b.Receive(UpdateMsg{Update{Add, 0}}))
-	_, _, err = b.Receive(UpdateMsg{Update{Add, 0}})
+	b, _ = must(t)(b.Receive(UpdateMsg{Update{Kind: Add, ID: 0}}))
+	_, _, err = b.Receive(UpdateMsg{Update{Kind: Add, ID: 0}})
 	requireViolation(t, err, ErrBadHtlcID)
 }
 
@@ -336,7 +336,7 @@ func TestU6RemovalChecked(t *testing.T) {
 	a, b := newPair()
 
 	// Nothing to remove yet.
-	_, _, err := b.Receive(UpdateMsg{Update{Fulfill, 0}})
+	_, _, err := b.Receive(UpdateMsg{Update{Kind: Fulfill, ID: 0}})
 	requireViolation(t, err, ErrNotRemovable)
 
 	// B offers HTLC 0, after A yields the turn to it.
@@ -348,11 +348,11 @@ func TestU6RemovalChecked(t *testing.T) {
 	// A removes it; a second removal in the same turn is a violation.
 	a, f := must(t)(a.Fulfill(0))
 	b, _ = deliver(t, b, f.Send)
-	_, _, err = b.Receive(UpdateMsg{Update{Fail, 0}})
+	_, _, err = b.Receive(UpdateMsg{Update{Kind: Fail, ID: 0}})
 	requireViolation(t, err, ErrAlreadyRemoved)
 
 	// A removal naming an HTLC B never offered.
-	_, _, err = b.Receive(UpdateMsg{Update{Fail, 5}})
+	_, _, err = b.Receive(UpdateMsg{Update{Kind: Fail, ID: 5}})
 	requireViolation(t, err, ErrNotRemovable)
 }
 
@@ -370,7 +370,7 @@ func TestC1NoEmptyTurn(t *testing.T) {
 	_, _, err = b.Sign()
 	requireRefusal(t, err, ErrNotHolder)
 
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	a, s := must(t)(a.Sign())
 	_, _, err = a.Sign()
 	requireRefusal(t, err, ErrAlreadySigned)
@@ -393,7 +393,7 @@ func TestC6NoSignatureOutOfTurn(t *testing.T) {
 		requireViolation(t, err, ErrOutOfTurn)
 	}
 
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	_, _, err := a.Receive(sig)
 	requireViolation(t, err, ErrOutOfTurn, "Building")
 
@@ -401,7 +401,7 @@ func TestC6NoSignatureOutOfTurn(t *testing.T) {
 	_, _, err = a.Receive(sig)
 	requireViolation(t, err, ErrOutOfTurn, "Signed")
 
-	b, ans := deliver(t, b, []Message{UpdateMsg{Update{Add, 0}}, s.Send[0]})
+	b, ans := deliver(t, b, []Message{UpdateMsg{Update{Kind: Add, ID: 0}}, s.Send[0]})
 	_, _, err = b.Receive(s.Send[0])
 	requireViolation(t, err, ErrOutOfTurn, "Answered")
 
@@ -415,7 +415,7 @@ func TestC7SignatureChecked(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	a, s := must(t)(a.Add())
+	a, s := must(t)(a.Add(HashLock))
 	a, sig := must(t)(a.Sign())
 	b, _ = deliver(t, b, s.Send)
 	good := sig.Send[0].(CommitmentSigned)
@@ -482,7 +482,7 @@ func TestR3RevocationChecked(t *testing.T) {
 	_, _, err = b.Receive(RevokeAndAck{Height: 0})
 	requireViolation(t, err, ErrUnexpectedRevocation)
 
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	a, _ = must(t)(a.Sign())
 	next, _, err := a.Receive(RevokeAndAck{Height: 1})
 	requireViolation(t, err, ErrWrongRevocation)
@@ -506,7 +506,7 @@ func TestN1RequestRules(t *testing.T) {
 	require.Equal(t, b, next)
 
 	_, b2 := newPair()
-	b2, _ = must(t)(b2.Receive(UpdateMsg{Update{Add, 0}}))
+	b2, _ = must(t)(b2.Receive(UpdateMsg{Update{Kind: Add, ID: 0}}))
 	_, _, err = b2.RequestTurn()
 	requireRefusal(t, err, ErrTurnInProgress)
 }
@@ -543,7 +543,7 @@ func TestN3NoopIgnored(t *testing.T) {
 	require.Empty(t, s.Send)
 
 	// Holding, started.
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
 	next, s, err = a.Receive(UpdateNoop{})
 	require.NoError(t, err)
 	require.Equal(t, a, next)
@@ -570,7 +570,7 @@ func TestN5UnexpectedYield(t *testing.T) {
 
 	// Requested, but the holder's turn began: the yield cannot follow.
 	b, _ = must(t)(b.RequestTurn())
-	b, _ = must(t)(b.Receive(UpdateMsg{Update{Add, 0}}))
+	b, _ = must(t)(b.Receive(UpdateMsg{Update{Kind: Add, ID: 0}}))
 	_, _, err = b.Receive(Yield{})
 	requireViolation(t, err, ErrUnexpectedYield)
 }
@@ -591,21 +591,21 @@ func TestImmutability(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	a, _ = must(t)(a.Add())
-	a, _ = must(t)(a.Add())
+	a, _ = must(t)(a.Add(HashLock))
+	a, _ = must(t)(a.Add(HashLock))
 	snapshot := a.Turn().(Building)
 	before := a
 
-	a2, _ := must(t)(before.Add())
-	b, _ = deliver(t, b, []Message{UpdateMsg{Update{Add, 0}},
-		UpdateMsg{Update{Add, 1}}})
+	a2, _ := must(t)(before.Add(HashLock))
+	b, _ = deliver(t, b, []Message{UpdateMsg{Update{Kind: Add, ID: 0}},
+		UpdateMsg{Update{Kind: Add, ID: 1}}})
 	_, _ = fullTurn(t, before, b)
 	require.Equal(t, snapshot, before.Turn())
 	require.Len(t, a2.Turn().(Building).Updates, 3)
 
 	// The value Turn returns does not alias the ledger.
 	got := before.Turn().(Building)
-	got.Updates[0] = Update{Fail, 9}
+	got.Updates[0] = Update{Kind: Fail, ID: 9}
 	require.Equal(t, snapshot, before.Turn())
 }
 
@@ -635,7 +635,8 @@ func TestStringers(t *testing.T) {
 		require.Equal(t, want, p.String())
 	}
 	msgs := map[Message]string{
-		UpdateMsg{Update{Add, 1}}:                   "update_add(1)",
+		UpdateMsg{Update{Kind: Add, ID: 1}}:         "update_add(1,hash)",
+		UpdateMsg{Update{Kind: Fulfill, ID: 2}}:     "update_fulfill(2)",
 		CommitmentSigned{Height: 1, Verified: true}: "commitment_signed(h=1 verified=true)",
 		RevokeAndAck{Height: 3}:                     "revoke_and_ack(h=3)",
 		UpdateNoop{}:                                "update_noop",
@@ -647,10 +648,17 @@ func TestStringers(t *testing.T) {
 		require.Equal(t, want, m.String())
 	}
 
+	for k, want := range map[LockKind]string{HashLock: "hash",
+		PointLock: "point", 9: "LockKind(9)"} {
+
+		require.Equal(t, want, k.String())
+	}
+
 	table := Table{}.with(HtlcKey{Remote, 1}, Live).
-		with(HtlcKey{Local, 0}, Failed).with(HtlcKey{Remote, 0}, Live)
-	require.Equal(t, "{local/0=failed remote/0=live remote/1=live}",
-		table.String())
+		with(HtlcKey{Local, 0}, Failed).
+		set(HtlcKey{Remote, 0}, entry{status: Live, lock: PointLock})
+	require.Equal(t, "{local/0=failed:hash remote/0=live:point "+
+		"remote/1=live:hash}", table.String())
 
 	err := refuse("add", ErrNotHolder)
 	require.Equal(t, "add refused: the node does not hold the turn",

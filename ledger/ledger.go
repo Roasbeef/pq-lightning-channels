@@ -127,16 +127,17 @@ func (l Ledger) removable(k HtlcKey, updates []Update) error {
 	return nil
 }
 
-// Add returns the ledger after the node offers a new HTLC in its turn, with
-// the next id of its own sequence (rules U1 and U2).
-func (l Ledger) Add() (Ledger, Step, error) {
+// Add returns the ledger after the node offers a new HTLC or PTLC in its
+// turn, with the next id of its own sequence and the given lock kind (rules
+// U1 and U2). HashLock offers an HTLC and PointLock a PTLC.
+func (l Ledger) Add(lock LockKind) (Ledger, Step, error) {
 	updates, err := l.holderUpdates("add")
 	if err != nil {
 		return l, Step{}, err
 	}
 
 	id := l.local.Table.apply(Local, updates).NextID(Local)
-	u := Update{Kind: Add, ID: id}
+	u := Update{Kind: Add, ID: id, Lock: lock}
 
 	next := l
 	next.turn = Building{Updates: appendUpdate(updates, u)}
