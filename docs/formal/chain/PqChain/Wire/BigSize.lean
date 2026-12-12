@@ -225,9 +225,15 @@ private theorem decode_FF (t : List UInt8) :
 theorem decode_encode (n : UInt64) (xs : List UInt8) : decode (encode n ++ xs) = some (n, xs) := by
   unfold encode
   split_ifs with h1 h2 h3
-  · have hb : n.toUInt8 < (0xFD : UInt8) := by bv_decide
+  · have hn : n.toNat < 0xFD := UInt64.lt_iff_toNat_lt.mp h1
+    have hb : n.toUInt8 < (0xFD : UInt8) := by
+      rw [UInt8.lt_iff_toNat_lt, UInt64.toNat_toUInt8]
+      simp only [UInt8.reduceToNat]
+      omega
     have hv : n.toUInt8.toUInt64 = n := by
-      narrow_widen (show n < 2 ^ 8 from UInt64.lt_trans h1 (by decide))
+      apply UInt64.toNat_inj.mp
+      rw [UInt8.toNat_toUInt64, UInt64.toNat_toUInt8]
+      omega
     simp [decode, hb, hv]
   · rw [List.cons_append, decode_FD]
     exact decodeFixedWidth_encodeFixedWidth 2 0xFD n
