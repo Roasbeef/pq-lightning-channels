@@ -497,8 +497,9 @@ traces were re-recorded with seed 2.
 Rerun on the merge with the PTLC documents: `make check` exit 0, `make lean`
 exit 0 (30 jobs), `make tla` exit 0 with Safety 16,515,010 distinct states,
 Faults 326,977 and Liveness 162,724 and the witness and six mutants refuted.
-`make pmodel` exited 0 for the change's author. A rerun was still in progress
-when this entry was written, with the first two honest cases passed.
+`make pmodel` exit 0: the three honest cases found 0 bugs in 2,000 schedules
+each, all six mutant profiles fired their monitor, and the three traces
+recorded the same on a second recording. The run changed no tracked file.
 
 The PTLC text now quotes the encodings of the libp521 adaptor draft (pull
 request 2 there, unmerged): a 133-byte pre-signature, a 67-byte adaptor point
