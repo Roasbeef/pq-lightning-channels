@@ -504,6 +504,15 @@ given with it, provisional under assumption BL5.
 
 - **CT7.** The root is `branch(ecc(to_remote_ecc), pqc(to_remote_hybrid))`.
   Both leaves are at depth 1.
+```mermaid
+flowchart TD
+    root["to_remote: merkle_root"]
+    e["payment, ECC<br/>remotepubkey"]
+    p["payment, hybrid<br/>remotepubkey, remote pq_payment_key"]
+    root --> e
+    root --> p
+```
+
 - **CT8.** There is no delay on `to_remote`, so the remote node can also use
   it to pay for the commitment (design draft, from PR 1330).
 
@@ -549,17 +558,17 @@ owner's ruling, 2026-12-11).
 
 ```mermaid
 flowchart TD
-    root["HTLC output: merkle_root"]
+    root["offered HTLC output: merkle_root"]
     e["ECC half"]
     p["hybrid half"]
     e2["branch"]
     p2["branch"]
-    te["timeout, ECC"]
-    se["success, ECC"]
-    re["revocation, ECC"]
-    tp["timeout, hybrid"]
-    sp["success, hybrid"]
-    rp["revocation, hybrid"]
+    te["timeout, ECC<br/>local_htlcpubkey, remote_htlcpubkey<br/>spent by the HTLC-timeout transaction"]
+    se["success, ECC<br/>remote_htlcpubkey, payment_hash<br/>spent by the remote node directly"]
+    re["revocation, ECC<br/>revocation_pubkey"]
+    tp["timeout, hybrid<br/>both HTLC keys and both per-commitment pq_htlc_keys<br/>spent by the HTLC-timeout transaction"]
+    sp["success, hybrid<br/>remote_htlcpubkey, remote pq_payment_key, payment_hash<br/>spent by the remote node directly"]
+    rp["revocation, hybrid<br/>revocation_pubkey, per_commitment_hash, remote pq_revocation_key"]
     root --> e
     root --> p
     e --> e2
@@ -587,6 +596,31 @@ A received HTLC is one the remote node offered.
 
 - **HT2.** The root has the shape of HT1, with the received leaves in place of
   the offered ones.
+```mermaid
+flowchart TD
+    root["received HTLC output: merkle_root"]
+    e["ECC half"]
+    p["hybrid half"]
+    e2["branch"]
+    p2["branch"]
+    se["success, ECC<br/>payment_hash, local_htlcpubkey, remote_htlcpubkey<br/>spent by the HTLC-success transaction"]
+    te["timeout, ECC<br/>remote_htlcpubkey, cltv_expiry<br/>spent by the remote node directly"]
+    re["revocation, ECC<br/>revocation_pubkey"]
+    sp["success, hybrid<br/>payment_hash, both HTLC keys and both per-commitment pq_htlc_keys<br/>spent by the HTLC-success transaction"]
+    tp["timeout, hybrid<br/>remote_htlcpubkey, remote pq_payment_key, cltv_expiry<br/>spent by the remote node directly"]
+    rp["revocation, hybrid<br/>revocation_pubkey, per_commitment_hash, remote pq_revocation_key"]
+    root --> e
+    root --> p
+    e --> e2
+    e --> re
+    e2 --> te
+    e2 --> se
+    p --> p2
+    p --> rp
+    p2 --> tp
+    p2 --> sp
+```
+
 - **HT3.** The two leaves the remote node spends directly,
   `offered_success_hybrid` and `received_timeout_hybrid`, hold the remote
   node's fixed `pq_payment_key` (rule KY11). The two-key leaves,
@@ -615,6 +649,25 @@ and the revocation delay cannot be separated (design draft, variants section).
 - **HT5.** The output is a tree with the same four leaves as `to_local`, and
   the same shape (rule CT6): the ECC and hybrid delay leaves and the ECC and
   hybrid revocation leaves.
+```mermaid
+flowchart TD
+    tx["HTLC-timeout or HTLC-success transaction<br/>version 3, zero fee, one input, one output"]
+    root["second-level output: htlc_delay_root"]
+    e["ECC half"]
+    p["hybrid half"]
+    de["delay, ECC<br/>local_delayedpubkey, to_self_delay"]
+    re["revocation, ECC<br/>revocation_pubkey"]
+    dp["delay, hybrid<br/>local_delayedpubkey, local pq_delayed_key, to_self_delay"]
+    rp["revocation, hybrid<br/>revocation_pubkey, per_commitment_hash, remote pq_revocation_key"]
+    tx --> root
+    root --> e
+    root --> p
+    e --> de
+    e --> re
+    p --> dp
+    p --> rp
+```
+
 - **HT6.** A second-level transaction spends its HTLC output through the
   two-key leaf of either kind. Through the ECC leaf it carries two plain P-521
   signatures, the remote node's and the owner's. Through the hybrid leaf it
@@ -749,6 +802,26 @@ secret:
 | HTLC output, hybrid | 680 | 153 | 65 | 938 | 235 |
 | Second-level output, ECC | 132 | 68 | 65 | 269 | 68 |
 | Second-level output, hybrid | 680 | 153 | 65 | 938 | 235 |
+
+Spends by a node that has lost a fixed key's counter. The SHRINCS signature is
+stateless, 5,777 bytes, so each row is one 132-byte P-521 signature and one
+stateless signature. The revocation and success rows also carry their 32-byte
+secret or preimage:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| `to_local` after the delay, hybrid, stateless | 5,909 | 122 | 65 | 6,103 | 1,526 |
+| `to_local` revocation, hybrid, stateless | 5,909 | 153 | 65 | 6,167 | 1,542 |
+| `to_remote`, hybrid, stateless | 5,909 | 118 | 33 | 6,067 | 1,517 |
+| Offered, success by the remote, hybrid, stateless | 5,909 | 157 | 97 | 6,203 | 1,551 |
+| Received, timeout by the remote, hybrid, stateless | 5,909 | 123 | 97 | 6,136 | 1,534 |
+| Second-level output after the delay, hybrid, stateless | 5,909 | 122 | 65 | 6,103 | 1,526 |
+
+Each of these inputs is over 1,000 virtual bytes on its own. A node restored
+from a backup sweeps `to_remote` this way after its peer force closes, so
+while only hybrid leaves work it cannot use `to_remote` as the child that pays
+for the version 3 commitment. This is the constraint of open point 17.14 in a
+second place.
 
 A fixed key that has lost its counter signs statelessly, and its 548 becomes
 5,777. The 565 for the owner's HTLC signature is the design draft's figure. By

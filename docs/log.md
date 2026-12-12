@@ -416,3 +416,14 @@ channel spec maps to its ECC-leaf fields and hybrid-leaf fields.
 pq-lightning-gossip's funding-key proof is stated against three leaves and was
 not touched. Every mermaid block in the repository's documents renders with
 `mmdc` and none has a semicolon.
+
+## [2026-12-11] change | A diagram for every output, and the stateless spend sizes
+
+The channel spec had tree diagrams for the funding output, `to_local` and one
+generic HTLC output. It now has one for each output: `to_remote`, the offered
+and the received HTLC output with the keys of each leaf and who spends it, and
+the second-level output. Section 9.4 of the spec and the design draft's size
+tables gain a table of the hybrid spends made by a node that has lost a fixed
+key's counter, each with one stateless signature. Every such input is over
+1,000 virtual bytes (arithmetic), so a restored node cannot use `to_remote` to
+pay for a version 3 commitment while only hybrid leaves work. No rule changed.

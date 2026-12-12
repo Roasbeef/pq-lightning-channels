@@ -699,6 +699,26 @@ secret:
 | Second-level output, ECC | 132 | 68 | 65 | 269 | 68 |
 | Second-level output, hybrid | 680 | 153 | 65 | 938 | 235 |
 
+Spends by a node that has lost a fixed key's counter. The SHRINCS signature is
+stateless, 5,777 bytes, so each row is one 132-byte P-521 signature and one
+stateless signature. The revocation and success rows also carry their 32-byte
+secret or preimage:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| `to_local` after the delay, hybrid, stateless | 5,909 | 122 | 65 | 6,103 | 1,526 |
+| `to_local` revocation, hybrid, stateless | 5,909 | 153 | 65 | 6,167 | 1,542 |
+| `to_remote`, hybrid, stateless | 5,909 | 118 | 33 | 6,067 | 1,517 |
+| Offered, success by the remote, hybrid, stateless | 5,909 | 157 | 97 | 6,203 | 1,551 |
+| Received, timeout by the remote, hybrid, stateless | 5,909 | 123 | 97 | 6,136 | 1,534 |
+| Second-level output after the delay, hybrid, stateless | 5,909 | 122 | 65 | 6,103 | 1,526 |
+
+Each of these inputs is over 1,000 virtual bytes on its own. A node restored
+from a backup sweeps `to_remote` this way after its peer force closes, so
+while only hybrid leaves work it cannot use `to_remote` as the child that pays
+for the version 3 commitment. This is the constraint of the fee bumping constraint below in a
+second place.
+
 A fixed key that has lost its counter signs statelessly, and its 548 becomes
 5,777. The 565 for the owner's HTLC signature is kept from the earlier
 edition; by the 533 + 16d formula it is a tree of depth 2, and a tree deep
