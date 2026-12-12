@@ -33,6 +33,8 @@ tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
 pmodel/            The P model of the turn protocol, its check.sh and traces.
 docs/formal/lean/  The Lean models of the leaf-reuse rule and of the ledger,
                    and the check of the ledger model against Go. make lean.
+docs/formal/chain/ The Lean package on btclean: message codecs and sizes now,
+                   scripts, transactions and flows later. make chain.
 docs/
   next.md          The handoff.
   stack-handoff.md The handoff for the whole stack of four repositories.

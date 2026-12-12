@@ -1,12 +1,16 @@
 # Gates for this repository. AGENTS.md says when to run which.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors
+.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
 
+# Lake's .lake directories hold fetched dependencies, some with Go sources
+# of their own, and are skipped.
+GOFMT_LIST = find . -name '*.go' -not -path '*/.lake/*' -exec gofmt -l {} +
+
 fmt-check:
-	@test -z "$$(gofmt -l .)" || (gofmt -l . && echo "gofmt needed" && exit 1)
+	@test -z "$$($(GOFMT_LIST))" || ($(GOFMT_LIST) && echo "gofmt needed" && exit 1)
 
 vet:
 	go vet ./...
@@ -45,3 +49,15 @@ lean:
 # when the ledger or the generator changed, never to make make lean pass.
 lean-vectors:
 	go run ./docs/formal/lean/gen > docs/formal/lean/PqChannels/Vectors/Data.lean
+
+# Build the Lean package on btclean: the message codecs and their laws, the
+# commitment_signed size theorems, the examples and the axiom audit. Fails if
+# a proof uses sorry or if an audited theorem's axioms change. Needs elan; the
+# first run fetches btclean, mathlib and mathlib's build cache. See
+# docs/formal/chain/README.md. Not part of check.
+chain:
+	cd docs/formal/chain && lake exe cache get
+	cd docs/formal/chain && { lake build > .lake/chain-build.log 2>&1; status=$$?; \
+		cat .lake/chain-build.log; test $$status -eq 0; }
+	@if grep -q "declaration uses .sorry." docs/formal/chain/.lake/chain-build.log; then \
+		echo "a proof in docs/formal/chain uses sorry"; exit 1; fi

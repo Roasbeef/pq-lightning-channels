@@ -1161,10 +1161,15 @@ N is the number of untrimmed HTLCs. The 200 is the sum of the libp521 draft's
 the design draft's arithmetic for a balanced tree, depth 20 for the funding key
 and depth 7 for an HTLC key.
 
-By arithmetic on these fields, each HTLC adds 911 bytes to the message (two
-P-521 signatures, a two-byte length and a 645-byte SHRINCS signature), and the
-rest of the message is 1,423 bytes with a stateful commitment signature. A
-65,535-byte message therefore holds 70 HTLCs. With stateless HTLC signatures
+These sizes are computed by the [Lean package on btclean](../formal/chain/README.md) from
+codecs of the fields, with an 853-byte commitment signature and 645-byte HTLC
+signatures, and the counts are theorems there (`htlc_capacity`,
+`stateless_capacity`). Each HTLC adds 911 bytes to the message (two P-521
+signatures, a two-byte length and a 645-byte SHRINCS signature), and a message
+with *n* HTLCs is 1,423 + 911*n* bytes for *n* from 2 to 101. A message with
+no HTLC is 1,417 bytes and with one is 2,330, because a TLV length takes one
+byte below 253 and three from 253 on. 70 HTLCs take 65,193 bytes and 71 take
+66,104, so a 65,535-byte message holds 70. With stateless HTLC signatures
 each HTLC adds 6,043 bytes and the message holds 10. The earlier design, with
 one P-521 signature for each HTLC, gave roughly 80 and 11.
 
@@ -1849,12 +1854,16 @@ Every field and type number here is a placeholder.
   commitment's `pq_htlc_key`, covers the payment point of a PTLC where it
   covers the payment hash of an HTLC.
 
-By arithmetic on these fields, a PTLC that the receiver of the message
+A PTLC that the receiver of the message
 offered adds 911 bytes to a `commitment_signed`, as an HTLC does. A PTLC the
 sender offered adds 913, since its two P-521 entries are pre-signatures, and
-266 more for its two claim pre-signatures, 1,179 in all. A 65,535-byte
-message with 1,423 bytes of other fields holds 70 PTLCs that the receiver
-offered, or 54 that the sender offered.
+266 more for its two claim pre-signatures, 1,179 in all. The two claim
+fields add 8 bytes of type and length when they are present, so a message
+with *b* PTLCs the sender offered is 1,431 + 1,179*b* bytes for *b* from 2 to
+101: 54 take 65,097 bytes and 55 take 66,276. A 65,535-byte message holds 70
+PTLCs that the receiver offered, or 54 that the sender offered. These are
+computed by the [Lean package on btclean](../formal/chain/README.md), where the count
+of 54 is the theorem `sender_ptlc_capacity`.
 
 ### 19.8 Why the turn protocol makes this simple
 

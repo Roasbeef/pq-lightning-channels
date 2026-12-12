@@ -1,0 +1,12 @@
+name = "pqchain"
+defaultTargets = ["PqChain"]
+
+# The channel's specification on btclean: message codecs and their sizes now,
+# and later the output trees, the transactions and the flows. See README.md.
+[[require]]
+name = "btclean"
+git = "https://github.com/Roasbeef/btclean.git"
+rev = "57cb0a04efc5fef8009c9475c7d014dc83367f96"
+
+[[lean_lib]]
+name = "PqChain"

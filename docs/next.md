@@ -35,6 +35,7 @@ one has had none.
 | Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
+| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; encodings and sizes only; `make chain`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 

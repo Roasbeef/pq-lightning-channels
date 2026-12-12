@@ -385,9 +385,9 @@ measured at 94 ms.
 A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521
 signatures of 132 bytes and a stateful SHRINCS signature of about 645, which
 with a two-byte length is 911 bytes, and the rest of the message is about
-1,423 bytes. One `commitment_signed` therefore holds 70 HTLCs (arithmetic,
-by the script behind the size tables below, on the spec's provisional
-fields). PR 1330 already lowers `max_accepted_htlcs` to 114 for the 10 kvB
+1,423 bytes. One `commitment_signed` therefore holds 70 HTLCs (a theorem of
+the [Lean package on btclean](formal/chain/README.md) about codecs of the
+spec's provisional fields). PR 1330 already lowers `max_accepted_htlcs` to 114 for the 10 kvB
 limit on version 3 transactions. So this channel type either lowers the
 limit further, to about 70, or splits `commitment_signed` across messages
 the way splicing already batches it. With stateless HTLC signatures the
