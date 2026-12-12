@@ -44,11 +44,14 @@ persisted state, joined by two in-order message queues. Processes:
 | `env` | no | cuts the connection, crashes a node, corrupts a `commitment_signed` in flight |
 | `link` | weakly | reconnects: both nodes rebuild from disk and apply the reconnection table |
 
-An HTLC is a key with a status; a commitment is a height and a table of
-statuses; a signature is a record of signer, owner, height, digest and
+An HTLC or a PTLC is a key with an entry, a status and a lock kind; a
+commitment is a height and a table of entries; a signature is a record of signer, owner, height, digest and
 the turn's updates. The signer's leaf is the height, so the model keeps no
 leaf index of its own. The ECC and PQC halves are one boolean, `ok`,
-which `env` can clear. The ghost variables `sent`, `revokedBelow` and
+which `env` can clear. Each add draws its lock kind from the constant
+`LockKinds`. No guard or rule reads it: it is in the table, so in the
+digest, so two commitments that differ only in a lock kind are different
+commitments. The ghost variables `sent`, `revokedBelow` and
 `acceptedOK` record every released signature, every revocation and every
 accepted commitment, for the properties.
 
@@ -69,22 +72,30 @@ accepted commitment, for the properties.
 
 ## Configurations, bounds and results
 
-`MaxId` is the number of HTLC ids each node may offer, `MaxFaults` the
-number of cuts plus crashes in a behaviour, and `MaxCorrupt` the number of
-corrupted signatures.
+`MaxId` is the number of HTLC ids each node may offer, `LockKinds` the
+lock kinds an add may carry, `MaxFaults` the number of cuts plus crashes in
+a behaviour, and `MaxCorrupt` the number of corrupted signatures.
 
-| Configuration | MaxId | MaxFaults | MaxCorrupt | Checks | Expected |
-|---|---:|---:|---:|---|---|
-| `Safety.cfg` | 2 | 1 | 0 | all invariants, deadlock | holds |
-| `Faults.cfg` | 1 | 6 | 1 | all invariants, deadlock | holds |
-| `Liveness.cfg` | 1 | 3 | 1 | `TurnLiveness`, `TurnExclusive`, `HonestNeverFails`, deadlock | holds |
-| `Witness.cfg` | 1 | 1 | 0 | `NoRemovalAfterFault` | violated |
-| `MutOutOfTurnSig.cfg` | 1 | 0 | 0 | `OneInFlight` | violated |
-| `MutSignBeforePersist.cfg` | 1 | 1 | 0 | `NoLeafReuse` | violated |
-| `MutReplayNewUpdates.cfg` | 1 | 1 | 0 | `ExactReplay` | violated |
-| `MutNoTurnBit.cfg` | 1 | 1 | 0 | `TurnExclusive` | violated |
-| `MutRevokeBeforeVerify.cfg` | 1 | 0 | 1 | `BothHalves` | violated |
-| `MutNoYield.cfg` | 1 | 1 | 0 | `TurnLiveness` | violated |
+| Configuration | MaxId | LockKinds | MaxFaults | MaxCorrupt | Checks | Expected |
+|---|---:|---|---:|---:|---|---|
+| `Safety.cfg` | 2 | hash | 1 | 0 | all invariants, deadlock | holds |
+| `Faults.cfg` | 1 | hash, point | 6 | 1 | all invariants, deadlock | holds |
+| `Liveness.cfg` | 1 | hash, point | 3 | 1 | `TurnLiveness`, `TurnExclusive`, `HonestNeverFails`, deadlock | holds |
+| `Witness.cfg` | 1 | hash, point | 1 | 0 | `NoRemovalAfterFault` | violated |
+| `MutOutOfTurnSig.cfg` | 1 | hash, point | 0 | 0 | `OneInFlight` | violated |
+| `MutSignBeforePersist.cfg` | 1 | hash, point | 1 | 0 | `NoLeafReuse` | violated |
+| `MutReplayNewUpdates.cfg` | 1 | hash, point | 1 | 0 | `ExactReplay` | violated |
+| `MutNoTurnBit.cfg` | 1 | hash, point | 1 | 0 | `TurnExclusive` | violated |
+| `MutRevokeBeforeVerify.cfg` | 1 | hash, point | 0 | 1 | `BothHalves` | violated |
+| `MutNoYield.cfg` | 1 | hash, point | 1 | 0 | `TurnLiveness` | violated |
+
+`Safety.cfg` is the one bound the lock kind changed. With both kinds and
+two ids per node, an aborted run had found 40,418,293 distinct states
+after 23 minutes at depth 46, against 16,515,010 in all for one kind, with
+its queue still growing. `Safety.cfg` therefore keeps hash locks only, and
+checks exactly the state space it checked before the lock kind was added.
+Every other configuration draws both kinds, so tables that mix an HTLC and
+a PTLC, including one of each node, are checked with one id per node.
 
 The mutants, each removing one rule:
 
@@ -97,75 +108,78 @@ The mutants, each removing one rule:
 | `MutRevokeBeforeVerify` | C7: the PQC half is not checked | a node revokes after accepting a corrupted signature |
 | `MutNoYield` | N2: an idle holder never answers `update_noop` | a node that wants the turn never gets it |
 
-The TLC summary lines of the run of `check.sh` started at 2026-12-08
-03:56 UTC, after the separate leaf index was removed from the model,
-copied from its output:
+The TLC summary lines of the run of `check.sh` started at 2026-12-12
+20:44 UTC, after adds gained a lock kind, copied from its output. It took
+493 seconds and shared the machine with a P model run.
 
 ```text
-== Safety (452s)
+== Safety (369s)
 Model checking completed. No error has been found.
 44551033 states generated, 16515010 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 90.
 PASS: Safety
-== Faults (2s)
+== Faults (13s)
 Model checking completed. No error has been found.
-277819 states generated, 85486 distinct states found, 0 states left on queue.
-The depth of the complete state graph search is 55.
+1063332 states generated, 326977 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 56.
 PASS: Faults
-== Liveness (5s)
+== Liveness (96s)
 Model checking completed. No error has been found.
-131017 states generated, 42553 distinct states found, 0 states left on queue.
+501333 states generated, 162724 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 49.
 PASS: Liveness
-== Witness (1s)
+== Witness (2s)
 Error: Invariant NoRemovalAfterFault is violated.
-2593 states generated, 1020 distinct states found, 95 states left on queue.
-The depth of the complete state graph search is 21.
+7622 states generated, 2907 distinct states found, 563 states left on queue.
+The depth of the complete state graph search is 19.
 PASS: Witness refuted (NoRemovalAfterFault)
-== MutOutOfTurnSig (0s)
+== MutOutOfTurnSig (2s)
 Error: Invariant OneInFlight is violated.
-167 states generated, 105 distinct states found, 17 states left on queue.
-The depth of the complete state graph search is 11.
+200 states generated, 126 distinct states found, 25 states left on queue.
+The depth of the complete state graph search is 9.
 PASS: MutOutOfTurnSig refuted (OneInFlight)
-== MutSignBeforePersist (1s)
+== MutSignBeforePersist (2s)
 Error: Invariant NoLeafReuse is violated.
-1800 states generated, 809 distinct states found, 197 states left on queue.
-The depth of the complete state graph search is 18.
+406 states generated, 193 distinct states found, 65 states left on queue.
+The depth of the complete state graph search is 8.
 PASS: MutSignBeforePersist refuted (NoLeafReuse)
 == MutReplayNewUpdates (1s)
 Error: Invariant ExactReplay is violated.
-1450 states generated, 641 distinct states found, 149 states left on queue.
-The depth of the complete state graph search is 17.
+882 states generated, 409 distinct states found, 119 states left on queue.
+The depth of the complete state graph search is 12.
 PASS: MutReplayNewUpdates refuted (ExactReplay)
-== MutNoTurnBit (1s)
+== MutNoTurnBit (2s)
 Error: Invariant TurnExclusive is violated.
-1148 states generated, 498 distinct states found, 124 states left on queue.
-The depth of the complete state graph search is 16.
+1313 states generated, 612 distinct states found, 201 states left on queue.
+The depth of the complete state graph search is 14.
 PASS: MutNoTurnBit refuted (TurnExclusive)
 == MutRevokeBeforeVerify (1s)
 Error: Invariant BothHalves is violated.
-319 states generated, 198 distinct states found, 60 states left on queue.
-The depth of the complete state graph search is 14.
+252 states generated, 149 distinct states found, 26 states left on queue.
+The depth of the complete state graph search is 11.
 PASS: MutRevokeBeforeVerify refuted (BothHalves)
-== MutNoYield (1s)
+== MutNoYield (5s)
 Error: Temporal properties were violated.
-5417 states generated, 1945 distinct states found, 0 states left on queue.
+17717 states generated, 6390 distinct states found, 434 states left on queue.
 PASS: MutNoYield refuted (TurnLiveness)
 exit 0
 ```
 
-The good configurations' state counts are the same as before the separate
-leaf index was removed, which is expected: it always equalled the height of
-the next commitment the node signed. The depth TLC reports for `Safety` was
-90 on this run and 91 on an earlier one, and the mutants' counts change
-from run to run, since TLC stops at the first violation its parallel
-workers find. The Safety run took 452 seconds in this run, which shared
-the machine with a `make check`; alone it took 161 seconds on an earlier
-run and up to about four minutes on others. The rest take seconds each.
+`Safety` has the same counts as before the lock kind, which is expected:
+with hash locks only, every table entry has the same lock, and the
+behaviours are the old ones. `Faults` grew from 85,486 to 326,977 distinct
+states and `Liveness` from 42,553 to 162,724, from the choice of lock kind
+on each add. The depth TLC reports for `Safety` was 90 on this run, as on
+the run before it. The mutants' counts change from run to run, since TLC
+stops at the first violation its parallel workers find.
 
 ## Not modelled
 
-- Amounts, fees, dust, reserves and HTLC limits; only ids and statuses.
+- Amounts, fees, dust, reserves and HTLC limits; only ids, statuses and
+  lock kinds. No rule checks a fulfill against its lock kind, as no rule
+  checks a preimage.
+- Mixed lock kinds with two ids per node (`Safety.cfg` uses hash locks
+  only; see above).
 - Signatures, keys and transactions. The digest is the owner, height and
   table; the two halves are one boolean.
 - A malicious peer. The peer is honest; the only bad input is a corrupted

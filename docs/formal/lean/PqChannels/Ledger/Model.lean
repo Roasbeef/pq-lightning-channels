@@ -66,12 +66,13 @@ def Ledger.removable (l : Ledger) (k : HtlcKey) (us : List Update) :
   else if removedIn us k.id then .error .alreadyRemoved
   else .ok ()
 
-/-- Go `Ledger.Add` (rules U1 and U2). -/
-def Ledger.add (l : Ledger) : Result :=
+/-- Go `Ledger.Add` (rules U1 and U2), with the new entry's lock kind. -/
+def Ledger.add (l : Ledger) (lock : LockKind) : Result :=
   match l.holderUpdates with
   | .error e => .error e
   | .ok us =>
-    let u : Update := ⟨.add, (l.loc.table.apply .local us).nextId .local⟩
+    let u : Update :=
+      ⟨.add, (l.loc.table.apply .local us).nextId .local, lock⟩
     .ok ({ l with turn := .building (us ++ [u]) }, ⟨none, [.update u]⟩)
 
 /-- Go `Ledger.remove`, which is `Fulfill` and `Fail` (rules U1 and U3). -/
@@ -82,7 +83,7 @@ def Ledger.remove (l : Ledger) (kind : UpdateKind) (id : Nat) : Result :=
     match l.removable ⟨.remote, id⟩ us with
     | .error r => .error (.refuse r)
     | .ok () =>
-      let u : Update := ⟨kind, id⟩
+      let u : Update := ⟨kind, id, .hash⟩
       .ok ({ l with turn := .building (us ++ [u]) }, ⟨none, [.update u]⟩)
 
 /-- Go `Ledger.Sign` (rules C1, C4 and S2). -/
@@ -256,7 +257,7 @@ def Restored.reestablish (r : Restored) (peer : Reest) :
 /-- An input to a node: a local command, a message from the peer, or a restart
 from disk followed by the peer's `channel_reestablish`. -/
 inductive Op
-  | add
+  | add (lock : LockKind)
   | fulfill (id : Nat)
   | fail (id : Nat)
   | sign
@@ -269,7 +270,7 @@ inductive Op
 disk when every `Step.persist` was written (theorem `persist_discipline`),
 and it sends the plan's messages. -/
 def Ledger.exec (l : Ledger) : Op → Result
-  | .add => l.add
+  | .add lock => l.add lock
   | .fulfill id => l.remove .fulfill id
   | .fail id => l.remove .fail id
   | .sign => l.sign

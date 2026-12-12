@@ -9,8 +9,8 @@
 // pd). What the node persists is a separate value, disk, which is the
 // ledger's Restored type: a crash keeps only disk.
 //
-// Nothing is signed. A commitment is a height and a table of HTLC statuses,
-// and a commitment_signed carries the digest of the commitment it signs and
+// Nothing is signed. A commitment is a height and a table of HTLC and PTLC
+// entries, each a status and a lock kind, and a commitment_signed carries the digest of the commitment it signs and
 // one bit, ok, for whether both of its halves verify. The leaf of the
 // signer's pq_funding_key that signs commitment n is n, so the node keeps no
 // leaf counter.
@@ -27,6 +27,12 @@
 fun S_LIVE(): int { return 1; }
 fun S_FULFILLED(): int { return 2; }
 fun S_FAILED(): int { return 3; }
+
+// Lock kinds of an entry, as the ledger's LockKind: a hash lock makes it an
+// HTLC and a point lock a PTLC. No rule depends on the kind; the table
+// records it and the digest includes it.
+fun L_HASH(): int { return 0; }
+fun L_POINT(): int { return 1; }
 
 // MaxId bounds the HTLC ids the trace printer looks for. World never lets a
 // node offer this many HTLCs in one run.
@@ -49,8 +55,12 @@ enum MsgKind { M_ADD, M_FUL, M_FAIL, M_CS, M_RAA, M_NOOP, M_YIELD, M_REEST }
 // Cmd is a local command from the node's owner.
 enum Cmd { C_ADD, C_FUL, C_FAIL, C_SIGN, C_REQUEST }
 
-// tTable maps an HTLC key (offerer * 1000 + id) to its status.
-type tTable = map[int, int];
+// tEntry is what a table holds for one HTLC or PTLC: its status and its
+// lock kind.
+type tEntry = (s: int, lk: int);
+
+// tTable maps an HTLC key (offerer * 1000 + id) to its entry.
+type tTable = map[int, tEntry];
 
 // tCommit is a commitment: its number and its HTLCs.
 type tCommit = (h: int, t: tTable);
@@ -60,17 +70,18 @@ type tCommit = (h: int, t: tTable);
 type tDigest = (owner: int, h: int, t: tTable);
 
 // tUpd is one update of a turn. The sender is always the turn holder. For
-// an add, id is the sender's new HTLC id; for a removal, the id of an HTLC
-// the receiver offered.
-type tUpd = (kind: MsgKind, id: int);
+// an add, id is the sender's new HTLC id and lk its lock kind; for a
+// removal, id is the id of an HTLC the receiver offered and lk is L_HASH,
+// unused.
+type tUpd = (kind: MsgKind, id: int, lk: int);
 
 // tMsg is a peer message, uniform so that any two can be compared. id is
-// an update's HTLC id; h is the height of a commitment_signed or of the
+// an update's HTLC id and lk an add's lock kind; h is the height of a commitment_signed or of the
 // commitment a revoke_and_ack revokes; d and ok are a commitment_signed's
 // digest and whether both its halves verify; nc, nr and unf are the fields
 // of channel_reestablish (rule E2).
-type tMsg = (kind: MsgKind, id: int, h: int, d: tDigest, ok: bool, nc: int,
-  nr: int, unf: bool);
+type tMsg = (kind: MsgKind, id: int, lk: int, h: int, d: tDigest, ok: bool,
+  nc: int, nr: int, unf: bool);
 
 // tDisk is the persisted state (rule S1): both current commitments and one
 // of four records. upd is set for HOLDER_SIGNED and HOLDER_REVOKED, pc and
@@ -103,9 +114,10 @@ type tProfile = (outOfTurnSig: bool, signBeforePersist: bool,
   replayNewUpdates: bool, noTurnBit: bool, revokeBeforeVerify: bool,
   noYield: bool);
 
-// Events from World to a node. eReconnect carries whether this node is the
-// one that crashed; either way it continues from disk (rule E1).
-event eCmd: (cmd: Cmd, id: int);
+// Events from World to a node. A command's id is the HTLC a removal names,
+// and its lk the lock kind of an add. eReconnect carries whether this node
+// is the one that crashed; either way it continues from disk (rule E1).
+event eCmd: (cmd: Cmd, id: int, lk: int);
 event eMsg: tMsg;
 event eReconnect: bool;
 event eFinish;
@@ -184,8 +196,8 @@ machine Node {
   }
 
   state Active {
-    on eCmd do (c: (cmd: Cmd, id: int)) {
-      OnCmd(c.cmd, c.id);
+    on eCmd do (c: (cmd: Cmd, id: int, lk: int)) {
+      OnCmd(c.cmd, c.id, c.lk);
       Done();
     }
 
@@ -237,7 +249,7 @@ machine Node {
   // Failed: the channel is failed (G4). World stops the run, so nothing
   // more arrives; anything that does is acknowledged and ignored.
   state Failed {
-    on eCmd do (c: (cmd: Cmd, id: int)) {
+    on eCmd do (c: (cmd: Cmd, id: int, lk: int)) {
       Ack();
     }
 
@@ -350,8 +362,8 @@ machine Node {
   // Local commands.
   // ---------------------------------------------------------------------
 
-  fun OnCmd(cmd: Cmd, id: int) {
-    print format("CTRACE {0} in cmd {1}", name, CmdStr(cmd, id));
+  fun OnCmd(cmd: Cmd, id: int, lk: int) {
+    print format("CTRACE {0} in cmd {1}", name, CmdStr(cmd, id, lk));
     if (phase == REESTABLISHING) {
       // The ledger has no commands on a Restored value: nothing is done
       // until channel_reestablish is answered.
@@ -359,7 +371,7 @@ machine Node {
       return;
     }
     if (cmd == C_ADD) {
-      CmdAdd();
+      CmdAdd(lk);
     } else if (cmd == C_FUL || cmd == C_FAIL) {
       CmdRemove(cmd, id);
     } else if (cmd == C_SIGN) {
@@ -382,8 +394,9 @@ machine Node {
     return "ErrNotHolder";
   }
 
-  // CmdAdd offers a new HTLC with the node's next id (rules U1, U2).
-  fun CmdAdd() {
+  // CmdAdd offers a new HTLC or PTLC, by its lock kind, with the node's
+  // next id (rules U1, U2).
+  fun CmdAdd(lk: int) {
     var why: string;
     var u: tUpd;
 
@@ -392,7 +405,7 @@ machine Node {
       Refuse(why);
       return;
     }
-    u = (kind = M_ADD, id = NextId(ApplySeq(lc.t, me, upd), me));
+    u = (kind = M_ADD, id = NextId(ApplySeq(lc.t, me, upd), me), lk = lk);
     upd += (sizeof(upd), u);
     phase = BUILDING;
     Release(UpdMsg(u), default(seq[tUpd]));
@@ -412,7 +425,7 @@ machine Node {
       Refuse(why);
       return;
     }
-    u = (kind = M_FAIL, id = id);
+    u = (kind = M_FAIL, id = id, lk = L_HASH());
     if (cmd == C_FUL) {
       u.kind = M_FUL;
     }
@@ -555,7 +568,7 @@ machine Node {
         return;
       }
     }
-    upd += (sizeof(upd), (kind = m.kind, id = m.id));
+    upd += (sizeof(upd), (kind = m.kind, id = m.id, lk = m.lk));
     phase = FOLLOWING;
     req = false;
     opt = false;
@@ -850,7 +863,7 @@ machine Node {
     if (!(k in lc.t) || !(k in rc.t)) {
       return "ErrNotRemovable";
     }
-    if (lc.t[k] != S_LIVE() || rc.t[k] != S_LIVE()) {
+    if (lc.t[k].s != S_LIVE() || rc.t[k].s != S_LIVE()) {
       return "ErrNotRemovable";
     }
     while (i < sizeof(upd)) {
@@ -871,24 +884,42 @@ fun Key(owner: int, id: int): int {
   return owner * 1000 + id;
 }
 
+// SetKey sets the status of the entry with key k and keeps its lock kind.
+// An entry the table does not hold gets a hash lock, as a Go map read of a
+// missing key gives the zero LockKind; no honest run removes such an entry.
 fun SetKey(t: tTable, k: int, s: int): tTable {
+  var e: tEntry;
+
   if (k in t) {
-    t[k] = s;
+    e = t[k];
+    e.s = s;
+    t[k] = e;
   } else {
-    t += (k, s);
+    t += (k, (s = s, lk = L_HASH()));
+  }
+  return t;
+}
+
+// AddKey returns the table with a live entry of lock kind lk at key k, as
+// an add creates it.
+fun AddKey(t: tTable, k: int, lk: int): tTable {
+  if (k in t) {
+    t[k] = (s = S_LIVE(), lk = lk);
+  } else {
+    t += (k, (s = S_LIVE(), lk = lk));
   }
   return t;
 }
 
 // ApplySeq returns the table after the updates, all sent by sender, are
-// applied in order: an add creates the sender's HTLC, a removal ends an
-// HTLC the other node offered.
+// applied in order: an add creates the sender's entry with the add's lock
+// kind, a removal ends an entry the other node offered and keeps its lock.
 fun ApplySeq(t: tTable, sender: int, u: seq[tUpd]): tTable {
   var i: int;
 
   while (i < sizeof(u)) {
     if (u[i].kind == M_ADD) {
-      t = SetKey(t, Key(sender, u[i].id), S_LIVE());
+      t = AddKey(t, Key(sender, u[i].id), u[i].lk);
     } else if (u[i].kind == M_FUL) {
       t = SetKey(t, Key(1 - sender, u[i].id), S_FULFILLED());
     } else {
@@ -914,8 +945,8 @@ fun NextId(t: tTable, owner: int): int {
 }
 
 fun Blank(): tMsg {
-  return (kind = M_NOOP, id = 0, h = 0, d = default(tDigest), ok = true,
-    nc = 0, nr = 0, unf = false);
+  return (kind = M_NOOP, id = 0, lk = L_HASH(), h = 0, d = default(tDigest),
+    ok = true, nc = 0, nr = 0, unf = false);
 }
 
 fun UpdMsg(u: tUpd): tMsg {
@@ -924,6 +955,7 @@ fun UpdMsg(u: tUpd): tMsg {
   m = Blank();
   m.kind = u.kind;
   m.id = u.id;
+  m.lk = u.lk;
   return m;
 }
 
@@ -966,6 +998,13 @@ fun NodeWord(n: int): string {
   return "second";
 }
 
+fun LockName(lk: int): string {
+  if (lk == L_POINT()) {
+    return "point";
+  }
+  return "hash";
+}
+
 fun StatusName(s: int): string {
   if (s == S_LIVE()) {
     return "live";
@@ -977,7 +1016,8 @@ fun StatusName(s: int): string {
 }
 
 // TableStr prints a table as the ledger's Commitment.canonical does: the
-// first node's HTLCs, then the second's, each by id.
+// first node's entries, then the second's, each by id, as
+// offerer/id=status:lock.
 fun TableStr(t: tTable): string {
   var s: string;
   var piece: string;
@@ -989,8 +1029,8 @@ fun TableStr(t: tTable): string {
     id = 0;
     while (id < MaxId()) {
       if (Key(o, id) in t) {
-        piece = format("{0}/{1}={2}", NodeWord(o), id,
-          StatusName(t[Key(o, id)]));
+        piece = format("{0}/{1}={2}:{3}", NodeWord(o), id,
+          StatusName(t[Key(o, id)].s), LockName(t[Key(o, id)].lk));
         if (s == "") {
           s = piece;
         } else {
@@ -1012,7 +1052,7 @@ fun DigestStr(d: tDigest): string {
 
 fun UpdStr(u: tUpd): string {
   if (u.kind == M_ADD) {
-    return format("add id={0}", u.id);
+    return format("add id={0} lock={1}", u.id, LockName(u.lk));
   }
   if (u.kind == M_FUL) {
     return format("fulfill id={0}", u.id);
@@ -1038,7 +1078,7 @@ fun UpdsStr(u: seq[tUpd]): string {
 
 fun MsgStr(m: tMsg): string {
   if (m.kind == M_ADD || m.kind == M_FUL || m.kind == M_FAIL) {
-    return UpdStr((kind = m.kind, id = m.id));
+    return UpdStr((kind = m.kind, id = m.id, lk = m.lk));
   }
   if (m.kind == M_CS) {
     return format("cs h={0} ok={1} d={2}", m.h, B(m.ok), DigestStr(m.d));
@@ -1055,9 +1095,9 @@ fun MsgStr(m: tMsg): string {
   return format("reest nc={0} nr={1} unf={2}", m.nc, m.nr, B(m.unf));
 }
 
-fun CmdStr(c: Cmd, id: int): string {
+fun CmdStr(c: Cmd, id: int, lk: int): string {
   if (c == C_ADD) {
-    return "add";
+    return format("add lock={0}", LockName(lk));
   }
   if (c == C_FUL) {
     return format("fulfill id={0}", id);

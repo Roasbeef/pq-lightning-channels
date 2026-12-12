@@ -93,18 +93,19 @@ theorem negative_balance_reachable :
   let f : Funding := ⟨fun _ => 1, 0, 0⟩
   let l₀ := Ledger.new true
   have r₀ : Reachable l₀ := .new true
-  have r₁ := Reachable.step (s := ⟨none, [.update ⟨.add, 0⟩]⟩) .add r₀
-    (l' := { l₀ with turn := .building [⟨.add, 0⟩] }) rfl
+  let u : Update := ⟨.add, 0, .hash⟩
+  have r₁ := Reachable.step (s := ⟨none, [.update u]⟩) (.add .hash) r₀
+    (l' := { l₀ with turn := .building [u] }) rfl
   have r₂ := Reachable.step .sign r₁
-    (l' := afterSign { l₀ with turn := .building [⟨.add, 0⟩] } [⟨.add, 0⟩])
-    (s := (afterSign { l₀ with turn := .building [⟨.add, 0⟩] }
-      [⟨.add, 0⟩]).persisted [.commitSig (pendingSign
-        { l₀ with turn := .building [⟨.add, 0⟩] } [⟨.add, 0⟩]).sig])
+    (l' := afterSign { l₀ with turn := .building [u] } [u])
+    (s := (afterSign { l₀ with turn := .building [u] } [u]).persisted
+      [.commitSig (pendingSign { l₀ with turn := .building [u] } [u]).sig])
     rfl
   have r₃ := Reachable.step (.receive (.revokeAndAck 0)) r₂
-    (l' := ⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩)
-    (s := (⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], []⟩⟩,
-      .revoked [⟨.add, 0⟩]⟩ : Ledger).persisted [])
+    (l' := ⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩,
+      .revoked [u]⟩)
+    (s := (⟨true, ⟨0, Table.empty⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩,
+      .revoked [u]⟩ : Ledger).persisted [])
     rfl
   exact ⟨f, _, r₃, by decide⟩
 

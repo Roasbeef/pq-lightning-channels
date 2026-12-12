@@ -314,12 +314,16 @@ if the two differ.
 | `TestReconnectionTable`, `TestReconnectionE7` | Every row of the reconnection table, from pairs of persisted states taken from a real turn. |
 | `TestRefusalsKeepState`, `TestViolationsFail`, `TestBadSignatureFails`, `TestFailedAbsorbs`, `TestOffline` | Refusals come back with the state unchanged, violations fail the channel, a bad signature fails it with nothing persisted or sent, and the states without a ledger behave as listed. |
 | `TestSealSignsOnlyCommitments`, `TestOpenVerifies` | The signature seam. |
+| `TestLockKindCarried` | An `AddHTLC`'s `Lock` reaches the message, both nodes' tables and a restart from disk. The machine has no state or transition for it. |
 
 `TestTableConformance` logged, on 2026-12-07 after `Disconnect` was removed:
 "40 runs: 9366 transitions taken, 10 runs failed on a corrupted signature;
 141 sampled states, 521178 probe transitions". `make check`, which runs
 `go test -race -count=1 -cover ./...`, reported 97.6% of statements for the
-package in the same change.
+package in the same change. On 2026-12-12, after `AddHTLC` gained a `Lock`
+that the runs and the probe draw from both kinds, it logged "40 runs: 9877
+transitions taken, 6 runs failed on a corrupted signature; 145 sampled
+states, 756429 probe transitions", and `make check` again reported 97.6%.
 
 ## The simulation and the replay bridge
 

@@ -216,4 +216,4 @@ updated to match the tree.
 
 **PTLCs**
 
-Added to the [channel spec](../spec/channel.md) as section 19 on 2026-12-12, and described on the [PTLCs](concepts/ptlcs.md) page. Open: the adaptor signature on P-521 is an unmerged libp521 draft with no security proof; what a node does with a PTLC offered after it holds ECC leaves to be disabled, and whether pending PTLCs must be resolved first; how the payment point and the per-hop tweak travel in the onion, which is pq-sphinx's subject; and whether one shared two-key leaf should replace the timeout and claim leaves of an offered PTLC.
+Added to the [channel spec](../spec/channel.md) as section 19 on 2026-12-12, and described on the [PTLCs](concepts/ptlcs.md) page. Open: the adaptor signature on P-521 is a libp521 draft with no security proof; what a node does with a PTLC offered after it holds ECC leaves to be disabled, and whether pending PTLCs must be resolved first; how the payment point and the per-hop tweak travel in the onion, which is pq-sphinx's subject; and whether one shared two-key leaf should replace the timeout and claim leaves of an offered PTLC.

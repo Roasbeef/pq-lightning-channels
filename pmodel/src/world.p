@@ -222,15 +222,18 @@ machine World {
     }
     if (c <= 1 && adds[i] < cfg.maxAdds) {
       adds[i] = adds[i] + 1;
-      ToNode(i, eCmd, (cmd = C_ADD, id = 0));
+      // An add draws its lock kind, so tables mix HTLCs and PTLCs.
+      ToNode(i, eCmd, (cmd = C_ADD, id = 0, lk = choose(2)));
     } else if (c == 2) {
-      ToNode(i, eCmd, (cmd = C_FUL, id = choose(cfg.maxAdds)));
+      ToNode(i, eCmd, (cmd = C_FUL, id = choose(cfg.maxAdds),
+        lk = L_HASH()));
     } else if (c == 3) {
-      ToNode(i, eCmd, (cmd = C_FAIL, id = choose(cfg.maxAdds)));
+      ToNode(i, eCmd, (cmd = C_FAIL, id = choose(cfg.maxAdds),
+        lk = L_HASH()));
     } else if (c <= 5) {
-      ToNode(i, eCmd, (cmd = C_SIGN, id = 0));
+      ToNode(i, eCmd, (cmd = C_SIGN, id = 0, lk = L_HASH()));
     } else {
-      ToNode(i, eCmd, (cmd = C_REQUEST, id = 0));
+      ToNode(i, eCmd, (cmd = C_REQUEST, id = 0, lk = L_HASH()));
     }
   }
 
@@ -326,7 +329,7 @@ machine World {
     i = 0;
     while (i < 2) {
       if (st[i].phase == BUILDING) {
-        ToNode(i, eCmd, (cmd = C_SIGN, id = 0));
+        ToNode(i, eCmd, (cmd = C_SIGN, id = 0, lk = L_HASH()));
         return;
       }
       i = i + 1;
@@ -334,7 +337,7 @@ machine World {
     i = 0;
     while (i < 2) {
       if (wants[i] && st[i].phase == WAIT_IDLE && !st[i].req) {
-        ToNode(i, eCmd, (cmd = C_REQUEST, id = 0));
+        ToNode(i, eCmd, (cmd = C_REQUEST, id = 0, lk = L_HASH()));
         return;
       }
       i = i + 1;

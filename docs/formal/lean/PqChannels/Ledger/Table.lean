@@ -93,6 +93,16 @@ theorem Table.col_set_other' (t : Table) (p : Party) (i : Nat) (s : Status) :
     (t.set ⟨p, i⟩ s).col p.other = t.col p.other := by
   cases p <;> rfl
 
+theorem Table.col_setLock (t : Table) (k : HtlcKey) (x : LockKind)
+    (p : Party) : (t.setLock k x).col p = t.col p := by
+  obtain ⟨o, i⟩ := k
+  cases o <;> cases p <;> rfl
+
+theorem Table.status_setLock (t : Table) (k : HtlcKey) (x : LockKind)
+    (k' : HtlcKey) : (t.setLock k x).status k' = t.status k' := by
+  unfold Table.status
+  rw [Table.col_setLock]
+
 theorem Table.apply_snoc (t : Table) (p : Party) (us : List Update)
     (u : Update) : t.apply p (us ++ [u]) = Table.apply1 p (t.apply p us) u := by
   simp [Table.apply, List.foldl_append]
@@ -128,6 +138,13 @@ structure Shape (p : Party) (t t' : Table) (us : List Update) : Prop where
     ((t.col p.other).get i = .live ∧
       ((t'.col p.other).get i = .fulfilled ∨
         (t'.col p.other).get i = .failed))
+
+/-- A lock kind is not part of the shape: setting one keeps it. -/
+theorem Shape.setLock {p : Party} {t t' : Table} {us : List Update}
+    (h : Shape p t t' us) (k : HtlcKey) (x : LockKind) :
+    Shape p t (t'.setLock k x) us := by
+  obtain ⟨own, len, kept, ended⟩ := h
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Table.col_setLock] <;> assumption
 
 theorem removedIn_snoc (us : List Update) (u : Update) (i : Nat) :
     removedIn (us ++ [u]) i =
@@ -179,6 +196,7 @@ theorem shape_of_valid {p : Party} {t : Table} (hc : t.Clean)
     | add =>
       rw [hk] at hu
       simp only
+      apply Shape.setLock
       have hclean : Clean ((t.apply p us).col p) := by
         rw [hext]
         intro s hs

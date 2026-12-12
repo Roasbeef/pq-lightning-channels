@@ -276,8 +276,9 @@ func simCanonical(c ledger.Commitment, lesser bool) string {
 	})
 	parts := make([]string, 0, len(keys))
 	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s/%d=%v",
-			simNodeName(k.Offerer, lesser), k.ID, c.Table.Status(k)))
+		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v",
+			simNodeName(k.Offerer, lesser), k.ID, c.Table.Status(k),
+			c.Table.Lock(k)))
 	}
 
 	return fmt.Sprintf("h=%d {%s}", c.Height, strings.Join(parts, " "))
@@ -729,7 +730,7 @@ type simAction struct {
 // command returns a local command for node i. Mostly it is one the node's
 // phase allows, with an HTLC id the peer offered and is live, so that runs
 // make turns; one time in eight it is any command, which the machine may
-// refuse.
+// refuse. An add draws its lock kind, so tables mix HTLCs and PTLCs.
 func (w *simWorld) command(i int) Event {
 	l, ok := simLedger(w.nodes[i].state)
 	var live []uint64
@@ -755,7 +756,7 @@ func (w *simWorld) command(i int) Event {
 	case ledger.PhaseHoldIdle, ledger.PhaseBuilding:
 		switch w.rng.IntN(6) {
 		case 0, 1:
-			return AddHTLC{}
+			return AddHTLC{Lock: w.lock()}
 		case 2:
 			return FulfillHTLC{ID: id}
 		case 3:
@@ -770,7 +771,7 @@ func (w *simWorld) command(i int) Event {
 
 	switch w.rng.IntN(5) {
 	case 0:
-		return AddHTLC{}
+		return AddHTLC{Lock: w.lock()}
 	case 1:
 		return FulfillHTLC{ID: id}
 	case 2:
@@ -780,6 +781,11 @@ func (w *simWorld) command(i int) Event {
 	default:
 		return RequestTurn{}
 	}
+}
+
+// lock draws the lock kind of an add: a hash lock or a point lock, evenly.
+func (w *simWorld) lock() ledger.LockKind {
+	return ledger.LockKind(w.rng.IntN(2))
 }
 
 // actions lists what may happen next, with weights.

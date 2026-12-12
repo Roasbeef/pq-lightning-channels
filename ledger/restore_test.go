@@ -31,7 +31,7 @@ func turnPoints(t *testing.T) ([]Restored, []Restored, []Message) {
 	as := []Restored{a.Restore()}
 	bs := []Restored{b.Restore()}
 
-	a, s1 := must(t)(a.Add())
+	a, s1 := must(t)(a.Add(HashLock))
 	a, s2 := must(t)(a.Sign())
 	as = append(as, *s2.Persist)
 	sig := s2.Send[0]
@@ -82,7 +82,7 @@ func TestE3ReplayUnreceivedTurn(t *testing.T) {
 	// B is the greater node id, so without the field it would wait anyway;
 	// test the case where it matters too by swapping roles below.
 	a, pa, b, pb := reconnect(t, as[1], bs[0])
-	require.Equal(t, ReplayTurn{Updates: []Update{{Add, 0}},
+	require.Equal(t, ReplayTurn{Updates: []Update{{Kind: Add, ID: 0}},
 		Sig: sent[1].(CommitmentSigned)}, pa)
 	require.Equal(t, []Message{sent[0], sent[1]}, pa.Messages())
 	require.Equal(t, Await{}, pb)
@@ -108,7 +108,7 @@ func TestE3GreaterHolder(t *testing.T) {
 	a, b = fullTurn(t, a, b, add)
 
 	// B holds the turn, adds and signs; A never receives it.
-	b, _ = must(t)(b.Add())
+	b, _ = must(t)(b.Add(HashLock))
 	b, _ = must(t)(b.Sign())
 
 	ra, rb := a.Restore(), b.Restore()
@@ -303,7 +303,7 @@ func TestRestoreDropsUnsigned(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	a, s := must(t)(a.Add())
+	a, s := must(t)(a.Add(HashLock))
 	b, _ = deliver(t, b, s.Send)
 	require.True(t, a.Restore().Equal(New(true).Restore()))
 	require.True(t, b.Restore().Equal(New(false).Restore()))

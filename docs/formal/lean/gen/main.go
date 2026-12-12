@@ -84,9 +84,16 @@ func leanStatus(s ledger.Status) string {
 	return "." + s.String()
 }
 
-// leanCol returns the Lean term for a column: the statuses of ids 0 to the
-// greatest id present, with absent for an id the map does not hold.
-func leanCol(col map[uint64]string) string {
+// leanLock returns the Lean term for a lock kind.
+func leanLock(k ledger.LockKind) string {
+	return "." + k.String()
+}
+
+// leanCol returns the Lean term for a column: the values of ids 0 to the
+// greatest id present, with gap for an id the map does not hold. A status
+// column fills a gap with absent and a lock column with hash, as a Go map
+// read of a missing key does.
+func leanCol(col map[uint64]string, gap string) string {
 	var n uint64
 	for id := range col {
 		n = max(n, id+1)
@@ -94,7 +101,7 @@ func leanCol(col map[uint64]string) string {
 
 	parts := make([]string, n)
 	for id := range n {
-		parts[id] = ".absent"
+		parts[id] = gap
 		if s, ok := col[id]; ok {
 			parts[id] = s
 		}
@@ -103,15 +110,21 @@ func leanCol(col map[uint64]string) string {
 	return "[" + strings.Join(parts, ", ") + "]"
 }
 
-// leanTable returns the Lean term for a table.
+// leanTable returns the Lean term for a table: the two status columns, then
+// the two lock columns.
 func leanTable(t ledger.Table) string {
 	cols := [2]map[uint64]string{{}, {}}
+	locks := [2]map[uint64]string{{}, {}}
 	for _, k := range t.Keys() {
 		cols[k.Offerer][k.ID] = leanStatus(t.Status(k))
+		locks[k.Offerer][k.ID] = leanLock(t.Lock(k))
 	}
 
-	return fmt.Sprintf("⟨%s, %s⟩", leanCol(cols[ledger.Local]),
-		leanCol(cols[ledger.Remote]))
+	return fmt.Sprintf("⟨%s, %s, %s, %s⟩",
+		leanCol(cols[ledger.Local], ".absent"),
+		leanCol(cols[ledger.Remote], ".absent"),
+		leanCol(locks[ledger.Local], ".hash"),
+		leanCol(locks[ledger.Remote], ".hash"))
 }
 
 // leanCommitment returns the Lean term for a commitment.
@@ -123,13 +136,14 @@ var (
 	// digestRE matches the string form of a ledger.Digest.
 	digestRE = regexp.MustCompile(`^owner=(first|second) h=(\d+) \{(.*)\}$`)
 
-	// entryRE matches one HTLC of a digest.
-	entryRE = regexp.MustCompile(`^(first|second)/(\d+)=(\w+)$`)
+	// entryRE matches one entry of a digest: offerer/id=status:lock.
+	entryRE = regexp.MustCompile(`^(first|second)/(\d+)=(\w+):(hash|point)$`)
 )
 
 // leanDigest returns the Lean term for a digest. The Go digest is a string
 // that names the owner, the height and each HTLC by node id order; the Lean
-// structure holds the same four facts.
+// structure holds the same facts, with the statuses and the lock kinds in
+// separate columns.
 func leanDigest(d ledger.Digest) string {
 	m := digestRE.FindStringSubmatch(string(d))
 	if m == nil {
@@ -137,6 +151,7 @@ func leanDigest(d ledger.Digest) string {
 	}
 
 	cols := map[string]map[uint64]string{"first": {}, "second": {}}
+	locks := map[string]map[uint64]string{"first": {}, "second": {}}
 	for _, e := range strings.Fields(m[3]) {
 		em := entryRE.FindStringSubmatch(e)
 		if em == nil {
@@ -148,15 +163,20 @@ func leanDigest(d ledger.Digest) string {
 			panic(err)
 		}
 		cols[em[1]][id] = "." + em[3]
+		locks[em[1]][id] = "." + em[4]
 	}
 
-	return fmt.Sprintf("⟨%s, %s, %s, %s⟩", leanBool(m[1] == "first"), m[2],
-		leanCol(cols["first"]), leanCol(cols["second"]))
+	return fmt.Sprintf("⟨%s, %s, %s, %s, %s, %s⟩",
+		leanBool(m[1] == "first"), m[2],
+		leanCol(cols["first"], ".absent"),
+		leanCol(cols["second"], ".absent"),
+		leanCol(locks["first"], ".hash"),
+		leanCol(locks["second"], ".hash"))
 }
 
 // leanUpdate returns the Lean term for an update.
 func leanUpdate(u ledger.Update) string {
-	return fmt.Sprintf("⟨.%v, %d⟩", u.Kind, u.ID)
+	return fmt.Sprintf("⟨.%v, %d, %s⟩", u.Kind, u.ID, leanLock(u.Lock))
 }
 
 // leanUpdates returns the Lean term for a list of updates.
@@ -368,6 +388,7 @@ func (g *gen) strange(w *world) ledger.Message {
 		ledger.UpdateMsg{Update: ledger.Update{
 			Kind: ledger.UpdateKind(1 + g.rng.IntN(3)),
 			ID:   uint64(g.rng.IntN(4)),
+			Lock: ledger.LockKind(g.rng.IntN(2)),
 		}},
 		ledger.ChannelReestablish{},
 	)
@@ -428,7 +449,15 @@ func (g *gen) act(w *world) bool {
 
 	switch g.rng.IntN(16) {
 	case 0, 1, 2:
-		g.call(w, i, "add", ".add", ledger.Ledger.Add)
+		// An add draws its lock kind, so that tables mix HTLCs and
+		// PTLCs.
+		lock := ledger.LockKind(g.rng.IntN(2))
+		g.call(w, i, "add", ".add "+leanLock(lock),
+			func(l ledger.Ledger) (ledger.Ledger, ledger.Step,
+				error) {
+
+				return l.Add(lock)
+			})
 
 	case 3, 4:
 		id := g.removalID(&w.nodes[i])

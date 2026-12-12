@@ -12,7 +12,9 @@ type Message interface {
 }
 
 // UpdateMsg is update_add_htlc, update_fulfill_htlc, update_fail_htlc or
-// update_fail_malformed_htlc, according to its kind.
+// update_fail_malformed_htlc, according to its kind. An update_add_htlc
+// carries the lock kind of the entry it offers, so it stands for the add of
+// a PTLC too.
 type UpdateMsg struct {
 	// Update is the update the message carries.
 	Update Update

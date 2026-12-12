@@ -38,14 +38,56 @@ func (p Party) String() string {
 	return "remote"
 }
 
-// HtlcKey names an HTLC: the party that offered it and its id in that
-// party's sequence of adds.
+// HtlcKey names an HTLC or a PTLC: the party that offered it and its id in
+// that party's sequence of adds. Both kinds share one sequence of ids; the
+// entry's LockKind says which one it is.
 type HtlcKey struct {
 	// Offerer is the party that sent the update_add_htlc.
 	Offerer Party
 
 	// ID is the HTLC's id, which the offerer allocates in order from zero.
 	ID uint64
+}
+
+// LockKind is how an entry's output is locked: by a payment hash, which
+// makes the entry an HTLC, or by a point, which makes it a PTLC. The ledger
+// records the kind of each entry for as long as it records the entry, and
+// the digest includes it, so two commitments that differ only in an entry's
+// lock are different commitments. No rule of the turn protocol depends on
+// it: a fulfill is checked against the lock as little as against a preimage,
+// which is not at all.
+//
+// HashLock is the zero value, so an Update or a command that leaves the
+// field unset offers an HTLC, which is what every caller meant before PTLCs.
+// That is safe because the kind travels in update_add_htlc and both nodes
+// take it from the same Update: an unset field cannot make the two nodes
+// write different digests, it can only choose the hash lock.
+//
+// A value past PointLock is not checked here, as no rule reads the kind: a
+// node given one by its caller or its peer writes it into the digest as
+// LockKind(n), and both nodes still agree. Rejecting it is the job of
+// whatever decodes update_add_htlc from the wire, which this repository
+// does not have.
+type LockKind uint8
+
+const (
+	// HashLock is a lock on a payment hash: the entry is an HTLC.
+	HashLock LockKind = iota
+
+	// PointLock is a lock on a point: the entry is a PTLC.
+	PointLock
+)
+
+// String returns the kind's name.
+func (k LockKind) String() string {
+	switch k {
+	case HashLock:
+		return "hash"
+	case PointLock:
+		return "point"
+	default:
+		return fmt.Sprintf("LockKind(%d)", uint8(k))
+	}
 }
 
 // Status is the state of an HTLC in a commitment. The zero value means the
@@ -83,18 +125,31 @@ func (s Status) String() string {
 	}
 }
 
-// Table is the set of HTLCs a commitment holds, with their statuses. A
-// removed HTLC keeps its terminal status, Fulfilled or Failed, so that two
-// commitments that differ only in how an HTLC was removed have different
-// digests, as their balances would. A Table is immutable: every method that
-// changes it returns a copy.
-type Table struct {
-	m map[HtlcKey]Status
+// entry is what a table holds for one HTLC or PTLC.
+type entry struct {
+	status Status
+	lock   LockKind
 }
 
-// Status returns the status of the HTLC with the given key.
+// Table is the set of HTLCs and PTLCs a commitment holds, with their
+// statuses and lock kinds. A removed entry keeps its terminal status,
+// Fulfilled or Failed, and its lock kind, so that two commitments that
+// differ only in how an entry was removed, or in how it was locked, have
+// different digests, as their transactions would. A Table is immutable:
+// every method that changes it returns a copy.
+type Table struct {
+	m map[HtlcKey]entry
+}
+
+// Status returns the status of the HTLC or PTLC with the given key.
 func (t Table) Status(k HtlcKey) Status {
-	return t.m[k]
+	return t.m[k].status
+}
+
+// Lock returns the lock kind of the entry with the given key, or HashLock if
+// the table does not hold it.
+func (t Table) Lock(k HtlcKey) LockKind {
+	return t.m[k].lock
 }
 
 // Len returns the number of HTLCs the table has ever held.
@@ -124,8 +179,8 @@ func (t Table) Keys() []HtlcKey {
 	return keys
 }
 
-// Equal reports whether two tables hold the same HTLCs with the same
-// statuses.
+// Equal reports whether two tables hold the same entries with the same
+// statuses and lock kinds.
 func (t Table) Equal(o Table) bool {
 	return maps.Equal(t.m, o.m)
 }
@@ -143,25 +198,33 @@ func (t Table) NextID(p Party) uint64 {
 	return n
 }
 
-// with returns a copy of the table with one HTLC's status set.
+// with returns a copy of the table with one entry's status set and its lock
+// kind kept.
 func (t Table) with(k HtlcKey, s Status) Table {
+	return t.set(k, entry{status: s, lock: t.m[k].lock})
+}
+
+// set returns a copy of the table with one entry replaced.
+func (t Table) set(k HtlcKey, e entry) Table {
 	m := maps.Clone(t.m)
 	if m == nil {
-		m = make(map[HtlcKey]Status, 1)
+		m = make(map[HtlcKey]entry, 1)
 	}
-	m[k] = s
+	m[k] = e
 
 	return Table{m: m}
 }
 
 // apply returns the table after the given updates, all sent by the given
-// party, are applied in order. An add creates the sender's HTLC. A removal
-// ends an HTLC the other party offered.
+// party, are applied in order. An add creates the sender's entry with the
+// add's lock kind. A removal ends an entry the other party offered and keeps
+// its lock kind.
 func (t Table) apply(sender Party, updates []Update) Table {
 	for _, u := range updates {
 		switch u.Kind {
 		case Add:
-			t = t.with(HtlcKey{Offerer: sender, ID: u.ID}, Live)
+			t = t.set(HtlcKey{Offerer: sender, ID: u.ID},
+				entry{status: Live, lock: u.Lock})
 
 		case Fulfill:
 			t = t.with(HtlcKey{Offerer: sender.Other(), ID: u.ID},
@@ -181,8 +244,8 @@ func (t Table) apply(sender Party, updates []Update) Table {
 func (t Table) String() string {
 	parts := make([]string, 0, len(t.m))
 	for _, k := range t.Keys() {
-		parts = append(parts, fmt.Sprintf("%v/%d=%v", k.Offerer, k.ID,
-			t.m[k]))
+		parts = append(parts, fmt.Sprintf("%v/%d=%v:%v", k.Offerer,
+			k.ID, t.m[k].status, t.m[k].lock))
 	}
 
 	return "{" + strings.Join(parts, " ") + "}"
@@ -219,23 +282,32 @@ func (k UpdateKind) String() string {
 }
 
 // Update is one update of a turn. The sender is always the turn holder, so
-// it is not recorded. For an add, ID is the sender's new HTLC id. For a
-// removal, ID is the id of an HTLC the receiver offered.
+// it is not recorded. For an add, ID is the sender's new id and Lock the new
+// entry's lock kind. For a removal, ID is the id of an entry the receiver
+// offered, and Lock is not used: the entry keeps the lock it was added with.
 type Update struct {
 	// Kind is the kind of update.
 	Kind UpdateKind
 
-	// ID is the HTLC id the update names.
+	// ID is the HTLC or PTLC id the update names.
 	ID uint64
+
+	// Lock is the lock kind of the entry an add creates. A removal leaves
+	// it at its zero value, and nothing reads it.
+	Lock LockKind
 }
 
-// String returns the update in a short form.
+// String returns the update in a short form. An add shows its lock kind.
 func (u Update) String() string {
+	if u.Kind == Add {
+		return fmt.Sprintf("%v(%d,%v)", u.Kind, u.ID, u.Lock)
+	}
+
 	return fmt.Sprintf("%v(%d)", u.Kind, u.ID)
 }
 
 // Commitment is one commitment transaction, reduced to its commitment number
-// and the HTLCs it holds.
+// and the HTLCs and PTLCs it holds.
 type Commitment struct {
 	// Height is the commitment number.
 	Height uint64
@@ -250,7 +322,8 @@ func (c Commitment) Equal(o Commitment) bool {
 }
 
 // Digest is an opaque identifier of what a commitment_signed signs: the
-// commitment's owner, its height and its HTLCs. It stands for the message a
+// commitment's owner, its height and its entries, each with its status and
+// lock kind. It stands for the message a
 // leaf of the signer's pq_funding_key signs. Both nodes compute the same
 // digest for the same commitment, because it names the nodes by node id
 // order and not as local and remote.
@@ -273,9 +346,9 @@ func (c Commitment) digest(owner Party, lesser bool) Digest {
 		c.canonical(lesser)))
 }
 
-// canonical returns the commitment's height and HTLCs with the parties named
-// in node id order, so that both nodes write the same commitment the same
-// way.
+// canonical returns the commitment's height and entries with the parties
+// named in node id order, so that both nodes write the same commitment the
+// same way. Each entry is written as offerer/id=status:lock.
 func (c Commitment) canonical(lesser bool) string {
 	parts := make([]string, 0, c.Table.Len())
 	keys := c.Table.Keys()
@@ -295,8 +368,9 @@ func (c Commitment) canonical(lesser bool) string {
 		}
 	})
 	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s/%d=%v",
-			nodeName(k.Offerer, lesser), k.ID, c.Table.Status(k)))
+		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v",
+			nodeName(k.Offerer, lesser), k.ID, c.Table.Status(k),
+			c.Table.Lock(k)))
 	}
 
 	return fmt.Sprintf("h=%d {%s}", c.Height, strings.Join(parts, " "))
