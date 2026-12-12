@@ -1,8 +1,8 @@
 ---
 title: Signature modes
 type: concept
-updated: 2026-12-11
-sources: [docs/design.md, docs/spec/channel.md, docs/raw/2026-12-11-owner-rulings.md, chansig/README.md, pqsig/README.md]
+updated: 2026-12-12
+sources: [docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, chansig/README.md, pqsig/README.md]
 ---
 
 # Signature modes
@@ -24,8 +24,8 @@ the ECC-leaf ones. Only the pure ECC leaves are expected to be disabled; the
 design assumes a P-521 signature inside a hybrid leaf stays valid, so after
 that the channel keeps exchanging the hybrid set and P-521 and MuSig2 stay for
 its life. The statement is in [design.md](../../design.md), "Signature modes"
-and "When ECC leaves are disabled", and in section 15 of the
-[channel spec](../../spec/channel.md). How the two nodes agree on the moment is
+and "When ECC leaves are disabled", and in section 9 of
+[spec document 3](../../spec/03-transactions-and-scripts.md). How the two nodes agree on the moment is
 [open](../open-questions.md).
 
 ## What the code still does

@@ -1,8 +1,8 @@
 ---
 title: Reconnection
 type: concept
-updated: 2026-12-07
-sources: [docs/spec/turn-protocol.md, chanfsm/README.md, pmodel/README.md, tla/README.md]
+updated: 2026-12-12
+sources: [docs/spec/01-turn-protocol.md, chanfsm/README.md, pmodel/README.md, tla/README.md]
 ---
 
 # Reconnection

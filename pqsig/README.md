@@ -22,7 +22,7 @@ equal the expected depth and the commitment's height before the library
 checks the signature. The leaf index is also hashed into the signed digest,
 so a signature cannot be relabelled to another leaf. The public key does not
 carry the tree depth, so the verifier supplies it (it is a channel parameter).
-This is the receiver-side leaf check that `docs/spec/turn-protocol.md`
+This is the receiver-side leaf check that `docs/spec/01-turn-protocol.md`
 section 11 leaves open, in the form the encoding allows: exact equality of
 depth and index, no more.
 

@@ -1,8 +1,8 @@
 ---
 title: The commitment number is the leaf index
 type: concept
-updated: 2026-12-11
-sources: [docs/design.md, docs/spec/turn-protocol.md, docs/spec/channel.md, pqsig/README.md, chanfsm/README.md]
+updated: 2026-12-12
+sources: [docs/design.md, docs/spec/01-turn-protocol.md, docs/spec/02-funding-and-messages.md, pqsig/README.md, chanfsm/README.md]
 ---
 
 # The commitment number is the leaf index
@@ -38,7 +38,7 @@ funding leaf. By the owner's ruling of 2026-12-11 the top R leaves of each
 tree are a reserve for them, R provisional at 1,024, and commitment numbers
 stop at 2^d - R. A reserved leaf is used under the same persist-before-release
 rule, which needs a small persisted record of the reserve
-([channel spec](../../spec/channel.md), section 12). `pqsig` knows no reserve
+([spec document 2](../../spec/02-funding-and-messages.md), section 3). `pqsig` knows no reserve
 yet. A channel announcement still has no leaf.
 
 The rulings also change what a reused leaf costs, as an argument and not a

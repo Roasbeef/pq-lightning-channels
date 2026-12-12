@@ -2,7 +2,7 @@
 title: Overview
 type: overview
 updated: 2026-12-12
-sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, docs/spec/channel.md, docs/formal/lean/README.md]
+sources: [README.md, docs/design.md, docs/next.md, docs/spec/README.md, docs/formal/lean/README.md]
 ---
 
 # Overview
@@ -32,8 +32,8 @@ covers all four and the order of work across them.
 
 | Part | Page | State |
 |---|---|---|
-| Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
-| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft and the rulings of 2026-12-11; PTLCs added as section 19 on 2026-12-12; provisional choices and open points listed; nothing built |
+| Spec of the turn protocol | [spec 1](../spec/01-turn-protocol.md) | rules, reconnection table, properties P1 to P9, with the TLA+, P and Lean names |
+| Spec of the channel | [spec README](../spec/README.md), specs [2](../spec/02-funding-and-messages.md), [3](../spec/03-transactions-and-scripts.md) and [4](../spec/04-ptlcs.md), appendices [A](../spec/appendix-sizes.md) and [B](../spec/appendix-open.md) | keys, messages and their TLVs; trees, scripts, transactions and witnesses; PTLCs as changes to the other three; sizes; provisional choices and open points. Split into these documents on 2026-12-12. Nothing built; the message codecs and sizes are in Lean |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness; each entry has a lock kind, hash or point |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
@@ -49,8 +49,8 @@ covers all four and the order of work across them.
 For the idea, read [design.md](../design.md), then
 [turn taking](concepts/turn-taking.md), [the commitment number is the leaf
 index](concepts/commitment-number-is-leaf.md) and [signature
-modes](concepts/signature-modes.md), and [PTLCs](concepts/ptlcs.md). For the rules, the [turn protocol](../spec/turn-protocol.md)
-and the [channel spec](../spec/channel.md).
+modes](concepts/signature-modes.md), and [PTLCs](concepts/ptlcs.md). For the rules, the [spec README](../spec/README.md), which gives the
+reading order of the four spec documents.
 For what is unsettled, [open questions](open-questions.md). For where the work
 stands and what to do next, [the handoff](../next.md). The [catalog](../index.md)
 lists everything, and [AGENTS.md](../../AGENTS.md) says how these pages are

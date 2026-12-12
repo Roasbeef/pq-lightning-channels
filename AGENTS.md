@@ -15,7 +15,7 @@ Rewrite it when you finish a body of work.
 `docs/index.md` catalogs every document, and `docs/wiki/overview.md` is the
 place to start reading. `docs/design.md` is the design draft for the channel
 type. The spec in `docs/spec/` is the normative text for what has been
-specified so far.
+specified so far; `docs/spec/README.md` says how its documents fit together.
 
 ## Layout
 
@@ -41,7 +41,11 @@ docs/
   design.md        The design draft.
   log.md           Append-only record of ingests, queries, lints and changes.
   index.md         Catalog of every document in docs/. Read this first.
-  spec/            The normative protocol text.
+  spec/            The normative protocol text: README.md, four documents
+                   (01 turn protocol, 02 funding and messages, 03
+                   transactions and scripts, 04 PTLCs) and two appendices.
+                   channel.md and turn-protocol.md are stubs that map old
+                   sections to new ones.
   raw/             Sources, as pointers. Read them, never edit them.
   wiki/            Pages maintained by the agent.
     overview.md
@@ -54,8 +58,8 @@ docs/
 The Go code and the TLA+ model are ground truth for what is implemented.
 The spec is ground truth for what is intended. The three implement the same
 rules: a change to a rule changes the spec, the model and the ledger
-together, and the rule map at the end of `docs/spec/turn-protocol.md` says
-where each rule lives in each. The state machine, the P model and the
+together, and the rule map at the end of `docs/spec/01-turn-protocol.md`
+says where each rule lives in each. The state machine, the P model and the
 signature packages implement the same rules again and are checked against
 the spec's rule identifiers.
 
@@ -76,6 +80,8 @@ updated: YYYY-MM-DD
 sources: [paths relative to the repo root]
 ---
 ```
+
+The documents in `docs/spec/` carry the same frontmatter with `type: spec`.
 
 Pages link to each other with relative markdown links, so they render on
 GitHub and in Obsidian alike. Every page has at least one inbound link, and

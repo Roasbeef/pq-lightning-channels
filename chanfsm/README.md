@@ -1,7 +1,7 @@
 # chanfsm
 
 Package `chanfsm` is the state machine of one node of the turn protocol in
-[docs/spec/turn-protocol.md](../docs/spec/turn-protocol.md). It is written
+[docs/spec/01-turn-protocol.md](../docs/spec/01-turn-protocol.md). It is written
 with the `protofsm` API of lnd pull request 11229 and is modelled on lnd's
 `lnwallet/chanfsm`, but it is much smaller, because the `ledger` package
 already decides everything the protocol decides. It covers the core channel

@@ -9,7 +9,7 @@ sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, tla/README.m
 
 Several independent checks cover the same rules, and each rule has an
 identifier (G, U, C, R, N, S, E) so that every layer can be tied back to the
-[spec](../../spec/turn-protocol.md). Every one checks a bounded instance or
+[turn protocol](../../spec/01-turn-protocol.md), whose rule map and properties table name each layer's definitions; the [spec README](../../spec/README.md) maps every formal artifact to the rules it covers. Every one checks a bounded instance or
 random runs, except the Lean models, whose theorems are machine checked but are about hand-written models of one node, not about the Go code or the design's security. None is a proof of the channel type's security, and the spec says so.
 
 | Layer | Checks | What it can show | State |

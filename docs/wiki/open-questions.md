@@ -1,8 +1,8 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-11
-sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/channel.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
+updated: 2026-12-12
+sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
 # Open questions
@@ -32,7 +32,7 @@ A balanced tree of depth d has 2^d leaves, about a million at depth 20, and by t
 
 The deterministic simulation test found what the code does today (`TestSimulationLastLeaf` pins it): the holder signs the last leaf, and at the next height the signer returns its error before anything is sent. The machine has already persisted the turn, so it stays in `Signed`, and after a reconnection it replays the turn and fails to sign again. The channel neither advances nor fails, and the peer waits. That is a record of behaviour, not a ruling.
 
-Blocks: a channel that lives past 2^d commitments. Discussed in: [spec](../spec/turn-protocol.md) section 11; [design.md](../design.md). Tracked in [#3](https://github.com/Roasbeef/pq-lightning-channels/issues/3).
+Blocks: a channel that lives past 2^d commitments. Discussed in: [spec](../spec/01-turn-protocol.md) section 11; [design.md](../design.md). Tracked in [#3](https://github.com/Roasbeef/pq-lightning-channels/issues/3).
 
 **Stateful SHRINCS signing recomputes the tree on every signature**
 
@@ -52,43 +52,43 @@ Dropping the separate leaf counter relied on `channel_reestablish` stopping a no
 
 The rulings of 2026-12-11 lower what a reused leaf costs, by an argument and not a proof: with no leaf spent by SHRINCS signatures alone, a reused SHRINCS leaf does not by itself let the peer spend, because the hybrid leaf also needs a P-521 signature the peer cannot make alone. That holds only while P-521 is unbroken, so the persist rules stay and the question stands.
 
-Blocks: relying on stateful signing without a storage assumption. Discussed in: [spec](../spec/turn-protocol.md) rule S2 and its explanation. Tracked in [#6](https://github.com/Roasbeef/pq-lightning-channels/issues/6).
+Blocks: relying on stateful signing without a storage assumption. Discussed in: [spec](../spec/01-turn-protocol.md) rule S2 and its explanation. Tracked in [#6](https://github.com/Roasbeef/pq-lightning-channels/issues/6).
 
 **Fold P4 (NoLeafReuse) into P5 (ExactReplay)?**
 
 With the leaf index equal to the commitment number, P4 is implied by P5 in the TLA+ model, the ledger harness and the P model, since every signature is by the peer of the commitment's owner. Both names are kept because the rule map and the mutant tables name `NoLeafReuse`. Decide whether to keep two names for one property.
 
-Blocks: nothing; it is a cleanup of the spec, the model and the harness. Discussed in: [spec](../spec/turn-protocol.md) properties; `tla/TurnProtocol.tla`; `ledger/harness_test.go`. Tracked in [#7](https://github.com/Roasbeef/pq-lightning-channels/issues/7).
+Blocks: nothing; it is a cleanup of the spec, the model and the harness. Discussed in: [spec](../spec/01-turn-protocol.md) properties; `tla/TurnProtocol.tla`; `ledger/harness_test.go`. Tracked in [#7](https://github.com/Roasbeef/pq-lightning-channels/issues/7).
 
 **What a node does with a local command between reconnecting and the peer's channel_reestablish**
 
 The spec does not say. `chanfsm` refuses add, fulfill, fail, sign and request while disconnected and while reestablishing ("no ledger until reestablished"), and the P model refuses them too. Whether the spec should require a refusal, or queue the command, is open.
 
-Blocks: a complete reconnection section in the spec. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md); [reconnection](concepts/reconnection.md). The replay bridge maps the two sides' refusals and counts 44 of them in its recorded traces ([P model](implementation/pmodel.md)). Tracked in [#9](https://github.com/Roasbeef/pq-lightning-channels/issues/9).
+Blocks: a complete reconnection section in the spec. Discussed in: [spec](../spec/01-turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md); [reconnection](concepts/reconnection.md). The replay bridge maps the two sides' refusals and counts 44 of them in its recorded traces ([P model](implementation/pmodel.md)). Tracked in [#9](https://github.com/Roasbeef/pq-lightning-channels/issues/9).
 
 **What a node does if the peer's first message is not channel_reestablish**
 
 BOLT 2 requires `channel_reestablish` first, and a restored ledger has no way to take any other message. `chanfsm` fails the channel with `ErrReestablishFirst` and the P model does the same, but the spec is silent.
 
-Blocks: the same section. Discussed in: [spec](../spec/turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md) (what is not covered). Tracked in [#10](https://github.com/Roasbeef/pq-lightning-channels/issues/10).
+Blocks: the same section. Discussed in: [spec](../spec/01-turn-protocol.md) section 11; [chanfsm README](../../chanfsm/README.md) (what is not covered). Tracked in [#10](https://github.com/Roasbeef/pq-lightning-channels/issues/10).
 
 **What remains of the receiver-side leaf check**
 
 `pqsig.Verify` now checks that the leaf named in a stateful signature equals the commitment's height, in the form the SHRINCS encoding of btcd pull request 2707 allows. That check is in `pqsig`, not in the ledger or the state machine, and no spec rule requires it. A stateless signature has no leaf, so it is tied to its height only by the message `chansig` signs. Whether the spec should state both as rules is open.
 
-Blocks: a spec rule for the check; any change of SHRINCS encoding. Discussed in: [spec](../spec/turn-protocol.md) section 11; [pqsig](implementation/pqsig.md). Tracked in [#11](https://github.com/Roasbeef/pq-lightning-channels/issues/11).
+Blocks: a spec rule for the check; any change of SHRINCS encoding. Discussed in: [spec](../spec/01-turn-protocol.md) section 11; [pqsig](implementation/pqsig.md). Tracked in [#11](https://github.com/Roasbeef/pq-lightning-channels/issues/11).
 
 **The latency of turn taking, and whether an idle holder should yield unasked**
 
 An idle holder keeps the turn until asked (an interim ruling, spec section 9 point 5), so a node that does not hold the turn pays one round trip before it can send. Nothing has measured this, and real signing times add to every turn ([cost of signing](concepts/cost-of-signing.md)).
 
-Blocks: fixing the spec's point 5. Discussed in: [spec](../spec/turn-protocol.md) sections 9 and 11; [next.md](../next.md). Tracked in [#12](https://github.com/Roasbeef/pq-lightning-channels/issues/12).
+Blocks: fixing the spec's point 5. Discussed in: [spec](../spec/01-turn-protocol.md) sections 9 and 11; [next.md](../next.md). Tracked in [#12](https://github.com/Roasbeef/pq-lightning-channels/issues/12).
 
 **Forwarding (P9) and data loss recovery**
 
 The ledger does not say which updates are locked in on which transition; under turn taking the non-holder learns that the holder's updates are locked in on the final `revoke_and_ack`. Data loss recovery, BOLT 2's `your_last_per_commitment_secret`, is not implemented: the ledger fails the channel where BOLT 2 would recover. The `Failed` state is not persisted, so a restarted node forgets that its channel failed.
 
-Blocks: any use of the machine in a real node. Discussed in: [next.md](../next.md); [spec](../spec/turn-protocol.md) section 11; [chanfsm](implementation/chanfsm.md). Tracked in [#13](https://github.com/Roasbeef/pq-lightning-channels/issues/13).
+Blocks: any use of the machine in a real node. Discussed in: [next.md](../next.md); [spec](../spec/01-turn-protocol.md) section 11; [chanfsm](implementation/chanfsm.md). Tracked in [#13](https://github.com/Roasbeef/pq-lightning-channels/issues/13).
 
 **Liveness is checked only with one HTLC id per node**
 
@@ -170,26 +170,26 @@ Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean READM
 
 ## Not yet filed as issues
 
-These came out of writing and revising the [channel spec](../spec/channel.md)
-on 2026-12-11. Its section 17 lists them with the rest.
+These came out of writing and revising the channel spec on 2026-12-11.
+[Appendix B](../spec/appendix-open.md#2-open-points) of the spec lists them with the rest.
 
 **The size of the reserve, and the cap on closing signatures**
 
 The reserve of funding-key leaves is provisional at 1,024, one bottom subtree of the SHRINCS node cache. Each closing signature a node makes, as closer or closee and for each fee it signs, spends one reserved leaf, so a node needs a cap on closing signatures in one close or a peer can spend its reserve with fee bumps. The value of the cap, what a node does when it is reached, and who pays when the closee is the node that signs statelessly are open.
 
-Blocks: the cooperative close once ECC leaves are disabled. Discussed in: [channel spec](../spec/channel.md) sections 12 and 13; [design.md](../design.md) (the funding key's budget).
+Blocks: the cooperative close once ECC leaves are disabled. Discussed in: [spec document 2](../spec/02-funding-and-messages.md) sections 3 and 9; [design.md](../design.md) (the funding key's budget).
 
 **pq-lightning-gossip's funding-key proof is stated against three leaves**
 
 The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves. The gossip repository was not changed.
 
-Blocks: a channel announcement that verifies against the funding output. Discussed in: [channel spec](../spec/channel.md) rule FO5; [funding tree](concepts/funding-tree.md).
+Blocks: a channel announcement that verifies against the funding output. Discussed in: [spec document 3](../spec/03-transactions-and-scripts.md) rule FO5; [funding tree](concepts/funding-tree.md).
 
 **Where the P-521 and SHRINCS values travel**
 
 The channel spec carries them in TLVs beside zeroed BOLT 2 fields, with placeholder type numbers, and has not decided against new messages. The size limit of the commitment transaction for this channel type has not been recomputed either.
 
-Blocks: a wire format. Discussed in: [channel spec](../spec/channel.md) sections 10.1 and 16.
+Blocks: a wire format. Discussed in: [spec document 2](../spec/02-funding-and-messages.md) section 4 and [appendix B](../spec/appendix-open.md) section 1.
 
 ## Contradictions and stale statements found
 
@@ -206,14 +206,14 @@ updated to match the tree.
   points at the current handoff.
 - The Go packages have not followed the owner's rulings of 2026-12-11.
   `chansig` and its README still describe three modes matching three funding
-  leaves, `pqsig` has no reserve of leaves, and `docs/spec/turn-protocol.md`
-  still speaks of the ECC half and the PQC half of `commitment_signed`, which
-  the channel spec maps to the ECC-leaf fields and the hybrid-leaf fields. The
-  code and the turn protocol were left as they are on purpose.
+  leaves, `pqsig` has no reserve of leaves, and the TLA+ README still speaks
+  of the ECC half and the PQC half of `commitment_signed`, which spec
+  document 2 maps to the ECC-leaf fields and the hybrid-leaf fields. The code
+  was left as it is on purpose.
 - The Delving topic is recorded as read "as of 2026-12-08 00:47 UTC" in a
   document dated 2026-12-07. Presumably a UTC time against a local date; the
   repository does not say.
 
 **PTLCs**
 
-Added to the [channel spec](../spec/channel.md) as section 19 on 2026-12-12, and described on the [PTLCs](concepts/ptlcs.md) page. Open: the adaptor signature on P-521 is a libp521 draft with no security proof; what a node does with a PTLC offered after it holds ECC leaves to be disabled, and whether pending PTLCs must be resolved first; how the payment point and the per-hop tweak travel in the onion, which is pq-sphinx's subject; and whether one shared two-key leaf should replace the timeout and claim leaves of an offered PTLC.
+Added to the channel spec as section 19 on 2026-12-12, now [spec document 4](../spec/04-ptlcs.md), and described on the [PTLCs](concepts/ptlcs.md) page. Open: the adaptor signature on P-521 is a libp521 draft with no security proof; what a node does with a PTLC offered after it holds ECC leaves to be disabled, and whether pending PTLCs must be resolved first; how the payment point and the per-hop tweak travel in the onion, which is pq-sphinx's subject; and whether one shared two-key leaf should replace the timeout and claim leaves of an offered PTLC.

@@ -535,3 +535,43 @@ and 19.7 now quote the computed figures. Open: the spec says the commitment
 signature is "about 855" bytes in places and uses 853 in the size tables.
 The package's README lists what the spec left unsaid about the wire format
 and what the model chose.
+
+## [2026-12-12] change | The spec split into four documents and two appendices
+
+`docs/spec/channel.md` (1,997 lines) and `docs/spec/turn-protocol.md` (609
+lines) were replaced by `docs/spec/README.md` and six documents:
+`01-turn-protocol.md` (the turn protocol, with its section numbers kept),
+`02-funding-and-messages.md` (feature bit, keys, the funding key's leaves,
+TLVs, establishment, `commitment_signed`, `revoke_and_ack`, reestablish,
+closing), `03-transactions-and-scripts.md` (base layer, trees, transactions,
+witnesses, what is signed, force close, ECC leaves enabled and disabled),
+`04-ptlcs.md` (section 19, restated as changes to the other three), and
+appendices `appendix-sizes.md` and `appendix-open.md`. The two old paths are
+stubs that map each old section to its new place, since Go, TLA+, P and Lean
+comments and the raw sources name them.
+
+Every rule identifier kept its text: a script extracted the 181 rule and
+property identifiers from both trees and found the same set, with 143 bodies
+identical after whitespace normalization and the rest differing only in
+cross-references (section numbers, and "open point 17.*n*", which is now
+"open point *n*") and in the new Lean column of the properties table.
+
+Each rule or section now names the formal artifact that covers it, with the
+name of the invariant, monitor or theorem, every name checked with `grep`:
+the TLA+ and P names and mutants for document 1, the Lean ledger and leaf
+theorems for P1 to P5, S2 and LF1 to LF2, and the Lean package on btclean's
+field codecs, schemas and size theorems for the TLVs and appendix A. Sections
+with nothing formal say "no formal model yet": all of document 3, the key
+derivations, the reserve, the funding flow and closing. The README states the
+standing of each kind of evidence.
+
+The reasons for the nine points the turn protocol settles moved to the design
+draft as "Points the turn protocol settles"; the PTLC replay argument was
+added to its PTLC section. The hash-beside-the-point variant, the leaf-reuse
+argument and the notes on `chansig`'s modes were cut from the spec, since the
+design draft already has them. Inbound links in the wiki, the index, the
+handoff, the design draft, the README, AGENTS.md and the package READMEs now
+point at the new files; anchors were checked by a script, since `make
+doc-check` does not check them. All 15 mermaid diagrams render with `mmdc`.
+The READMEs and comments under `docs/formal/` and in the code still cite old
+section numbers of `channel.md` and were not changed.

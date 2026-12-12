@@ -1,7 +1,7 @@
 # TLA+ model of the turn protocol
 
 `TurnProtocol.tla` is the turn-taking update protocol of
-[docs/spec/turn-protocol.md](../docs/spec/turn-protocol.md), written in
+[docs/spec/01-turn-protocol.md](../docs/spec/01-turn-protocol.md), written in
 PlusCal (the algorithm is in the comment block) and translated to TLA+ in
 the same file. The spec's rule map says which part of the model implements
 each rule. The model checks a small bounded instance exhaustively. That is
