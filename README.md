@@ -32,20 +32,22 @@ lacks. So this design starts from
 [BOLTs pull request 1330](https://github.com/lightning/bolts/pull/1330) (zero
 fee taproot channels on version 3 transactions) and moves it onto the new
 output type. Each output becomes a tree with the ECC leaves of that pull
-request and a mirror set of SHRINCS leaves. Revocation in the SHRINCS leaves
-is by hash, as it was before revocation keys. Updates use the turn-taking
+request and a set of hybrid leaves, in which each key check is followed by a
+SHRINCS key check. No leaf is spent by SHRINCS signatures alone. The hybrid
+revocation leaf also checks a hash, as revocation did before revocation keys. Updates use the turn-taking
 protocol of [BOLTs pull request 867](https://github.com/lightning/bolts/pull/867),
 with the changes the spec makes to it.
 
 ```text
 funding output:  root( ECC leaf: MuSig2 P-521 key
-                     | root( PQC leaf: both SHRINCS pq_funding_keys
-                           | combined leaf: MuSig2 key and both SHRINCS keys ) )
-hybrid signature:  ecc_len (2) | ecc | pqc_len (2) | pqc
+                     | hybrid leaf: MuSig2 key and both SHRINCS pq_funding_keys )
+chansig's hybrid signature:  ecc_len (2) | ecc | pqc_len (2) | pqc
 ```
 
-The funding tree has exactly three leaves, so its root follows from the four
-funding keys alone. The sources are recorded in [docs/raw/](docs/raw/), and
+The funding tree has exactly two leaves (the owner's ruling of 2026-12-11,
+which replaced an earlier tree with a third, SHRINCS-only leaf), so its root
+follows from the four funding keys alone. [The channel spec](docs/spec/channel.md)
+has every leaf, script and message field; none of it is built. The sources are recorded in [docs/raw/](docs/raw/), and
 [design.md](docs/design.md) says how much of each was read.
 
 ## Turn taking
@@ -87,11 +89,15 @@ the last leaf the channel stalls, and the simulation test pins that
 behaviour. What should happen there (a splice to fresh keys, stateless
 signing, or failing the channel) is an open question.
 
-## Three signature modes
+## Three signature modes in the code
 
-A channel type names its mode with one byte. ECC spends the ECC leaf, PQC
-spends the PQC leaf, and Hybrid carries both halves, which is what lets a
-channel fall back to SHRINCS if ECC leaves are disabled. The mode is not
+The design no longer has modes: a channel exchanges the ECC-leaf signatures
+and the hybrid-leaf signatures on every update, and only the hybrid ones once
+ECC leaves are disabled. The package `chansig` has not followed and still has
+the three modes of the earlier design, which this section describes. In it a
+channel type names its mode with one byte. ECC is the ECC signature alone, PQC
+is the SHRINCS signature alone, which matches no leaf of the design now, and
+Hybrid carries both halves. The mode is not
 signed, so each half of a hybrid signature stands alone, and the downgrade
 protection is the verifier's configured mode: a hybrid verifier requires
 both halves.

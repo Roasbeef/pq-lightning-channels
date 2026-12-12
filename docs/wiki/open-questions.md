@@ -2,7 +2,7 @@
 title: Open questions
 type: questions
 updated: 2026-12-11
-sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
+sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/channel.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
 # Open questions
@@ -16,7 +16,7 @@ delete the entry here.
 
 **How does a stateful pq_funding_key sign a channel announcement?**
 
-Leaf n signs commitment number n and there is no separate counter, so an announcement signed by the SHRINCS funding key has no commitment number to sign under, and so no leaf. Three options have been seen and none chosen: sign the announcement statelessly (14,083 bytes for `channel_announcement_2` against 4,107 with stateful funding signatures, by the gossip size script), use P-521 funding signatures only for announcements until a later phase, or reserve leaves for signatures that are not commitments.
+Leaf n signs commitment number n and there is no separate counter, so an announcement signed by the SHRINCS funding key has no commitment number to sign under, and so no leaf. Three options have been seen and none chosen: sign the announcement statelessly (14,083 bytes for `channel_announcement_2` against 4,107 with stateful funding signatures, by the gossip size script), use P-521 funding signatures only for announcements until a later phase, or reserve leaves for signatures that are not commitments. The owner's ruling of 2026-12-11 makes a reserve of the top leaves of each funding key for closing signatures and for a node's own commitment at broadcast; it is not assigned to announcements.
 
 Blocks: SHRINCS funding signatures on announcements in pq-lightning-gossip. Discussed in: the issue; [the commitment number is the leaf](concepts/commitment-number-is-leaf.md); [funding tree](concepts/funding-tree.md). Tracked in [#1](https://github.com/Roasbeef/pq-lightning-channels/issues/1).
 
@@ -28,7 +28,7 @@ Blocks: any text on splicing as the way out of an exhausted tree. Discussed in: 
 
 **The end of a funding key's tree is unspecified**
 
-A balanced tree of depth d covers commitment numbers 0 to 2^d - 1, about a million at depth 20. The design says the channel then splices or signs statelessly, but nothing in the spec, the TLA+ model or the ledger bounds the commitment number or says which happens, who decides, or how the peer learns of it. `pqsig` refuses to sign past the last leaf and makes the stateless path an explicit call, so for now the choice is the caller's.
+A balanced tree of depth d has 2^d leaves, about a million at depth 20, and by the owner's ruling of 2026-12-11 the top R of them (provisionally 1,024) are a reserve, so commitment numbers stop at 2^d - R. The same ruling allows both ways on: a splice to fresh funding keys, or stateless signing. The mechanism of each is open: nothing in the turn protocol, the TLA+ model or the ledger bounds the commitment number or says who decides or how the peer learns of it, and the code has no reserve. `pqsig` refuses to sign past the last leaf and makes the stateless path an explicit call, so for now the choice is the caller's.
 
 The deterministic simulation test found what the code does today (`TestSimulationLastLeaf` pins it): the holder signs the last leaf, and at the next height the signer returns its error before anything is sent. The machine has already persisted the turn, so it stays in `Signed`, and after a reconnection it replays the turn and fails to sign again. The channel neither advances nor fails, and the peer waits. That is a record of behaviour, not a ruling.
 
@@ -40,15 +40,17 @@ The implementation in btcd pull request 2707 computed the authentication path fr
 
 Blocks: a latency figure for turn taking with real signatures at depth 20. Discussed in: [cost of signing](concepts/cost-of-signing.md). Tracked in [#4](https://github.com/Roasbeef/pq-lightning-channels/issues/4).
 
-**When does a channel spend through the combined funding leaf?**
+**Can a PQC leaf check both kinds of key?**
 
-The funding tree has a P-521 MuSig2 leaf, a SHRINCS two-of-two leaf and a combined leaf that needs both. While the SHRINCS-only leaf exists, the combined leaf does not raise the bar for an attacker who can spend through either of the others, and nothing says when a channel uses it. It also assumes one script can check a P-521 signature and SHRINCS signatures together, which the base layer has not specified.
+The owner's rulings of 2026-12-11 answered the earlier form of this question, when a channel spends through the leaf that needs both kinds of signature: the SHRINCS-only leaf is gone, the funding tree has a P-521 MuSig2 leaf and a hybrid leaf, and every other output has ECC leaves and hybrid leaves. What remains is the assumption every hybrid leaf makes, that one PQC leaf can check a P-521 key and a SHRINCS key with separate checks, which the base layer has not specified. If the base layer gives its own hybrid key type instead, the scripts take that form, and the funding leaf, with one aggregate P-521 key and two SHRINCS keys, needs another shape.
 
-Blocks: stating what hybrid mode means on chain. Discussed in: [design.md](../design.md) (the funding output, open questions); [funding tree](concepts/funding-tree.md); [signature modes](concepts/signature-modes.md). Tracked in [#5](https://github.com/Roasbeef/pq-lightning-channels/issues/5).
+Blocks: every hybrid leaf script. Discussed in: [design.md](../design.md) (the funding output, open questions); [funding tree](concepts/funding-tree.md); [signature modes](concepts/signature-modes.md). Tracked in [#5](https://github.com/Roasbeef/pq-lightning-channels/issues/5).
 
 **A lost write before an unreceived commitment_signed is not detected**
 
 Dropping the separate leaf counter relied on `channel_reestablish` stopping a node that is behind its peer from signing. That does not cover losing only the write made just before a `commitment_signed` the peer never received: both nodes agree on the counters, and the node can sign the same commitment number again over different updates, which reuses a one-time leaf. The spec states the assumption that a completed write is never lost (rule S2). The question is whether that is acceptable for a one-time signature or whether something cheap, such as a write-ahead marker on separate storage, should be required.
+
+The rulings of 2026-12-11 lower what a reused leaf costs, by an argument and not a proof: with no leaf spent by SHRINCS signatures alone, a reused SHRINCS leaf does not by itself let the peer spend, because the hybrid leaf also needs a P-521 signature the peer cannot make alone. That holds only while P-521 is unbroken, so the persist rules stay and the question stands.
 
 Blocks: relying on stateful signing without a storage assumption. Discussed in: [spec](../spec/turn-protocol.md) rule S2 and its explanation. Tracked in [#6](https://github.com/Roasbeef/pq-lightning-channels/issues/6).
 
@@ -96,15 +98,15 @@ Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in:
 
 **The ECC half as a MuSig2 partial signature, and MuSig2 on P-521**
 
-The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves, whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11) and nothing in this repository uses it; the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
+The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves (the channel spec now has one for each of the two funding leaves, each with its own nonces), whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11) and nothing in this repository uses it; the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
 
 Blocks: the real ECC half; the P-521 swap changes `chansig/ecc.go` and `chansig/musig.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
 
-**How a channel names, negotiates and changes its signature mode**
+**How the two nodes agree that ECC leaves are disabled, and the three modes the code still has**
 
-`chansig` names a mode with one byte and a channel type is meant to fix it, matching the three funding leaves. No document says how the mode is negotiated, whether it can change during a channel's life (for example falling back to PQC when ECC leaves are disabled), or what the peers do on disagreement. `chansig` only ensures a change of mode never makes a leaf sign two messages.
+The owner's rulings of 2026-12-11 replaced the three signature modes with two states of one channel: ECC leaves enabled, when both sets of signatures are exchanged, and ECC leaves disabled, when only the hybrid-leaf signatures are. No document says how the two nodes agree on the moment of the change or what they do on disagreement. `chansig` still names three modes with one byte, from the three-leaf tree; its PQC mode matches no leaf of the design, and whether the package is reshaped to the two states is open.
 
-Blocks: stating the fallback the hybrid mode exists for. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md). Tracked in [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15).
+Blocks: stating the change of state as rules; matching `chansig` to the design. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md). Tracked in [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15).
 
 **The signed message tag and the deterministic ECC nonce**
 
@@ -120,19 +122,19 @@ Blocks: the cost of the per-commitment HTLC key. Discussed in: [design.md](../de
 
 **The base layer has no BIP text**
 
-Every script, leaf version, leaf hash, opcode and sighash flag in this repository is an assumption about a proposal with no BIP text. In particular it is unknown whether a signature can be checked against data on the stack; a way to verify one signature over a Merkle root of several transactions would remove the per-HTLC signatures.
+Every script, leaf version, leaf hash, opcode and sighash flag in this repository is an assumption about a proposal with no BIP text. Two further assumptions came with the rulings of 2026-12-11: that a signature commits to the leaf it is in, as BIP 342's does, and that a P-521 check inside a PQC leaf stays valid after ECC leaves are disabled. It is also unknown whether a signature can be checked against data on the stack; a way to verify one signature over a Merkle root of several transactions would remove the per-HTLC signatures.
 
 Blocks: anything on chain: scripts, transactions, vectors. Discussed in: [design.md](../design.md); [Delving source](sources/delving-3338.md). Tracked in [#18](https://github.com/Roasbeef/pq-lightning-channels/issues/18).
 
-**Fee bumping in PQC-only mode**
+**Fee bumping once ECC leaves are disabled**
 
 The commitment pays no fee; a child that spends the anchor does, and version 3 rules limit it to 1,000 virtual bytes (recalled, not re-read). A wallet input signed with a stateless SHRINCS signature is 5,777 witness bytes, about 1,444 virtual bytes, so a node cannot bump with one. It needs wallet outputs spendable with stateful signatures, unless the relay limit or the witness discount changes. The owner is to raise it with the authors of the base-layer proposal.
 
-Blocks: a channel that works once only PQC leaves do. Discussed in: [design.md](../design.md) (force close); [stack handoff](../stack-handoff.md). Tracked in [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
+Blocks: a channel that works once ECC leaves are disabled. Discussed in: [design.md](../design.md) (force close); [stack handoff](../stack-handoff.md). Tracked in [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 
 **max_accepted_htlcs against message size**
 
-A Lightning message is at most 65,535 bytes. With stateful HTLC signatures of about 645 bytes plus 132 for the ECC signature, one `commitment_signed` holds roughly 80 HTLCs, and 11 with stateless ones (arithmetic). The channel type either lowers `max_accepted_htlcs` from the 114 of pull request 1330 or splits the message.
+A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521 signatures of 132 bytes, one for each kind of leaf, and a stateful SHRINCS signature of about 645, so one `commitment_signed` holds 70 HTLCs, and 10 with stateless ones (arithmetic on the channel spec's provisional fields, 2026-12-11; before the rulings of that date the figures were roughly 80 and 11). The channel type either lowers `max_accepted_htlcs` from the 114 of pull request 1330 or splits the message.
 
 Blocks: the channel type's parameters. Discussed in: [design.md](../design.md); [stack handoff](../stack-handoff.md). Tracked in [#20](https://github.com/Roasbeef/pq-lightning-channels/issues/20).
 
@@ -150,7 +152,7 @@ Blocks: a dependency on released modules. Discussed in: [chanfsm README](../../c
 
 **The stateless path is unreachable, and the verifier's depth parameter**
 
-The state machine never asks for a stateless signature: `AllowStateless` in `chansig` and `SignStateless` in `pqsig` are used only by their own tests, and at the end of the tree the channel stalls. The spec gives the stateless signature no role yet. Separately, the `depth` argument of `pqsig.Verify` adds no security, since a stateful signature encodes its depth and the path is checked against the key's root; keeping it pins the peer's tree size as policy. Both were raised by the independent review of stage two as possible simplifications, and neither is a defect.
+The state machine never asks for a stateless signature: `AllowStateless` in `chansig` and `SignStateless` in `pqsig` are used only by their own tests, and at the end of the tree the channel stalls. The channel spec now gives the stateless signature two roles, past the last usable leaf and after a lost counter, and the code reaches neither. Separately, the `depth` argument of `pqsig.Verify` adds no security, since a stateful signature encodes its depth and the path is checked against the key's root; keeping it pins the peer's tree size as policy. Both were raised by the independent review of stage two as possible simplifications, and neither is a defect.
 
 Blocks: nothing. Discussed in: [pqsig](implementation/pqsig.md); [chansig](implementation/chansig.md). Tracked in [#24](https://github.com/Roasbeef/pq-lightning-channels/issues/24).
 
@@ -166,6 +168,29 @@ The ledger holds HTLC statuses and no values, and the spec leaves amounts out (s
 
 Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md). Tracked in [#26](https://github.com/Roasbeef/pq-lightning-channels/issues/26), which covers both findings from the Lean work.
 
+## Not yet filed as issues
+
+These came out of writing and revising the [channel spec](../spec/channel.md)
+on 2026-12-11. Its section 17 lists them with the rest.
+
+**The size of the reserve, and the cap on closing signatures**
+
+The reserve of funding-key leaves is provisional at 1,024, one bottom subtree of the SHRINCS node cache. Each closing signature a node makes, as closer or closee and for each fee it signs, spends one reserved leaf, so a node needs a cap on closing signatures in one close or a peer can spend its reserve with fee bumps. The value of the cap, what a node does when it is reached, and who pays when the closee is the node that signs statelessly are open.
+
+Blocks: the cooperative close once ECC leaves are disabled. Discussed in: [channel spec](../spec/channel.md) sections 12 and 13; [design.md](../design.md) (the funding key's budget).
+
+**pq-lightning-gossip's funding-key proof is stated against three leaves**
+
+The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves. The gossip repository was not changed.
+
+Blocks: a channel announcement that verifies against the funding output. Discussed in: [channel spec](../spec/channel.md) rule FO5; [funding tree](concepts/funding-tree.md).
+
+**Where the P-521 and SHRINCS values travel**
+
+The channel spec carries them in TLVs beside zeroed BOLT 2 fields, with placeholder type numbers, and has not decided against new messages. The size limit of the commitment transaction for this channel type has not been recomputed either.
+
+Blocks: a wire format. Discussed in: [channel spec](../spec/channel.md) sections 10.1 and 16.
+
 ## Contradictions and stale statements found
 
 These are recorded and not resolved here, except where a document was
@@ -179,6 +204,12 @@ updated to match the tree.
 - `docs/stack-handoff.md` lists C2 as work to do and says channels has no
   signatures. It is dated 2026-12-07 as a baseline; a note on its channels row
   points at the current handoff.
+- The Go packages have not followed the owner's rulings of 2026-12-11.
+  `chansig` and its README still describe three modes matching three funding
+  leaves, `pqsig` has no reserve of leaves, and `docs/spec/turn-protocol.md`
+  still speaks of the ECC half and the PQC half of `commitment_signed`, which
+  the channel spec maps to the ECC-leaf fields and the hybrid-leaf fields. The
+  code and the turn protocol were left as they are on purpose.
 - The Delving topic is recorded as read "as of 2026-12-08 00:47 UTC" in a
   document dated 2026-12-07. Presumably a UTC time against a local date; the
   repository does not say.

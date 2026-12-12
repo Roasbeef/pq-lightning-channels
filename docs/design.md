@@ -1,9 +1,14 @@
 # pq-lightning-channels: design draft
 
-Date: 2026-12-07. Status: draft for the owner to rule on. The owner's
-rulings of 2026-12-07 on the funding tree and on the funding key's leaf
-index are applied, and the owner's direction of 2026-12-07 on signature
-modes is in the section "Signature modes". What is implemented is the core
+Date: 2026-12-07, revised 2026-12-11. Status: draft for the owner to rule on.
+The owner's ruling of 2026-12-07 on the funding key's leaf index is applied.
+The owner's rulings of 2026-12-11 are applied throughout: no leaf is spent by
+SHRINCS signatures alone, the funding tree has two leaves, both sets of
+signatures are exchanged on every update, only ECC leaves are expected to be
+disabled, a reserve of funding-key leaves signs what has no commitment number,
+and a node that lost its counter signs statelessly at its own cost. They
+replace the three-leaf funding tree and the three signature modes of
+2026-12-07. What is implemented is the core
 channel state machine and the commitment signature, not a transaction, a script
 or a channel (see "Verification and the reference implementation"), and
 nothing here is proven. The base-layer proposal it builds on is itself a
@@ -45,6 +50,11 @@ stranded when that happens, and in the thread the authors confirm the
 intended shape: zero or more ECC leaves and at least one PQC leaf in the
 same tree.
 
+This design assumes that only the ECC leaf version is disabled, and that a
+P-521 signature checked inside a PQC leaf, as half of a hybrid, stays valid
+afterwards (an owner's ruling, 2026-12-11, stated as an assumption about the
+base layer). Every PQC leaf in this design is such a hybrid.
+
 SHRINCS has a 48-byte public key and two ways to sign under it. A stateful
 signature is 548 to 4,619 bytes and needs a leaf index that never
 repeats. A stateless signature is 5,777 bytes and needs no state. A
@@ -62,14 +72,23 @@ Three properties of SHRINCS shape everything below.
 ## Design in one paragraph
 
 The channel is PR 1330's channel, moved onto the new output type. Every
-output is a script tree with two halves. The ECC half is PR 1330's
-scripts with P-521 keys, and it is what the channel uses day to day: a
+output is a script tree with two kinds of leaf. An ECC leaf is PR 1330's
+script with P-521 keys, and it is what the channel uses day to day: a
 MuSig2 signature for the funding output, small witnesses, familiar
-machinery. The PQC half mirrors it with SHRINCS keys. On every state
-update, each side sends the signatures for both halves, so that at every
-moment each side holds a complete, valid exit that uses hash-based
-signatures only. If ECC leaves are disabled, the channel does not need to
-close. It stops exchanging ECC signatures and carries on.
+machinery. A hybrid leaf is the same condition with each key check followed
+by a SHRINCS key check, so that each signer gives a P-521 signature and a
+SHRINCS signature. No leaf is spent by SHRINCS signatures alone (an owner's
+ruling, 2026-12-11). On every state update, each side sends the signatures
+for both kinds of leaf, so that at every moment each side holds a complete,
+valid exit through hybrid leaves. The nodes expect to publish only the
+ECC-leaf signatures, and publish the hybrid ones if they must. If ECC leaves
+are disabled, the channel does not need to close. It stops exchanging
+ECC-leaf signatures and carries on with the hybrid ones.
+
+The reason for the ruling, as argued and not proven: a hybrid leaf is secure
+if either scheme is. A pure SHRINCS leaf beside it only lowers the bar to
+SHRINCS alone, and a hybrid leaf beside a pure SHRINCS leaf is never the
+rational spend, since it costs more and gives the spender nothing.
 
 ## Starting point: PR 1330
 
@@ -93,41 +112,37 @@ Changed, because there is no key path:
   the HTLC outputs, and spends `to_remote` by key path. Here each of those
   becomes a leaf.
 - PR 1330's funding output is a MuSig2 key spent by key path. Here it is a
-  MuSig2 key in an ECC leaf.
+  MuSig2 key in an ECC leaf, and the same key again in the hybrid leaf.
 
 ## The funding output
 
-The funding tree has exactly three leaves.
+The funding tree has exactly two leaves, both at depth 1 (an owner's ruling,
+2026-12-11). It replaces the tree of the ruling of 2026-12-07, which had a
+third leaf that two SHRINCS signatures spent alone.
 
 ```mermaid
 flowchart TD
     root["Funding output: Merkle root"]
-    ecc["ECC leaf<br/>P_agg OP_CHECKSIG<br/>P_agg = MuSig2 of both P-521 funding keys"]
-    pqc["PQC leaf<br/>pq_funding_A OP_CHECKSIGVERIFY<br/>pq_funding_B OP_CHECKSIG"]
-    both["Combined leaf<br/>P_agg OP_CHECKSIGVERIFY<br/>pq_funding_A OP_CHECKSIGVERIFY<br/>pq_funding_B OP_CHECKSIG"]
+    ecc["funding_ecc, ECC leaf<br/>P_agg OP_CHECKSIG<br/>P_agg = MuSig2 of both P-521 funding keys"]
+    hyb["funding_hybrid, hybrid leaf<br/>P_agg OP_CHECKSIGVERIFY<br/>pq_funding_1 OP_CHECKSIGVERIFY<br/>pq_funding_2 OP_CHECKSIG"]
     root --> ecc
-    root --> n1[" "]
-    n1 --> pqc
-    n1 --> both
+    root --> hyb
 ```
 
-The ECC leaf is one P-521 Schnorr signature made with MuSig2. The PQC leaf
-is a two-of-two with one SHRINCS signature each. The combined leaf needs
-both: the MuSig2 signature and the two SHRINCS signatures. The scripts,
-the leaf versions and the leaf hashes are assumptions, since the base layer
-has no BIP text. In particular the combined leaf assumes that one leaf can
-check a P-521 signature and SHRINCS signatures together; the proposal
-describes a hybrid as a kind of signature in a PQC leaf, not as separate
-checks.
+The ECC leaf is one P-521 Schnorr signature made with MuSig2. The hybrid leaf
+needs a MuSig2 signature under the same aggregate key and one SHRINCS
+signature from each node. The scripts, the leaf versions and the leaf hashes
+are assumptions, since the base layer has no BIP text. In particular the
+hybrid leaf assumes that one PQC leaf can check a P-521 key and SHRINCS keys
+with separate checks; the proposal describes a hybrid as a kind of signature
+in a PQC leaf, not as separate checks. If the base layer gives its own hybrid
+key type, the leaf takes that form.
 
 The tree has no other leaf, so its root follows from the four funding keys
-alone. A channel announcement reveals the three leaves and the funding keys
-sign it, as BOLTs PR 1371 does with `merkle_root_hash`. That proof is
-specified in pq-lightning-gossip (`docs/spec/pq-gossip.md`, "The
-funding-key proof").
-
-The ECC leaf sits one level above the other two, so the path that is used
-most has the shortest proof.
+alone. A channel announcement reveals the leaves and the funding keys sign
+it, as BOLTs PR 1371 does with `merkle_root_hash`. That proof is specified
+in pq-lightning-gossip (`docs/spec/pq-gossip.md`, "The funding-key proof"),
+where it is still stated against the earlier tree and needs revising.
 
 MuSig2 is still worth using without a key path. It makes the common spend
 one signature and one key where a script two-of-two would be two of each.
@@ -139,118 +154,175 @@ exists in the libp521 repository (`docs/wiki/specs/musig2.md`, read
 66-byte x-only key, a 134-byte nonce pair, a 66-byte partial signature and a
 132-byte final signature. It is unreviewed and makes no claim that the BIP 327
 security argument carries over. This design depends on that work and does not
-attempt it. The sizes elsewhere in this draft still assume a 67-byte key.
+attempt it. Since the hybrid leaf holds the MuSig2 key, the dependence lasts
+for the life of the channel, not only until ECC leaves are disabled.
+
+A signature is assumed to commit to the leaf it is in, as BIP 342 extends BIP
+341's signature message with the leaf hash (recalled, not re-read). The
+MuSig2 signature for the ECC leaf and the one for the hybrid leaf are then
+over different messages, so each commitment needs two MuSig2 sessions, each
+with its own pair of nonces.
 
 ## Keys
 
 Each party has two sets of channel keys.
 
-| Purpose | ECC half (P-521) | PQC half (SHRINCS) |
+| Purpose | P-521 | SHRINCS |
 |---|---|---|
 | Funding | `funding_pubkey`, in the MuSig2 key | `pq_funding_key`, fixed until the next splice |
-| Revocation | `revocation_basepoint`, tweaked per commitment as today | `pq_revocation_key`, fixed. Revocation is by hash, see below |
+| Revocation | `revocation_basepoint`, tweaked per commitment as today | `pq_revocation_key`, fixed, with a hash check, see below |
 | Delayed payment | `delayed_payment_basepoint`, tweaked | `pq_delayed_key`, fixed |
 | HTLC | `htlc_basepoint`, tweaked | `pq_htlc_key`, fresh for each commitment |
-| Payment (`to_remote`) | `payment_basepoint`, static | `pq_payment_key`, fixed |
+| Payment (`to_remote`, and direct HTLC spends) | `payment_basepoint`, static | `pq_payment_key`, fixed |
 
-The ECC column is PR 1330's key set on a different curve. P-521 is a
+The P-521 column is PR 1330's key set on a different curve. P-521 is a
 prime-order curve, so the tweak derivations carry over in principle, with
-the same caveat about hashing to a 521-bit scalar.
+the same caveat about hashing to a 521-bit scalar. The P-521 keys appear in
+ECC leaves and in hybrid leaves, and a hybrid leaf uses the same tweaked
+per-commitment key as the ECC leaf for the same condition. The SHRINCS keys
+appear only in hybrid leaves.
 
-The PQC column cannot be derived per commitment. Three consequences.
+The SHRINCS column cannot be derived per commitment. Three consequences.
 
-**Revocation is by hash.** The per-commitment secret and its shachain stay
-exactly as they are. In a PQC leaf the revocation condition is "the
-remote's fixed revocation key signs, and the witness contains the
-per-commitment secret":
+**The revocation hash.** The per-commitment secret and its shachain stay
+exactly as they are. In a hybrid leaf the revocation condition is "the
+revocation key signs, the witness contains the per-commitment secret, and
+the remote's fixed SHRINCS revocation key signs":
 
 ```text
+<revocation_pubkey> OP_CHECKSIGVERIFY
 OP_SHA256 <SHA256(per_commitment_secret)> OP_EQUALVERIFY
 <remote pq_revocation_key> OP_CHECKSIG
 ```
 
-Only the remote can use it, because its signature is required, and only
-after the local side has revealed the secret in `revoke_and_ack`. This is
-the revocation-hash construction Lightning used before revocation keys.
+Only the remote can use it, and only after the local side has revealed the
+secret in `revoke_and_ack`. The hash check is the revocation-hash
+construction Lightning used before revocation keys. The node that signs a
+commitment needs the hash before it signs, so the hash travels where BOLT 2
+sends the per-commitment point (provisional, kept by the owner on
+2026-12-11).
 
-**The HTLC key is fresh for each commitment, and stateful.** This is the
-key that signs second-level HTLC transactions for the other side, one per
-HTLC, on every update. The sender of `commitment_signed` generates a new
-SHRINCS key for that commitment, with a stateful tree just large enough
-for the HTLCs in it, and includes the public key in the message. Each leaf
-signs one HTLC transaction. The key is derived from a channel seed, the
-commitment number and a hash of the transactions it signs, so a
-retransmission reproduces the same signatures and a different set of
-transactions can never reuse a leaf. It is never used again, so there is
-no long-lived counter to protect.
+**The HTLC keys are fresh for each commitment, and stateful.** A two-key
+HTLC leaf holds one SHRINCS key from each node.
+
+The signer's key signs second-level HTLC transactions for the other side,
+one per HTLC, on every update. The sender of `commitment_signed` generates a
+new SHRINCS key for that commitment, with a stateful tree that has exactly
+one leaf for each second-level transaction, and includes the public key in
+the message. It derives the key from a channel seed, the commitment number
+and a hash of the commitment's contents other than the SHRINCS HTLC keys:
+the balances, and for each untrimmed HTLC its id, direction, amount, payment
+hash and expiry. So a retransmission reproduces the same signatures and a
+different commitment at the same number gets a different key and can never
+reuse a leaf. The hash leaves the keys out because the transactions the key
+signs spend outputs whose scripts contain it; an earlier edition of this
+draft hashed "the transactions it signs", which is circular. The key is
+never used again, so there is no long-lived counter to protect.
+
+The owner's key is also per commitment. The owner derives it and sends it
+ahead, with the revocation hash, and it signs at most once for each HTLC,
+when the owner broadcasts that commitment.
+
+Both are provisional rules made on the owner's direction of 2026-12-11 to
+close the gaps the spec draft found.
 
 **Fixed keys that sign rarely use the stateful path.** `pq_delayed_key`,
 `pq_payment_key` and `pq_revocation_key` sign only when a commitment is on
-chain. If the node has lost state, it signs statelessly.
+chain, each from its own counter. The remote node's direct spends of an HTLC
+output, the success path of an offered HTLC and the timeout path of a
+received one, are signed in the hybrid leaf by its fixed `pq_payment_key` and
+not by a per-commitment key (provisional, the owner's direction of
+2026-12-11). If a node has lost a counter, it signs statelessly with that key
+and bears the cost of the larger signature (an owner's ruling, 2026-12-11).
 
 ## Commitment outputs
 
-Each output is one tree with ECC leaves and PQC leaves for the same
-conditions.
+Each output is one tree with ECC leaves and hybrid leaves for the same
+conditions. There is no leaf with SHRINCS keys alone on any output (an
+owner's ruling, 2026-12-11). The hybrid scripts below are the forms given
+with the ruling. They are provisional and rest on the assumption stated for
+the funding output: separate checks of a P-521 key and a SHRINCS key in one
+PQC leaf.
 
 **`to_local`**
 
-| Leaf | Version | Script |
+| Leaf | Kind | Script |
 |---|---|---|
 | Delay | ECC | `<local_delayedpubkey> OP_CHECKSIGVERIFY <to_self_delay> OP_CHECKSEQUENCEVERIFY` |
 | Revocation | ECC | `<revocation_pubkey> OP_CHECKSIG` |
-| Delay | PQC | `<local pq_delayed_key> OP_CHECKSIGVERIFY <to_self_delay> OP_CHECKSEQUENCEVERIFY` |
-| Revocation | PQC | the hash construction above |
+| Delay | hybrid | `<local_delayedpubkey> OP_CHECKSIGVERIFY <local pq_delayed_key> OP_CHECKSIGVERIFY <to_self_delay> OP_CHECKSEQUENCEVERIFY` |
+| Revocation | hybrid | the revocation script above |
 
 **`to_remote`**
 
-| Leaf | Version | Script |
+| Leaf | Kind | Script |
 |---|---|---|
 | Payment | ECC | `<remotepubkey> OP_CHECKSIG` |
-| Payment | PQC | `<remote pq_payment_key> OP_CHECKSIG` |
+| Payment | hybrid | `<remotepubkey> OP_CHECKSIGVERIFY <remote pq_payment_key> OP_CHECKSIG` |
 
-**HTLC outputs.** Six leaves: timeout, success and revocation, in each
-version. The ECC leaves are PR 1330's. The PQC timeout and success leaves
-are the same scripts with `pq_htlc_key` for both parties, and the PQC
-revocation leaf is the hash construction.
+**HTLC outputs.** Six leaves: timeout, success and revocation, of each kind.
+The ECC leaves are PR 1330's. A hybrid timeout or success leaf is PR 1330's
+version 3 script with each key check followed by the matching SHRINCS key
+check: the per-commitment `pq_htlc_key` of the same node in a two-key leaf,
+and the remote's `pq_payment_key` in a leaf the remote spends directly. The
+hybrid revocation leaf is the revocation script above. The spec lists every
+script ([channel spec](spec/channel.md), section 7).
 
-One change applies to both versions. Today's scripts check the payment
+One change applies to every HTLC leaf. Today's scripts check the payment
 preimage against a 160-bit hash. In this channel type the scripts check
 `OP_SHA256 <payment_hash>` in full. A 160-bit hash leaves about 80 bits
 against a quantum preimage search, which is below the level of everything
 else here, and the 12 extra bytes are inside a leaf.
 
 **Second-level HTLC transactions** pay to a tree with the same four leaves
-as `to_local`.
+as `to_local`. Through a hybrid leaf they are spent with plain P-521
+signatures and SHRINCS signatures, not MuSig2.
 
 **The anchor** is PR 1330's, unchanged.
 
+**Tree shapes.** The funding tree and `to_remote` have two leaves at depth
+1. `to_local` and the second-level output have four at depth 2. An HTLC tree
+is the branch of its ECC half and its hybrid half, with the timeout and
+success leaves at depth 3 and the revocation leaf of each half at depth 2
+(provisional, fixed in the spec).
+
+Every tree with a revocation leaf differs from one commitment to the next,
+through the revocation hash and the tweaked P-521 keys. `to_remote` is the
+same in every commitment on purpose, so that a node that lost its state can
+find its output.
+
 ## What is signed on each update
 
+Both sets of signatures are exchanged on every update (an owner's ruling,
+2026-12-11). Since a signature commits to its leaf, the P-521 signature for
+an ECC leaf and the one for the hybrid leaf are separate signatures.
 `commitment_signed` carries, for the receiver's new commitment:
 
-| Signature | Key | Count | Size each |
-|---|---|---:|---:|
-| MuSig2 partial signature and nonce | P-521 funding key | 1 | about 200 |
-| HTLC signatures, ECC leaves | P-521 HTLC key | N | about 132 |
-| Commitment signature, PQC leaf | `pq_funding_key` | 1 | about 855 stateful, 5,777 stateless |
-| `pq_htlc_key` for this commitment | | 1 | 48 |
-| HTLC signatures, PQC leaves | this commitment's `pq_htlc_key` | N | about 645 |
+| Signature | Key | For leaf | Count | Size each |
+|---|---|---|---:|---:|
+| MuSig2 partial signature and nonce | P-521 funding key | funding, ECC | 1 | 200 |
+| MuSig2 partial signature and nonce | P-521 funding key | funding, hybrid | 1 | 200 |
+| Commitment signature | `pq_funding_key` | funding, hybrid | 1 | about 855 stateful, 5,777 stateless |
+| `pq_htlc_key` for this commitment | | | 1 | 48 |
+| HTLC signatures | P-521 HTLC key | HTLC, ECC | N | 132 |
+| HTLC signatures | P-521 HTLC key | HTLC, hybrid | N | 132 |
+| HTLC signatures | this commitment's `pq_htlc_key` | HTLC, hybrid | N | about 645 |
 
 N is the number of untrimmed HTLCs. All sizes are arithmetic. The P-521
-sizes assume a 66-byte scalar and a 67-byte compressed point; the proposal
-has not fixed an encoding. The stateful SHRINCS sizes assume a balanced
-tree, about 533 + 16d bytes at depth d, with d = 20 for the funding key
-and d = 7 for a per-commitment HTLC key.
+sizes are the libp521 draft's: a 66-byte partial signature with a 134-byte
+nonce pair, and a 132-byte signature. The proposal has not fixed an
+encoding. The stateful SHRINCS sizes assume a balanced tree, about
+533 + 16d bytes at depth d, with d = 20 for the funding key and d = 7 for a
+per-commitment HTLC key.
 
-The receiver verifies every signature in both halves before it revokes its
-previous commitment. A state for which the PQC half is missing or invalid
-is not a state.
+The receiver verifies every signature of both sets before it revokes its
+previous commitment. A state for which the hybrid-leaf signatures are
+missing or invalid is not a state.
 
-The ECC and PQC signatures are over the same transactions. A witness is
-not part of a transaction id, so the commitment has one id whichever leaf
-spends the funding output, and the second-level transactions signed for it
-are valid either way.
+All of the signatures are over the same transactions. A witness is not part
+of a transaction id, so the commitment has one id whichever leaf spends the
+funding output, and the second-level transactions signed for it are valid
+either way.
 
 ### The funding key's budget
 
@@ -259,7 +331,7 @@ There are two ways to run it.
 
 *Stateful.* Leaf *n* of a node's `pq_funding_key` signs the peer's
 commitment number *n*: the commitment number is the leaf index. There is
-no separate counter to persist. A node already writes the commitment it
+no separate counter to persist for commitments. A node already writes the commitment it
 signs before it releases the signature (spec rule S2), and turn taking
 with exact replay gives one transaction per commitment number, so a
 retransmission signs the same message with the same leaf. A node whose
@@ -270,9 +342,22 @@ A tree does not have 2^48 leaves, the range of BOLT 2's commitment
 numbers. All of a tree's leaves are generated when the key is made. A
 balanced tree of depth 20 has about a million, at about 855 bytes a
 signature, and costs 547,649,022 compressions to generate (from the
-SHRINCS spec's table). Depth 16 has 65,536 and costs 34,502,142. Once the
-commitment number passes the last leaf, the channel splices to fresh
-funding keys or signs statelessly.
+SHRINCS spec's table). Depth 16 has 65,536 and costs 34,502,142.
+
+The top R leaves of the tree are a reserve (an owner's ruling, 2026-12-11).
+They sign what has no commitment number: a closing transaction, one leaf for
+each closing signature a node makes as closer or closee under the simplified
+close with RBF, and a node's own commitment when it broadcasts through the
+hybrid funding leaf. Commitment numbers stop at 2^d - R. Each reserved leaf
+is used under the same persist-before-release rule as a commitment leaf
+(spec rule S2), which needs a small persisted record of the reserve. R is
+provisional at 1,024, one bottom subtree of the SHRINCS node cache. A cap on
+closing signatures per close is needed so that a peer cannot spend a node's
+reserve with fee bumps, and its value is open.
+
+Past the last usable leaf, a channel may either splice to fresh funding keys
+or sign statelessly. Both are allowed (an owner's ruling, 2026-12-11). The
+mechanism of each is open.
 
 *Stateless.* 5,777 bytes and about 1.7 million compressions per update,
 with a budget of 2^40 that no channel will reach. The SHRINCS spec itself
@@ -281,7 +366,9 @@ a force close. That is true on chain. It is not true on the wire or in
 CPU: every update pays for it.
 
 Recommendation: stateful by default, stateless after the last leaf and
-after any restore from a backup. Stateful signing through `pqsig` has been
+after any restore from a backup. A node that has lost its counter signs
+statelessly with its own keys and bears the cost: the 5,777-byte signatures
+are its own and the peer's stay stateful (an owner's ruling, 2026-12-11). Stateful signing through `pqsig` has been
 measured, once on one machine: 7.1 ms at depth 8, 28 ms at depth 10 and 127 ms
 at depth 12, and in a separate single run at depth 20 key generation took 48.0
 s, one signature 55.2 s (854 bytes) and verification 95 microseconds. The
@@ -295,37 +382,62 @@ measured at 94 ms.
 
 ### Message size bounds the HTLC count
 
-A Lightning message is at most 65,535 bytes. With stateful HTLC
-signatures at about 645 bytes plus about 132 for the ECC signature, one
-`commitment_signed` holds roughly 80 HTLCs (arithmetic). PR 1330 already
-lowers `max_accepted_htlcs` to 114 for the 10 kvB limit on version 3
-transactions. So this channel type either lowers the limit further, to
-about 80, or splits `commitment_signed` across messages the way splicing
-already batches it. With stateless HTLC signatures the bound would be 11,
-which is why the per-commitment stateful key is in the design.
+A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521
+signatures of 132 bytes and a stateful SHRINCS signature of about 645, which
+with a two-byte length is 911 bytes, and the rest of the message is about
+1,423 bytes. One `commitment_signed` therefore holds 70 HTLCs (arithmetic,
+by the script behind the size tables below, on the spec's provisional
+fields). PR 1330 already lowers `max_accepted_htlcs` to 114 for the 10 kvB
+limit on version 3 transactions. So this channel type either lowers the
+limit further, to about 70, or splits `commitment_signed` across messages
+the way splicing already batches it. With stateless HTLC signatures the
+bound would be 10, which is why the per-commitment stateful key is in the
+design. Before the rulings of 2026-12-11, with one P-521 signature for each
+HTLC, these figures were roughly 80 and 11.
+
+### Leaf reuse and the hybrid leaf
+
+This is reasoning in prose and not a proof. When a leaf could be spent by
+SHRINCS signatures alone, a reused SHRINCS leaf could by itself hand the
+peer a spend. With no such leaf, every leaf that holds a SHRINCS key also
+needs a P-521 signature, and for the funding output that is a MuSig2
+signature the peer cannot make alone. So a reused SHRINCS leaf does not by
+itself let the peer spend. That holds only while P-521 is unbroken, which is
+the case the SHRINCS signatures exist not to depend on. The persist rules
+stay as they are.
 
 ## Signature modes
 
-The owner's direction of 2026-12-07 is that a channel can rely on the ECC
-signature at every level and also carry SHRINCS signatures, so that it can fall
-back to them. That is the hybrid mode. ECC-only and PQC-only are the other two
-modes. They match the three funding leaves: the ECC half spends the ECC leaf and
-the PQC half spends the PQC leaf, and a hybrid signature carries both halves.
-When a hybrid channel spends through the combined leaf is open (see the
-funding output). A channel type names its mode.
+The owner's direction of 2026-12-07 named three modes, hybrid, ECC-only and
+PQC-only, matching the three funding leaves of that date. The rulings of
+2026-12-11 replace them. With no leaf spent by SHRINCS alone, there is no
+PQC-only mode, and since both sets of signatures are exchanged on every
+update there is no ECC-only mode. A channel is in one of two states.
 
-The mode is not part of the signed message, so each half of a hybrid signature
-stands alone and a change of mode never makes a leaf sign two messages. Downgrade
-protection is the verifier's configured mode: a hybrid verifier requires both
-halves. The `chansig` package implements the three behind one signer and one
-verifier, and its README has the encoding, the sizes and the costs;
+| State | Signatures exchanged on an update |
+|---|---|
+| ECC leaves enabled | the ECC-leaf signatures and the hybrid-leaf signatures |
+| ECC leaves disabled | the hybrid-leaf signatures only |
+
+The state is not part of what a signature signs. The hybrid-leaf signatures
+are the same in both states, so the change of state never makes a leaf sign
+two messages. While ECC leaves are enabled the protection against a peer
+that withholds the hybrid set is the receiver's check: it requires both.
+
+The Go package `chansig` has not followed. It still implements the three
+modes of 2026-12-07 behind one signer and one verifier, and it is not
+changed by this revision. Its PQC mode, a SHRINCS signature alone, matches
+no leaf of this design. Its Hybrid mode carries one P-521 stand-in signature
+and one SHRINCS signature, each standing alone, where the ECC-enabled state
+needs two MuSig2 partial signatures and a SHRINCS signature. Its README has
+the encoding, the sizes and the costs, and
 [the wiki page](wiki/concepts/signature-modes.md) summarizes them.
 
-Two parts are stand-ins and are marked as such. The ECC half is secp256k1
-Schnorr where this design has P-521, and a single-signer signature where this
-design has a MuSig2 partial signature. How a channel negotiates its mode, and
-whether it may change it, is not written down (see
-[open questions](wiki/open-questions.md)).
+Two parts of `chansig` were stand-ins already and are marked as such. Its
+ECC half is secp256k1 Schnorr where this design has P-521, and a
+single-signer signature where this design has a MuSig2 partial signature.
+How the two nodes agree that ECC leaves are disabled is not written down
+(see [open questions](wiki/open-questions.md)).
 
 ## The update protocol: turn taking
 
@@ -359,9 +471,9 @@ sequenceDiagram
     participant A as A (has the turn)
     participant B
     A->>B: update_add_htlc (one or more)
-    A->>B: commitment_signed (ECC and PQC halves)
+    A->>B: commitment_signed (ECC-leaf and hybrid-leaf signatures)
     B->>A: revoke_and_ack
-    B->>A: commitment_signed (ECC and PQC halves)
+    B->>A: commitment_signed (ECC-leaf and hybrid-leaf signatures)
     A->>B: revoke_and_ack
     Note over A,B: the turn passes to B
 ```
@@ -388,8 +500,8 @@ the signer has to track.
 **The same holds for MuSig2 nonces.** The nonce bookkeeping in the simple
 taproot channels spec, with a list of nonces per active commitment in
 `revoke_and_ack` and `channel_reestablish`, exists because several
-commitments can be pending. With one in flight it reduces to one nonce
-each way per turn.
+commitments can be pending. With one in flight it reduces to one nonce for
+each funding leaf, so two, each way per turn.
 
 **Batching is natural.** Every signature in this design is expensive in
 bytes or in hashing, and a turn carries any number of updates under one
@@ -470,7 +582,8 @@ yet.
    update set at the same height.
 3. **Both halves or neither.** A node never revokes a commitment before it
    holds valid signatures for the next one in both the ECC and the PQC
-   half.
+   half, which are now the ECC-leaf signatures and the hybrid-leaf
+   signatures.
 4. **No leaf signs twice.** For `pq_funding_key`, whose leaf index is the
    commitment number, no commitment number is signed with two different
    messages, across any sequence of retransmissions, yields,
@@ -494,90 +607,114 @@ replayed into the Go code, which ties the model to the implementation.
 
 While ECC leaves are enabled, a force close uses the ECC leaves and looks
 like PR 1330's, with witnesses a few hundred bytes larger for the P-521
-signatures and the Merkle proofs.
+signatures and the Merkle proofs. These are the signatures the nodes expect
+to publish.
 
-Through the PQC leaves, with stateful signatures (arithmetic):
+Through the hybrid leaves, with stateful signatures (arithmetic, from the
+tables below):
 
 | Spend | Witness |
 |---|---:|
-| Funding output | two signatures of about 855, a 100-byte script, a proof: about 1.9 KB |
-| `to_local` after the delay | one signature of 548 or a little more, script, proof: about 0.7 KB |
-| HTLC second level | about 645 from the remote, about 565 local, script, proof: about 1.4 KB |
+| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of about 855, a 168-byte script, a proof: about 2.0 KB |
+| `to_local` after the delay | a P-521 signature of 132, a SHRINCS signature of 548 or a little more, script, proof: about 0.9 KB |
+| HTLC second level | two P-521 signatures, about 645 from the remote, about 565 local, script, proof: about 1.8 KB |
 
-With stateless signatures the funding spend is about 11.7 KB of witness.
+To spend the funding output through the hybrid leaf a node needs its own
+SHRINCS signature on its own commitment, which no update gave it. It makes
+that signature at broadcast with a leaf from the reserve (see "The funding
+key's budget"), or statelessly if it has lost its counter. With one node
+stateless the funding spend is about 7.0 KB of witness, and with both about
+11.9 KB.
 
 ### Witness sizes for each spend
 
-The tables below extend the three rows above to every spend, through each
-kind of leaf. All of it is arithmetic on assumed scripts and encodings; no
-transaction has been built. Sizes are in bytes. The witness total is the
-signatures, any other stack items, the script and the Merkle proof, with
-their length prefixes. The last column is the witness total divided by four,
-rounded up, so it leaves out the 41 bytes of the input that are not witness.
+The tables below give every spend, through each kind of leaf. All of it is
+arithmetic on assumed scripts and encodings; no transaction has been built.
+They were computed on 2026-12-11 by a script that is not in the repository,
+and replace the tables of the earlier edition, which had rows for leaves
+spent by SHRINCS alone and assumed a 67-byte key. Sizes are in bytes. The
+witness total is the signatures, any other stack items, the script and the
+Merkle proof, with their length prefixes and the item count. The last column
+is the witness total divided by four, rounded up, so it leaves out the 41
+bytes of the input that are not witness.
 
-The assumptions are these. A P-521 signature is 132 bytes and a key is 67. A
+The assumptions are these. A P-521 signature is 132 bytes, with no sighash
+byte counted, and a key is 66 bytes, the libp521 draft's x-only form. A
 SHRINCS key is 48 bytes and a stateful signature is 533 + 16d: 853 for the
 funding key at depth 20 and 645 for a per-commitment HTLC key at depth 7.
-The local signature on a second-level transaction is taken as 565, and a
-fixed key that signs rarely as 548, its smallest signature. The proof is one
-byte of leaf version and 32 bytes for each level, with no internal key. The
-funding tree's ECC leaf is at depth 1 and its other leaves at depth 2; the
-four-leaf trees are taken at depth 2 and the six-leaf HTLC trees at depth 3,
-though the shape of the HTLC tree is not fixed. The HTLC scripts are PR
-1330's version 3 scripts, read from its diff on 2026-12-11, with the full
-SHA-256 check in place of the 160-bit one.
+The owner's own SHRINCS signature on a second-level transaction is taken as
+565, and a fixed key that signs rarely as 548, its smallest signature. A
+stateless signature is 5,777. The proof is one byte of leaf version and 32
+bytes for each level, with no internal key. The tree shapes are the spec's:
+both funding leaves and both `to_remote` leaves at depth 1, the four-leaf
+trees at depth 2, and in the six-leaf HTLC trees the timeout and success
+leaves at depth 3 and the revocation leaves at depth 2. The HTLC scripts are
+PR 1330's version 3 scripts, read from its diff on 2026-12-11, with the full
+SHA-256 check in place of the 160-bit one, and the hybrid scripts are those
+of the [channel spec](spec/channel.md).
 
 Funding output:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
-| ECC leaf (MuSig2) | 132 | 69 | 33 | 238 | 60 |
-| PQC leaf, stateful | 1,706 | 100 | 65 | 1,880 | 470 |
-| Combined leaf, stateful | 1,838 | 169 | 65 | 2,082 | 521 |
-| PQC leaf, stateless | 11,554 | 100 | 65 | 11,728 | 2,932 |
+| ECC leaf (MuSig2) | 132 | 68 | 33 | 237 | 60 |
+| Hybrid leaf, stateful | 1,838 | 168 | 33 | 2,049 | 513 |
+| Hybrid leaf, one node stateless | 6,762 | 168 | 33 | 6,973 | 1,744 |
+| Hybrid leaf, both stateless | 11,686 | 168 | 33 | 11,897 | 2,975 |
+
+Balance outputs:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| `to_local` after the delay, ECC | 132 | 72 | 65 | 273 | 69 |
+| `to_local` after the delay, hybrid | 680 | 122 | 65 | 874 | 219 |
+| `to_remote`, ECC | 132 | 68 | 33 | 237 | 60 |
+| `to_remote`, hybrid | 680 | 118 | 33 | 838 | 210 |
 
 HTLC spends. The success rows also carry the 32-byte preimage, which is in
 the total and not in the signature column:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
-| Offered, timeout through the HTLC-timeout transaction, ECC | 264 | 138 | 97 | 504 | 126 |
-| Offered, timeout through the HTLC-timeout transaction, PQC | 1,210 | 100 | 97 | 1,416 | 354 |
-| Offered, success by the remote, ECC | 132 | 108 | 97 | 374 | 94 |
-| Offered, success by the remote, PQC | 645 | 89 | 97 | 870 | 218 |
-| Received, success through the HTLC-success transaction, ECC | 264 | 177 | 97 | 576 | 144 |
-| Received, success through the HTLC-success transaction, PQC | 1,210 | 139 | 97 | 1,488 | 372 |
-| Received, timeout by the remote, ECC | 132 | 74 | 97 | 307 | 77 |
-| Received, timeout by the remote, PQC | 645 | 55 | 97 | 803 | 201 |
-| Second-level output after the delay, ECC | 132 | 73 | 65 | 274 | 69 |
-| Second-level output after the delay, PQC | 548 | 54 | 65 | 673 | 169 |
+| Offered, timeout through the HTLC-timeout transaction, ECC | 264 | 136 | 97 | 502 | 126 |
+| Offered, timeout through the HTLC-timeout transaction, hybrid | 1,474 | 236 | 97 | 1,818 | 455 |
+| Offered, success by the remote, ECC | 132 | 107 | 97 | 373 | 94 |
+| Offered, success by the remote, hybrid | 680 | 157 | 97 | 974 | 244 |
+| Received, success through the HTLC-success transaction, ECC | 264 | 175 | 97 | 574 | 144 |
+| Received, success through the HTLC-success transaction, hybrid | 1,474 | 275 | 97 | 1,892 | 473 |
+| Received, timeout by the remote, ECC | 132 | 73 | 97 | 306 | 77 |
+| Received, timeout by the remote, hybrid | 680 | 123 | 97 | 907 | 227 |
+| Second-level output after the delay, ECC | 132 | 72 | 65 | 273 | 69 |
+| Second-level output after the delay, hybrid | 680 | 122 | 65 | 874 | 219 |
 
-Revocation spends. The PQC rows also carry the 32-byte per-commitment
+Revocation spends. The hybrid rows also carry the 32-byte per-commitment
 secret:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
-| `to_local`, ECC | 132 | 69 | 65 | 270 | 68 |
-| `to_local`, PQC | 548 | 85 | 65 | 737 | 185 |
-| HTLC output, ECC | 132 | 69 | 97 | 302 | 76 |
-| HTLC output, PQC | 548 | 85 | 97 | 769 | 193 |
-| Second-level output, ECC | 132 | 69 | 65 | 270 | 68 |
-| Second-level output, PQC | 548 | 85 | 65 | 737 | 185 |
+| `to_local`, ECC | 132 | 68 | 65 | 269 | 68 |
+| `to_local`, hybrid | 680 | 153 | 65 | 938 | 235 |
+| HTLC output, ECC | 132 | 68 | 65 | 269 | 68 |
+| HTLC output, hybrid | 680 | 153 | 65 | 938 | 235 |
+| Second-level output, ECC | 132 | 68 | 65 | 269 | 68 |
+| Second-level output, hybrid | 680 | 153 | 65 | 938 | 235 |
 
-A fixed key that has lost its state signs statelessly, and its 548 becomes
-5,777.
+A fixed key that has lost its counter signs statelessly, and its 548 becomes
+5,777. The 565 for the owner's HTLC signature is kept from the earlier
+edition; by the 533 + 16d formula it is a tree of depth 2, and a tree deep
+enough for 114 HTLCs is depth 7, which is 645.
 
 **Fee bumping needs attention.** The commitment pays no fee; a child that
 spends the anchor pays it. That child also spends one of the node's own
 outputs. Version 3 rules limit the child to 1,000 virtual bytes (BIP 431,
 recalled, not re-read). A wallet input signed with a stateless SHRINCS
 signature is 5,777 witness bytes, which is about 1,444 virtual bytes on its
-own. So in a world where only PQC leaves work, a node cannot bump its
-commitment with a statelessly signed input. It needs wallet outputs it
-can spend with stateful signatures, kept ready for this purpose, unless
-the consensus change discounts these witnesses or the relay limit changes.
-This is the most serious constraint found in this draft and it should go to
-the authors of the base-layer proposal.
+own. So once ECC leaves are disabled, a node cannot bump its commitment with
+a statelessly signed input. It needs wallet outputs it can spend with
+stateful signatures, kept ready for this purpose, unless the consensus
+change discounts these witnesses or the relay limit changes. This is the
+most serious constraint found in this draft and it should go to the authors
+of the base-layer proposal.
 
 The size limit on the commitment itself also needs recomputing for this
 channel type: the funding witness is larger, and every output script is 34
@@ -585,16 +722,26 @@ bytes if the new witness program is 32 bytes.
 
 ## When ECC leaves are disabled
 
-Because both halves are signed on every update, disabling ECC leaves does
-not strand a channel and does not force it to close. Both sides stop
-sending ECC signatures and nonces. Updates, force closes and cooperative
-closes go through PQC leaves. A cooperative close is then two fresh
-SHRINCS signatures, which can be stateful and small.
+Only the pure ECC leaves are expected to be disabled (an owner's ruling,
+2026-12-11). Because both sets of signatures are exchanged on every update,
+disabling them does not strand a channel and does not force it to close.
+Both sides stop sending the ECC-leaf signatures and their nonces, and keep
+exchanging the hybrid ones. P-521 and MuSig2 therefore stay for the life of
+the channel. Updates, force closes and cooperative closes go through hybrid
+leaves.
+
+A cooperative close is then a MuSig2 signature for the hybrid funding leaf
+and one fresh SHRINCS signature from each node, each made with a leaf from
+the reserve, so stateful and small. A node that has lost its counter signs
+its closing signatures statelessly: it is the one whose signature is 5,777
+bytes, and as closer it pays the fee for its own larger witness. The peer's
+signatures stay stateful (an owner's ruling, 2026-12-11).
 
 Until then, the channel's funds are exactly as safe as P-521. Anyone who
 can forge a P-521 signature can spend the funding output through its ECC
 leaf. That is inherent in having an ECC leaf, and it is the base-layer
-proposal's own trade.
+proposal's own trade. After ECC leaves are disabled, a spend needs both a
+P-521 signature and SHRINCS signatures.
 
 ## Moving existing channels
 
@@ -604,40 +751,51 @@ the migration path. A splice already replaces the funding output, so it
 can replace the funding keys with the two key sets above, and the same
 mechanism later renews a stateful funding key that is running out of
 leaves. PR 1324's nonce fields for splicing taproot channels are needed
-for the ECC half as they are.
+for the MuSig2 signatures as they are.
 
 The channel type needs a feature bit. Which, and whether it depends on
 82/83, is for the BOLT issue.
 
 ## Watchtowers
 
-A tower needs a signed justice transaction per revoked state. In the PQC
-half that is a SHRINCS signature by `pq_revocation_key` per state, made in
-advance. That key then signs once per update, like the funding key, and
+A tower needs a signed justice transaction per revoked state. Through a
+hybrid leaf that includes a SHRINCS signature by `pq_revocation_key` per
+state, made in advance. That key then signs once per update, like the funding key, and
 has the same choice between a large stateful tree and stateless
 signatures. A node that does not use a tower signs with it only on a
 breach.
 
 ## Variants the owner may want
 
-**A PQC-only channel type.** No ECC leaves anywhere, hybrid signatures in
-the PQC leaves. It removes the dependence on P-521 for safety today, and
-removes MuSig2 and half the signatures per update. It costs two SHRINCS
-signatures on chain for every close, including cooperative ones. It could
-be a second channel type sharing all of the PQC machinery.
+**A hybrid-only channel type.** No ECC leaves anywhere, only the hybrid
+leaves. This is the channel as it is after ECC leaves are disabled, chosen
+from the start. It removes the reliance on P-521 alone for safety today, and
+removes one of the two MuSig2 sessions and one of the two P-521 signatures
+for each HTLC on every update. It keeps MuSig2. It costs two SHRINCS
+signatures on chain for every close, including cooperative ones. It could be
+a second channel type sharing all of the machinery. An earlier edition
+described this variant as PQC-only, with MuSig2 removed, which no longer
+fits: there is no leaf spent by SHRINCS alone.
 
-**Hash revocation in the ECC half too.** One revocation mechanism in place
-of two, at 32 more witness bytes on a penalty spend. It moves the ECC half
-away from PR 1330, which costs review. Not recommended for the first
+**A nonce in each script, to vary the leaves per commitment.** Not adopted.
+It is not needed: every tree with a revocation leaf already differs per
+commitment through the revocation hash and the tweaked P-521 keys, which are
+still tweaked per commitment. `to_remote` is static on purpose, so that a
+node that lost its state can find its output.
+
+**The hash check in the ECC revocation leaf too.** One revocation script in
+place of two, at 32 more witness bytes on a penalty spend. It moves the ECC
+leaves away from PR 1330, which costs review. Not recommended for the first
 draft.
 
-**MuSig2 for the second-level HTLC transactions, in the ECC half.** A
+**MuSig2 for the second-level HTLC transactions, in the ECC leaves.** A
 sketch, not adopted. PR 1330 spends a second-level transaction with two plain
 signatures. With one commitment in flight the two could become one MuSig2
 signature, as the funding spend is. By the arithmetic of the size tables, the
 ECC witness of an HTLC-timeout spend would fall from 504 bytes to about 300,
-roughly 50 virtual bytes for each HTLC in a force close. The PQC half is
-unchanged, since SHRINCS does not aggregate.
+roughly 50 virtual bytes for each HTLC in a force close. The hybrid leaves
+are unchanged: by ruling they use plain P-521 signatures, and SHRINCS does
+not aggregate.
 
 The nonces would follow the simple taproot channels pattern. Each HTLC
 transaction needs a signing nonce from the node that signs it for its peer
@@ -663,8 +821,8 @@ signature has one sighash flag, so the whole signature would be
 rebuild the transaction around that input and output, where today only the
 broadcaster can. None of this has been modelled.
 
-**No second-level HTLC transactions in the PQC half.** This would remove
-the N signatures per update. It was considered and rejected: without the
+**No second-level HTLC transactions through the hybrid leaves.** This would
+remove 2N signatures per update. It was considered and rejected: without the
 second level, the HTLC timeout and the revocation delay cannot be
 separated, and every hop's CLTV delta would have to exceed its
 `to_self_delay`.
@@ -677,6 +835,11 @@ separated, and every hop's CLTV delta would have to exceed its
   Merkle root of several transactions would remove the per-HTLC
   signatures.
 - MuSig2 on P-521, and tweak derivation on P-521.
+- Whether a PQC leaf can check a P-521 key and a SHRINCS key with separate
+  checks, which every hybrid leaf assumes, or what the base layer's own
+  hybrid key looks like.
+- Whether a P-521 check inside a PQC leaf survives the disabling of ECC
+  leaves, which the design assumes.
 - The fee-bumping constraint above.
 - `max_accepted_htlcs` for this type, or batching.
 - Whether a per-commitment HTLC key may reuse one stateless component
@@ -684,9 +847,10 @@ separated, and every hop's CLTV delta would have to exceed its
   spec's cheapest key generation is 309,054 compressions, most of it the
   stateless component. This needs the part of the spec that was not read,
   and probably its authors.
-- When a channel spends the funding output through the combined leaf
-  rather than the ECC or the PQC leaf. The three-leaf tree is settled; its
-  use is not written down here.
+- The size of the reserve of funding-key leaves, provisional at 1,024, the
+  cap on closing signatures in one close, and who pays when the closee is
+  the node that signs statelessly.
+- How the two nodes agree that ECC leaves are disabled.
 - How the leaf index relates to the commitment number after a splice to
   fresh funding keys. Commitment numbers continue across a splice (BOLT 2
   splicing, recalled, not re-read), and a fresh tree starts at leaf 0, so
@@ -712,7 +876,7 @@ pq-lightning-channels/
   ledger/      The value model of the protocol state.
   chanfsm/     The protofsm state machine and its transition table.
   pqsig/       The SHRINCS half of commitment_signed.
-  chansig/     The commitment signature in three modes.
+  chansig/     The commitment signature, still in the three modes of 2026-12-07.
   script/      Script and tree construction for each output.
   commitment/  Commitment and HTLC transaction construction and signing.
   pmodel/      The P models and their recorded runs. The bridge is in `chanfsm`.

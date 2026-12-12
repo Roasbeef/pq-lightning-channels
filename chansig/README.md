@@ -2,8 +2,14 @@
 
 The signature in `commitment_signed`, in one of three modes behind one
 abstraction. A channel type names its mode with one byte (`Mode`): 1 is ECC,
-2 is PQC, 3 is Hybrid. These match the three leaves of the funding tree in
-`docs/design.md`: the ECC leaf, the PQC leaf and the combined leaf. The
+2 is PQC, 3 is Hybrid. These matched the funding tree of `docs/design.md` as
+it was on 2026-12-07, which had a leaf for each. The owner's rulings of
+2026-12-11 replaced that tree with two leaves, an ECC leaf and a hybrid leaf,
+and removed every leaf that SHRINCS signatures spend alone. This package was
+not changed: it still has the three modes, its PQC mode matches no leaf of the
+design, and the design's ECC-enabled state needs two MuSig2 partial signatures
+where Hybrid mode has one ECC signature. `docs/spec/channel.md` has the
+design as it stands. The
 package comment in `chansig.go` is the contract; this page records the
 choices, the measurements and what is left open.
 

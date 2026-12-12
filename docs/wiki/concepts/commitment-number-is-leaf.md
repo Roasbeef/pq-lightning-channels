@@ -1,8 +1,8 @@
 ---
 title: The commitment number is the leaf index
 type: concept
-updated: 2026-12-07
-sources: [docs/design.md, docs/spec/turn-protocol.md, pqsig/README.md, chanfsm/README.md]
+updated: 2026-12-11
+sources: [docs/design.md, docs/spec/turn-protocol.md, docs/spec/channel.md, pqsig/README.md, chanfsm/README.md]
 ---
 
 # The commitment number is the leaf index
@@ -32,9 +32,27 @@ to leaf c at height 255 - d in a balanced tree of depth d, a stateful
 signature spells out its leaf, and `Verify` requires that the leaf equal the
 commitment's height.
 
+Some signatures by the funding key have no commitment number: a closing
+transaction, and a node's own commitment when it broadcasts through the hybrid
+funding leaf. By the owner's ruling of 2026-12-11 the top R leaves of each
+tree are a reserve for them, R provisional at 1,024, and commitment numbers
+stop at 2^d - R. A reserved leaf is used under the same persist-before-release
+rule, which needs a small persisted record of the reserve
+([channel spec](../../spec/channel.md), section 12). `pqsig` knows no reserve
+yet. A channel announcement still has no leaf.
+
+The rulings also change what a reused leaf costs, as an argument and not a
+proof. No leaf is spent by SHRINCS signatures alone any more, so a reused
+SHRINCS leaf does not by itself let the peer spend: the hybrid leaf also
+needs a P-521 signature the peer cannot make alone. That holds only while
+P-521 is unbroken, so the persist rules stay as they are.
+
 Two limits follow. A tree has a fixed number of leaves (about a million at
-depth 20), after which the channel must splice or sign statelessly, and
-nothing in the spec or code bounds the commitment number. After a splice to
-fresh funding keys a new tree starts at leaf 0 while commitment numbers
-continue. Both are [open questions](../open-questions.md); signing cost is in
+depth 20). Past the last usable leaf a channel may either splice to fresh
+funding keys or sign statelessly (both allowed by the ruling of 2026-12-11,
+the mechanism of each open), and a node that lost its counter signs
+statelessly at its own cost. Nothing in the turn protocol or the code bounds
+the commitment number. After a splice to fresh funding keys a new tree starts
+at leaf 0 while commitment numbers continue. These are
+[open questions](../open-questions.md); signing cost is in
 [cost of signing](cost-of-signing.md).

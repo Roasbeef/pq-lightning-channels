@@ -1,7 +1,7 @@
 ---
 title: The chansig package
 type: implementation
-updated: 2026-12-07
+updated: 2026-12-11
 sources: [chansig/README.md, chansig/chansig.go, chansig/ecc.go, chansig/musig.go, chansig/pqc.go, chansig/hybrid.go]
 ---
 
@@ -12,6 +12,14 @@ sources: [chansig/README.md, chansig/chansig.go, chansig/ecc.go, chansig/musig.g
 signs the peer's commitment number over the caller's 32-byte digest;
 `NewVerifier(mode, keys)` is the object [`chanfsm`](chanfsm.md) calls through
 its `Verifier` interface. The package imports neither `chanfsm` nor `ledger`.
+
+The three modes come from the three-leaf funding tree of 2026-12-07. The
+owner's rulings of 2026-12-11 removed that tree and the modes with it: the
+design now has two funding leaves and two states of one channel, and no leaf a
+SHRINCS signature spends alone. The package was not changed. Its PQC mode
+matches no leaf of the design, and its Hybrid mode has one ECC signature where
+the design needs a MuSig2 partial signature for each of the two funding
+leaves.
 
 Each half signs a tagged hash of the half's number, the height and the digest,
 with a placeholder tag until the spec fixes one. The mode is not signed, so a
@@ -58,9 +66,10 @@ protocol's rules S2, C6 and E3 to E4 already give this for an honest peer, and
 the spec would state it.
 
 **Open points** (issue [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8)):
-which funding-tree leaf one partial signature serves, since the aggregate key is
-in both the ECC leaf and the combined leaf and a signature for one is not valid
-in the other; whether the aggregate key is tweaked by a script root or left
+which funding-tree leaf one partial signature serves, which the
+[channel spec](../../spec/channel.md) now answers with one partial signature for
+each of the two leaves, since the aggregate key is in both and a signature for
+one is not valid in the other; whether the aggregate key is tweaked by a script root or left
 untweaked inside a script leaf; where the outgoing signature bytes are
 persisted; whether the next nonce rides in `revoke_and_ack` or
 `commitment_signed`; how the nonce seed is derived; whether a store that refuses

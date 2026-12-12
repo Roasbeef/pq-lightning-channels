@@ -1,11 +1,11 @@
 ---
-title: "Source: owner direction of 2026-12-07"
+title: "Source: owner direction of 2026-12-07 and rulings of 2026-12-11"
 type: source
-updated: 2026-12-07
-sources: [docs/raw/2026-12-07-owner-direction.md, docs/next.md, docs/stack-handoff.md, docs/design.md]
+updated: 2026-12-11
+sources: [docs/raw/2026-12-07-owner-direction.md, docs/raw/2026-12-11-owner-rulings.md, docs/next.md, docs/stack-handoff.md, docs/design.md, docs/spec/channel.md]
 ---
 
-# Source: owner direction of 2026-12-07
+# Source: owner direction of 2026-12-07 and rulings of 2026-12-11
 
 The rulings that shape the design, as the handoffs record them: channels start
 from BOLTs pull request 1330 with turn taking from pull request 867; no
@@ -21,3 +21,23 @@ points at where each ruling is written down and marks the signature-mode
 wording as the agent's. Rulings are not to be relitigated without new
 evidence; the open owner decisions are on the
 [open questions page](../open-questions.md).
+
+## Rulings of 2026-12-11
+
+After reading the first draft of the [channel spec](../../spec/channel.md) the
+owner replaced two of the items above. The three-leaf funding tree became a
+two-leaf tree, and the three signature modes became two states of one channel.
+The rulings, as the [second raw record](../../raw/2026-12-11-owner-rulings.md)
+states them: no leaf is spent by SHRINCS signatures alone, so every output has
+ECC leaves and hybrid leaves; the funding tree has the MuSig2 leaf and the
+hybrid leaf; both sets of signatures are exchanged on every update and the
+nodes expect to publish only the ECC-leaf ones; only pure ECC leaves are
+expected to be disabled, after which the channel keeps the hybrid signatures;
+the top 1,024 leaves of each funding key, a provisional number, are a reserve
+for closing signatures and for a node's own commitment at broadcast; past the
+last usable leaf a channel may splice or sign statelessly; and a node that
+lost its counter signs statelessly at its own cost. The
+[funding tree](../concepts/funding-tree.md) and
+[signature modes](../concepts/signature-modes.md) pages state the result. The
+Go code has not followed: `chansig` still has three modes and `pqsig` has no
+reserve.

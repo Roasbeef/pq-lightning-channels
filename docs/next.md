@@ -25,6 +25,7 @@ one has had none.
 | Artifact | Path | State |
 |---|---|---|
 | Spec | [spec/turn-protocol.md](spec/turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
+| Channel spec | [spec/channel.md](spec/channel.md) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 26 provisional choices and 17 open points; nothing built, and `chansig` and `pqsig` have not followed |
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
@@ -116,19 +117,30 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
   (Owner, 2026-12-07, issue 23.)
 - The in-flight commitment and its digest, and the turn's updates, are
   written in one write before the `commitment_signed` is released (rule S2).
-- The funding tree has exactly three leaves: P-521 with MuSig2, SHRINCS
-  two-of-two, and a combined leaf that needs both. There is no identity leaf.
+- The funding tree has exactly two leaves: P-521 with MuSig2, and a hybrid
+  leaf that needs the MuSig2 signature and a SHRINCS signature from each node.
+  No output has a leaf spent by SHRINCS signatures alone. (Owner, 2026-12-11,
+  replacing the tree of 2026-12-07, which had a third, SHRINCS two-of-two
+  leaf.) There is no identity leaf.
   The funding keys sign the channel announcement over the revealed leaves;
   pq-lightning-gossip specifies that. (Owner, 2026-12-07.)
 - The commitment number is the stateful leaf index of `pq_funding_key`: leaf n
   signs the peer's commitment n, and there is no separate counter. No
   commitment number is ever signed with two different messages (P4,
   `NoLeafReuse`). (Owner, 2026-12-07.)
-- Signature modes: a channel can rely on the ECC signature at every level and
-  also carry SHRINCS signatures so that it can fall back to them (hybrid), with
-  ECC-only and PQC-only as the other two modes, matching the three funding
-  leaves. The mode is not signed, so each half of a hybrid signature stands
-  alone. The ECC half is a stand-in (secp256k1 for P-521, single-signer
+- Both sets of signatures, for the ECC leaves and for the hybrid leaves, are
+  exchanged on every update, and the nodes expect to publish only the ECC-leaf
+  ones. Only pure ECC leaves are expected to be disabled, after which the
+  channel keeps exchanging the hybrid ones. The top 1,024 leaves of each
+  funding key (provisional) are a reserve for closing signatures and a node's
+  own commitment at broadcast. Past the last usable leaf a channel may splice
+  or sign statelessly, and a node that lost its counter signs statelessly at
+  its own cost. (Owner, 2026-12-11; in [design.md](design.md) and
+  [spec/channel.md](spec/channel.md). Not applied to the code.)
+- Signature modes in `chansig`, which the rulings of 2026-12-11 overtook and
+  the package has not followed: hybrid, ECC-only and PQC-only, matching the
+  funding leaves of 2026-12-07. The mode is not signed, so each half of a
+  hybrid signature stands alone. The ECC half is a stand-in (secp256k1 for P-521, single-signer
   Schnorr for a MuSig2 partial signature). (Owner, 2026-12-07; stated in
   [design.md](design.md), "Signature modes".)
 

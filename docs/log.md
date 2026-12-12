@@ -368,3 +368,51 @@ remote node's direct spend of an HTLC output, and which leaf of
 `pq_funding_key` signs a closing transaction or a node's own commitment at
 broadcast. They are in section 17 of the new spec and were not added to the
 open-questions page.
+
+## [2026-12-11] change | The owner's rulings of 2026-12-11: hybrid leaves, a two-leaf funding tree, a reserve
+
+Applied seven rulings the owner made after reading the first draft of
+`docs/spec/channel.md`, recorded in `docs/raw/2026-12-11-owner-rulings.md`. No
+output has a leaf spent by SHRINCS signatures alone: every tree has ECC leaves
+and hybrid leaves, where a hybrid leaf follows each key check with the matching
+SHRINCS key check. The funding tree has two leaves, the MuSig2 leaf and the
+hybrid leaf, in place of the three of 2026-12-07. Both sets of signatures are
+exchanged on every update. Only ECC leaves are expected to be disabled, after
+which the channel keeps the hybrid signatures, so P-521 and MuSig2 stay for its
+life. The top 1,024 leaves of each funding key, a provisional number, are a
+reserve for closing signatures and a node's own commitment at broadcast. Past
+the last usable leaf a channel may splice or sign statelessly, and a node that
+lost its counter signs statelessly at its own cost.
+
+Changed: `docs/design.md` (the paragraph, funding output, keys, commitment
+outputs, what is signed, the budget, message size, signature modes, force
+close, the size tables, when ECC leaves are disabled, variants, open
+questions), `docs/spec/channel.md` (rewritten throughout; 26 provisional
+choices, 17 open points), the funding tree, signature modes, commitment number,
+overview, chansig, open questions, owner direction and Delving pages, the
+index, `README.md`, `chansig/README.md` (a note only), `docs/next.md` and a note
+in `docs/stack-handoff.md`. The three signature modes became two states of one
+channel, ECC leaves enabled and disabled. Five gaps of the spec draft got
+provisional rules: the derivation of `pq_htlc_key` from the commitment's
+contents without the keys, the remote node's direct HTLC spends signed by its
+fixed `pq_payment_key`, the owner's own per-commitment HTLC key, the revocation
+hash travelling with the per-commitment point, and the reserve for a node's own
+commitment and for closing.
+
+A signature is assumed to commit to its leaf, so each commitment now has two
+MuSig2 partial signatures with two nonce pairs, and each HTLC two P-521
+signatures and one SHRINCS signature. The witness size tables were recomputed
+by a script kept outside the repository, with a 66-byte P-521 key and the
+spec's tree shapes, and every row for a leaf spent by SHRINCS alone became a
+hybrid row. By the same script one `commitment_signed` holds 70 HTLCs with
+stateful HTLC signatures and 10 with stateless ones, where the earlier figures
+were roughly 80 and 11. All of it is arithmetic and nothing was built.
+
+Not changed: Go code, the TLA+, P and Lean models, and
+`docs/spec/turn-protocol.md`. `chansig` still has three modes and `pqsig` has
+no reserve, and each page that describes them now says so. The turn protocol
+still speaks of the ECC half and the PQC half of `commitment_signed`, which the
+channel spec maps to its ECC-leaf fields and hybrid-leaf fields.
+pq-lightning-gossip's funding-key proof is stated against three leaves and was
+not touched. Every mermaid block in the repository's documents renders with
+`mmdc` and none has a semicolon.

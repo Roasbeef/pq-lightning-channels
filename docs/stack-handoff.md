@@ -43,7 +43,9 @@ about any of them is proven.
 3. No identity leaf. The funding keys sign the channel announcement over
    the revealed leaves, as PR 1371 does with `merkle_root_hash`.
 4. The funding tree has three leaves: P-521 MuSig2, SHRINCS two-of-two,
-   and a combined leaf.
+   and a combined leaf. (Replaced on 2026-12-11 by a two-leaf tree, the
+   MuSig2 leaf and a hybrid leaf, with no leaf spent by SHRINCS alone; see
+   pq-lightning-channels' docs/next.md.)
 5. The commitment number is the stateful leaf index of the funding key.
    No separate counter. A tree still covers a fixed number of commitments
    (about a million at depth 20), then splice or sign statelessly.

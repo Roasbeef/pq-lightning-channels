@@ -8,10 +8,12 @@ sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, d
 # Overview
 
 pq-lightning-channels is a Lightning channel type for a base layer with
-hash-based signatures. Every output is a script tree with an ECC half for daily
-use and a SHRINCS half, and both are signed on every update, so a channel
-always holds a complete exit that needs no elliptic curve ([the
-trees](concepts/funding-tree.md)). Updates take turns, as in BOLTs pull request
+hash-based signatures. Every output is a script tree with ECC leaves for daily
+use and hybrid leaves that need a P-521 signature and a SHRINCS signature from
+each signer, and both sets are signed on every update, so a channel always
+holds a complete exit that does not rest on the elliptic curve alone ([the
+trees](concepts/funding-tree.md)). No leaf is spent by SHRINCS signatures
+alone (the owner's rulings of 2026-12-11). Updates take turns, as in BOLTs pull request
 867 ([turn taking](concepts/turn-taking.md)). It is a design draft with
 reference code for the core channel state machine only: no link, switch,
 wallet, transaction or script. Nothing about its security is proven.
@@ -31,12 +33,12 @@ covers all four and the order of work across them.
 | Part | Page | State |
 |---|---|---|
 | Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
-| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft; provisional choices and open points listed; nothing built |
+| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft and the rulings of 2026-12-11; provisional choices and open points listed; nothing built |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
 | SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; signs through the node cache |
-| Three signature modes | [chansig](implementation/chansig.md) | ECC (stand-in), PQC, Hybrid; a MuSig2 ECC half exists but is not wired in |
+| Commitment signature | [chansig](implementation/chansig.md) | still the three modes of the earlier design, ECC (stand-in), PQC, Hybrid, which the design no longer has; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
 | Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1625 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
 | Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |

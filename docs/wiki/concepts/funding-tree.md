@@ -1,62 +1,69 @@
 ---
 title: The funding tree and the output trees
 type: concept
-updated: 2026-12-10
-sources: [docs/design.md, docs/stack-handoff.md]
+updated: 2026-12-11
+sources: [docs/design.md, docs/spec/channel.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
 ---
 
 # The funding tree and the output trees
 
 The base layer ([Delving 3338](../sources/delving-3338.md)) has no key path,
-so every output of the channel is a script tree with an ECC half and a PQC
-half, as the design draft sets out. The funding tree has exactly three
-leaves, by the owner's ruling and with no identity leaf:
+so every output of the channel is a script tree. By the owner's rulings of
+2026-12-11 ([source](../sources/owner-direction.md)) a tree has two kinds of
+leaf and no other: ECC leaves, and hybrid leaves in which each signer gives a
+P-521 signature and a SHRINCS signature. No leaf is spent by SHRINCS
+signatures alone. The funding tree has exactly two leaves, both at depth 1,
+and no identity leaf:
 
 | Leaf | Spent with |
 |---|---|
-| ECC | one P-521 Schnorr signature, a MuSig2 of both funding keys |
-| PQC | a SHRINCS two-of-two, one signature from each node |
-| Combined | the MuSig2 signature and both SHRINCS signatures |
+| `funding_ecc` | one P-521 Schnorr signature, a MuSig2 of both funding keys |
+| `funding_hybrid` | a MuSig2 signature under the same key, and one SHRINCS signature from each node |
 
-The diagram shows the tree. The dotted links name the signature mode each
-leaf matches.
+This replaces the tree of the ruling of 2026-12-07, which had a third leaf
+that two SHRINCS signatures spent alone. The reason given with the new
+ruling, as an argument and not a proof: a hybrid leaf is secure if either
+scheme is, so a pure SHRINCS leaf beside it only lowers the bar, and a hybrid
+leaf beside a pure SHRINCS leaf is never the rational spend.
 
 ```mermaid
 flowchart TD
     FO["Funding output<br/>commits to the Merkle root, no key path"]
     ROOT["Merkle root"]
-    BR["Branch"]
-    ECC["ECC leaf<br/>one P-521 Schnorr signature<br/>MuSig2 of both funding keys"]
-    PQC["PQC leaf<br/>SHRINCS two-of-two<br/>one signature from each node"]
-    COMB["Combined leaf<br/>the MuSig2 signature and<br/>both SHRINCS signatures"]
+    ECC["funding_ecc, ECC leaf<br/>one P-521 Schnorr signature<br/>MuSig2 of both funding keys"]
+    HYB["funding_hybrid, hybrid leaf<br/>the MuSig2 signature and<br/>one SHRINCS signature from each node"]
 
     FO --> ROOT
     ROOT --> ECC
-    ROOT --> BR
-    BR --> PQC
-    BR --> COMB
+    ROOT --> HYB
 
-    ECC -.- M1(["ECC mode"])
-    PQC -.- M2(["PQC mode"])
-    COMB -.- M3(["hybrid mode"])
+    ECC -.- M1(["published while ECC leaves are enabled"])
+    HYB -.- M2(["published if the nodes must, and always once ECC leaves are disabled"])
 ```
 
-The ECC leaf sits one level above the other two so the common spend has the
-shortest proof. The funding keys sign the channel announcement over the
-revealed leaves, as BOLTs pull request 1371 does with `merkle_root_hash`; the
-proof is specified in pq-lightning-gossip. The three leaves match the three
-[signature modes](signature-modes.md). Every script here is an assumption about
-a proposal with no BIP text, and the combined leaf additionally assumes that
-one leaf can check a P-521 signature and SHRINCS signatures together.
+A signature is assumed to commit to its leaf, so the MuSig2 signature for
+`funding_ecc` and the one for `funding_hybrid` are separate, each with its own
+nonces. The funding keys sign the channel announcement over the revealed
+leaves, as BOLTs pull request 1371 does with `merkle_root_hash`; the proof is
+specified in pq-lightning-gossip, where it is still stated against the earlier
+tree. Every script here is an assumption about a proposal with no BIP text,
+and every hybrid leaf additionally assumes that one PQC leaf can check a P-521
+key and a SHRINCS key with separate checks.
 
 The commitment outputs (`to_local`, `to_remote`, the HTLC outputs and the
-second-level transactions) follow the same pattern, with revocation by hash in
-the PQC leaves because SHRINCS keys cannot be derived by tweak. The design
-draft's tables list each leaf. On each update the receiver verifies every
-signature in both halves before it revokes its previous commitment, so a state
-whose PQC half is missing or invalid is not a state (rule C7 and property P3).
-When ECC leaves are disabled, the channel stops exchanging ECC signatures and
-carries on.
+second-level outputs) follow the same pattern: ECC leaves, and hybrid leaves
+in which each key check is followed by the matching SHRINCS key check. The
+hybrid revocation leaf also checks the per-commitment secret against its hash,
+because SHRINCS keys cannot be derived by tweak. The
+[channel spec](../../spec/channel.md) lists each leaf, script, tree shape and
+witness, and the design draft has the size of each spend. On each update the
+receiver verifies both sets of signatures before it revokes its previous
+commitment, so a state whose hybrid-leaf signatures are missing or invalid is
+not a state (rule C7 and property P3). The nodes expect to publish only the
+ECC-leaf signatures. When ECC leaves are disabled, the channel stops
+exchanging them and carries on with the hybrid ones, so P-521 and MuSig2 stay
+for the life of the channel ([the two states](signature-modes.md)).
 
-Open: when a channel spends through the combined leaf, MuSig2 on P-521, and
-the fee-bumping limit of PQC-only spends. See [open questions](../open-questions.md).
+Open: whether a PQC leaf can check both kinds of key, MuSig2 on P-521, and the
+fee-bumping limit once ECC leaves are disabled. See
+[open questions](../open-questions.md).
