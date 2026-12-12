@@ -37,6 +37,11 @@ fragments this specification relies on:
   rationale).
 - Reconnection: the unfinished turn's node "MUST retransmit the same
   updates as their previous turn" (PR 867).
+- Out of turn: PR 867 lets a node that does not hold the turn send updates
+  and `commitment_signed` while it waits. A holder that has sent a message of
+  its own turn "MUST ignore the message", and one that has not replies with
+  `yield` and processes it (PR 867). This specification replaces both, as
+  points 2 and 7 of section 9 say.
 
 The rest of PR 867's requirements are either replaced (section 9 says which)
 or are BOLT 2 unchanged. BOLT 2's `channel_reestablish` fields keep their BOLT
@@ -196,7 +201,10 @@ Receiver:
 
 - **U4.** A node that receives an update while not in WaitIdle or
   Following MUST fail the channel. This includes a holder that receives an
-  update, which PR 867 would have it ignore (section 9).
+  update. PR 867 would have the holder ignore the update if it has started
+  its own turn, and otherwise yield and process it (section 1). Here no
+  honest node sends an update out of turn (rule U1), so receiving one is a
+  violation (section 9, point 2).
 - **U5.** A node that receives an `update_add_htlc` whose id is not the
   sender's next id MUST fail the channel.
 - **U6.** A node that receives a removal of an HTLC it did not offer, that
@@ -466,7 +474,7 @@ are in the design draft, under
 | No. | Point | Settled as | Rules |
 |---:|---|---|---|
 | 1 | What "has started its own turn" means | The holder has sent at least one update in this turn: phase Building, Signed or Revoked. | C1 |
-| 2 | Whether an out-of-turn node may send updates before `yield` | No. It sends only `update_noop`, sends updates only once it holds the turn, and never signs before then. | U1, N1, C3 |
+| 2 | Whether an out-of-turn node may send updates before `yield` | No. It sends only `update_noop`, sends updates only once it holds the turn, and never signs before then. A holder that receives an update fails the channel, where PR 867 has it ignore the update or answer with `yield`. | U1, U4, N1, C3 |
 | 3 | A `yield` that crosses the holder's own updates | Cannot happen. The race that remains, `update_noop` against the start of the holder's turn, is settled by N3 (figure 2). A `yield` after an update of the same turn is a violation, which TLC checks no honest run produces. | N2, N3, N5, U1 |
 | 4 | Empty turns | Not allowed. | C1, C8 |
 | 5 | Handing the turn back when the holder has nothing to send | The turn stays with the holder until the other node asks. There is no unsolicited `yield`. Its latency cost is open (section 11). | N4, N5 |

@@ -555,7 +555,10 @@ the spec on 2026-12-12.
    design, so the turn completes after the same number of round trips. What
    is lost is only that the update messages themselves travel after the
    `yield` instead of before it, which matters only when the updates are
-   large compared to the round trip. Not measured.
+   large compared to the round trip. Not measured. Since no honest node
+   sends an update out of turn, a holder that receives one fails the channel
+   (rule U4). PR 867's two answers, ignore it or yield and process it, exist
+   only for the optimistic updates this rule removes.
 3. **A `yield` that crosses the holder's own updates.** It cannot happen. A
    holder yields only in HoldIdle (rule N2), so it has sent no update in the
    turn it yields, and after yielding it does not hold the turn and sends no
