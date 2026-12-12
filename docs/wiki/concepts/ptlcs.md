@@ -13,7 +13,7 @@ them beside HTLCs, by the owner's rulings of 2026-12-12 recorded on the
 [channel spec](../../spec/channel.md), section 19, is the normative text, and
 the [design draft](../../design.md) has the reasoning. Nothing here is built:
 the repository has no script or transaction code, and the adaptor signature
-on P-521 is an unmerged draft in libp521.
+on P-521 is an unmerged draft in libp521 (its pull request 2).
 
 ## The lock
 
@@ -149,14 +149,17 @@ All arithmetic from the spec's section 19.6 and 19.7.
 | Received, success by the owner | 502 | 1,818 | 574 and 1,892 |
 
 A PTLC adds 911 bytes to `commitment_signed`, as an HTLC does, and one the
-sender offered adds 264 more. One message holds 54 to 70 PTLCs.
+sender offered adds 268 more, since a pre-signature is 133 bytes. One
+message holds 54 to 70 PTLCs.
 
 ## In the code and the models
 
-By the owner's ruling the [ledger](../implementation/ledger.md) and the
-models are to record the kind of lock of each entry, hash or point, as part
-of the digest a commitment signature signs. No rule of the turn protocol
-depends on it. That change is not in the code yet.
+By the owner's ruling the [ledger](../implementation/ledger.md) records the
+kind of lock of each entry, `HashLock` or `PointLock`, and writes it into
+the digest a commitment signature signs, so two commitments that differ only
+in a lock kind are different commitments. The TLA+, P and Lean models record
+it too. No rule of the turn protocol depends on it, and nothing else about a
+PTLC is in the code.
 
 ## Open
 

@@ -1440,7 +1440,7 @@ ruling unless the row says so.
 | 27 | The PTLC scripts, the PTLC-claim transaction and its output, and the claim leaf with the two keys in the other order | the HTLC leaves of sections 7.4 and 7.5 | PT7 to PT13 |
 | 28 | The hybrid claim leaf holds no SHRINCS key of the owner | none | PT9 |
 | 29 | A PTLC travels in `update_add_htlc` and `update_fulfill_htlc` with TLV types 66 and 68, and its claim pre-signatures in types 70 and 72 of `commitment_signed` | row 9 | PT15, PT18 |
-| 30 | A pre-signature is 132 bytes on the wire | the libp521 signature size | PT6 |
+| 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the unmerged libp521 adaptor draft | libp521 pull request 2 | PT6 |
 
 ## 17. Open points
 
@@ -1556,7 +1556,7 @@ owner's rulings of 2026-12-11.
 | CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none |
 | FC1 to FC6 | "Force close", rulings | none | none |
 | MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, three modes |
-| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | none yet: `ledger` and `chanfsm` have entries with no lock kind |
+| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger.LockKind` on each entry and in the digest, carried by `chanfsm.AddHTLC`; nothing else of section 19 |
 
 ## 19. Point time locked contracts
 
@@ -1614,9 +1614,11 @@ against an honest sender, which is not a lock.
 - **PT5.** A PTLC uses no MuSig2. The two-key leaves below hold two keys and
   two signatures, one of which starts as a pre-signature, as the HTLC leaves
   hold two plain signatures (rule HT6).
-- **PT6.** The size of a pre-signature on the wire is taken as 132 bytes
-  here, the size of a signature. The libp521 draft fixes the encoding, and
-  the sizes of section 19.7 follow it.
+- **PT6.** A pre-signature is 133 bytes on the wire: the 67-byte compressed
+  nonce point and the 66-byte scalar. The adaptor point is 67 bytes
+  compressed, and keeps its parity, and the adaptor secret is 66 bytes.
+  These are the encodings of the libp521 adaptor draft, pull request 2 of
+  that repository at `d3e6c91`, which is a draft and not merged.
 
 ### 19.3 Offered PTLC outputs
 
@@ -1798,8 +1800,8 @@ Every field and type number here is a placeholder.
 |---:|---|---|---|
 | 66 | `payment_point` | `point521`, 67 bytes | `update_add_htlc` |
 | 68 | `payment_scalar` | `66*byte` | `update_fulfill_htlc` |
-| 70 | `p521_ptlc_claim_signatures` | `num*132*byte` pre-signatures, for the ECC claim leaves | `commitment_signed` |
-| 72 | `hybrid_p521_ptlc_claim_signatures` | `num*132*byte` pre-signatures, for the hybrid claim leaves | `commitment_signed` |
+| 70 | `p521_ptlc_claim_signatures` | `num*133*byte` pre-signatures, for the ECC claim leaves | `commitment_signed` |
+| 72 | `hybrid_p521_ptlc_claim_signatures` | `num*133*byte` pre-signatures, for the hybrid claim leaves | `commitment_signed` |
 
 - **PT15.** A PTLC is offered with `update_add_htlc` carrying
   `payment_point`, with BOLT 2's `payment_hash` set to zero bytes and
@@ -1813,13 +1815,16 @@ Every field and type number here is a placeholder.
   HTLC applies to a PTLC unchanged: when it may be added and removed, when it
   is irrevocably committed, how ids are allocated, and what is replayed after
   a reconnection. The kind of lock of each entry is part of the commitment
-  (an owner's ruling, 2026-12-12). The Go ledger and the models do not record
-  it yet.
+  (an owner's ruling, 2026-12-12). The Go ledger records it as
+  `ledger.LockKind`, `HashLock` or `PointLock`, and writes it into the
+  digest a commitment signature signs. The TLA+, P and Lean models record
+  it too. None of them checks a fulfill against the kind.
 - **PT17.** In `commitment_signed`, the lists of rule MC5 have one entry for
   each untrimmed HTLC or PTLC output of the receiver's commitment, in output
   order. For a received PTLC, the entries of `p521_htlc_signatures` and
-  `hybrid_p521_htlc_signatures` are pre-signatures under that PTLC's `T` over
-  its PTLC-success transaction, and the entry of `pq_htlc_signatures` is a
+  `hybrid_p521_htlc_signatures` are 133-byte pre-signatures under that PTLC's
+  `T` over its PTLC-success transaction, where every other entry is 132
+  bytes, and the entry of `pq_htlc_signatures` is a
   plain SHRINCS signature. For an offered PTLC all three are plain signatures
   over its PTLC-timeout transaction.
 - **PT18.** **Signatures over the sender's own commitment.**
@@ -1843,11 +1848,12 @@ Every field and type number here is a placeholder.
   commitment's `pq_htlc_key`, covers the payment point of a PTLC where it
   covers the payment hash of an HTLC.
 
-By arithmetic on these fields, a PTLC adds 911 bytes to a
-`commitment_signed`, as an HTLC does, and a PTLC the sender offered adds 264
-more for its two claim pre-signatures, 1,175 in all. A 65,535-byte message
-with 1,423 bytes of other fields holds 70 PTLCs that the receiver offered, or
-54 that the sender offered.
+By arithmetic on these fields, a PTLC that the receiver of the message
+offered adds 911 bytes to a `commitment_signed`, as an HTLC does. A PTLC the
+sender offered adds 913, since its two P-521 entries are pre-signatures, and
+266 more for its two claim pre-signatures, 1,179 in all. A 65,535-byte
+message with 1,423 bytes of other fields holds 70 PTLCs that the receiver
+offered, or 54 that the sender offered.
 
 ### 19.8 Why the turn protocol makes this simple
 

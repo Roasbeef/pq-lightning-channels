@@ -34,7 +34,7 @@ one has had none.
 | SHRINCS signing | `pqsig/` | leaf n signs commitment n; signs through the SHRINCS node cache; `MaxDepth` is 30 |
 | Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
-| Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1625 recorded Go ledger calls; `make lean`, not in `make check` |
+| Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
@@ -134,8 +134,8 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 - PTLCs are an option while ECC leaves are enabled (owner, 2026-12-12): a
   point lock by P-521 adaptor signature in both kinds of leaf, only as
   strong as P-521, and no PTLC is offered once ECC leaves are disabled. The
-  ledger and the models are to record each entry's lock kind, which is not
-  done yet. Channel spec section 19. Only pure ECC leaves are expected to be disabled, after which the
+  ledger and the models record each entry's lock kind in the digest, with
+  `HashLock` as the zero value. Channel spec section 19. Only pure ECC leaves are expected to be disabled, after which the
   channel keeps exchanging the hybrid ones. The top 1,024 leaves of each
   funding key (provisional) are a reserve for closing signatures and a node's
   own commitment at broadcast. Past the last usable leaf a channel may splice

@@ -1,7 +1,7 @@
 ---
 title: Verification layers
 type: concept
-updated: 2026-12-09
+updated: 2026-12-12
 sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
 ---
 
@@ -20,7 +20,7 @@ random runs, except the Lean models, whose theorems are machine checked but are 
 | [P model](../implementation/pmodel.md) | random schedules with a crash between persist and send, a monitor per property, a profile per TLA+ mutant | the same rules with more faults and longer histories | done, rerun by `make pmodel` |
 | Deterministic simulation test | both state machines with real signatures under a seeded scheduler, a crash before a write, between a write and its send and mid-send, two byzantine events | the ledger's invariants through the machine | done, in `make check` |
 | Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | done, in `make check` |
-| [Lean models](../../formal/lean/README.md) | machine-checked theorems over every trace of two models of the leaf-reuse rule and over every state one node's ledger model reaches, and a check of that model against 1625 recorded calls of the Go ledger | the invariants for one node without a bound on the length of a run; that the transcription matches the Go code on the recorded calls | done, rerun by `make lean`, not in `make check` |
+| [Lean models](../../formal/lean/README.md) | machine-checked theorems over every trace of two models of the leaf-reuse rule and over every state one node's ledger model reaches, and a check of that model against 1738 recorded calls of the Go ledger | the invariants for one node without a bound on the length of a run; that the transcription matches the Go code on the recorded calls | done, rerun by `make lean`, not in `make check` |
 
 The layers differ in kind. TLC explores all interleavings of at most two HTLC
 ids per node, which suits the turn and yield rules, where the bugs are races.
