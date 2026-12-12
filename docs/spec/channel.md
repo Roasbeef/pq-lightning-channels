@@ -1880,7 +1880,99 @@ The same property is what lets the commitment number be the leaf index (rule
 KY4), and what lets MuSig2 nonces for second-level transactions be exchanged
 in step (design draft, variants section).
 
-### 19.9 What is not specified
+### 19.9 A forwarded PTLC, step by step
+
+This section is an illustration and adds no rule. The layout of the
+transactions is derived here and was not checked against the earlier PTLC
+proposals for BOLT 2.
+
+Take one PTLC that A offers B. It is an output of both commitments, and each
+has a claim path and a timeout path:
+
+| Commitment on chain | Spend | Who is paid | Transaction | Delay and revocation leaves on its output |
+|---|---|---|---|---|
+| A's, where the PTLC is offered | timeout | A, the broadcaster | PTLC-timeout | yes |
+| A's, where the PTLC is offered | claim with `t` | B | PTLC-claim | no, B did not broadcast |
+| B's, where the PTLC is received | claim with `t` | B, the broadcaster | PTLC-success | yes |
+| B's, where the PTLC is received | timeout | A | A's direct spend | no, A did not broadcast |
+
+The delay and revocation leaves punish the node that broadcast a revoked
+commitment, so only an output that pays the broadcaster needs them. The
+PTLC-claim transaction pays the other node, as the remote node's preimage
+spend of an offered HTLC does, and so its output is the remote node's plain
+`to_remote` tree (rule PT12). If A's commitment is revoked, B does not use
+the PTLC-claim transaction. It takes the PTLC output through the revocation
+leaf.
+
+The only path that differs from an HTLC's is the second row. B claims an
+offered HTLC with the preimage and its own signature, in a transaction it
+builds itself. A PTLC has no preimage, so the lock is A's pre-signature, and
+a pre-signature needs a fixed transaction to sign.
+
+**Forwarding.** A pays C through B. How the tweak travels is not specified
+(section 19.10), and this is the usual construction: B gets a scalar `y` in
+its onion payload, receives the point `T1` from A, and offers C the point
+`T2 = T1 + y*G`. C knows `t2`. Once B learns `t2` it computes
+`t1 = t2 - y`.
+
+```mermaid
+sequenceDiagram
+    participant A
+    participant B
+    participant C
+
+    Note over A,B: A holds the turn in channel A-B
+    A->>B: update_add_htlc (payment_point T1)
+    A->>B: commitment_signed<br/>for B's commitment: pre-signatures under T1 on B's PTLC-success transaction<br/>for A's own commitment: pre-signatures under T1 on the PTLC-claim transaction
+    Note right of B: verify all of it, persist
+    B->>A: revoke_and_ack
+    B->>A: commitment_signed<br/>for A's commitment: plain signatures on A's PTLC-timeout transaction
+    A->>B: revoke_and_ack
+    Note over A,B: The PTLC is irrevocably committed. B holds what it needs to claim on either commitment.
+
+    Note over B,C: B holds the turn in channel B-C
+    B->>C: update_add_htlc (payment_point T2 = T1 + y*G)
+    B->>C: commitment_signed (the same shape, under T2)
+    C->>B: revoke_and_ack
+    C->>B: commitment_signed
+    B->>C: revoke_and_ack
+
+    Note over B,C: C's turn
+    C->>B: update_fulfill_htlc (payment_scalar t2)
+    Note right of B: check t2*G = T2, compute t1 = t2 - y
+
+    Note over A,B: B's turn
+    B->>A: update_fulfill_htlc (payment_scalar t1)
+    Note left of A: check t1*G = T1
+```
+
+That is the path when both channels stay off chain, and no PTLC transaction
+is used. The PTLC-claim transaction matters when channel A-B goes on chain
+with the PTLC pending and A's commitment is the one that confirms:
+
+1. B takes the PTLC-claim transaction and A's pre-signature on it, which B
+   has held since A's `commitment_signed` (rules PT18 and PT19).
+2. B adds `t1` to the pre-signature, which makes it A's signature, adds its
+   own signature, attaches an input that pays the fee, and broadcasts.
+3. The transaction pays B's `to_remote` tree.
+4. A reads its own completed signature from the witness, subtracts the
+   pre-signature it made, and has `t1` (rule PT14). A claims from the node
+   before it with `t1`, or if A is the sender it holds its proof of payment.
+
+If B's commitment is the one that confirms, B completes A's pre-signature on
+the PTLC-success transaction in the same way. That transaction pays the
+second-level output, with its delay and revocation leaves, because B is the
+broadcaster. If B never learns `t1`, A takes the funds back after
+`cltv_expiry`, through the PTLC-timeout transaction on its own commitment or
+by a direct spend on B's.
+
+B must hold A's pre-signatures on the PTLC-claim transaction before the PTLC
+is irrevocably committed. Without them B could not claim on A's commitment
+even with `t1`, and A would take the funds back at the timeout. That is what
+rule PT19 enforces, and why the pre-signatures travel in A's
+`commitment_signed`.
+
+### 19.10 What is not specified
 
 How the payment point and the per-hop tweak travel in the onion, how an
 invoice names a point, and how a route mixes PTLC and HTLC hops are outside

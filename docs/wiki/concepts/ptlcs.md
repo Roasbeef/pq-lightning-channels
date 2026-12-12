@@ -66,6 +66,67 @@ node's preimage spend with the PTLC-claim transaction, which the owner signs
 in advance with a pre-signature and which pays the remote node's `to_remote`
 tree.
 
+## One PTLC, end to end
+
+Take one PTLC that A offers B. It is an output of both commitments:
+
+| Commitment on chain | Spend | Who is paid | Transaction | Delay and revocation leaves on its output |
+|---|---|---|---|---|
+| A's, where the PTLC is offered | timeout | A, the broadcaster | PTLC-timeout | yes |
+| A's, where the PTLC is offered | claim with `t` | B | PTLC-claim | no, B did not broadcast |
+| B's, where the PTLC is received | claim with `t` | B, the broadcaster | PTLC-success | yes |
+| B's, where the PTLC is received | timeout | A | A's direct spend | no, A did not broadcast |
+
+The delay and revocation leaves punish the node that broadcast a revoked
+commitment, so only an output that pays the broadcaster needs them. That is
+why the PTLC-claim transaction pays the remote node's plain `to_remote`
+tree. Only the second row differs from an HTLC, where B claims with the
+preimage in a transaction it builds itself.
+
+A pays C through B. B gets a scalar y in its onion payload, receives T1 from
+A, and offers C the point T2 = T1 + y*G. How the tweak travels is not
+specified, and this is the usual construction.
+
+```mermaid
+sequenceDiagram
+    participant A
+    participant B
+    participant C
+
+    Note over A,B: A holds the turn in channel A-B
+    A->>B: update_add_htlc (payment_point T1)
+    A->>B: commitment_signed<br/>for B's commitment: pre-signatures under T1 on B's PTLC-success transaction<br/>for A's own commitment: pre-signatures under T1 on the PTLC-claim transaction
+    Note right of B: verify all of it, persist
+    B->>A: revoke_and_ack
+    B->>A: commitment_signed<br/>for A's commitment: plain signatures on A's PTLC-timeout transaction
+    A->>B: revoke_and_ack
+    Note over A,B: The PTLC is irrevocably committed. B holds what it needs to claim on either commitment.
+
+    Note over B,C: B holds the turn in channel B-C
+    B->>C: update_add_htlc (payment_point T2 = T1 + y*G)
+    B->>C: commitment_signed (the same shape, under T2)
+    C->>B: revoke_and_ack
+    C->>B: commitment_signed
+    B->>C: revoke_and_ack
+
+    Note over B,C: C's turn
+    C->>B: update_fulfill_htlc (payment_scalar t2)
+    Note right of B: check t2*G = T2, compute t1 = t2 - y
+
+    Note over A,B: B's turn
+    B->>A: update_fulfill_htlc (payment_scalar t1)
+    Note left of A: check t1*G = T1
+```
+
+No PTLC transaction is used on that path. If channel A-B goes on chain with
+the PTLC pending and A's commitment confirms, B completes A's pre-signature
+on the PTLC-claim transaction with t1, adds its own signature and a fee
+input, and broadcasts. A reads its completed signature from the witness,
+subtracts the pre-signature it made, and has t1. If B's commitment confirms,
+B does the same with the PTLC-success transaction, which pays the
+second-level output. If B never learns t1, A takes the funds back after the
+expiry. The spec's section 19.9 has the steps.
+
 ## Why turn taking helps
 
 The owner's pre-signature on the PTLC-claim transaction is a signature about
