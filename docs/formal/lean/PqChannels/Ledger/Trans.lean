@@ -147,7 +147,7 @@ what was checked, the next ledger and the `Step`. -/
 inductive Trans : Ledger → Op → Ledger → Step → Prop
   /-- `Add`, `Fulfill`, `Fail`: the holder appends an update. -/
   | propose (l : Ledger) (op : Op) (us : List Update) (u : Update)
-      (hop : op = .add ∨ op = .fulfill u.id ∨ op = .fail u.id)
+      (hop : op = .add u.lock ∨ op = .fulfill u.id ∨ op = .fail u.id)
       (ht : l.turn = .holdIdle ∧ us = [] ∨ l.turn = .building us)
       (hu : OkUpd .local l.loc.table us u) :
       Trans l op { l with turn := .building (us ++ [u]) }
@@ -242,7 +242,7 @@ theorem exec_remove {l l' : Ledger} {s : Step} {kind : UpdateKind} {id : Nat}
   unfold Ledger.remove at h
   have ok : ∀ us : List Update,
       Ledger.removable ⟨lesser, loc, rem, turn⟩ ⟨.remote, id⟩ us = .ok () →
-      OkUpd .local loc.table us ⟨kind, id⟩ := by
+      OkUpd .local loc.table us ⟨kind, id, .hash⟩ := by
     intro us hr
     have := removable_ok hr
     cases kind
@@ -254,7 +254,7 @@ theorem exec_remove {l l' : Ledger} {s : Step} {kind : UpdateKind} {id : Nat}
     · simp [hr] at h
     · simp [hr] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact Trans.propose _ op [] ⟨kind, id⟩ (Or.inr hop) (Or.inl ⟨rfl, rfl⟩)
+      exact Trans.propose _ op [] ⟨kind, id, .hash⟩ (Or.inr hop) (Or.inl ⟨rfl, rfl⟩)
         (ok _ hr)
   · rename_i us
     cases hr : Ledger.removable ⟨lesser, loc, rem, .building us⟩
@@ -262,13 +262,13 @@ theorem exec_remove {l l' : Ledger} {s : Step} {kind : UpdateKind} {id : Nat}
     · simp [hr] at h
     · simp [hr] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact Trans.propose _ op _ ⟨kind, id⟩ (Or.inr hop) (Or.inr rfl) (ok _ hr)
+      exact Trans.propose _ op _ ⟨kind, id, .hash⟩ (Or.inr hop) (Or.inr rfl) (ok _ hr)
 
 theorem exec_takeUpdate {l l' : Ledger} {s : Step} {us : List Update}
     {u : Update} (h : l.takeUpdate us u = .ok (l', s)) :
     OkUpd .remote l.loc.table us u ∧
       l' = { l with turn := .following (us ++ [u]) } ∧ s = ⟨none, []⟩ := by
-  obtain ⟨kind, id⟩ := u
+  obtain ⟨kind, id, lock⟩ := u
   unfold Ledger.takeUpdate at h
   cases kind
   · by_cases hid : id = (l.loc.table.apply .remote us).nextId .remote
@@ -290,7 +290,7 @@ theorem exec_takeUpdate {l l' : Ledger} {s : Step} {us : List Update}
 theorem exec_trans {l l' : Ledger} {s : Step} {op : Op}
     (h : l.exec op = .ok (l', s)) : Trans l op l' s := by
   cases op with
-  | add =>
+  | add lock =>
     obtain ⟨lesser, loc, rem, turn⟩ := l
     cases turn <;>
       simp [Ledger.exec, Ledger.add, Ledger.holderUpdates] at h
