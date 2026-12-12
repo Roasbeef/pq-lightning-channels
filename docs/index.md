@@ -29,6 +29,7 @@ describe them.
 - [The commitment number is the leaf index](wiki/concepts/commitment-number-is-leaf.md): leaf n of the funding key signs commitment n, and what keeps a leaf from signing twice.
 - [The funding tree and the output trees](wiki/concepts/funding-tree.md): the two funding leaves and the ECC and hybrid leaves of every output.
 - [Signature modes](wiki/concepts/signature-modes.md): the two states of a channel, ECC leaves enabled and disabled, and the three modes the code still has.
+- [PTLCs](wiki/concepts/ptlcs.md): the point lock held by an adaptor signature, why it is not post-quantum, the PTLC-claim transaction, and why turn taking makes it simple.
 - [Reconnection](wiki/concepts/reconnection.md): the persisted records, the reestablish table, and the gaps the implementations filled.
 - [The cost of signing](wiki/concepts/cost-of-signing.md): measured SHRINCS signing times by depth, before and after the node cache.
 - [Verification layers](wiki/concepts/verification-layers.md): TLA+, the ledger harness, the state machine tests, the P model, the simulation test and the replay bridge.

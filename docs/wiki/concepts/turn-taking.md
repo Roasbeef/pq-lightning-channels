@@ -1,7 +1,7 @@
 ---
 title: Turn taking
 type: concept
-updated: 2026-12-11
+updated: 2026-12-12
 sources: [docs/spec/turn-protocol.md, docs/design.md, tla/README.md]
 ---
 
@@ -77,3 +77,10 @@ Checked by the [TLA+ model](../implementation/tla.md) at small bounds, by the
 [ledger's harness](../implementation/ledger.md) and by the
 [P model](../implementation/pmodel.md); [reconnection](reconnection.md) is
 the part of the protocol where the bugs were found. None of this is a proof.
+
+## PTLCs
+
+A PTLC is an HTLC to the turn protocol. Turn taking is also what lets a
+`commitment_signed` carry signatures about the sender's own commitment, which
+PTLCs need, since both commitments at the next height are fixed when the
+holder signs. The [PTLCs](ptlcs.md) page has the argument.

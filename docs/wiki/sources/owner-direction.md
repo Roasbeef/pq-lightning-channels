@@ -41,3 +41,16 @@ lost its counter signs statelessly at its own cost. The
 [signature modes](../concepts/signature-modes.md) pages state the result. The
 Go code has not followed: `chansig` still has three modes and `pqsig` has no
 reserve.
+
+## Rulings of 2026-12-12
+
+The owner asked for PTLCs in the channel and ruled on two points, in answer
+to two questions put in the working session; there is no raw record beyond
+this paragraph. First, a PTLC's hybrid leaves carry the same point lock as
+its ECC leaves, held by a P-521 adaptor signature, and the documents say
+plainly that the lock is only as strong as P-521; a node stops offering PTLCs
+once ECC leaves are disabled. A variant with a hash beside the point was
+offered and not chosen. Second, the Go ledger and the models record the kind
+of lock of each entry. The owner also asked for adaptor signatures to be
+added to libp521 in a pull request of its own. The
+[PTLCs](../concepts/ptlcs.md) page states the result.

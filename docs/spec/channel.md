@@ -1,7 +1,7 @@
 # The channel: keys, outputs, transactions and messages
 
 Status: draft, 2026-12-11, revised the same day for the owner's rulings of
-2026-12-11. This is the normative description of the channel type itself: its
+2026-12-11, and on 2026-12-12 to add PTLCs (section 19). This is the normative description of the channel type itself: its
 keys, its funding output, its commitment and HTLC transactions, the witnesses
 that spend them, and the fields the channel messages carry. It is a
 transcription of [docs/design.md](../design.md) into BOLT form, laid out like
@@ -39,6 +39,7 @@ RFC 2119.
 | [BOLTs PR 1330](https://github.com/lightning/bolts/pull/1330), zero-fee taproot channels on version 3 transactions | The saved diff of `bolt-simple-taproot.md`, lines 1 to 1696 of 2464, read 2026-12-11: everything up to the JSON test vectors. The test vectors were not read. The diff holds the whole extension BOLT with the version 3 forms added, and it is the base that this document changes. |
 | [BOLTs PR 995](https://github.com/lightning/bolts/pull/995), simple taproot channels, merged | Fetched with `gh pr diff 995` on 2026-12-11 (head `c25dc05`). Its heading list was read, and its added lines were compared with PR 1330's diff using `diff`: the two differ where PR 1330 adds the version 3 forms, their feature bits and a test vector file, and in one reworded sentence. Its text was otherwise read through PR 1330's diff. |
 | libp521 drafts, `docs/wiki/specs/schnorr.md` and `musig2.md` | At commit `7dc20ce`, 2026-12-11: the abstracts, the algorithm names, the key and size statements. Not the algorithms or the Lean text. Both drafts call themselves experimental and unreviewed. |
+| The owner's rulings of 2026-12-12 | Two rulings on PTLCs: they are an option while ECC leaves are enabled, with a point lock in both kinds of leaf that is only as strong as P-521, and the ledger records the kind of lock of each entry. Cited in section 19. |
 | BIP 431, BOLTs PR 1228, BOLT 2, BOLT 3, BIP 341, BIP 342 | Not read for this document. Statements about them are taken from the design draft, which itself recalls BIP 431 without re-reading it, from PR 1330's text, or from recall, and each is marked where it appears. |
 
 BOLT text is CC-BY 4.0. Script fragments that come from PR 1330 are attributed
@@ -86,6 +87,10 @@ pay-to-anchor output carries the fee by a child transaction. There is no
 number is the leaf index of the stateful SHRINCS funding key (turn protocol,
 rule C4), with the top leaves of the tree held in reserve for signatures that
 have no commitment number.
+
+A channel may also carry PTLCs, whose lock is a P-521 point held by an
+adaptor signature. They are an option for as long as ECC leaves are enabled,
+and are not post-quantum ([section 19](#19-point-time-locked-contracts)).
 
 ```mermaid
 flowchart LR
@@ -1432,6 +1437,10 @@ ruling unless the row says so.
 | 24 | Leaf *i* of each per-commitment HTLC key signs the *i*-th HTLC output's second-level transaction | BOLT 2's order of `htlc_signature` | KY8, KY10, MC5 |
 | 25 | Once ECC leaves are disabled, the hybrid session of a close takes over PR 1330's closing nonce and signature fields, with one SHRINCS signature beside each partial signature | PR 1330 | CL3 |
 | 26 | Which unused reserved leaf a node takes is its own choice | none | LF5 |
+| 27 | The PTLC scripts, the PTLC-claim transaction and its output, and the claim leaf with the two keys in the other order | the HTLC leaves of sections 7.4 and 7.5 | PT7 to PT13 |
+| 28 | The hybrid claim leaf holds no SHRINCS key of the owner | none | PT9 |
+| 29 | A PTLC travels in `update_add_htlc` and `update_fulfill_htlc` with TLV types 66 and 68, and its claim pre-signatures in types 70 and 72 of `commitment_signed` | row 9 | PT15, PT18 |
+| 30 | A pre-signature is 132 bytes on the wire | the libp521 signature size | PT6 |
 
 ## 17. Open points
 
@@ -1512,6 +1521,12 @@ while writing or revising this document and has not been filed.
     MuSig2 sessions and three signatures for each HTLC. Issues
     [#4](https://github.com/Roasbeef/pq-lightning-channels/issues/4) and
     [#12](https://github.com/Roasbeef/pq-lightning-channels/issues/12).
+18. **PTLCs.** The adaptor signature on P-521 is a libp521 draft that is not
+    merged and has no security proof. What a node does with a PTLC offered
+    after it holds ECC leaves to be disabled, whether pending PTLCs must be
+    resolved before that moment, how the point and the per-hop tweak travel
+    in the onion, and whether one shared two-key leaf should replace the
+    timeout and claim leaves of an offered PTLC. No issue.
 
 ## 18. Rule map
 
@@ -1541,3 +1556,333 @@ owner's rulings of 2026-12-11.
 | CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none |
 | FC1 to FC6 | "Force close", rulings | none | none |
 | MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, three modes |
+| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger` and `chanfsm` record the lock kind of each entry and nothing else |
+
+## 19. Point time locked contracts
+
+A PTLC is an HTLC whose lock is a point and not a hash. This section adds
+PTLCs to the channel as an option beside HTLCs (an owner's ruling,
+2026-12-12). Everything in it is provisional except the two rulings it cites.
+Nothing in it has been built, and the adaptor signature it relies on is a
+draft in libp521 that is not yet merged (open point 17.18).
+
+### 19.1 What a PTLC is here, and what it is not
+
+The lock is a P-521 point `T`, the payment point. The node that can claim
+the PTLC knows, or learns from the next hop, the scalar `t` with `T = t*G`.
+Claiming a PTLC publishes a signature from which the other node computes `t`.
+No script holds `T` or `t`: the lock is carried by an **adaptor signature**,
+a pre-signature that verifies against `T` and becomes an ordinary P-521
+signature only when `t` is added to it.
+
+- **PT1.** **A PTLC is not post-quantum, and no leaf makes it so.** A
+  SHRINCS signature cannot be an adaptor signature, and anyone who can
+  compute discrete logarithms on P-521 computes `t` from `T`. The hybrid
+  leaves of a PTLC output therefore carry the same point lock as its ECC
+  leaves, and that lock is exactly as strong as P-521 (an owner's ruling,
+  2026-12-12). The SHRINCS keys in those leaves do one thing: they stop a
+  third party that can forge P-521 signatures from spending the output. They
+  do not stop the node on the claiming side from claiming without having
+  paid for `t`.
+- **PT2.** While ECC leaves are enabled this adds no assumption. Every output
+  of the channel can already be spent through an ECC leaf by whoever can
+  forge a P-521 signature (rule MD4).
+- **PT3.** A node MUST NOT offer a PTLC once it holds ECC leaves to be
+  disabled, and offers HTLCs instead (an owner's ruling, 2026-12-12). A PTLC
+  that is pending at that moment keeps its output and is resolved through
+  the hybrid leaves, with the security of rule PT1. What a node does with a
+  PTLC it is offered after that moment, and how the nodes agree on the
+  moment, is open (open points 17.9 and 17.18).
+
+A variant that puts a hash beside the point in the hybrid leaves was
+considered and not adopted. Each hop would get `H_i = SHA256(t_i)` beside
+`T_i`. A forwarding node cannot check that the hash it is given matches the
+point it is given without a zero-knowledge proof of that relation, so once
+P-521 is broken a sender that built the hashes dishonestly, with the help of
+a later hop, takes money from the hop between them. The variant is safe only
+against an honest sender, which is not a lock.
+
+### 19.2 Adaptor signatures
+
+- **PT4.** An adaptor signature is a single-signer P521-Schnorr
+  pre-signature under an adaptor point, as the libp521 adaptor signature
+  draft defines it. A pre-signature is verified against the signer's key,
+  the message and the adaptor point. Completed with the adaptor secret it is
+  a 132-byte P521-Schnorr signature that the base layer's `OP_CHECKSIG`
+  accepts unchanged. From a pre-signature and its completed signature anyone
+  computes the adaptor secret.
+- **PT5.** A PTLC uses no MuSig2. The two-key leaves below hold two keys and
+  two signatures, one of which starts as a pre-signature, as the HTLC leaves
+  hold two plain signatures (rule HT6).
+- **PT6.** The size of a pre-signature on the wire is taken as 132 bytes
+  here, the size of a signature. The libp521 draft fixes the encoding, and
+  the sizes of section 19.7 follow it.
+
+### 19.3 Offered PTLC outputs
+
+An offered PTLC is one the commitment's owner offered. It differs from an
+offered HTLC in its success path. The remote node cannot claim with a
+preimage in its own transaction, since there is no preimage. It claims with
+a transaction the owner signed in advance with a pre-signature under `T`,
+the **PTLC-claim transaction** (section 19.5).
+
+| Leaf | Kind | Script |
+|---|---|---|
+| `offered_ptlc_timeout_ecc` | ECC | `<local_htlcpubkey> OP_CHECKSIGVERIFY <remote_htlcpubkey> OP_CHECKSIG` |
+| `offered_ptlc_claim_ecc` | ECC | `<remote_htlcpubkey> OP_CHECKSIGVERIFY <local_htlcpubkey> OP_CHECKSIG` |
+| `htlc_revoke_ecc` | ECC | `<revocation_pubkey> OP_CHECKSIG` |
+| `offered_ptlc_timeout_hybrid` | hybrid | `<local_htlcpubkey> OP_CHECKSIGVERIFY <local_pq_htlc_key> OP_CHECKSIGVERIFY <remote_htlcpubkey> OP_CHECKSIGVERIFY <remote_pq_htlc_key> OP_CHECKSIG` |
+| `offered_ptlc_claim_hybrid` | hybrid | `<remote_htlcpubkey> OP_CHECKSIGVERIFY <remote_pq_payment_key> OP_CHECKSIGVERIFY <local_htlcpubkey> OP_CHECKSIG` |
+| `htlc_revoke_hybrid` | hybrid | `<revocation_pubkey> OP_CHECKSIGVERIFY OP_SHA256 <per_commitment_hash> OP_EQUALVERIFY <remote_pq_revocation_key> OP_CHECKSIG` |
+
+- **PT7.** The timeout leaves and the revocation leaves are those of an
+  offered HTLC (section 7.4), and the root has the shape of rule HT1 with the
+  claim leaves in place of the success leaves.
+- **PT8.** The ECC claim leaf holds the same two keys as the ECC timeout
+  leaf, in the other order, so that the two leaves differ. One shared
+  two-key leaf would serve both transactions and save 32 bytes of proof. Two
+  leaves are kept so that the tree has the shape of the HTLC tree.
+- **PT9.** The hybrid claim leaf holds the remote node's fixed
+  `pq_payment_key`, as its other direct spends do (rule KY11), and no
+  SHRINCS key of the owner. A SHRINCS signature of the owner would bind
+  nothing that rule PT1 does not already give up, and it would make the
+  owner's per-commitment key sign a second transaction for the same output.
+
+```mermaid
+flowchart TD
+    root["offered PTLC output: merkle_root"]
+    e["ECC half"]
+    p["hybrid half"]
+    e2["branch"]
+    p2["branch"]
+    te["timeout, ECC<br/>local_htlcpubkey, remote_htlcpubkey<br/>spent by the PTLC-timeout transaction"]
+    ce["claim, ECC<br/>remote_htlcpubkey, local_htlcpubkey<br/>spent by the PTLC-claim transaction<br/>owner's signature is a pre-signature under T"]
+    re["revocation, ECC<br/>revocation_pubkey"]
+    tp["timeout, hybrid<br/>both HTLC keys and both per-commitment pq_htlc_keys<br/>spent by the PTLC-timeout transaction"]
+    cp["claim, hybrid<br/>remote_htlcpubkey, remote pq_payment_key, local_htlcpubkey<br/>spent by the PTLC-claim transaction<br/>owner's signature is a pre-signature under T"]
+    rp["revocation, hybrid<br/>revocation_pubkey, per_commitment_hash, remote pq_revocation_key"]
+    root --> e
+    root --> p
+    e --> e2
+    e --> re
+    e2 --> te
+    e2 --> ce
+    p --> p2
+    p --> rp
+    p2 --> tp
+    p2 --> cp
+```
+
+### 19.4 Received PTLC outputs
+
+A received PTLC is one the remote node offered. It is a received HTLC with
+the hash check removed from the success leaves. The owner claims through the
+PTLC-success transaction, on which the remote node's P-521 signature starts
+as a pre-signature under `T`.
+
+| Leaf | Kind | Script |
+|---|---|---|
+| `received_ptlc_timeout_ecc` | ECC | `<remote_htlcpubkey> OP_CHECKSIGVERIFY <cltv_expiry> OP_CHECKLOCKTIMEVERIFY` |
+| `received_ptlc_success_ecc` | ECC | `<local_htlcpubkey> OP_CHECKSIGVERIFY <remote_htlcpubkey> OP_CHECKSIG` |
+| `htlc_revoke_ecc` | ECC | `<revocation_pubkey> OP_CHECKSIG` |
+| `received_ptlc_timeout_hybrid` | hybrid | `<remote_htlcpubkey> OP_CHECKSIGVERIFY <remote_pq_payment_key> OP_CHECKSIGVERIFY <cltv_expiry> OP_CHECKLOCKTIMEVERIFY` |
+| `received_ptlc_success_hybrid` | hybrid | `<local_htlcpubkey> OP_CHECKSIGVERIFY <local_pq_htlc_key> OP_CHECKSIGVERIFY <remote_htlcpubkey> OP_CHECKSIGVERIFY <remote_pq_htlc_key> OP_CHECKSIG` |
+| `htlc_revoke_hybrid` | hybrid | `<revocation_pubkey> OP_CHECKSIGVERIFY OP_SHA256 <per_commitment_hash> OP_EQUALVERIFY <remote_pq_revocation_key> OP_CHECKSIG` |
+
+- **PT10.** The root has the shape of rule HT1 with these leaves.
+
+```mermaid
+flowchart TD
+    root["received PTLC output: merkle_root"]
+    e["ECC half"]
+    p["hybrid half"]
+    e2["branch"]
+    p2["branch"]
+    se["success, ECC<br/>local_htlcpubkey, remote_htlcpubkey<br/>spent by the PTLC-success transaction<br/>remote's signature is a pre-signature under T"]
+    te["timeout, ECC<br/>remote_htlcpubkey, cltv_expiry<br/>spent by the remote node directly"]
+    re["revocation, ECC<br/>revocation_pubkey"]
+    sp["success, hybrid<br/>both HTLC keys and both per-commitment pq_htlc_keys<br/>spent by the PTLC-success transaction<br/>remote's P-521 signature is a pre-signature under T"]
+    tp["timeout, hybrid<br/>remote_htlcpubkey, remote pq_payment_key, cltv_expiry<br/>spent by the remote node directly"]
+    rp["revocation, hybrid<br/>revocation_pubkey, per_commitment_hash, remote pq_revocation_key"]
+    root --> e
+    root --> p
+    e --> e2
+    e --> re
+    e2 --> te
+    e2 --> se
+    p --> p2
+    p --> rp
+    p2 --> tp
+    p2 --> sp
+```
+
+### 19.5 PTLC transactions
+
+- **PT11.** The PTLC-timeout and PTLC-success transactions are the
+  HTLC-timeout and HTLC-success transactions of rule HT4, with the PTLC
+  output as input, and their output is the second-level output of rule HT5.
+- **PT12.** The **PTLC-claim transaction** spends an offered PTLC output for
+  the remote node:
+
+  | Field | PTLC-claim |
+  |---|---|
+  | version | 3 |
+  | locktime | 0 |
+  | input | the offered PTLC output |
+  | input sequence | 0 |
+  | output value | the PTLC amount |
+  | output script | `<pq_version> <to_remote_root>`, the remote node's `to_remote` tree (section 7.2) |
+
+  It pays zero fee and is broadcast with other inputs that pay its fee, as a
+  second-level transaction is.
+- **PT13.** The owner's signatures on the PTLC-claim transaction, and the
+  remote node's P-521 signatures on the PTLC-success transaction, are
+  pre-signatures under the PTLC's `T`, and use
+  `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. There is one for the ECC leaf and
+  one for the hybrid leaf, since the signature message differs by leaf (rule
+  BL6).
+- **PT14.** The node that broadcasts a PTLC-claim or PTLC-success
+  transaction completes the pre-signature with `t`. The other node computes
+  `t` from the completed signature in the witness and the pre-signature it
+  made. It MUST keep each pre-signature it made, or the means to make it
+  again, until the PTLC is resolved on every commitment that can still
+  confirm.
+
+### 19.6 Witnesses and sizes
+
+| Spend | Leaf | Witness items before the script |
+|---|---|---|
+| Offered, timeout, by PTLC-timeout, ECC | `offered_ptlc_timeout_ecc` | `<remote_htlcsig> <local_htlcsig>` |
+| Offered, timeout, by PTLC-timeout, hybrid | `offered_ptlc_timeout_hybrid` | `<remote_pq_htlcsig> <remote_htlcsig> <local_pq_htlcsig> <local_htlcsig>` |
+| Offered, claim, by PTLC-claim, ECC | `offered_ptlc_claim_ecc` | `<local_htlcsig> <remote_htlcsig>` |
+| Offered, claim, by PTLC-claim, hybrid | `offered_ptlc_claim_hybrid` | `<local_htlcsig> <remote_pq_payment_sig> <remote_htlcsig>` |
+| Received, success, by PTLC-success, ECC | `received_ptlc_success_ecc` | `<remote_htlcsig> <local_htlcsig>` |
+| Received, success, by PTLC-success, hybrid | `received_ptlc_success_hybrid` | `<remote_pq_htlcsig> <remote_htlcsig> <local_pq_htlcsig> <local_htlcsig>` |
+| Received, timeout, by the remote node | as section 9.3 | as section 9.3 |
+| PTLC output revoked | as section 9.3 | as section 9.3 |
+
+In the claim rows `local_htlcsig` is the owner's completed pre-signature,
+and in the success rows `remote_htlcsig` is the remote node's. The stack
+orders were derived by hand and have not been run.
+
+Sizes, by the method and assumptions of section 9.4. They are arithmetic,
+computed on 2026-12-12 by a script that is not in the repository, which
+reproduces the 502, 1,818 and 574 of section 9.4 for the matching HTLC rows.
+A completed pre-signature is a 132-byte signature. No witness carries a
+preimage.
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| Offered, timeout through the PTLC-timeout transaction, ECC | 264 | 136 | 97 | 502 | 126 |
+| Offered, timeout through the PTLC-timeout transaction, hybrid | 1,474 | 236 | 97 | 1,818 | 455 |
+| Offered, claim through the PTLC-claim transaction, ECC | 264 | 136 | 97 | 502 | 126 |
+| Offered, claim through the PTLC-claim transaction, hybrid | 812 | 186 | 97 | 1,103 | 276 |
+| Offered, claim, hybrid, remote node stateless | 6,041 | 186 | 97 | 6,332 | 1,583 |
+| Received, success through the PTLC-success transaction, ECC | 264 | 136 | 97 | 502 | 126 |
+| Received, success through the PTLC-success transaction, hybrid | 1,474 | 236 | 97 | 1,818 | 455 |
+| Received, timeout by the remote, ECC | 132 | 73 | 97 | 306 | 77 |
+| Received, timeout by the remote, hybrid | 680 | 123 | 97 | 907 | 227 |
+
+Against the HTLC rows of section 9.4: the remote node's claim of an offered
+PTLC costs more than its success spend of an offered HTLC (502 against 373
+through the ECC leaf, 1,103 against 974 through the hybrid leaf), because it
+carries a second signature in place of a preimage. The owner's success spend
+of a received PTLC costs less (502 against 574, and 1,818 against 1,892),
+because the script has no hash check and the witness no preimage.
+
+### 19.7 Messages
+
+Every field and type number here is a placeholder.
+
+| Type | Name | Data | Appears in |
+|---:|---|---|---|
+| 66 | `payment_point` | `point521`, 67 bytes | `update_add_htlc` |
+| 68 | `payment_scalar` | `66*byte` | `update_fulfill_htlc` |
+| 70 | `p521_ptlc_claim_signatures` | `num*132*byte` pre-signatures, for the ECC claim leaves | `commitment_signed` |
+| 72 | `hybrid_p521_ptlc_claim_signatures` | `num*132*byte` pre-signatures, for the hybrid claim leaves | `commitment_signed` |
+
+- **PT15.** A PTLC is offered with `update_add_htlc` carrying
+  `payment_point`, with BOLT 2's `payment_hash` set to zero bytes and
+  ignored. It is fulfilled with `update_fulfill_htlc` carrying
+  `payment_scalar`, with `payment_preimage` set to zero bytes and ignored.
+  The receiver of a fulfill MUST check that `payment_scalar` times the
+  generator is the PTLC's `payment_point`, and MUST fail the channel if it is
+  not. `update_fail_htlc` and `update_fail_malformed_htlc` are unchanged.
+  Whether a PTLC should have its own messages is open point 17.10.
+- **PT16.** In the turn protocol a PTLC is an HTLC. Every rule that names an
+  HTLC applies to a PTLC unchanged: when it may be added and removed, when it
+  is irrevocably committed, how ids are allocated, and what is replayed after
+  a reconnection. The ledger records which kind of lock each entry has and
+  nothing else about it.
+- **PT17.** In `commitment_signed`, the lists of rule MC5 have one entry for
+  each untrimmed HTLC or PTLC output of the receiver's commitment, in output
+  order. For a received PTLC, the entries of `p521_htlc_signatures` and
+  `hybrid_p521_htlc_signatures` are pre-signatures under that PTLC's `T` over
+  its PTLC-success transaction, and the entry of `pq_htlc_signatures` is a
+  plain SHRINCS signature. For an offered PTLC all three are plain signatures
+  over its PTLC-timeout transaction.
+- **PT18.** **Signatures over the sender's own commitment.**
+  `commitment_signed` also carries, for each untrimmed PTLC that the sender
+  offered and that is an output of the sender's own commitment at the same
+  height, in that commitment's output order, two pre-signatures by the
+  sender's `htlcpubkey` under that PTLC's `T` over its PTLC-claim
+  transaction: one for the ECC claim leaf in `p521_ptlc_claim_signatures`
+  and one for the hybrid claim leaf in `hybrid_p521_ptlc_claim_signatures`.
+  When ECC leaves are disabled the first list is absent.
+- **PT19.** The receiver of `commitment_signed` MUST compute the sender's
+  commitment at that height as well as its own, MUST verify each
+  pre-signature of rules PT17 and PT18 against the sender's `htlcpubkey`,
+  the transaction and the PTLC's `T`, and MUST complete these checks with
+  those of rule SG3, before the write of rule S2 and before it sends
+  `revoke_and_ack`. If a check fails, or a list does not have one entry for
+  each PTLC it should cover, it MUST fail the channel and MUST NOT revoke.
+- **PT20.** A retransmitted `commitment_signed` is the stored bytes (rule
+  MC8), so its pre-signatures are the ones sent before.
+- **PT21.** The hash of rule KY9, from which the signer derives a
+  commitment's `pq_htlc_key`, covers the payment point of a PTLC where it
+  covers the payment hash of an HTLC.
+
+By arithmetic on these fields, a PTLC adds 911 bytes to a
+`commitment_signed`, as an HTLC does, and a PTLC the sender offered adds 264
+more for its two claim pre-signatures, 1,175 in all. A 65,535-byte message
+with 1,423 bytes of other fields holds 70 PTLCs that the receiver offered, or
+54 that the sender offered.
+
+### 19.8 Why the turn protocol makes this simple
+
+This is an argument in prose and has not been checked against the earlier
+PTLC proposals for BOLT 2, which are recalled and were not re-read.
+
+A PTLC needs one signature that an HTLC does not: the owner's pre-signature
+on the PTLC-claim transaction, which spends the owner's own commitment. An
+HTLC needs no such thing, since the remote node claims an offered HTLC with
+the preimage and its own signature. So with PTLCs a node must send
+signatures about its own next commitment, and its peer must hold them before
+it relies on the PTLC.
+
+In BOLT 2's update protocol a node does not know its own next commitment
+when it sends `commitment_signed`. Which of its updates that commitment
+holds is decided by its peer's next `commitment_signed`, and updates cross
+in flight. The claim pre-signatures therefore have to travel later, in
+`revoke_and_ack` or in a new message, and the protocol gains a step in which
+a commitment is signed but its claim pre-signatures are not yet held.
+
+In the turn protocol only the holder proposes updates, so when the holder
+sends `commitment_signed` both commitments at the next height are fixed:
+each is the current commitment with the turn's updates. The holder can sign
+for its own commitment in the same message (rule PT18), the peer does the
+same in its answer, and each node checks everything before it revokes (rule
+PT19). No message and no state is added to the turn. A reconnection replays
+the stored message (rule PT20), so a pre-signature is never made twice for
+one transaction with different nonces.
+
+The same property is what lets the commitment number be the leaf index (rule
+KY4), and what lets MuSig2 nonces for second-level transactions be exchanged
+in step (design draft, variants section).
+
+### 19.9 What is not specified
+
+How the payment point and the per-hop tweak travel in the onion, how an
+invoice names a point, and how a route mixes PTLC and HTLC hops are outside
+this document. A point lock on P-521 needs every hop of a route to use
+P-521 points.

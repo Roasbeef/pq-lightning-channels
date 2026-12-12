@@ -213,3 +213,7 @@ updated to match the tree.
 - The Delving topic is recorded as read "as of 2026-12-08 00:47 UTC" in a
   document dated 2026-12-07. Presumably a UTC time against a local date; the
   repository does not say.
+
+**PTLCs**
+
+Added to the [channel spec](../spec/channel.md) as section 19 on 2026-12-12, and described on the [PTLCs](concepts/ptlcs.md) page. Open: the adaptor signature on P-521 is an unmerged libp521 draft with no security proof; what a node does with a PTLC offered after it holds ECC leaves to be disabled, and whether pending PTLCs must be resolved first; how the payment point and the per-hop tweak travel in the onion, which is pq-sphinx's subject; and whether one shared two-key leaf should replace the timeout and claim leaves of an offered PTLC.

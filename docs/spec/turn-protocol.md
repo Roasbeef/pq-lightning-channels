@@ -64,6 +64,12 @@ commitment, the newest one it has not revoked. Both start at height 0.
 Every completed turn raises both current heights by one, so when no turn is
 in progress the two heights are equal.
 
+**HTLC.** In this document an HTLC is any entry of a commitment that is
+added, then fulfilled or failed. Its lock is a hash, or a point, in which
+case the channel spec calls it a PTLC ([channel spec](channel.md), section
+19). No rule here depends on which. The kind of lock is part of the
+commitment, so it is part of what a `commitment_signed` signs.
+
 **Irrevocably committed.** An HTLC is irrevocably committed when it is in
 both nodes' current commitments, as in BOLT 2.
 

@@ -535,6 +535,57 @@ for this and its review never measured it. It should be measured here
 before the spec is fixed, since stateless signing, if a node is on that
 path, already adds time to every turn.
 
+## PTLCs
+
+A channel may carry PTLCs beside HTLCs (an owner's ruling, 2026-12-12). A
+PTLC's lock is a P-521 point T, and the node that claims it reveals the
+scalar t with T = t*G. No script holds the point. The lock is an adaptor
+signature: a pre-signature that verifies against T and becomes an ordinary
+P-521 signature when t is added, so that publishing the signature publishes
+t. The [channel spec](spec/channel.md), section 19, has the scripts, the
+transactions, the sizes and the message fields.
+
+**A PTLC is not post-quantum.** A SHRINCS signature cannot be an adaptor
+signature, and whoever can compute discrete logarithms on P-521 computes t
+from T. So the hybrid leaves of a PTLC output carry the same point lock as
+the ECC leaves, and the lock is as strong as P-521 and no stronger. The
+SHRINCS keys in those leaves keep a third party out. They do not keep the
+claiming node from claiming without having paid for t. While ECC leaves are
+enabled this costs nothing, because every output can already be spent by
+whoever forges a P-521 signature. Once ECC leaves are disabled a node stops
+offering PTLCs and offers HTLCs (the same ruling).
+
+**What changes in the outputs.** A received PTLC is a received HTLC without
+the hash check: the owner claims through the PTLC-success transaction, on
+which the remote node's P-521 signature starts as a pre-signature under T.
+An offered PTLC needs a new transaction. The remote node cannot claim with a
+preimage, so it claims with a PTLC-claim transaction that the owner signed
+in advance with a pre-signature under T, and that pays the remote node's
+`to_remote` tree. The hybrid claim leaf holds the remote node's fixed
+`pq_payment_key` and no SHRINCS key of the owner.
+
+**Why turn taking helps.** The owner's pre-signature on the PTLC-claim
+transaction is a signature about the owner's own commitment, which HTLCs
+never need. In BOLT 2's update protocol a node does not know its own next
+commitment when it signs its peer's, so those pre-signatures would travel
+later, in `revoke_and_ack` or a new message. With turn taking both
+commitments at the next height are fixed when the holder signs, so each
+`commitment_signed` carries the sender's claim pre-signatures for its own
+commitment beside the signatures for the receiver's, and each node checks
+all of it before it revokes. Nothing is added to the turn. This is argued in
+prose, and the earlier PTLC proposals for BOLT 2 were not re-read.
+
+**Cost.** By arithmetic, the remote node's claim of an offered PTLC is 502
+witness bytes through the ECC leaf and 1,103 through the hybrid leaf,
+against 373 and 974 for an HTLC, and the owner's success spend of a received
+PTLC is 502 and 1,818 against 574 and 1,892. A PTLC adds 911 bytes to
+`commitment_signed`, as an HTLC does, and one the sender offered adds 264
+more, so a message holds 54 to 70 PTLCs.
+
+**In the code and the models** a PTLC is an entry of the ledger with a point
+lock. The turn protocol treats the two kinds alike, and the lock kind is
+part of what a commitment signature signs.
+
 ## Verification and the reference implementation
 
 The plan follows the `chanfsm` stack in lnd (PRs 11269 to 11274), which
@@ -806,6 +857,16 @@ commitment through the revocation hash and the tweaked P-521 keys, which are
 still tweaked per commitment. `to_remote` is static on purpose, so that a
 node that lost its state can find its output.
 
+**A hash beside the point in a PTLC's hybrid leaves.** Not adopted. Each hop
+would get H_i = SHA256(t_i) beside T_i, and the hybrid leaves would check
+the preimage as well as the adaptor signature, so that the lock would
+survive a break of P-521. A forwarding node cannot check that the hash it is
+given matches the point it is given without a zero-knowledge proof of that
+relation. Without the proof, once P-521 is broken, a sender that built the
+hashes dishonestly and a later hop can take money from the hop between
+them. And a payment whose every hop shares a hash-linked secret is an HTLC
+payment with more steps.
+
 **The hash check in the ECC revocation leaf too.** One revocation script in
 place of two, at 32 more witness bytes on a penalty spend. It moves the ECC
 leaves away from PR 1330, which costs review. Not recommended for the first
@@ -874,6 +935,10 @@ separated, and every hop's CLTV delta would have to exceed its
   cap on closing signatures in one close, and who pays when the closee is
   the node that signs statelessly.
 - How the two nodes agree that ECC leaves are disabled.
+- PTLCs: the adaptor signature on P-521 is an unmerged libp521 draft with
+  no security proof, what happens to a PTLC offered or pending when ECC
+  leaves are disabled, and how the point and the per-hop tweak travel in
+  the onion.
 - How the leaf index relates to the commitment number after a splice to
   fresh funding keys. Commitment numbers continue across a splice (BOLT 2
   splicing, recalled, not re-read), and a fresh tree starts at leaf 0, so

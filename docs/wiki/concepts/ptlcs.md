@@ -1,0 +1,104 @@
+---
+title: PTLCs
+type: concept
+updated: 2026-12-12
+sources: [docs/spec/channel.md, docs/design.md, docs/spec/turn-protocol.md]
+---
+
+# PTLCs
+
+A PTLC is an HTLC whose lock is a point and not a hash. The channel may carry
+them beside HTLCs, by the owner's rulings of 2026-12-12 recorded on the
+[owner's direction](../sources/owner-direction.md) page. The
+[channel spec](../../spec/channel.md), section 19, is the normative text, and
+the [design draft](../../design.md) has the reasoning. Nothing here is built:
+the repository has no script or transaction code, and the adaptor signature
+on P-521 is an unmerged draft in libp521.
+
+## The lock
+
+The payment point is a P-521 point T. The claiming node knows, or learns from
+the next hop, the scalar t with T = t*G. No script holds T or t. The lock is
+an adaptor signature: a pre-signature that verifies against T and becomes an
+ordinary P-521 signature when t is added to it, so that whoever sees the
+pre-signature and the finished signature computes t.
+
+## It is not post-quantum
+
+A SHRINCS signature cannot be an adaptor signature, and whoever can compute
+discrete logarithms on P-521 computes t from T. So a PTLC output's hybrid
+leaves carry the same point lock as its ECC leaves, and the lock is as strong
+as P-521 and no stronger. The SHRINCS keys in those leaves keep a third party
+out. While ECC leaves are enabled this adds no assumption, since every output
+can already be spent by whoever forges a P-521 signature. Once ECC leaves are
+disabled a node stops offering PTLCs and offers HTLCs. This is why the
+[signature modes](signature-modes.md) page's two states matter for PTLCs.
+
+A variant with a hash beside the point in the hybrid leaves was considered
+and not adopted. A forwarding node cannot check that a hash matches a point
+without a zero-knowledge proof, so the variant is safe only against an
+honest sender.
+
+## The outputs
+
+```mermaid
+flowchart TD
+    O["Offered PTLC output"]
+    R["Received PTLC output"]
+    OT["timeout leaves<br/>PTLC-timeout transaction<br/>as for an HTLC"]
+    OC["claim leaves<br/>PTLC-claim transaction<br/>owner pre-signs under T, remote completes with t"]
+    OR["revocation leaves<br/>as for an HTLC"]
+    RS["success leaves<br/>PTLC-success transaction<br/>remote pre-signs under T, owner completes with t"]
+    RT["timeout leaves<br/>remote spends directly<br/>as for an HTLC"]
+    RR["revocation leaves<br/>as for an HTLC"]
+    O --> OT
+    O --> OC
+    O --> OR
+    R --> RS
+    R --> RT
+    R --> RR
+```
+
+Each kind of leaf exists in an ECC form and a hybrid form, as on the
+[funding tree and output trees](funding-tree.md) page. A received PTLC is a
+received HTLC without the hash check. An offered PTLC replaces the remote
+node's preimage spend with the PTLC-claim transaction, which the owner signs
+in advance with a pre-signature and which pays the remote node's `to_remote`
+tree.
+
+## Why turn taking helps
+
+The owner's pre-signature on the PTLC-claim transaction is a signature about
+the owner's own commitment, which an HTLC never needs. With
+[turn taking](turn-taking.md) both commitments at the next height are fixed
+when the holder signs, so each `commitment_signed` carries the sender's claim
+pre-signatures for its own commitment beside the signatures for the
+receiver's, and each node checks all of it before it revokes. BOLT 2's
+update protocol would need a later message for them. That comparison is
+argued in the spec's section 19.8 and was not checked against the earlier
+PTLC proposals.
+
+## Sizes
+
+All arithmetic from the spec's section 19.6 and 19.7.
+
+| Spend | ECC leaf | Hybrid leaf | The HTLC spend it replaces |
+|---|---:|---:|---|
+| Offered, claim by the remote | 502 | 1,103 | 373 and 974 |
+| Received, success by the owner | 502 | 1,818 | 574 and 1,892 |
+
+A PTLC adds 911 bytes to `commitment_signed`, as an HTLC does, and one the
+sender offered adds 264 more. One message holds 54 to 70 PTLCs.
+
+## In the code and the models
+
+The [ledger](../implementation/ledger.md) records the kind of lock of each
+entry, hash or point, and the kind is part of the digest a commitment
+signature signs. No rule of the turn protocol depends on it.
+
+## Open
+
+The adaptor signature has no security proof. What happens to a PTLC offered
+or pending when ECC leaves are disabled, and how the point and the per-hop
+tweak travel in the onion, are not specified. They are listed on the
+[open questions](../open-questions.md) page.

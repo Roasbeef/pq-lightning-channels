@@ -33,7 +33,7 @@ covers all four and the order of work across them.
 | Part | Page | State |
 |---|---|---|
 | Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
-| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft and the rulings of 2026-12-11; provisional choices and open points listed; nothing built |
+| Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft and the rulings of 2026-12-11; PTLCs added as section 19 on 2026-12-12; provisional choices and open points listed; nothing built |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
@@ -48,7 +48,7 @@ covers all four and the order of work across them.
 For the idea, read [design.md](../design.md), then
 [turn taking](concepts/turn-taking.md), [the commitment number is the leaf
 index](concepts/commitment-number-is-leaf.md) and [signature
-modes](concepts/signature-modes.md). For the rules, the [turn protocol](../spec/turn-protocol.md)
+modes](concepts/signature-modes.md), and [PTLCs](concepts/ptlcs.md). For the rules, the [turn protocol](../spec/turn-protocol.md)
 and the [channel spec](../spec/channel.md).
 For what is unsettled, [open questions](open-questions.md). For where the work
 stands and what to do next, [the handoff](../next.md). The [catalog](../index.md)
