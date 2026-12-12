@@ -514,3 +514,24 @@ libp521 pull request 2 merged (merge commit `30167dc`), with a second
 completion method that checks its result, `AdaptVerified`. The pages that
 called the adaptor signature an unmerged draft now say it is a merged draft
 with no security proof. The encodings are unchanged.
+
+## [2026-12-12] change | A Lean package on btclean, with the message codecs
+
+Added `docs/formal/chain`, a second Lake package (library `PqChain`, Lean
+4.34.1) that requires btclean at `57cb0a0`. It holds codecs of the spec's
+primitive encodings, BOLT 1's TLV stream (recalled, not re-read), every TLV
+of types 2 to 72 and the TLV sets of six messages, each with round-trip and
+canonical-decoding laws, and the size of a whole `commitment_signed`. `make
+chain` builds it (845 jobs, exit 0 on a rerun) with an axiom audit, and is
+not part of `make check`. `doc-check` and `fmt-check` now skip `.lake`
+directories. The existing dependency-free Lean project is unchanged.
+
+The counts of 70, 10 and 54 are now theorems. Lean's sizes corrected two
+statements of the spec, which were hand arithmetic: 1,423 + 911n holds only
+from the second HTLC on (1,417 bytes with none, 2,330 with one), and a
+message with b sender-offered PTLCs is 1,431 + 1,179b, since the two claim
+fields carry 8 bytes of type and length that the spec left out. Sections 13
+and 19.7 now quote the computed figures. Open: the spec says the commitment
+signature is "about 855" bytes in places and uses 853 in the size tables.
+The package's README lists what the spec left unsaid about the wire format
+and what the model chose.
