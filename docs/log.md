@@ -318,3 +318,24 @@ the draft already assumes, and they agree with its three earlier rows (about
 1.9 KB, 0.7 KB and 1.4 KB). The HTLC scripts were read from the diff of BOLTs
 pull request 1330 on 2026-12-11, version 3 forms. Nothing was built or
 measured, and the depth of the HTLC tree is an assumption.
+
+## [2026-12-11] change | MuSig2 on P-521 has a draft; a second-level variant sketched
+
+The design draft and the open-questions page said MuSig2 on P-521 does not
+exist. An experimental draft is in the libp521 repository
+(`docs/wiki/specs/musig2.md`, read 2026-12-11), so both now say that, with its
+sizes: a 66-byte key, a 134-byte nonce pair, a 66-byte partial signature. The
+draft's key is one byte shorter than the 67 this design's size tables assume;
+the tables were not recomputed. Added a variant to the design draft, marked as
+a sketch and not adopted: MuSig2 for the second-level HTLC transactions in the
+ECC half, with the nonce flow, the per-turn cost and the sighash question. Its
+figures are arithmetic. Issue 8 is unchanged on the tracker.
+
+## [2026-12-11] change | Two spec diagrams did not render on GitHub
+
+Figures 2 and 3 of `docs/spec/turn-protocol.md` had a semicolon inside a
+note, which GitHub's mermaid parser reads as the end of the statement. The
+two notes now use a comma. The local `mmdc` accepted the old text, so a pass
+there does not show that a diagram renders on GitHub. All ten mermaid blocks
+in the repository render with `mmdc` after the change, and none has a
+semicolon inside a statement.

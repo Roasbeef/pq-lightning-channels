@@ -1,7 +1,7 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-09
+updated: 2026-12-11
 sources: [docs/formal/lean/README.md, docs/design.md, docs/next.md, docs/stack-handoff.md, docs/spec/turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
@@ -96,7 +96,7 @@ Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in:
 
 **The ECC half as a MuSig2 partial signature, and MuSig2 on P-521**
 
-The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves, whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 is itself unspecified; the 521-bit group order is awkward for nonce and challenge derivation. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
+The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves, whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11) and nothing in this repository uses it; the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
 
 Blocks: the real ECC half; the P-521 swap changes `chansig/ecc.go` and `chansig/musig.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
 

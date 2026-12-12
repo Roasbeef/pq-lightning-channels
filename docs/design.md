@@ -131,11 +131,15 @@ most has the shortest proof.
 
 MuSig2 is still worth using without a key path. It makes the common spend
 one signature and one key where a script two-of-two would be two of each.
-What it needs is a MuSig2 specified for P-521, which does not exist. The
-521-bit group order is awkward for nonce and challenge derivation, since no
-standard hash has an output that wide; the Delving thread raises this and
-has no answer yet. This design depends on that work and does not attempt
-it.
+What it needs is a MuSig2 specified for P-521. The 521-bit group order is
+awkward for nonce and challenge derivation, since no standard hash has an
+output that wide; the Delving thread raises this. An experimental draft now
+exists in the libp521 repository (`docs/wiki/specs/musig2.md`, read
+2026-12-11): it expands SHAKE256 output for the wide scalars, and gives a
+66-byte x-only key, a 134-byte nonce pair, a 66-byte partial signature and a
+132-byte final signature. It is unreviewed and makes no claim that the BIP 327
+security argument carries over. This design depends on that work and does not
+attempt it. The sizes elsewhere in this draft still assume a 67-byte key.
 
 ## Keys
 
@@ -626,6 +630,38 @@ be a second channel type sharing all of the PQC machinery.
 of two, at 32 more witness bytes on a penalty spend. It moves the ECC half
 away from PR 1330, which costs review. Not recommended for the first
 draft.
+
+**MuSig2 for the second-level HTLC transactions, in the ECC half.** A
+sketch, not adopted. PR 1330 spends a second-level transaction with two plain
+signatures. With one commitment in flight the two could become one MuSig2
+signature, as the funding spend is. By the arithmetic of the size tables, the
+ECC witness of an HTLC-timeout spend would fall from 504 bytes to about 300,
+roughly 50 virtual bytes for each HTLC in a force close. The PQC half is
+unchanged, since SHRINCS does not aggregate.
+
+The nonces would follow the simple taproot channels pattern. Each HTLC
+transaction needs a signing nonce from the node that signs it for its peer
+and a verification nonce from the node that will broadcast it. The signing
+nonce travels with the partial signature in `commitment_signed`. The
+verification nonce has to reach the signer first, so it is sent ahead,
+before the transaction is known: for an HTLC already in the commitment, in the
+message that ends the previous turn; for a new HTLC, in `update_add_htlc`
+from the node that adds it, and from a few spare nonces the other node keeps
+on deposit. A node completes its own half only when it broadcasts, so its
+verification nonce can be derived from a seed, the commitment number and the
+HTLC id, by the argument that makes the commitment number a safe leaf index. A
+signing nonce must not be derived that way: its partial signature depends on
+the peer's nonce, so a retransmission resends the stored bytes.
+
+The costs are these. Every live HTLC needs four fresh nonces on every turn,
+because both commitments change: about 668 bytes for each HTLC and turn (four
+134-byte nonces and two 66-byte partial signatures) against 264 for two plain
+signatures each way. The saving is on chain and only in a force close through
+ECC leaves, which are the leaves expected to be disabled. And an aggregate
+signature has one sighash flag, so the whole signature would be
+`SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`; once it is in a mempool anyone can
+rebuild the transaction around that input and output, where today only the
+broadcaster can. None of this has been modelled.
 
 **No second-level HTLC transactions in the PQC half.** This would remove
 the N signatures per update. It was considered and rejected: without the
