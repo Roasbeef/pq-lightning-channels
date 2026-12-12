@@ -937,8 +937,8 @@ separated, and every hop's CLTV delta would have to exceed its
   cap on closing signatures in one close, and who pays when the closee is
   the node that signs statelessly.
 - How the two nodes agree that ECC leaves are disabled.
-- PTLCs: the adaptor signature on P-521 is an unmerged libp521 draft with
-  no security proof, what happens to a PTLC offered or pending when ECC
+- PTLCs: the adaptor signature on P-521 is a libp521 draft with no security
+  proof, what happens to a PTLC offered or pending when ECC
   leaves are disabled, and how the point and the per-hop tweak travel in
   the onion.
 - How the leaf index relates to the commitment number after a splice to

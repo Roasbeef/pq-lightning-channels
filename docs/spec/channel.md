@@ -1440,7 +1440,7 @@ ruling unless the row says so.
 | 27 | The PTLC scripts, the PTLC-claim transaction and its output, and the claim leaf with the two keys in the other order | the HTLC leaves of sections 7.4 and 7.5 | PT7 to PT13 |
 | 28 | The hybrid claim leaf holds no SHRINCS key of the owner | none | PT9 |
 | 29 | A PTLC travels in `update_add_htlc` and `update_fulfill_htlc` with TLV types 66 and 68, and its claim pre-signatures in types 70 and 72 of `commitment_signed` | row 9 | PT15, PT18 |
-| 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the unmerged libp521 adaptor draft | libp521 pull request 2 | PT6 |
+| 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the libp521 adaptor draft, which has no security proof | libp521 pull request 2 | PT6 |
 
 ## 17. Open points
 
@@ -1617,8 +1617,9 @@ against an honest sender, which is not a lock.
 - **PT6.** A pre-signature is 133 bytes on the wire: the 67-byte compressed
   nonce point and the 66-byte scalar. The adaptor point is 67 bytes
   compressed, and keeps its parity, and the adaptor secret is 66 bytes.
-  These are the encodings of the libp521 adaptor draft, pull request 2 of
-  that repository at `d3e6c91`, which is a draft and not merged.
+  These are the encodings of the libp521 adaptor draft, merged there as
+  pull request 2 (merge commit `30167dc`). It is a draft specification
+  with no security proof.
 
 ### 19.3 Offered PTLC outputs
 
