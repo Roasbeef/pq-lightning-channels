@@ -507,3 +507,10 @@ and a 66-byte secret. A PTLC the sender offered therefore adds 913 bytes and
 266 more to `commitment_signed`, and the counts of 54 and 70 are unchanged.
 The pages that said the code recorded no lock kind were corrected, and the
 pages that quoted 1625 recorded calls as the current count now say 1738.
+
+## [2026-12-12] change | The libp521 adaptor draft merged
+
+libp521 pull request 2 merged (merge commit `30167dc`), with a second
+completion method that checks its result, `AdaptVerified`. The pages that
+called the adaptor signature an unmerged draft now say it is a merged draft
+with no security proof. The encodings are unchanged.

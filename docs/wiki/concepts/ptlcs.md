@@ -12,8 +12,9 @@ them beside HTLCs, by the owner's rulings of 2026-12-12 recorded on the
 [owner's direction](../sources/owner-direction.md) page. The
 [channel spec](../../spec/channel.md), section 19, is the normative text, and
 the [design draft](../../design.md) has the reasoning. Nothing here is built:
-the repository has no script or transaction code, and the adaptor signature
-on P-521 is an unmerged draft in libp521 (its pull request 2).
+the repository has no script or transaction code. The adaptor signature on
+P-521 is in libp521 (its pull request 2, merged) as a draft with no security
+proof, and this repository does not use it yet.
 
 ## The lock
 
