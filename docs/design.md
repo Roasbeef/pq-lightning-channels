@@ -579,13 +579,14 @@ prose, and the earlier PTLC proposals for BOLT 2 were not re-read.
 witness bytes through the ECC leaf and 1,103 through the hybrid leaf,
 against 373 and 974 for an HTLC, and the owner's success spend of a received
 PTLC is 502 and 1,818 against 574 and 1,892. A PTLC adds 911 bytes to
-`commitment_signed`, as an HTLC does, and one the sender offered adds 264
-more, so a message holds 54 to 70 PTLCs.
+`commitment_signed`, as an HTLC does, and one the sender offered adds 268
+more, since a pre-signature is 133 bytes, so a message holds 54 to 70 PTLCs.
 
-**In the code and the models** a PTLC is to be an entry of the ledger with a
-point lock (the same ruling). The turn protocol treats the two kinds alike,
-and the lock kind is part of what a commitment signature signs. The code and
-the models do not record a lock kind yet.
+**In the code and the models** a PTLC is an entry of the ledger with a point
+lock (the same ruling). The turn protocol treats the two kinds alike, and
+the lock kind is part of the digest a commitment signature signs, in the Go
+ledger and in the TLA+, P and Lean models. Nothing else about a PTLC is in
+the code.
 
 ## Verification and the reference implementation
 

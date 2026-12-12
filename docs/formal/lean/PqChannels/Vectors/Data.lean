@@ -11,8128 +11,8693 @@ returned for them.
 namespace PqChannels.Ledger.Vectors
 
 def c0 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c1 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c2 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fail 1,
    .error (.refuse .notRemovable)⟩
 
 def c3 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
 
 def c4 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c5 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
 
 def c6 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .holder)⟩
 
 def c7 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .sign,
    .error (.refuse .notHolder)⟩
 
 def c8 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .fail 1,
    .error (.refuse .notRemovable)⟩
 
 def c9 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c10 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
 def c11 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c12 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c13 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c14 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c15 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
+def c12 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
 
-def c16 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+def c13 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c17 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 3,
-   .error (.refuse .alreadySigned)⟩
-
-def c18 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c19 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c20 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c21 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c22 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c23 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c24 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c25 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c26 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c27 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c28 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c29 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c30 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c31 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c32 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c33 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c34 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨3, 2, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c35 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c36 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c37 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c38 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c39 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c40 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c41 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c42 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c43 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c44 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c45 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c46 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c47 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c48 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c49 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c50 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .following [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c51 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c52 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
+def c14 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
    .fulfill 3,
    .error (.refuse .notRemovable)⟩
 
-def c53 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+def c15 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
 
-def c54 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c55 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .answered ⟨⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c56 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, .revoked [⟨.add, 3⟩]⟩, true, [])⟩
-
-def c57 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, .revoked [⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
-
-def c58 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨4, 2, false⟩,
-   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 2])⟩
-
-def c59 : Case :=
-  ⟨⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .answered ⟨⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨4, 3, false⟩,
-   .ok (⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .answered ⟨⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], []⟩⟩⟩, false, [])⟩
-
-def c60 : Case :=
-  ⟨⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .answered ⟨⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c61 : Case :=
-  ⟨⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c62 : Case :=
-  ⟨⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c63 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c64 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c65 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c66 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c67 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c68 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c69 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c70 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c71 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c72 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .error (.violate .badHtlcId)⟩
-
-def c73 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c74 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c75 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c76 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c77 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c78 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c79 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c80 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, false, [])⟩
-
-def c81 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .reconnect ⟨1, 0, true⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, false, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c82 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c83 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c84 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c85 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
-
-def c86 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .notHolder)⟩
-
-def c87 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c88 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
-
-def c89 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
-
-def c90 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c91 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
-
-def c92 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c93 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c94 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c95 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c96 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c97 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c98 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c99 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c100 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c101 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c102 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩, false, [])⟩
-
-def c103 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, true, [])⟩
-
-def c104 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c105 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 2, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩, false, [.commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c106 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c107 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c108 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
+def c16 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
    .fulfill 2,
    .error (.refuse .notHolder)⟩
 
-def c109 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
+def c17 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
-def c110 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c111 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
+def c18 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
-def c112 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .fail 1,
+def c19 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩, true⟩])⟩
+
+def c20 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩, false, [])⟩
+
+def c21 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩, true⟩])⟩
+
+def c22 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, true, [])⟩
+
+def c23 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c24 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.point, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c25 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c26 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
    .error (.refuse .notHolder)⟩
 
+def c27 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c28 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c29 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c30 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .building [⟨.add, 3, .hash⟩]⟩, false, [.update ⟨.add, 3, .hash⟩])⟩
+
+def c31 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .building [⟨.add, 3, .hash⟩]⟩,
+   .receive (.revokeAndAck 3),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c32 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .building [⟨.add, 3, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩])⟩
+
+def c33 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .reconnect ⟨3, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c34 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 3, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .following [⟨.add, 3, .hash⟩]⟩, false, [])⟩
+
+def c35 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩, false, [.update ⟨.add, 3, .hash⟩, .commitSig ⟨2, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩])⟩
+
+def c36 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .following [⟨.add, 3, .hash⟩]⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c37 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .error (.violate .wrongRevocation)⟩
+
+def c38 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c39 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 3, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .following [⟨.add, 3, .hash⟩]⟩, false, [])⟩
+
+def c40 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .following [⟨.add, 3, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩])⟩
+
+def c41 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩, false, [])⟩
+
+def c42 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩])⟩
+
+def c43 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, .signed [⟨.add, 3, .hash⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 3, .hash⟩]⟩, true, [])⟩
+
+def c44 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c45 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.point, .point, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 3, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c46 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .point, .hash]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 2, [.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c47 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c48 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c49 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c50 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c51 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c52 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c53 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c54 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c55 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c56 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c57 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c58 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c59 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c60 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c61 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live, .live], [], [.point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live], [.hash], [.point, .point, .hash, .hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c62 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [], [.point, .point, .hash, .hash], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 3, [.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live], [.live], [.point, .point, .hash, .hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c63 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c64 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c65 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c66 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c67 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c68 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c69 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c70 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨3, 0, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c71 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩])⟩
+
+def c72 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩])⟩
+
+def c73 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c74 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c75 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c76 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c77 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c78 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c79 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c80 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c81 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c82 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c83 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
+
+def c84 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c85 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
+
+def c86 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.update ⟨.fulfill, 3, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c87 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c88 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c89 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c90 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 1, .hash⟩]⟩, false, [.update ⟨.fulfill, 1, .hash⟩])⟩
+
+def c91 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩])⟩
+
+def c92 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c93 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .fail 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c94 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c95 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, false, [])⟩
+
+def c96 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c97 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.fulfill, 1, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 1, .hash⟩]⟩, false, [])⟩
+
+def c98 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c99 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c100 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, false, [])⟩
+
+def c101 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩])⟩
+
+def c102 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .reconnect ⟨2, 3, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c103 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c104 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 1, .hash⟩]⟩, true, [])⟩
+
+def c105 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 1, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c106 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .reconnect ⟨3, 3, true⟩,
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, false, [.commitSig ⟨3, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩])⟩
+
+def c107 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c108 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨false, 3, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c109 : Case :=
+  ⟨⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .waitIdle false⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c110 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c111 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c112 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
 def c113 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩]⟩,
    .fail 3,
    .error (.refuse .notRemovable)⟩
 
 def c114 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .following [⟨.add, 2, .hash⟩]⟩, false, [])⟩
 
 def c115 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩, false, [.update ⟨.add, 3, .point⟩])⟩
 
 def c116 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 1⟩] ⟨⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.failed, .live], [.fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.failed, .live], [.fulfilled]⟩, true⟩])⟩
+  ⟨⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .following [⟨.add, 2, .hash⟩]⟩,
+   .receive (.update ⟨.add, 3, .point⟩),
+   .ok (⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩, false, [])⟩
 
 def c117 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 1⟩] ⟨⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.failed, .live], [.fulfilled]⟩⟩⟩,
+  ⟨⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c118 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩, false, [])⟩
+
+def c119 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .receive (.revokeAndAck 2),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c120 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .receive (.update ⟨.fail, 3, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c121 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩] ⟨⟨4, ⟨[.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩, ⟨false, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩, true, [.commitSig ⟨4, ⟨false, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩, true⟩])⟩
+
+def c122 : Case :=
+  ⟨⟨false, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩]⟩,
+   .receive (.commitSig ⟨4, ⟨false, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .answered ⟨⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨true, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩, true, [.revokeAndAck 3, .commitSig ⟨4, ⟨true, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩, true⟩])⟩
+
+def c123 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩] ⟨⟨4, ⟨[.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩, ⟨false, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩,
+   .reconnect ⟨5, 3, false⟩,
+   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, ⟨3, ⟨[.live, .fulfilled], [], [.point, .point], []⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.add, 3, .point⟩] ⟨⟨4, ⟨[.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩, ⟨false, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩, false, [])⟩
+
+def c124 : Case :=
+  ⟨⟨false, ⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .answered ⟨⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨true, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩,
+   .reconnect ⟨4, 3, true⟩,
+   .ok (⟨false, ⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨3, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, .answered ⟨⟨4, ⟨[], [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point]⟩⟩, ⟨true, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩⟩⟩, false, [.revokeAndAck 3, .commitSig ⟨4, ⟨true, 4, [.live, .fulfilled, .live, .live], [], [.point, .point, .hash, .point], []⟩, true⟩])⟩
+
+def c125 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c126 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c127 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c128 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c129 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c130 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c131 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c132 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c133 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c134 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c135 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c136 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c137 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c138 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c139 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c140 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c141 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c142 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.hash]⟩, true⟩])⟩
+
+def c143 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c144 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c145 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c146 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c147 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
    .sign,
    .error (.refuse .alreadySigned)⟩
 
-def c118 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.failed, .live], [.fulfilled]⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨true, 3, [.failed, .live], [.fulfilled]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.failed, .live], [.fulfilled]⟩, true⟩])⟩
+def c148 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
-def c119 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 1⟩] ⟨⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.failed, .live], [.fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
+def c149 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live], [], [.hash]⟩, true⟩])⟩
 
-def c120 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.fulfilled]⟩, true⟩),
-   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+def c150 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
 
-def c121 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨true, 3, [.failed, .live], [.fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+def c151 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
 
-def c122 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .fulfill 3,
+def c152 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c153 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live], [], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c154 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c155 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c156 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c157 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c158 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c159 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c160 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
    .error (.refuse .notHolder)⟩
 
-def c123 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+def c161 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
-def c124 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, .holdIdle⟩,
+def c162 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c163 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c164 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c165 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c166 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
    .receive (.noop),
-   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed, .live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c125 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, ⟨3, ⟨[.failed, .live], [.fulfilled]⟩⟩, .holdIdle⟩, false, [])⟩
+def c167 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
 
-def c126 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c168 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
    .sign,
-   .error (.refuse .nothingToSign)⟩
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨false, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩])⟩
 
-def c127 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+def c169 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩])⟩
 
-def c128 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+def c170 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨false, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
-def c129 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c130 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c131 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c132 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c133 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c134 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c135 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 0,
-   .error (.refuse .notHolder)⟩
-
-def c136 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c137 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c138 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c139 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c140 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c141 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c142 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c143 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c144 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c145 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c146 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c147 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c148 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c149 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c150 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c151 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c152 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live]⟩, true⟩])⟩
-
-def c153 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c154 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨false, 1, [], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live]⟩, true⟩])⟩
-
-def c155 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
-
-def c156 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c157 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c158 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c159 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨false, 1, [], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c160 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c161 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c162 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c163 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c164 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c165 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c166 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c167 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c168 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 1,
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c169 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c170 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .fail 1,
-   .error (.refuse .alreadyRemoved)⟩
-
 def c171 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨false, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, true, [])⟩
 
 def c172 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩] ⟨⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨false, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live], [.fulfilled, .fulfilled]⟩, true⟩])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
 def c173 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .fail 0,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
 
 def c174 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [.fulfilled, .fulfilled]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩, true⟩])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c175 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩] ⟨⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨false, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c176 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
 
 def c177 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
 
 def c178 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩, true, [])⟩
 
 def c179 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨5, 3, false⟩,
+   .error (.violate .cannotSync)⟩
 
 def c180 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
 
 def c181 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.fulfilled, .fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.fulfilled], [.failed, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩])⟩
 
 def c182 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .ok (⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
 
 def c183 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .following [⟨.fulfill, 1⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.fulfilled], [.failed, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c184 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩, true⟩])⟩
 
 def c185 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, ⟨2, ⟨[.live, .live], [.fulfilled, .fulfilled]⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.fulfilled], [.failed, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed, .live], [.hash], [.hash, .point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩, true, [])⟩
 
 def c186 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed, .live], [.hash], [.hash, .point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.failed, .live], [.fulfilled], [.hash, .point], [.hash]⟩, false⟩),
+   .error (.violate .badSignature)⟩
 
 def c187 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c188 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c189 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c190 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c191 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c192 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c193 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .error (.violate .badHtlcId)⟩
 
 def c194 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c195 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c196 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c197 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨2, 1, true⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 2, false⟩,
    .error (.violate .cannotSync)⟩
 
 def c198 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 2,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
    .error (.refuse .notRemovable)⟩
 
 def c199 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c200 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c201 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
+   .error (.refuse .notHolder)⟩
 
 def c202 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c203 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c204 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c205 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c206 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c207 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .fulfill 3,
-   .error (.refuse .alreadySigned)⟩
-
-def c208 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c209 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .fulfill 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c210 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c211 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c212 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c213 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .fulfill 0,
-   .error (.refuse .notHolder)⟩
-
-def c214 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c215 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c216 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩] ⟨⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨true, 2, [.live, .fulfilled, .live], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live, .fulfilled, .live], []⟩, true⟩])⟩
-
-def c217 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c218 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .fulfilled, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live, .fulfilled, .live], []⟩, true⟩])⟩
-
-def c219 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩] ⟨⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨true, 2, [.live, .fulfilled, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩]⟩, true, [])⟩
-
-def c220 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .fulfilled, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c221 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩,
-   .reconnect ⟨3, 2, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩, false, [])⟩
-
-def c222 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
-
-def c223 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩, false, [])⟩
-
-def c224 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 1])⟩
-
-def c225 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨false, 2, [.live, .fulfilled, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c226 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c227 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c228 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c229 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c230 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c231 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
-def c232 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c233 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
-
-def c234 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c235 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
-
-def c236 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c237 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.add, 4⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [])⟩
-
-def c238 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [.update ⟨.add, 5⟩])⟩
-
-def c239 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .reconnect ⟨5, 1, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c240 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c241 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c242 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.update ⟨.add, 5⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [])⟩
-
-def c243 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notHolder)⟩
-
-def c244 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, ⟨2, ⟨[], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c245 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c246 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c247 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, ⟨2, ⟨[.live, .fulfilled, .live], []⟩⟩, .signed [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩] ⟨⟨3, ⟨[.live, .fulfilled, .live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .fulfilled, .live, .live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .fulfilled, .live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c248 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c249 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c250 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c251 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c252 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
-
-def c253 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
-
-def c254 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c255 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
+def c203 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
    .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c256 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c204 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c257 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+def c205 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
-def c258 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
+def c206 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
-def c259 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
+def c207 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fulfill 0,
    .error (.refuse .notRemovable)⟩
 
-def c260 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c261 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c262 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c263 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c264 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c265 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c266 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c267 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c268 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c269 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live]⟩, true⟩])⟩
-
-def c270 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨false, 1, [], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live]⟩, true⟩])⟩
-
-def c271 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
-
-def c272 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c273 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live]⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c274 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c275 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c276 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c277 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c278 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c279 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c280 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c281 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c282 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c283 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c284 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c285 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c286 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c287 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c288 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c289 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c290 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c291 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 2,
-   .error (.refuse .notHolder)⟩
-
-def c292 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c293 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c294 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c295 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c296 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c297 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c298 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c208 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨2, 0, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c299 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c300 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c301 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c302 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c303 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c304 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c305 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c306 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c307 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c308 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c309 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c310 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c311 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c312 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c313 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c314 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c315 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .add,
+def c209 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
    .error (.refuse .notHolder)⟩
 
-def c316 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
+def c210 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c211 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fulfill 0,
    .error (.refuse .notRemovable)⟩
 
-def c317 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩])⟩
-
-def c318 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c319 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c320 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
+def c212 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c213 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c214 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c215 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c216 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c217 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c218 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 2,
    .error (.refuse .notHolder)⟩
 
-def c321 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
+def c219 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
+def c220 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c221 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c222 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c223 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
+
+def c224 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨3, 0, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c225 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c226 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c227 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c228 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c229 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 0, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c230 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c231 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c232 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c233 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c234 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c235 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c236 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c237 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c238 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c239 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c240 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c241 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 0, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c242 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c243 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c244 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c245 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c246 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c247 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c248 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c249 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c250 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c251 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c252 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c253 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c254 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 2, .hash⟩),
+   .error (.violate .notRemovable)⟩
+
+def c255 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c256 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c257 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c258 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c259 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c260 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c261 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c262 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c263 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c264 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c265 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c266 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c267 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled], [], [.hash], []⟩, true⟩])⟩
+
+def c268 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c269 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨false, 2, [.fulfilled], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [], [.hash], []⟩, true⟩])⟩
+
+def c270 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c271 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c272 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨false, 2, [.fulfilled], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c273 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c274 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c275 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c276 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c277 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .signed [⟨.add, 1, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .live], [], [.hash, .hash], []⟩⟩, ⟨false, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩, true⟩])⟩
+
+def c278 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .signed [⟨.add, 1, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .live], [], [.hash, .hash], []⟩⟩, ⟨false, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c279 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[], [.fulfilled, .live], [], [.hash, .hash]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[], [.fulfilled, .live], [], [.hash, .hash]⟩⟩, ⟨true, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩, true⟩])⟩
+
+def c280 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, .signed [⟨.add, 1, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .live], [], [.hash, .hash], []⟩⟩, ⟨false, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨3, ⟨[.fulfilled, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c281 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [], [.hash], []⟩⟩, ⟨3, ⟨[.fulfilled, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.fulfilled, .live], [], [.hash, .hash], []⟩, false⟩),
+   .error (.violate .badSignature)⟩
+
+def c282 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c283 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c284 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c285 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c286 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c287 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 2,
+   .error (.refuse .notHolder)⟩
+
+def c288 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c289 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c290 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c291 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c292 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
+   .error (.refuse .notHolder)⟩
+
+def c293 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c294 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c295 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c296 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c297 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c298 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c299 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.revokeAndAck 1),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c300 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
+def c301 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
+
+def c302 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c303 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c304 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c305 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c306 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩, true⟩])⟩
+
+def c307 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩, true⟩])⟩
+
+def c308 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c309 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, true, [])⟩
+
+def c310 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c311 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c312 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c313 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c314 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c315 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c316 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 3, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c317 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c318 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩, true⟩])⟩
+
+def c319 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c320 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c321 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨true, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩, true⟩])⟩
+
 def c322 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, true, [])⟩
 
 def c323 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
 
 def c324 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨true, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
 def c325 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .hash, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨true, 2, [.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
 
 def c326 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c327 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .holdIdle⟩,
    .fulfill 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
 
 def c328 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
 
 def c329 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c330 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled, .live], [.live]⟩, true⟩])⟩
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c331 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c332 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c333 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c334 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled, .live], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨false, 2, [.fulfilled, .live], [.live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .live], [.live]⟩, true⟩])⟩
-
-def c335 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨false, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨false, 2, [.fulfilled, .live], [.live]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .live], [.live]⟩, true⟩])⟩
-
-def c336 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩, false, [])⟩
-
-def c337 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled, .live], [.live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c338 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, true, [])⟩
-
-def c339 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled, .live], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c340 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨false, 2, [.fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c341 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c342 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c343 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 2⟩]⟩,
-   .fail 0,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 2⟩, ⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c344 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .following [⟨.add, 2⟩]⟩, false, [])⟩
-
-def c345 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .following [⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c346 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 2⟩, ⟨.fail, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .signed [⟨.add, 2⟩, ⟨.fail, 0⟩] ⟨⟨3, ⟨[.fulfilled, .live, .live], [.failed]⟩⟩, ⟨false, 3, [.fulfilled, .live, .live], [.failed]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live, .live], [.failed]⟩, true⟩])⟩
-
-def c347 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.fulfilled, .live], [.live]⟩⟩, .signed [⟨.add, 2⟩, ⟨.fail, 0⟩] ⟨⟨3, ⟨[.fulfilled, .live, .live], [.failed]⟩⟩, ⟨false, 3, [.fulfilled, .live, .live], [.failed]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c348 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live, .live], [.failed]⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled, .live, .live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled, .live, .live]⟩⟩, ⟨true, 3, [.fulfilled, .live, .live], [.failed]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled, .live, .live], [.failed]⟩, true⟩])⟩
-
-def c349 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c350 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
-
-def c351 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c352 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 2,
-   .error (.refuse .notHolder)⟩
-
-def c353 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c354 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c355 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c356 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c357 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c358 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c359 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c360 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c361 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c362 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c363 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c364 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c365 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c366 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c367 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c368 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c369 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
-
-def c370 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c371 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c372 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c373 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c374 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c375 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c376 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c377 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c378 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c379 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
-def c380 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩])⟩
+def c332 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
 
-def c381 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+def c333 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩, false, [])⟩
 
-def c382 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+def c334 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c335 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c336 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩]⟩, false, [.update ⟨.fail, 2, .hash⟩])⟩
+
+def c337 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 2, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩]⟩, false, [])⟩
+
+def c338 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩]⟩,
+   .fulfill 1,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩, false, [.update ⟨.fulfill, 1, .hash⟩])⟩
+
+def c339 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c383 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .error (.violate .cannotSync)⟩
+def c340 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 1, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩, false, [])⟩
 
-def c384 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩])⟩
-
-def c385 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c386 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c387 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c388 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c389 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c390 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .fail 0,
-   .error (.refuse .notHolder)⟩
-
-def c391 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c392 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c393 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
+def c341 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
    .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+   .error (.refuse .turnInProgress)⟩
 
-def c394 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
+def c342 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live, .live], [.hash], [.hash, .hash, .hash]⟩⟩, .signed [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩] ⟨⟨3, ⟨[.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩⟩, ⟨false, 3, [.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩, true⟩])⟩
+
+def c343 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.fulfilled, .fulfilled, .failed], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .live, .live], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled, .fulfilled, .failed], [.live], [.hash, .hash, .hash], [.hash]⟩⟩, ⟨true, 3, [.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.live], [.fulfilled, .fulfilled, .failed], [.hash], [.hash, .hash, .hash]⟩, true⟩])⟩
+
+def c344 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c345 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
-def c395 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+def c346 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 2,
+   .error (.refuse .notHolder)⟩
 
-def c396 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
+def c347 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
 
-def c397 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c398 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
+def c348 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c399 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c400 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c401 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c402 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c403 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c404 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c405 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 3,
+def c349 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
    .error (.refuse .notRemovable)⟩
 
-def c406 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
+def c350 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c351 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c352 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c353 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c354 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fail 0,
    .error (.refuse .notRemovable)⟩
 
-def c407 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.fail, 2⟩),
+def c355 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c356 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c357 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .fulfill 3,
+   .error (.refuse .notHolder)⟩
+
+def c358 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c359 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c360 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c361 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c362 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c363 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c364 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c365 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c366 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.hash]⟩, true⟩])⟩
+
+def c367 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live], [], [.hash]⟩, true⟩])⟩
+
+def c368 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩, false, [])⟩
+
+def c369 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c370 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c371 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c372 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨true, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c373 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c374 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live], [], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c375 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c376 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨false, 1, [], [.live], [], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c377 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c378 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fulfill, 2, .hash⟩),
    .error (.violate .outOfTurn)⟩
 
+def c379 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c380 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c381 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c382 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c383 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c384 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled], [.point], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled], [.point], [.hash]⟩, true⟩])⟩
+
+def c385 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c386 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled], [.point], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨true, 2, [.live], [.fulfilled], [.point], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled], [.point], [.hash]⟩, true⟩])⟩
+
+def c387 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled], [.point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c388 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled], [.point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c389 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨true, 2, [.live], [.fulfilled], [.point], [.hash]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c390 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c391 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨true, 2, [.live], [.fulfilled], [.point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c392 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fulfill, 3, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c393 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c394 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c395 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c396 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle true⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c397 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle true⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c398 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c399 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, true⟩,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c400 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c401 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c402 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c403 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.point], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.live, .live], [.fulfilled], [.point, .point], [.hash]⟩⟩, ⟨false, 3, [.live, .live], [.fulfilled], [.point, .point], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live], [.fulfilled], [.point, .point], [.hash]⟩, true⟩])⟩
+
+def c404 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c405 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c406 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c407 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
 def c408 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fail, 0, .point⟩),
+   .error (.violate .outOfTurn)⟩
 
 def c409 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c410 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c411 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c412 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c413 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c414 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c415 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c416 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c417 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c418 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c419 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live, .live], []⟩, true⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c420 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩])⟩
 
 def c421 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨1, 1, false⟩,
-   .error (.violate .cannotSync)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c422 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .error (.violate .outOfTurn)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
 
 def c423 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩, false, [.update ⟨.add, 0⟩, .update ⟨.add, 1⟩, .update ⟨.add, 2⟩, .update ⟨.add, 3⟩, .commitSig ⟨1, ⟨false, 1, [.live, .live, .live, .live], []⟩, true⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩),
+   .error (.violate .outOfTurn)⟩
 
 def c424 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨1, 0, true⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
 
 def c425 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c426 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩])⟩
 
 def c427 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩, false, [])⟩
 
 def c428 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .fail 3,
+   .error (.refuse .alreadySigned)⟩
 
 def c429 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c430 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c431 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, true, [])⟩
-
-def c432 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c433 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c434 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c435 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c436 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c437 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c438 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fail 1,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩, false, [.update ⟨.fail, 1⟩])⟩
-
-def c439 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c440 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, false, [])⟩
-
-def c441 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c442 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fail, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩, false, [])⟩
-
-def c443 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c444 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c445 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c446 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .fulfill 3,
-   .error (.refuse .alreadySigned)⟩
-
-def c447 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c448 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .fulfill 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c449 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c450 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c451 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c452 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
    .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, false, [])⟩
-
-def c453 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩, true, [])⟩
-
-def c454 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c455 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨true, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩, true, [])⟩
-
-def c456 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c457 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .reconnect ⟨2, 2, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩, false, [.commitSig ⟨2, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c458 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩, false, [])⟩
-
-def c459 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c460 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c461 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c462 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c463 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c464 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c465 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fail, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c466 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c467 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c468 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .failed, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c469 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c470 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
-
-def c471 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .failed, .live, .live], [.live, .live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 4⟩]⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c472 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c473 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .failed, .live, .live]⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c474 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c475 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c476 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c477 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c478 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨0, 1, true⟩,
    .error (.violate .cannotSync)⟩
 
-def c479 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+def c430 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
 
-def c480 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 1,
-   .error (.refuse .alreadySigned)⟩
+def c431 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
 
-def c481 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
-
-def c482 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
+def c432 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
    .fulfill 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c483 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c484 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c485 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c486 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c487 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c488 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c489 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .fulfill 0,
    .error (.refuse .notHolder)⟩
 
-def c490 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
+def c433 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
    .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
 
-def c491 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
+def c434 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c492 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
+def c435 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c436 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c437 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c438 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c439 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
-def c493 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
+def c440 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c441 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c442 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c443 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨3, 0, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c444 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c445 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c446 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c447 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c448 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨true, 2, [], [.live, .live], [], [.point, .point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [], [.live, .live], [], [.point, .point]⟩, true⟩])⟩
+
+def c449 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [], [.live, .live], [], [.point, .point]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨false, 2, [], [.live, .live], [], [.point, .point]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [], [.live, .live], [], [.point, .point]⟩, true⟩])⟩
+
+def c450 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨false, 2, [], [.live, .live], [], [.point, .point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c451 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨true, 2, [], [.live, .live], [], [.point, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c452 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [], [.live, .live], [], [.point, .point]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c453 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨false, 2, [], [.live, .live], [], [.point, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c454 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c455 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c456 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c457 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c458 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩] ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, ⟨false, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩, true⟩])⟩
+
+def c459 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c460 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨true, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩, true⟩])⟩
+
+def c461 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩] ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, ⟨false, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩,
+   .reconnect ⟨2, 3, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c462 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩] ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, ⟨false, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c463 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c464 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c465 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨true, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c466 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨true, 3, [.live], [.fulfilled, .live], [.point], [.point, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.point, .point], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c467 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c468 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 1,
+   .error (.refuse .notHolder)⟩
+
+def c469 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c470 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c471 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c472 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c473 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c474 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c475 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c476 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c477 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c478 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c479 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c480 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c481 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c482 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c483 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨0, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c484 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c485 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c486 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c487 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c488 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .fail 3,
+   .error (.refuse .alreadySigned)⟩
+
+def c489 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c490 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c491 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c492 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c493 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
 
 def c494 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
 
 def c495 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c496 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c497 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c498 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c499 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
 
 def c500 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
    .sign,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩])⟩
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [], [.hash], []⟩, true⟩])⟩
 
 def c501 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
 
 def c502 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .fail 3,
-   .error (.refuse .alreadySigned)⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩])⟩
 
 def c503 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩])⟩
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨2, 2, true⟩,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩, false, [.commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩])⟩
 
 def c504 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .fail 3,
-   .error (.refuse .alreadySigned)⟩
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩])⟩
 
 def c505 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩, false, [])⟩
 
 def c506 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩),
+   .error (.violate .outOfTurn)⟩
 
 def c507 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c508 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c509 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c510 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c511 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c512 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 1,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c513 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c514 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c515 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c516 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .fail 1,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c517 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 1⟩] ⟨⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩, true⟩])⟩
-
-def c518 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 1⟩] ⟨⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c519 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨false, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.live, .fulfilled, .live], [.live]⟩, true⟩])⟩
-
-def c520 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 1⟩] ⟨⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c521 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 1⟩] ⟨⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c522 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 1⟩] ⟨⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨true, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩, true, [])⟩
-
-def c523 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c524 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .fulfilled, .live], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
-
-def c525 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨false, 3, [.live, .fulfilled, .live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c526 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c527 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
-
-def c528 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c529 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.add, 4⟩),
-   .ok (⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [])⟩
-
-def c530 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c531 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .signed [⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨4, ⟨[.live, .fulfilled, .live, .live, .live], [.live]⟩⟩, ⟨false, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩⟩⟩, true, [.commitSig ⟨4, ⟨false, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩, true⟩])⟩
-
-def c532 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.commitSig ⟨4, ⟨false, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨4, ⟨[.live], [.live, .fulfilled, .live, .live, .live]⟩⟩, ⟨3, ⟨[.live], [.live, .fulfilled, .live]⟩⟩, .answered ⟨⟨4, ⟨[.live], [.live, .fulfilled, .live, .live, .live]⟩⟩, ⟨true, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩⟩⟩, true, [.revokeAndAck 3, .commitSig ⟨4, ⟨true, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩, true⟩])⟩
-
-def c533 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .live], [.live]⟩⟩, .signed [⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨4, ⟨[.live, .fulfilled, .live, .live, .live], [.live]⟩⟩, ⟨false, 4, [.live, .fulfilled, .live, .live, .live], [.live]⟩⟩⟩,
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩,
    .fail 0,
    .error (.refuse .alreadySigned)⟩
 
-def c534 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+def c508 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩])⟩
 
-def c535 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+def c509 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩, false, [])⟩
 
-def c536 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
+def c510 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨true, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩, true, [])⟩
 
-def c537 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+def c511 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
 
-def c538 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c512 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c513 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .requestTurn,
+   .error (.refuse .requestOutstanding)⟩
+
+def c514 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨false, 2, [.failed], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c515 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .requestTurn,
+   .error (.refuse .requestOutstanding)⟩
+
+def c516 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c517 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c518 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c519 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
    .fail 1,
    .error (.refuse .notRemovable)⟩
 
-def c539 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+def c520 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
-def c540 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+def c521 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
 
-def c541 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c542 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c543 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c544 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c545 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c546 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c522 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
    .fulfill 0,
    .error (.refuse .notRemovable)⟩
 
-def c547 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c523 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c524 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .fail 1,
+   .error (.refuse .notHolder)⟩
+
+def c525 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c526 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c527 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c528 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c529 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, ⟨2, ⟨[], [.failed], [], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c530 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, ⟨2, ⟨[.failed], [], [.hash], []⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c531 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c532 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
-def c548 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c549 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c550 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c551 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c552 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c553 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c554 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c555 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c556 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c557 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨2, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c558 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c559 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c560 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c561 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 0])⟩
-
-def c562 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩, false, [])⟩
-
-def c563 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c564 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c565 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c566 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c567 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c568 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c569 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c570 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c571 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c572 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c573 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c574 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c575 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c576 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c577 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c578 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
+def c533 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
-def c579 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c534 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
-def c580 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+def c535 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
-def c581 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c582 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c583 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c584 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c585 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live, .live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c586 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c587 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
-
-def c588 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c589 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c590 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c591 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .add,
+def c536 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
    .error (.refuse .notHolder)⟩
 
-def c592 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+def c537 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c593 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c594 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live, .live]⟩⟩, .following [⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c595 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .signed [⟨.fail, 0⟩] ⟨⟨3, ⟨[.live, .live, .live], [.failed, .live]⟩⟩, ⟨false, 3, [.live, .live, .live], [.failed, .live]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live, .live], [.failed, .live]⟩, true⟩])⟩
-
-def c596 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.live, .live]⟩⟩, .signed [⟨.fail, 0⟩] ⟨⟨3, ⟨[.live, .live, .live], [.failed, .live]⟩⟩, ⟨false, 3, [.live, .live, .live], [.failed, .live]⟩⟩⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live, .live], [.failed, .live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c597 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c598 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .reconnect ⟨1, 1, false⟩,
+def c538 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 2, true⟩,
    .error (.violate .cannotSync)⟩
 
-def c599 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c539 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c540 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c541 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c542 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
-def c600 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
+def c543 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c544 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c545 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c546 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c547 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c548 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c549 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c550 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c551 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c552 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c553 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c554 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c555 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c556 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c557 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c558 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
    .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c601 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+def c559 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c560 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c561 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c562 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨2, 0, true⟩,
    .error (.violate .cannotSync)⟩
 
-def c602 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
+def c563 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c564 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c565 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c566 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c567 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c568 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c569 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c570 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
+def c571 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩])⟩
+
+def c572 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩])⟩
+
+def c573 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c574 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c575 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c576 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c577 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c578 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c579 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
    .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+   .error (.violate .unexpectedYield)⟩
+
+def c580 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c581 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c582 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c583 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle true⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c584 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c585 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c586 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c587 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c588 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c589 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c590 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c591 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c592 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 3, .point⟩),
+   .error (.violate .badHtlcId)⟩
+
+def c593 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c594 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c595 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c596 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .requestTurn,
+   .error (.refuse .requestOutstanding)⟩
+
+def c597 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c598 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c599 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c600 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c601 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fail, 3, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c602 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c603 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .sign,
    .error (.refuse .notHolder)⟩
 
 def c604 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c605 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩])⟩
 
 def c606 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c607 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩])⟩
 
 def c608 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c609 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c610 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c611 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c612 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c613 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
    .fail 3,
    .error (.refuse .notRemovable)⟩
 
-def c609 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c610 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c611 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c612 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c613 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
 def c614 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c615 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fail, 3⟩),
-   .error (.violate .outOfTurn)⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [], [.fulfilled], [], [.point]⟩, true⟩])⟩
 
 def c616 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩, false, [])⟩
 
 def c617 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c618 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c619 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c620 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c621 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c622 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
    .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c623 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c624 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c625 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .reconnect ⟨3, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c626 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 2,
    .error (.refuse .alreadySigned)⟩
 
-def c627 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
+def c618 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c619 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
+def c620 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [], [.fulfilled], [], [.point]⟩, false⟩),
+   .error (.violate .badSignature)⟩
+
+def c621 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c622 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c623 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c624 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨3, 0, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c625 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c626 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨1, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c627 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩]⟩, false, [.update ⟨.add, 2, .point⟩])⟩
+
 def c628 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .error (.violate .outOfTurn)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩, false, [.update ⟨.add, 3, .point⟩])⟩
 
 def c629 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩, false, [])⟩
 
 def c630 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
 def c631 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
 
 def c632 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
 
 def c633 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c634 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c635 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c636 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c637 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c638 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩])⟩
 
 def c639 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩])⟩
 
 def c640 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c641 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
 
 def c642 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live]⟩, true⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
 
 def c643 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
 
 def c644 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 0, false⟩,
+   .error (.violate .cannotSync)⟩
 
 def c645 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live]⟩, true⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c646 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
 
 def c647 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
 
 def c648 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
 
 def c649 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c650 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
 
 def c651 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
 
 def c652 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
 
 def c653 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c654 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c655 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c656 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c657 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c658 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c659 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .sign,
    .error (.refuse .notHolder)⟩
 
-def c660 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c661 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c662 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c656 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c663 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c664 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c665 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c666 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c667 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c668 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c669 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c670 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 1, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c671 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c672 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c657 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
-def c673 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 0, false⟩,
+def c658 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c674 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c659 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .fulfill 0,
    .error (.refuse .notRemovable)⟩
 
-def c675 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c660 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c676 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c661 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
-def c677 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+def c662 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c678 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c679 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c680 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c681 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c682 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c683 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c684 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c685 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c686 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c687 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c688 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c689 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c690 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c691 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+def c663 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c692 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c693 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.live]⟩⟩, ⟨true, 2, [.live], [.live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live], [.live]⟩, true⟩])⟩
-
-def c694 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.live], [.live]⟩⟩, ⟨false, 2, [.live], [.live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live], [.live]⟩, true⟩])⟩
-
-def c695 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.live]⟩⟩, ⟨true, 2, [.live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c696 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c697 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.live], [.live]⟩⟩, ⟨false, 2, [.live], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c698 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c699 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c700 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c701 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c702 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c703 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c704 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
+def c664 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
-def c705 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
+def c665 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
    .sign,
-   .ok (⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.live, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.live, .live], [.fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live], [.fulfilled]⟩, true⟩])⟩
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
 
-def c706 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.live, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.live, .live], [.fulfilled]⟩⟩⟩,
-   .receive (.update ⟨.fulfill, 3⟩),
-   .error (.violate .outOfTurn)⟩
+def c666 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
 
-def c707 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨5, 2, false⟩,
+def c667 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c668 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c669 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c670 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c671 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .reconnect ⟨4, 3, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c708 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.live, .live], [.fulfilled]⟩⟩, ⟨false, 3, [.live, .live], [.fulfilled]⟩⟩⟩,
+def c672 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c673 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c674 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c675 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c676 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c677 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
    .sign,
-   .error (.refuse .alreadySigned)⟩
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩, true⟩])⟩
 
-def c709 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.live]⟩⟩, ⟨2, ⟨[.live], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live], [.fulfilled]⟩, false⟩),
-   .error (.violate .badSignature)⟩
+def c678 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨false, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩, true⟩])⟩
 
-def c710 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
+def c679 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
 
-def c711 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c680 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, ⟨3, ⟨[.live, .live], [.failed, .live], [.point, .hash], [.point, .point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
 
-def c712 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+def c681 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨false, 3, [.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
 
-def c713 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c714 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c715 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c716 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c717 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c718 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c719 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c720 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c721 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c682 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, ⟨3, ⟨[.failed, .live], [.live, .live], [.point, .point], [.point, .hash]⟩⟩, .holdIdle⟩,
    .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+   .error (.refuse .nothingToSign)⟩
 
-def c722 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .fail 3,
+def c683 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c684 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c685 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c686 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .sign,
    .error (.refuse .notHolder)⟩
 
-def c723 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+def c687 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c688 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c689 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c690 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c691 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c692 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c693 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c694 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c695 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c696 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c697 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c698 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c699 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c700 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c701 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c702 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩])⟩
+
+def c703 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c704 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c724 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
+def c705 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
 
-def c725 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
+def c706 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, false, [])⟩
+
+def c707 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, true⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c708 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, false, [.update ⟨.add, 0, .hash⟩, .update ⟨.add, 1, .point⟩, .commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩])⟩
+
+def c709 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c710 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c711 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c712 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c713 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c714 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩])⟩
+
+def c715 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
    .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, true, [])⟩
 
-def c726 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 2,
+def c716 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
    .error (.refuse .alreadySigned)⟩
 
+def c717 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c718 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c719 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c720 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c721 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c722 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.add, 3, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c723 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩, false, [.update ⟨.fail, 1, .hash⟩])⟩
+
+def c724 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c725 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c726 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 1, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩, false, [])⟩
+
 def c727 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
 def c728 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .fail 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
 
 def c729 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩, true⟩])⟩
 
 def c730 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c731 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c732 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c733 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c734 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .add,
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩,
+   .sign,
    .error (.refuse .notHolder)⟩
 
+def c732 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c733 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩, true⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c734 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .answered ⟨⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨true, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [], [.failed, .failed], [], [.hash, .point]⟩, true⟩])⟩
+
 def c735 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .answered ⟨⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨true, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c736 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨false, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .revoked [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, true, [])⟩
+
+def c737 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .revoked [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c738 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .revoked [⟨.fail, 1, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [], [.failed, .failed], [], [.hash, .point]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c739 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .answered ⟨⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨true, 2, [], [.failed, .failed], [], [.hash, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c740 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c741 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, ⟨2, ⟨[.failed, .failed], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c742 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c736 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
+def c743 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 2, false⟩,
+   .error (.violate .cannotSync)⟩
 
-def c737 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+def c744 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
-def c738 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
+def c745 : Case :=
+  ⟨⟨true, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, ⟨2, ⟨[], [.failed, .failed], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
 
-def c739 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
+def c746 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c747 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c748 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c749 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c750 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c751 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .holder)⟩
 
-def c740 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c741 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c742 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c743 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c744 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c745 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c746 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c747 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c748 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨4, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c749 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c750 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 2, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c751 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
 def c752 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c753 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
 def c754 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨2, 2, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c755 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 2),
-   .error (.violate .unexpectedRevocation)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
 def c756 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
 
 def c757 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
    .receive (.noop),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
 
 def c758 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c759 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c760 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c761 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c762 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .following [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c763 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c764 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c765 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c766 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c767 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c768 : Case :=
-  ⟨⟨false, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live, .live]⟩⟩, .answered ⟨⟨3, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨true, 3, [.live, .live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live], []⟩, true⟩])⟩
-
-def c769 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c770 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c771 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live, .live], []⟩⟩, ⟨2, ⟨[.live, .live, .live], []⟩⟩, .signed [⟨.add, 3⟩] ⟨⟨3, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨false, 3, [.live, .live, .live, .live], []⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c772 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c773 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c774 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c775 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c776 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c777 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨0, 0, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c778 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
+def c763 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, false, [.update ⟨.add, 0⟩, .commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c779 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 0, true⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c780 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c781 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c782 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c783 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c784 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c785 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c786 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c787 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨4, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c788 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c789 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c790 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c791 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c792 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c793 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c794 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c795 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live]⟩, true⟩])⟩
-
-def c796 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c797 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c798 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c799 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live]⟩, true⟩])⟩
-
-def c800 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
-
-def c801 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c802 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c803 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c804 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c805 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 3⟩),
-   .error (.violate .notRemovable)⟩
-
-def c806 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c807 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c808 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c809 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .fulfill 1,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c810 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c811 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c812 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c813 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c814 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c815 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c816 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .building [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩, true⟩])⟩
-
-def c817 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩, false, [.update ⟨.add, 1⟩, .update ⟨.fulfill, 1⟩, .update ⟨.add, 2⟩, .update ⟨.add, 3⟩, .commitSig ⟨3, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩, true⟩])⟩
-
-def c818 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨3, 2, true⟩,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c819 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c820 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c821 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .fulfill 2,
-   .error (.refuse .notHolder)⟩
-
-def c822 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c823 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c824 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c825 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩, false, [.update ⟨.add, 1⟩, .update ⟨.fulfill, 1⟩, .update ⟨.add, 2⟩, .update ⟨.add, 3⟩, .commitSig ⟨3, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩, true⟩])⟩
-
-def c826 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .reconnect ⟨3, 2, true⟩,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c827 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c828 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c829 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c830 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c831 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c832 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c833 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live]⟩⟩, .signed [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨3, ⟨[.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩, ⟨false, 3, [.failed, .live, .live, .live], [.live, .fulfilled]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c834 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live], [.failed]⟩⟩, .following [⟨.add, 1⟩, ⟨.fulfill, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c835 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c836 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c837 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c838 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c839 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c840 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c841 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c842 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c843 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c844 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c845 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c846 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩])⟩
-
-def c847 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c848 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨false, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c849 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c850 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 3,
-   .error (.refuse .alreadySigned)⟩
-
-def c851 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c852 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 0])⟩
-
-def c853 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩, false, [])⟩
-
-def c854 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c855 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c856 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨true, 1, [.live, .live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c857 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c858 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c859 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c860 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c861 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c862 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c863 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c864 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c865 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c866 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c867 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c868 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c869 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c870 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c871 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c872 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .fulfill 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c873 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c874 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c875 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c876 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .fulfill 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c877 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], []⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c878 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c879 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c880 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c881 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c882 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩, true, [])⟩
-
-def c883 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c884 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩,
-   .reconnect ⟨2, 2, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live, .live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩⟩⟩, false, [.commitSig ⟨2, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c885 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c886 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live], [.fulfilled, .fulfilled, .live]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled, .fulfilled, .live], [.live, .live, .live, .live]⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c887 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c888 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c889 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c890 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
-
-def c891 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c892 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fail 0,
-   .error (.refuse .notHolder)⟩
-
-def c893 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c894 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c895 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c764 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c765 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c766 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c767 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
    .fail 1,
-   .error (.refuse .notHolder)⟩
-
-def c896 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c897 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c898 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
-
-def c899 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c900 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c901 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
    .error (.refuse .notRemovable)⟩
 
-def c902 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c903 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c904 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c905 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c906 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c907 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c908 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c909 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c910 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c911 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c912 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c913 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c914 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c915 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨0, 2, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c916 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c917 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c918 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c768 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
    .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
-def c919 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c920 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c921 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 1, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c922 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c923 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c924 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c925 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c926 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .fulfill 2,
-   .error (.refuse .notHolder)⟩
-
-def c927 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c928 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c929 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
-
-def c930 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c931 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c932 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c933 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c934 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c935 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c936 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c937 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c938 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c939 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c940 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c941 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c942 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c943 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c944 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c945 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c946 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c947 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c948 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c769 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
    .fulfill 0,
    .error (.refuse .notRemovable)⟩
 
-def c949 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c950 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
+def c770 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
    .error (.refuse .notHolder)⟩
 
-def c951 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c771 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
-def c952 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+def c772 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c953 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c954 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c955 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
-
-def c956 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c957 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 2, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c958 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c959 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c960 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨3, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c961 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c962 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c963 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c964 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c965 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c966 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c967 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c773 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c968 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
+def c774 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c969 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 0, true⟩,
-   .error (.violate .cannotSync)⟩
+def c775 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
-def c970 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c971 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c972 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c973 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c776 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨2, 1, true⟩,
    .error (.violate .cannotSync)⟩
 
-def c974 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c975 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c976 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c977 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c978 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c777 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c979 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c980 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c778 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c981 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
+def c779 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
-def c982 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c983 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c984 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 2, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c985 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
+def c780 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
    .error (.violate .outOfTurn)⟩
 
-def c986 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c987 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c781 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .requestTurn,
    .error (.refuse .holder)⟩
 
-def c988 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+def c782 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c783 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c784 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c785 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c989 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
+def c786 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
 
-def c990 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
+def c787 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c991 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c788 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
+
+def c789 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c790 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
    .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩, true⟩])⟩
 
-def c992 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c993 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 1,
+def c791 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .fulfill 3,
    .error (.refuse .alreadySigned)⟩
 
-def c994 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
+def c792 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩, true⟩])⟩
 
-def c995 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c996 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c997 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c998 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c999 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1000 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1001 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
-
-def c1002 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c1003 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1004 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1005 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1006 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1007 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1008 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1009 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1010 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1011 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1012 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 2),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1013 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 2, false⟩,
+def c793 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .reconnect ⟨3, 0, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c1014 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fail, 2⟩),
-   .error (.violate .outOfTurn)⟩
+def c794 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
 
-def c1015 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c795 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, true, [])⟩
+
+def c796 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c797 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c798 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 0, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 0])⟩
+
+def c799 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩, false, [])⟩
+
+def c800 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c801 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c802 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c803 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c804 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c805 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .error (.violate .wrongRevocation)⟩
+
+def c806 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c807 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c808 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c809 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.hash, .point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c810 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live, .live], [], [.hash, .point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c811 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c1016 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+def c812 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨0, 1, true⟩,
+   .error (.violate .cannotSync)⟩
 
-def c1017 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
+def c813 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
-def c1018 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
+def c814 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
-def c1019 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1020 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1021 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1022 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c815 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
    .requestTurn,
-   .error (.refuse .holder)⟩
+   .error (.refuse .turnInProgress)⟩
 
-def c1023 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fail, 2⟩),
-   .error (.violate .outOfTurn)⟩
+def c816 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩])⟩
 
-def c1024 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c817 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c818 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩])⟩
+
+def c819 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c820 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c821 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c822 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c823 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c824 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c825 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c826 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
-def c1025 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+def c827 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
 
-def c1026 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+def c828 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
 
-def c1027 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+def c829 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c1028 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
+def c830 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
 
-def c1029 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c831 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c1030 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
+def c832 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [])⟩
 
-def c1031 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+def c833 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
-def c1032 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c834 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
    .fulfill 1,
    .error (.refuse .notRemovable)⟩
 
-def c1033 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
+def c835 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
-def c1034 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1035 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1036 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
+def c836 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle true⟩,
    .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩])⟩
+   .error (.refuse .notHolder)⟩
 
-def c1037 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
+def c837 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle true⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c838 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c839 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c840 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c841 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c842 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c843 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c844 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
+
+def c845 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .fail 3,
+   .error (.refuse .alreadySigned)⟩
+
+def c846 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
    .reconnect ⟨3, 0, true⟩,
    .error (.violate .cannotSync)⟩
 
-def c1038 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
+def c847 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
 
-def c1039 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩, false, [])⟩
+def c848 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
 
-def c1040 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
+def c849 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .error (.violate .cannotSync)⟩
 
-def c1041 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .add,
+def c850 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .add .hash,
    .error (.refuse .alreadySigned)⟩
 
-def c1042 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
+def c851 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c852 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c853 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c854 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
+   .error (.refuse .notHolder)⟩
+
+def c855 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c856 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c857 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c858 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c859 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c860 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c861 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fail 0,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c862 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩, true⟩])⟩
+
+def c863 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c864 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c865 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c866 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
    .sign,
    .error (.refuse .alreadySigned)⟩
 
+def c867 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c868 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.failed, .live], [.live], [.point, .point], [.hash]⟩⟩, ⟨2, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .answered ⟨⟨3, ⟨[.failed, .live], [.live], [.point, .point], [.hash]⟩⟩, ⟨false, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨false, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩, true⟩])⟩
+
+def c869 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c870 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c871 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, ⟨true, 3, [.failed, .live], [.live], [.point, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩, true, [])⟩
+
+def c872 : Case :=
+  ⟨⟨false, ⟨2, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨3, ⟨[.live], [.failed, .live], [.hash], [.point, .point]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c873 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c874 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 0, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c875 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c876 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c877 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c878 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c879 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c880 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c881 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c882 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c883 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
+def c884 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c885 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c886 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c887 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c888 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c889 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c890 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c891 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨0, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c892 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c893 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c894 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c895 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c896 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c897 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c898 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c899 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c900 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c901 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c902 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c903 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c904 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c905 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c906 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c907 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c908 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c909 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c910 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c911 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c912 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c913 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fulfill, 1, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c914 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c915 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c916 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c917 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c918 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c919 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
+def c920 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c921 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c922 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
+
+def c923 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩, true⟩])⟩
+
+def c924 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .fulfill 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c925 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c926 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c927 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c928 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c929 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c930 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c931 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c932 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 1, .hash⟩]⟩, false, [.update ⟨.fulfill, 1, .hash⟩])⟩
+
+def c933 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 1, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 1, .hash⟩]⟩, false, [])⟩
+
+def c934 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .building [⟨.fulfill, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .point]⟩⟩, .signed [⟨.fulfill, 1, .hash⟩] ⟨⟨2, ⟨[], [.live, .fulfilled], [], [.point, .point]⟩⟩, ⟨true, 2, [.live, .fulfilled], [], [.point, .point], []⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live, .fulfilled], [], [.point, .point], []⟩, true⟩])⟩
+
+def c935 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .point], []⟩⟩, .following [⟨.fulfill, 1, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c936 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c937 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c938 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c939 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c940 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c941 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c942 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c943 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c944 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c945 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c946 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c947 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c948 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c949 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨3, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c950 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c951 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c952 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c953 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c954 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c955 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c956 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.revokeAndAck 1),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c957 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c958 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c959 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩])⟩
+
+def c960 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩])⟩
+
+def c961 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c962 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c963 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c964 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c965 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c966 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c967 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c968 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c969 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c970 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c971 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c972 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c973 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨false, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩, true⟩])⟩
+
+def c974 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩, true⟩])⟩
+
+def c975 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨false, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩, true, [])⟩
+
+def c976 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c977 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c978 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c979 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .reconnect ⟨4, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c980 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩,
+   .reconnect ⟨3, 3, true⟩,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩, false, [.commitSig ⟨3, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩, true⟩])⟩
+
+def c981 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c982 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c983 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 3, [.fulfilled], [.failed], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c984 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c985 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩, false, [.update ⟨.add, 2, .point⟩])⟩
+
+def c986 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c987 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c988 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c989 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c990 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c991 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩] ⟨⟨4, ⟨[.failed, .live, .live], [.fulfilled], [.hash, .point, .point], [.hash]⟩⟩, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩⟩, true, [.commitSig ⟨4, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩, true⟩])⟩
+
+def c992 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.update ⟨.add, 2, .point⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩, false, [])⟩
+
+def c993 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .receive (.commitSig ⟨4, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩, true⟩),
+   .ok (⟨true, ⟨4, ⟨[.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩, ⟨3, ⟨[.fulfilled], [.failed], [.hash], [.hash]⟩⟩, .answered ⟨⟨4, ⟨[.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩, ⟨false, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩⟩, true, [.revokeAndAck 3, .commitSig ⟨4, ⟨false, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩, true⟩])⟩
+
+def c994 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩] ⟨⟨4, ⟨[.failed, .live, .live], [.fulfilled], [.hash, .point, .point], [.hash]⟩⟩, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩⟩,
+   .receive (.update ⟨.fail, 2, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c995 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩] ⟨⟨4, ⟨[.failed, .live, .live], [.fulfilled], [.hash, .point, .point], [.hash]⟩⟩, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c996 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩] ⟨⟨4, ⟨[.failed, .live, .live], [.fulfilled], [.hash, .point, .point], [.hash]⟩⟩, ⟨true, 4, [.fulfilled], [.failed, .live, .live], [.hash], [.hash, .point, .point]⟩⟩⟩,
+   .receive (.revokeAndAck 3),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨4, ⟨[.failed, .live, .live], [.fulfilled], [.hash, .point, .point], [.hash]⟩⟩, .revoked [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩, true, [])⟩
+
+def c997 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c998 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c999 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1000 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1001 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1002 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1003 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1004 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1005 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1006 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c1007 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1008 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨1, 1, true⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, false, [.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1009 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c1010 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1011 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .reconnect ⟨1, 1, true⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, false, [.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1012 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1013 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1014 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1015 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1016 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1017 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1018 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨4, 0, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1019 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1020 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1021 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1022 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1023 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1024 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1025 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1026 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1027 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩])⟩
+
+def c1028 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩])⟩
+
+def c1029 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨true, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1030 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c1031 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled], [.live], [.hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1032 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1033 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1034 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1035 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c1036 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c1037 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
+def c1038 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1039 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1040 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c1041 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c1042 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨2, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
 def c1043 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩])⟩
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [])⟩
 
 def c1044 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩, true⟩])⟩
 
 def c1045 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
    .sign,
    .error (.refuse .alreadySigned)⟩
 
 def c1046 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩, true⟩])⟩
 
 def c1047 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 1,
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .sign,
    .error (.refuse .alreadySigned)⟩
 
 def c1048 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
 
 def c1049 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
 def c1050 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩] ⟨⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨false, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩, true, [])⟩
 
 def c1051 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live], [.hash], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .revoked [⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
 
 def c1052 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1053 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨2, ⟨[.live], [.fulfilled], [.hash], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨true, 3, [.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1054 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1055 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1056 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1057 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, ⟨3, ⟨[.live], [.fulfilled, .live], [.hash], [.hash, .point]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1058 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1059 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, ⟨3, ⟨[.fulfilled, .live], [.live], [.hash, .point], [.hash]⟩⟩, .holdIdle⟩,
    .requestTurn,
    .error (.refuse .holder)⟩
 
-def c1053 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1054 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1055 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1056 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1057 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c1058 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .live], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live, .live], [.live, .live]⟩, true⟩])⟩
-
-def c1059 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.live, .live]⟩⟩⟩,
-   .fail 3,
-   .error (.refuse .alreadySigned)⟩
-
 def c1060 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [.live, .live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c1061 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨true, 2, [.live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
 
 def c1062 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c1063 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .waitIdle false⟩,
-   .sign,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .point,
    .error (.refuse .notHolder)⟩
 
 def c1064 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .live], [.live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1065 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .answered ⟨⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨false, 2, [.live, .live], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
 
 def c1066 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c1067 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 1⟩]⟩, false, [.update ⟨.fail, 1⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
 
 def c1068 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1069 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.fail, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .following [⟨.fail, 1⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c1070 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 1⟩]⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 1⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c1071 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 1⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .alreadyRemoved)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1072 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, ⟨2, ⟨[.live, .live], [.live, .live]⟩⟩, .building [⟨.fail, 1⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1073 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1074 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1075 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1076 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1077 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1078 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1079 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1080 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1081 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1082 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨1, 1, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1083 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c1084 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c1085 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1086 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1087 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1088 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1089 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1090 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1091 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1092 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1093 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1094 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1095 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1096 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1097 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1098 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1099 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1100 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1101 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1102 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1103 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1104 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c1105 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1106 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c1107 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1108 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1109 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c1110 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c1111 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1112 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1113 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1114 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c1115 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1116 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
-
-def c1117 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c1118 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.add, 4⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [])⟩
-
-def c1119 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1120 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1121 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1122 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1123 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1124 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1125 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1126 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1127 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩, false, [])⟩
-
-def c1128 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1129 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩] ⟨⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩, true, [])⟩
-
-def c1130 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1131 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c1132 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.fulfill, 0⟩, ⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live, .live, .live, .live, .live], [.fulfilled]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c1133 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨false, 2, [.fulfilled], [.live, .live, .live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1134 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live, .live, .live, .live, .live]⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1135 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1136 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1137 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1138 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1139 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1140 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1141 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c1142 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1143 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c1144 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1145 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1146 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .reconnect ⟨1, 1, true⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, false, [.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c1147 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c1148 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1149 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, false, [])⟩
-
-def c1150 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1151 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c1152 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1153 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c1154 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1155 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.revokeAndAck 0),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1156 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1157 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1158 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c1159 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live, .live]⟩, true⟩])⟩
-
-def c1160 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c1161 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live, .live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live, .live]⟩, true⟩])⟩
-
-def c1162 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .revoked [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c1163 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩] ⟨⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .revoked [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, true, [])⟩
-
-def c1164 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .revoked [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1165 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .revoked [⟨.fail, 0⟩, ⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live, .live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c1166 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live, .live]⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1167 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨false, 2, [.failed], [.live, .live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1168 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩, false, [.update ⟨.fulfill, 1⟩])⟩
-
-def c1169 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩]⟩,
-   .fulfill 2,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩, false, [.update ⟨.fulfill, 2⟩])⟩
-
-def c1170 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 1⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .following [⟨.fulfill, 1⟩]⟩, false, [])⟩
-
-def c1171 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .following [⟨.fulfill, 1⟩]⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩, false, [])⟩
-
-def c1172 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .building [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩] ⟨⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩, true⟩])⟩
-
-def c1173 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩] ⟨⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c1174 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩] ⟨⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c1175 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .following [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨true, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩, true⟩])⟩
-
-def c1176 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, .signed [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩] ⟨⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨false, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩, true, [])⟩
-
-def c1177 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c1178 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1179 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1180 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨true, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1181 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .revoked [⟨.fulfill, 1⟩, ⟨.fulfill, 2⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨true, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩, true⟩),
-   .ok (⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
-
-def c1182 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1183 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .waitIdle true⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
-
-def c1184 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨2, ⟨[.live, .live, .live], [.failed]⟩⟩, .answered ⟨⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨true, 3, [.failed], [.live, .fulfilled, .fulfilled]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1185 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c1186 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1187 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1188 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1189 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
-
-def c1190 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1191 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.add, 4⟩),
-   .ok (⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [])⟩
-
-def c1192 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [.update ⟨.add, 5⟩])⟩
-
-def c1193 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.update ⟨.add, 5⟩),
-   .ok (⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [])⟩
-
-def c1194 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c1195 : Case :=
-  ⟨⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .building [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, ⟨3, ⟨[.live, .fulfilled, .fulfilled], [.failed]⟩⟩, .signed [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩] ⟨⟨4, ⟨[.live, .fulfilled, .fulfilled, .live, .live, .live], [.failed]⟩⟩, ⟨true, 4, [.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩⟩⟩, true, [.commitSig ⟨4, ⟨true, 4, [.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩, true⟩])⟩
-
-def c1196 : Case :=
-  ⟨⟨true, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .following [⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .receive (.commitSig ⟨4, ⟨true, 4, [.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨4, ⟨[.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩⟩, ⟨3, ⟨[.failed], [.live, .fulfilled, .fulfilled]⟩⟩, .answered ⟨⟨4, ⟨[.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩⟩, ⟨false, 4, [.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩⟩⟩, true, [.revokeAndAck 3, .commitSig ⟨4, ⟨false, 4, [.failed], [.live, .fulfilled, .fulfilled, .live, .live, .live]⟩, true⟩])⟩
-
-def c1197 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1198 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1199 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1200 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1201 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1202 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1203 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1204 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1205 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1206 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1207 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1208 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1209 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1210 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1211 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1212 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1213 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1214 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1215 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1216 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1217 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1218 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1219 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1220 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.yield),
-   .error (.violate .unexpectedYield)⟩
-
-def c1221 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1222 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1223 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1224 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1225 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1226 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1227 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1228 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩])⟩
-
-def c1229 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1230 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩])⟩
-
-def c1231 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c1232 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1233 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1234 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1235 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1236 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1237 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1238 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1239 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1240 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
    .requestTurn,
    .error (.refuse .requestOutstanding)⟩
 
-def c1241 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
+def c1073 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c1074 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1075 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1076 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1077 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1078 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1079 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1080 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
    .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1081 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1082 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1083 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1084 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1085 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1086 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1087 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1088 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1089 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1090 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1091 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1092 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨2, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1093 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1094 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1095 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1096 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .hash]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .hash]⟩, true⟩])⟩
+
+def c1097 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.hash, .hash]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .hash]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .hash]⟩, true⟩])⟩
+
+def c1098 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c1099 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.hash, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1100 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .hash]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1101 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.hash, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1102 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1103 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1104 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1105 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1106 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c1107 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1108 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1109 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1110 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1111 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1112 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨4, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1113 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1114 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1115 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1116 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1117 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle true⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1118 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.fail, 3, .hash⟩),
+   .error (.violate .notRemovable)⟩
+
+def c1119 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1120 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .waitIdle false⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c1121 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1122 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1123 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1124 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1125 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1126 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1127 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1128 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
+
+def c1129 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1130 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1131 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.revokeAndAck 2),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1132 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
+def c1133 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1134 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1135 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
+
+def c1136 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.update ⟨.fail, 3, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1137 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩, true⟩])⟩
+
+def c1138 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩, true⟩])⟩
+
+def c1139 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩] ⟨⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, ⟨false, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, true, [])⟩
+
+def c1140 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c1141 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1142 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨2, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [])⟩
+
+def c1143 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩⟩,
+   .reconnect ⟨1, 1, true⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live], [], [.point, .hash, .hash]⟩⟩, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩⟩, false, [.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩, true⟩])⟩
+
+def c1144 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .alreadySigned)⟩
+
+def c1145 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1146 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live, .live], [], [.point, .hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live, .live], [], [.point, .hash, .hash], []⟩, false⟩),
+   .error (.violate .badSignature)⟩
+
+def c1147 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c1148 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
+
+def c1149 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1150 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1151 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1152 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1153 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1154 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1155 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1156 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1157 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1158 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1159 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1160 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1161 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1162 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1163 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c1164 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1165 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1166 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1167 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩])⟩
+
+def c1168 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1169 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩])⟩
+
+def c1170 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1171 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1172 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c1173 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1174 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1175 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1176 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩, false, [.update ⟨.fail, 1, .hash⟩])⟩
+
+def c1177 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 1, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩, false, [])⟩
+
+def c1178 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1179 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1180 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1181 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1182 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩, true⟩])⟩
+
+def c1183 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1184 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1185 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1186 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩, true⟩])⟩
+
+def c1187 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩, true⟩])⟩
+
+def c1188 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩, false, [])⟩
+
+def c1189 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .revoked [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c1190 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .revoked [⟨.fail, 1, .hash⟩, ⟨.add, 0, .point⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c1191 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨false, 2, [.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1192 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 3, .point⟩),
+   .error (.violate .notRemovable)⟩
+
+def c1193 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
+def c1194 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 2, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩]⟩, false, [])⟩
+
+def c1195 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨5, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1196 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩]⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1197 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩, false, [.update ⟨.add, 3, .hash⟩])⟩
+
+def c1198 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1199 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 3, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩, false, [])⟩
+
+def c1200 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .building [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨false, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩, true⟩])⟩
+
+def c1201 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .following [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨true, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩, true⟩])⟩
+
+def c1202 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨false, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1203 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, .signed [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩] ⟨⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨false, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .revoked [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩, true, [])⟩
+
+def c1204 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .revoked [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1205 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .revoked [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1206 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .failed], [.live], [.point, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .revoked [⟨.add, 2, .hash⟩, ⟨.fulfill, 0, .hash⟩, ⟨.add, 3, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c1207 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .failed], [.point], [.point, .hash]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨true, 3, [.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1208 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, ⟨3, ⟨[.fulfilled], [.fulfilled, .failed, .live, .live], [.point], [.point, .hash, .hash, .hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1209 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, ⟨3, ⟨[.fulfilled, .failed, .live, .live], [.fulfilled], [.point, .hash, .hash, .hash], [.point]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1210 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1211 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 1,
+   .error (.refuse .notHolder)⟩
+
+def c1212 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1213 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1214 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1215 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1216 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1217 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c1218 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1219 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1220 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1221 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨0, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1222 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c1223 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1224 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1225 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1226 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1227 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1228 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1229 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1230 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1231 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1232 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1233 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1234 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1235 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1236 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1237 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1238 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1239 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c1240 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c1241 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
 
 def c1242 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨4, 0, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c1243 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
 def c1244 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .building [⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], []⟩⟩, ⟨true, 2, [], [.live, .live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [], [.live, .live]⟩, true⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
 
 def c1245 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .following [⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [], [.live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live]⟩⟩, ⟨false, 2, [], [.live, .live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [], [.live, .live]⟩, true⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
 
 def c1246 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .signed [⟨.add, 1⟩] ⟨⟨2, ⟨[.live, .live], []⟩⟩, ⟨true, 2, [], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 1⟩]⟩, true, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨true, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live], [.hash], [.hash]⟩, true⟩])⟩
 
 def c1247 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live]⟩⟩, ⟨false, 2, [], [.live, .live]⟩⟩⟩,
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
 def c1248 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [], [.live, .live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩, true⟩])⟩
 
 def c1249 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .answered ⟨⟨2, ⟨[], [.live, .live]⟩⟩, ⟨false, 2, [], [.live, .live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1250 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1251 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1252 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1253 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1254 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle true⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1255 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .building [⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c1256 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .following [⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c1257 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .building [⟨.fail, 0⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1258 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .following [⟨.fail, 0⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live, .live], []⟩⟩, ⟨2, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1259 : Case :=
-  ⟨⟨true, ⟨2, ⟨[], [.live, .live]⟩⟩, ⟨2, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1260 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1261 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1262 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 1,
-   .error (.refuse .notHolder)⟩
-
-def c1263 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1264 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1265 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1266 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1267 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1268 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1269 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1270 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1271 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1272 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨0, 0, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1273 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1274 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1275 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1276 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1277 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1278 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1279 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1280 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1281 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c1282 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1283 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1284 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1285 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1286 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1287 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1288 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1289 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1290 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1291 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1292 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1293 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1294 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1295 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1296 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1297 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1298 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c1299 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨1, 0, true⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1300 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c1301 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c1302 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1303 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1304 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c1305 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1306 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1307 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1308 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1309 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1310 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .reconnect ⟨1, 0, true⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1311 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩, false, [.update ⟨.add, 0⟩, .update ⟨.add, 1⟩, .update ⟨.add, 2⟩, .update ⟨.add, 3⟩, .commitSig ⟨1, ⟨true, 1, [], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1312 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1313 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c1314 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1315 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1316 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c1317 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1318 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c1319 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1320 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live, .live, .live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live, .live, .live]⟩⟩, ⟨false, 1, [], [.live, .live, .live, .live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live, .live, .live]⟩, true⟩])⟩
-
-def c1321 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨1, ⟨[.live, .live, .live, .live], []⟩⟩, ⟨true, 1, [], [.live, .live, .live, .live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1322 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 3⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1323 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1324 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1325 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .reconnect ⟨0, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1326 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1327 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1328 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c1329 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1330 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c1331 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1332 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1333 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.update ⟨.fail, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1334 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1335 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1336 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1337 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1338 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1339 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1340 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1341 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c1342 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1343 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨1, 2, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1344 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c1345 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1346 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1347 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1348 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live]⟩, true⟩])⟩
-
-def c1349 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1350 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1351 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩, false, [.update ⟨.fulfill, 0⟩, .update ⟨.add, 0⟩, .commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live]⟩, true⟩])⟩
-
-def c1352 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1353 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1354 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1355 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c1356 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1357 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨false, 2, [.fulfilled], [.live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live]⟩, true⟩])⟩
-
-def c1358 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨false, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨false, 2, [.fulfilled], [.live]⟩⟩⟩, false, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live]⟩, true⟩])⟩
-
-def c1359 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .reconnect ⟨3, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩, false, [])⟩
-
-def c1360 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .fulfill 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c1361 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
-
-def c1362 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩, ⟨.add, 0⟩] ⟨⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨true, 2, [.fulfilled], [.live]⟩⟩⟩,
+def c1250 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨true, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩,
    .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩, true, [])⟩
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩, true, [])⟩
 
-def c1363 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
+def c1251 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .error (.violate .outOfTurn)⟩
 
-def c1364 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .fulfill 1,
-   .error (.refuse .alreadySigned)⟩
+def c1252 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
-def c1365 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .revoked [⟨.fulfill, 0⟩, ⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+def c1253 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .revoked [⟨.fail, 0, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
 
-def c1366 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨false, 2, [.fulfilled], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 2),
-   .error (.violate .wrongRevocation)⟩
+def c1254 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
-def c1367 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨false, 2, [.fulfilled], [.live]⟩⟩⟩,
+def c1255 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.hash]⟩⟩⟩,
    .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
 
-def c1368 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1369 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1370 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1371 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1372 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1373 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1374 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩,
+def c1256 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .holdIdle⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
-def c1375 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .waitIdle false⟩,
+def c1257 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1258 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1259 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1260 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1261 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1262 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .waitIdle false⟩,
    .requestTurn,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
-def c1376 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1377 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1378 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1379 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c1380 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨2, 1, true⟩,
+def c1263 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨5, 3, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c1381 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c1382 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
+def c1264 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .waitIdle true⟩,
    .sign,
-   .ok (⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.fulfilled], [.fulfilled]⟩⟩, ⟨false, 3, [.fulfilled], [.fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.fulfilled], [.fulfilled]⟩, true⟩])⟩
+   .error (.refuse .notHolder)⟩
 
-def c1383 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, ⟨2, ⟨[.fulfilled], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.fulfilled], [.fulfilled]⟩⟩, ⟨false, 3, [.fulfilled], [.fulfilled]⟩⟩⟩,
-   .fail 0,
-   .error (.refuse .alreadySigned)⟩
-
-def c1384 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.fulfilled], [.fulfilled]⟩, true⟩),
-   .ok (⟨false, ⟨3, ⟨[.fulfilled], [.fulfilled]⟩⟩, ⟨2, ⟨[.live], [.fulfilled]⟩⟩, .answered ⟨⟨3, ⟨[.fulfilled], [.fulfilled]⟩⟩, ⟨true, 3, [.fulfilled], [.fulfilled]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.fulfilled], [.fulfilled]⟩, true⟩])⟩
-
-def c1385 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c1265 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
    .fail 3,
    .error (.refuse .notRemovable)⟩
 
-def c1386 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1387 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1388 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1389 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c1266 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩, false, [])⟩
 
-def c1390 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1391 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [])⟩
-
-def c1392 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
-
-def c1393 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1394 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1395 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c1267 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
    .fail 2,
    .error (.refuse .notRemovable)⟩
 
+def c1268 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.hash], [.hash]⟩⟩, .building [⟨.add, 1, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1269 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1270 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.hash]⟩⟩, .following [⟨.add, 1, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1271 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1272 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1273 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1274 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1275 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1276 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1277 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1278 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1279 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1280 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1281 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1282 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1283 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1284 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1285 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1286 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1287 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨0, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1288 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1289 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1290 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1291 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .alreadySigned)⟩
+
+def c1292 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1293 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1294 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1295 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1296 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fail, 2, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1297 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c1298 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c1299 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c1300 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1301 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1302 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1303 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1304 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1305 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨true, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live], [.hash], [.point]⟩, true⟩])⟩
+
+def c1306 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨true, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1307 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live], [.hash], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live], [.hash], [.point]⟩, true⟩])⟩
+
+def c1308 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨true, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩, true, [])⟩
+
+def c1309 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live], [.hash], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c1310 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1311 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1312 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨false, 2, [.failed], [.live], [.hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1313 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c1314 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c1315 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩, true⟩])⟩
+
+def c1316 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1317 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1318 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1319 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .alreadySigned)⟩
+
+def c1320 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩, true⟩])⟩
+
+def c1321 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, .signed [⟨.fail, 0, .hash⟩] ⟨⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨false, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩, true, [])⟩
+
+def c1322 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.failed], [.live], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .revoked [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c1323 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1324 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨4, 2, false⟩,
+   .ok (⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 2])⟩
+
+def c1325 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .reconnect ⟨4, 3, false⟩,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩, false, [])⟩
+
+def c1326 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1327 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1328 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1329 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1330 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.failed], [.point], [.hash]⟩⟩, .answered ⟨⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨true, 3, [.failed], [.failed], [.hash], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1331 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 3, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1332 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1333 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, ⟨3, ⟨[.failed], [.failed], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c1334 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1335 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1336 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1337 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1338 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨0, 0, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1339 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1340 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1341 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1342 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1343 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨0, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1344 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .notHolder)⟩
+
+def c1345 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1346 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩])⟩
+
+def c1347 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .fulfill 3,
+   .error (.refuse .alreadySigned)⟩
+
+def c1348 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩])⟩
+
+def c1349 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1350 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨false, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c1351 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1352 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1353 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1354 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨true, 1, [.live], [], [.point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1355 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1356 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1357 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1358 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨true, 2, [.live], [.live], [.point], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.live], [.live], [.point], [.hash]⟩, true⟩])⟩
+
+def c1359 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live], [.live], [.point], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨false, 2, [.live], [.live], [.point], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.live], [.live], [.point], [.hash]⟩, true⟩])⟩
+
+def c1360 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨true, 2, [.live], [.live], [.point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1361 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c1362 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1363 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live], [.live], [.point], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c1364 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨false, 2, [.live], [.live], [.point], [.hash]⟩⟩⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1365 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1366 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨5, 3, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1367 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c1368 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨false, 2, [.live], [.live], [.point], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1369 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c1370 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c1371 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩, false, [.update ⟨.add, 2, .point⟩])⟩
+
+def c1372 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .reconnect ⟨4, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1373 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩]⟩,
+   .receive (.update ⟨.add, 2, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩, false, [])⟩
+
+def c1374 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩]⟩, false, [.update ⟨.add, 3, .hash⟩])⟩
+
+def c1375 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩]⟩,
+   .receive (.update ⟨.add, 3, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩]⟩, false, [])⟩
+
+def c1376 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩, false, [.update ⟨.add, 4, .hash⟩])⟩
+
+def c1377 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩]⟩,
+   .receive (.update ⟨.add, 4, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩, false, [])⟩
+
+def c1378 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1379 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1380 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .building [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩] ⟨⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c1381 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .following [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨false, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨true, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 2, .commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c1382 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, .signed [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩] ⟨⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .revoked [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩, true, [])⟩
+
+def c1383 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.live], [.live], [.point], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .revoked [⟨.add, 1, .point⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .hash⟩, ⟨.add, 4, .hash⟩]⟩,
+   .receive (.commitSig ⟨3, ⟨true, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 2])⟩
+
+def c1384 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1385 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨2, ⟨[.live], [.live], [.hash], [.point]⟩⟩, .answered ⟨⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨true, 3, [.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .ok (⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1386 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .holdIdle⟩,
+   .fail 2,
+   .ok (⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩]⟩, false, [.update ⟨.fail, 2, .hash⟩])⟩
+
+def c1387 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .building [⟨.fail, 2, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .signed [⟨.fail, 2, .hash⟩] ⟨⟨4, ⟨[.live], [.live, .live, .failed, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨true, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨4, ⟨true, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c1388 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1389 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .signed [⟨.fail, 2, .hash⟩] ⟨⟨4, ⟨[.live], [.live, .live, .failed, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨true, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1390 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 2, .hash⟩),
+   .ok (⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩]⟩, false, [])⟩
+
+def c1391 : Case :=
+  ⟨⟨false, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨3, ⟨[.live], [.live, .live, .live, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, .signed [⟨.fail, 2, .hash⟩] ⟨⟨4, ⟨[.live], [.live, .live, .failed, .live, .live], [.hash], [.point, .point, .point, .hash, .hash]⟩⟩, ⟨true, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1392 : Case :=
+  ⟨⟨true, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .following [⟨.fail, 2, .hash⟩]⟩,
+   .receive (.commitSig ⟨4, ⟨true, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨4, ⟨[.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .answered ⟨⟨4, ⟨[.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 3, .commitSig ⟨4, ⟨false, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩, true⟩])⟩
+
+def c1393 : Case :=
+  ⟨⟨true, ⟨4, ⟨[.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨3, ⟨[.live, .live, .live, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, .answered ⟨⟨4, ⟨[.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩, ⟨false, 4, [.live, .live, .failed, .live, .live], [.live], [.point, .point, .point, .hash, .hash], [.hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c1394 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 2,
+   .error (.refuse .notHolder)⟩
+
+def c1395 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
 def c1396 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
 def c1397 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1398 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
 def c1399 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 3,
+   .error (.refuse .notHolder)⟩
 
 def c1400 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
 
 def c1401 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
 
 def c1402 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 0, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c1403 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1404 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1405 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
 
 def c1406 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 3),
+   .error (.violate .unexpectedRevocation)⟩
 
 def c1407 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c1408 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c1409 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1410 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1411 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c1412 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
    .requestTurn,
    .error (.refuse .turnInProgress)⟩
 
-def c1413 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1414 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
-
-def c1415 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1416 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩])⟩
-
-def c1417 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1418 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩])⟩
-
-def c1419 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩, ⟨.add, 1⟩] ⟨⟨1, ⟨[.live, .live], []⟩⟩, ⟨false, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩, true, [])⟩
-
-def c1420 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .revoked [⟨.add, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1421 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1422 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1423 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
-   .fail 0,
+def c1410 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .add .point,
    .error (.refuse .notHolder)⟩
 
-def c1424 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live]⟩⟩, ⟨true, 1, [.live, .live], []⟩⟩⟩,
+def c1411 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1412 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1413 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1414 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1415 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
+
+def c1416 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1417 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩])⟩
+
+def c1418 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩])⟩
+
+def c1419 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
    .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩, true, [])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c1420 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1421 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .fail 1,
+   .error (.refuse .notHolder)⟩
+
+def c1422 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c1423 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.point, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1424 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
 
 def c1425 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c1426 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle true⟩,
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle true⟩,
    .sign,
    .error (.refuse .notHolder)⟩
 
 def c1427 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
 def c1428 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
 def c1429 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 1,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩, false, [.update ⟨.fulfill, 1, .hash⟩])⟩
 
 def c1430 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
 
 def c1431 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 1, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩, false, [])⟩
 
 def c1432 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
 def c1433 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [.update ⟨.add, 4⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
 
 def c1434 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.update ⟨.add, 4⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
 
 def c1435 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [.update ⟨.add, 5⟩])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c1436 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩]⟩,
-   .receive (.update ⟨.add, 5⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .reconnect ⟨3, 2, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c1437 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .building [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩, true⟩])⟩
 
 def c1438 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .following [⟨.add, 2⟩, ⟨.add, 3⟩, ⟨.add, 4⟩, ⟨.add, 5⟩]⟩,
-   .reconnect ⟨2, 1, false⟩,
-   .ok (⟨false, ⟨1, ⟨[], [.live, .live]⟩⟩, ⟨1, ⟨[], [.live, .live]⟩⟩, .waitIdle false⟩, false, [])⟩
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩, true⟩),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩, true⟩])⟩
 
 def c1439 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨true, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c1440 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1441 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c1442 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fulfill, 1, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
+
+def c1443 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨false, 2, [.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1444 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .waitIdle false⟩,
+   .add .point,
+   .error (.refuse .notHolder)⟩
+
+def c1445 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1446 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 2, false⟩,
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1447 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1448 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1449 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1450 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1451 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 2, .point⟩]⟩, false, [.update ⟨.add, 2, .point⟩])⟩
+
+def c1452 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 2, .point⟩),
+   .ok (⟨false, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .fulfilled], [.hash], [.point, .hash]⟩⟩, .following [⟨.fulfill, 0, .hash⟩, ⟨.add, 2, .point⟩]⟩, false, [])⟩
+
+def c1453 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 2, .point⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1454 : Case :=
+  ⟨⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 2, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, ⟨2, ⟨[.fulfilled, .fulfilled], [.live], [.point, .hash], [.hash]⟩⟩, .building [⟨.fulfill, 0, .hash⟩, ⟨.add, 2, .point⟩, ⟨.add, 3, .point⟩]⟩, false, [.update ⟨.add, 3, .point⟩])⟩
+
+def c1455 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1456 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1457 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1458 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1459 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1460 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1461 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1462 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1463 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1464 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1465 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1466 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
-def c1440 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1441 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1442 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1443 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1444 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1445 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .fail 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1446 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live, .live], []⟩⟩, ⟨1, ⟨[.live, .live], []⟩⟩, .holdIdle⟩,
-   .fail 0,
-   .error (.refuse .notRemovable)⟩
-
-def c1447 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1448 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1449 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c1450 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1451 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fulfill 3,
-   .error (.refuse .notHolder)⟩
-
-def c1452 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1453 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1454 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c1455 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1456 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1457 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1458 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1459 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1460 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1461 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1462 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .requestTurn,
-   .error (.refuse .holder)⟩
-
-def c1463 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1464 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
-
-def c1465 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.revokeAndAck 2),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1466 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
 def c1467 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
 
 def c1468 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1469 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .reconnect ⟨1, 0, false⟩,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1470 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 3,
-   .error (.refuse .notRemovable)⟩
-
-def c1471 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .sign,
    .error (.refuse .notHolder)⟩
 
+def c1469 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 1),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1470 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1471 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
+
 def c1472 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fulfill 1,
-   .error (.refuse .notHolder)⟩
+   .error (.refuse .notRemovable)⟩
 
 def c1473 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c1474 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
 def c1475 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
 
 def c1476 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .receive (.reestablish ⟨0, 0, false⟩),
    .error (.violate .unexpectedReestablish)⟩
 
 def c1477 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
 
 def c1478 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 0,
    .error (.refuse .notRemovable)⟩
 
 def c1479 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 3,
+   .error (.refuse .notRemovable)⟩
 
 def c1480 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
 
 def c1481 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fail, 1, .point⟩),
+   .error (.violate .outOfTurn)⟩
 
 def c1482 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .requestTurn,
-   .error (.refuse .requestOutstanding)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨2, 0, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c1483 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
 def c1484 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
 
 def c1485 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, true⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c1486 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1487 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c1488 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
-   .error (.refuse .alreadySigned)⟩
+   .error (.refuse .nothingToSign)⟩
 
 def c1489 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fulfill 3,
-   .error (.refuse .alreadySigned)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1490 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fulfill 3,
-   .error (.refuse .alreadySigned)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1491 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
 
 def c1492 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
 
 def c1493 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fulfill, 3, .point⟩),
+   .error (.violate .outOfTurn)⟩
 
 def c1494 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
 
 def c1495 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1496 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1497 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
 
 def c1498 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
 
 def c1499 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .sign,
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
    .error (.refuse .notHolder)⟩
 
 def c1500 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .fail 2,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1501 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
 
 def c1502 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
 
 def c1503 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1504 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1505 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1506 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1507 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1508 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1509 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1510 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fail, 1⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1511 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
-
-def c1512 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1513 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
-
-def c1514 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1515 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
    .fulfill 2,
    .error (.refuse .notRemovable)⟩
 
+def c1504 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1505 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1506 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.hash, .hash], []⟩, true⟩])⟩
+
+def c1507 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1508 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1509 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.hash, .hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.hash, .hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.hash, .hash], []⟩, true⟩])⟩
+
+def c1510 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.hash, .hash], []⟩⟩⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c1511 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c1512 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.hash, .hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1513 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c1514 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨true, 1, [.live, .live], [], [.hash, .hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1515 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .hash]⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
 def c1516 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1517 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .hash], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1518 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
+
+def c1519 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1520 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1521 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .reconnect ⟨3, 2, false⟩,
    .error (.violate .cannotSync)⟩
 
-def c1517 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1518 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 2,
+def c1522 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 1,
    .error (.refuse .notRemovable)⟩
 
-def c1519 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c1523 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1524 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1525 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .requestTurn,
+   .error (.refuse .requestOutstanding)⟩
+
+def c1526 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1527 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1528 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1529 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c1520 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1521 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1522 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1523 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩])⟩
-
-def c1524 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1525 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩])⟩
-
-def c1526 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨true, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1527 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c1528 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1529 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
 def c1530 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .fail 0,
-   .error (.refuse .notHolder)⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c1531 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨false, 1, [], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c1532 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1533 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .receive (.noop),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c1534 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
    .sign,
    .error (.refuse .notHolder)⟩
 
 def c1535 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
 
 def c1536 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩,
-   .requestTurn,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 2, .point⟩),
+   .error (.violate .notRemovable)⟩
 
 def c1537 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1538 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1539 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .holdIdle⟩,
-   .receive (.noop),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
 def c1540 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle true⟩,
-   .receive (.yield),
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
 
 def c1541 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
 def c1542 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨3, 1, true⟩,
+   .error (.violate .cannotSync)⟩
 
 def c1543 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fail 3,
+   .error (.refuse .notHolder)⟩
 
 def c1544 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩, false, [.update ⟨.add, 1⟩])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .sign,
+   .error (.refuse .nothingToSign)⟩
 
 def c1545 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩]⟩, false, [])⟩
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
 
 def c1546 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1547 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩]⟩,
-   .receive (.update ⟨.add, 1⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩, false, [])⟩
-
-def c1548 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [.update ⟨.add, 2⟩])⟩
-
-def c1549 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩]⟩,
-   .receive (.update ⟨.add, 2⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩, false, [])⟩
-
-def c1550 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1551 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1552 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨2, 0, false⟩,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 0])⟩
-
-def c1553 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .fail 0,
-   .error (.refuse .alreadyRemoved)⟩
-
-def c1554 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.revokeAndAck 2),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1555 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .reconnect ⟨3, 0, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1556 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .add,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [.update ⟨.add, 3⟩])⟩
-
-def c1557 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [.fulfilled]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live, .live, .live, .live], [.fulfilled]⟩, true⟩])⟩
-
-def c1558 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [.fulfilled]⟩⟩⟩,
-   .fail 2,
-   .error (.refuse .alreadySigned)⟩
-
-def c1559 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩]⟩,
-   .receive (.update ⟨.add, 3⟩),
-   .ok (⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩, false, [])⟩
-
-def c1560 : Case :=
-  ⟨⟨true, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩] ⟨⟨2, ⟨[.live, .live, .live, .live], [.fulfilled]⟩⟩, ⟨false, 2, [.live, .live, .live, .live], [.fulfilled]⟩⟩⟩,
-   .add,
-   .error (.refuse .alreadySigned)⟩
-
-def c1561 : Case :=
-  ⟨⟨false, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fulfill, 0⟩, ⟨.add, 1⟩, ⟨.add, 2⟩, ⟨.add, 3⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.live, .live, .live, .live], [.fulfilled]⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c1562 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 1, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1563 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1564 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1565 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 1),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1566 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1567 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1568 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .fail 3,
    .error (.refuse .notRemovable)⟩
 
-def c1569 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+def c1547 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
 
-def c1570 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1571 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1572 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c1573 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.reestablish ⟨0, 0, false⟩),
-   .error (.violate .unexpectedReestablish)⟩
-
-def c1574 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 3),
-   .error (.violate .unexpectedRevocation)⟩
-
-def c1575 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fulfill 2,
-   .error (.refuse .notRemovable)⟩
-
-def c1576 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1577 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1578 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1579 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 1,
-   .error (.refuse .notRemovable)⟩
-
-def c1580 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
-
-def c1581 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .fulfill 0,
-   .error (.refuse .notHolder)⟩
-
-def c1582 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩])⟩
-
-def c1583 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩, true, [])⟩
-
-def c1584 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .revoked [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨true, 1, [.live], []⟩, true⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
-
-def c1585 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .add,
-   .error (.refuse .notHolder)⟩
-
-def c1586 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨0, ⟨[], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live]⟩⟩, ⟨true, 1, [.live], []⟩⟩⟩,
-   .receive (.revokeAndAck 0),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1587 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
-
-def c1588 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩]⟩,
-   .fail 0,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [.update ⟨.fail, 0⟩])⟩
-
-def c1589 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
-
-def c1590 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .building [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .sign,
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩, true, [.commitSig ⟨2, ⟨true, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c1591 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.update ⟨.fail, 0⟩),
-   .ok (⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, false, [])⟩
-
-def c1592 : Case :=
-  ⟨⟨true, ⟨1, ⟨[.live], []⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .following [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨true, 2, [.failed], [.live]⟩, true⟩),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩])⟩
-
-def c1593 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .reconnect ⟨5, 3, false⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1594 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨1, ⟨[], [.live]⟩⟩, .signed [⟨.add, 0⟩, ⟨.fail, 0⟩] ⟨⟨2, ⟨[.live], [.failed]⟩⟩, ⟨true, 2, [.failed], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩, true, [])⟩
-
-def c1595 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .sign,
-   .error (.refuse .alreadySigned)⟩
-
-def c1596 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .requestTurn,
-   .error (.refuse .turnInProgress)⟩
-
-def c1597 : Case :=
-  ⟨⟨false, ⟨1, ⟨[], [.live]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .revoked [⟨.add, 0⟩, ⟨.fail, 0⟩]⟩,
-   .receive (.commitSig ⟨2, ⟨false, 2, [.failed], [.live]⟩, true⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 1])⟩
-
-def c1598 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .sign,
-   .error (.refuse .notHolder)⟩
-
-def c1599 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨1, ⟨[.live], []⟩⟩, .answered ⟨⟨2, ⟨[.failed], [.live]⟩⟩, ⟨false, 2, [.failed], [.live]⟩⟩⟩,
-   .receive (.revokeAndAck 1),
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩, true, [])⟩
-
-def c1600 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .fail 1,
-   .error (.refuse .notHolder)⟩
-
-def c1601 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1602 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
+def c1548 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
    .receive (.yield),
    .error (.violate .unexpectedYield)⟩
 
-def c1603 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
+def c1549 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
 
-def c1604 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
+def c1550 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
 
-def c1605 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1606 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1607 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .sign,
-   .error (.refuse .nothingToSign)⟩
-
-def c1608 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.revokeAndAck 3),
+def c1551 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.revokeAndAck 0),
    .error (.violate .unexpectedRevocation)⟩
 
-def c1609 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
+def c1552 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c1553 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1554 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1555 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fail, 3, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1556 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 2,
+   .error (.refuse .notHolder)⟩
+
+def c1557 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1558 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1559 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1560 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1561 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.revokeAndAck 1),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1562 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1563 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1564 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1565 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .sign,
    .error (.refuse .nothingToSign)⟩
 
-def c1610 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩, false, [])⟩
-
-def c1611 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .reconnect ⟨3, 2, false⟩,
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩, false, [])⟩
-
-def c1612 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .receive (.update ⟨.fulfill, 2⟩),
-   .error (.violate .outOfTurn)⟩
-
-def c1613 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .holdIdle⟩,
-   .fulfill 0,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩, false, [.update ⟨.fulfill, 0⟩])⟩
-
-def c1614 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .fail 3,
-   .error (.refuse .notHolder)⟩
-
-def c1615 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.fulfill, 0⟩),
-   .ok (⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩]⟩, false, [])⟩
-
-def c1616 : Case :=
-  ⟨⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .building [⟨.fulfill, 0⟩]⟩,
-   .sign,
-   .ok (⟨true, ⟨2, ⟨[.failed], [.live]⟩⟩, ⟨2, ⟨[.failed], [.live]⟩⟩, .signed [⟨.fulfill, 0⟩] ⟨⟨3, ⟨[.failed], [.fulfilled]⟩⟩, ⟨false, 3, [.failed], [.fulfilled]⟩⟩⟩, true, [.commitSig ⟨3, ⟨false, 3, [.failed], [.fulfilled]⟩, true⟩])⟩
-
-def c1617 : Case :=
-  ⟨⟨false, ⟨2, ⟨[.live], [.failed]⟩⟩, ⟨2, ⟨[.live], [.failed]⟩⟩, .following [⟨.fulfill, 0⟩]⟩,
-   .receive (.commitSig ⟨3, ⟨false, 3, [.failed], [.fulfilled]⟩, false⟩),
-   .error (.violate .badSignature)⟩
-
-def c1618 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .reconnect ⟨2, 2, true⟩,
-   .error (.violate .cannotSync)⟩
-
-def c1619 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
+def c1566 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
    .fulfill 1,
    .error (.refuse .notRemovable)⟩
 
-def c1620 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .holdIdle⟩,
-   .add,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩, false, [.update ⟨.add, 0⟩])⟩
+def c1567 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
 
-def c1621 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .waitIdle false⟩,
-   .receive (.update ⟨.add, 0⟩),
-   .ok (⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩, false, [])⟩
+def c1568 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
 
-def c1622 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .building [⟨.add, 0⟩]⟩,
+def c1569 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1570 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1571 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1572 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
    .sign,
-   .ok (⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], []⟩, true⟩])⟩
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩])⟩
 
-def c1623 : Case :=
-  ⟨⟨true, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .signed [⟨.add, 0⟩] ⟨⟨1, ⟨[.live], []⟩⟩, ⟨false, 1, [.live], []⟩⟩⟩,
-   .fail 3,
+def c1573 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .sign,
    .error (.refuse .alreadySigned)⟩
 
+def c1574 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1575 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .add .point,
+   .error (.refuse .alreadySigned)⟩
+
+def c1576 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩])⟩
+
+def c1577 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩] ⟨⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨false, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩, true, [])⟩
+
+def c1578 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .revoked [⟨.add, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live], [], [.hash], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1579 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1580 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, ⟨1, ⟨[.live], [], [.hash], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨1, 2, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1581 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨true, 1, [.live], [], [.hash], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1582 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1583 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .ok (⟨false, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, ⟨1, ⟨[], [.live], [], [.hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1584 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1585 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1586 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .fulfill 2,
+   .error (.refuse .notHolder)⟩
+
+def c1587 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1588 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1589 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1590 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1591 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1592 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1593 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1594 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1595 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩])⟩
+
+def c1596 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩])⟩
+
+def c1597 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩] ⟨⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨true, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩, true, [])⟩
+
+def c1598 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .revoked [⟨.add, 0, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live], [], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1599 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨3, 1, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1600 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1601 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1602 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1603 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩, false, [])⟩
+
+def c1604 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 0, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, false, [.revokeAndAck 0])⟩
+
+def c1605 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨false, 1, [], [.live], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1606 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1607 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1608 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1609 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1610 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩, false, [.update ⟨.fail, 0, .hash⟩])⟩
+
+def c1611 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩, false, [])⟩
+
+def c1612 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1613 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1614 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1615 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1616 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1617 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1618 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1619 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1620 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fail, 0, .hash⟩, ⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1621 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1622 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1623 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
 def c1624 : Case :=
-  ⟨⟨false, ⟨0, ⟨[], []⟩⟩, ⟨0, ⟨[], []⟩⟩, .following [⟨.add, 0⟩]⟩,
-   .receive (.commitSig ⟨1, ⟨false, 1, [.live], []⟩, false⟩),
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1625 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1626 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .building [⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [], [.fulfilled], [], [.point]⟩, true⟩])⟩
+
+def c1627 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .following [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [], [.fulfilled], [], [.point]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨true, 2, [], [.fulfilled], [], [.point]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [], [.fulfilled], [], [.point]⟩, true⟩])⟩
+
+def c1628 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
+   .fail 2,
+   .error (.refuse .alreadySigned)⟩
+
+def c1629 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, .signed [⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, ⟨false, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c1630 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1631 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨true, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1632 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1633 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1634 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨1, ⟨[.live], [], [.point], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled], [], [.point], []⟩⟩, ⟨true, 2, [], [.fulfilled], [], [.point]⟩⟩⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1635 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1636 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1637 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .alreadySigned)⟩
+
+def c1638 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1639 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live], [], [.point]⟩⟩, ⟨2, ⟨[], [.fulfilled], [], [.point]⟩⟩, .revoked [⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [], [.fulfilled], [], [.point]⟩, false⟩),
+   .error (.violate .badSignature)⟩
+
+def c1640 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1641 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1642 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notHolder)⟩
+
+def c1643 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1644 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1645 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1646 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1647 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨2, 2, false⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1648 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1649 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1650 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1651 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1652 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1653 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1654 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1655 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1656 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.fail, 1, .hash⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1657 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1658 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1659 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1660 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fulfill 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1661 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1662 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1663 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩, false, [.update ⟨.add, 2, .hash⟩])⟩
+
+def c1664 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1665 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1666 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .error (.violate .outOfTurn)⟩
+
+def c1667 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1668 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fail 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1669 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fail 1,
+   .error (.refuse .notRemovable)⟩
+
+def c1670 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1671 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1672 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1673 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩, ⟨.add, 2, .hash⟩]⟩,
+   .reconnect ⟨1, 0, false⟩,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1674 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fulfill 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1675 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1676 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .add .hash,
+   .error (.refuse .notHolder)⟩
+
+def c1677 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.yield),
+   .error (.violate .unexpectedYield)⟩
+
+def c1678 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1679 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1680 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .add .point,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [.update ⟨.add, 1, .point⟩])⟩
+
+def c1681 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1682 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩, true, [.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩, true⟩])⟩
+
+def c1683 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .reconnect ⟨2, 1, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1684 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .add .hash,
+   .error (.refuse .alreadySigned)⟩
+
+def c1685 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩, false, [])⟩
+
+def c1686 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.add, 1, .point⟩),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, false, [])⟩
+
+def c1687 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .sign,
+   .error (.refuse .alreadySigned)⟩
+
+def c1688 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1689 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.hash, .point], []⟩, true⟩])⟩
+
+def c1690 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩] ⟨⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨false, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩, true, [])⟩
+
+def c1691 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.add, 1, .point⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [.live, .live], [], [.hash, .point], []⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1692 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨true, 1, [.live, .live], [], [.hash, .point], []⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1693 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .holdIdle⟩,
+   .fail 1,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩, false, [.update ⟨.fail, 1, .hash⟩])⟩
+
+def c1694 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.fail, 1, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩, false, [])⟩
+
+def c1695 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .receive (.reestablish ⟨0, 0, false⟩),
+   .error (.violate .unexpectedReestablish)⟩
+
+def c1696 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1697 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩]⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1698 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .following [⟨.fail, 1, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1699 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .building [⟨.fail, 1, .hash⟩, ⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨2, 1, false⟩,
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩, false, [])⟩
+
+def c1700 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .building [⟨.add, 2, .point⟩]⟩, false, [.update ⟨.add, 2, .point⟩])⟩
+
+def c1701 : Case :=
+  ⟨⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 2, .point⟩),
+   .ok (⟨false, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.hash, .point]⟩⟩, .following [⟨.add, 2, .point⟩]⟩, false, [])⟩
+
+def c1702 : Case :=
+  ⟨⟨true, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.hash, .point], []⟩⟩, .building [⟨.add, 2, .point⟩]⟩,
+   .receive (.revokeAndAck 0),
+   .error (.violate .unexpectedRevocation)⟩
+
+def c1703 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1704 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .fail 0,
+   .error (.refuse .notRemovable)⟩
+
+def c1705 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .requestTurn,
+   .error (.refuse .holder)⟩
+
+def c1706 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .receive (.noop),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩, false, [.yield])⟩
+
+def c1707 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .sign,
+   .error (.refuse .notHolder)⟩
+
+def c1708 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle false⟩,
+   .requestTurn,
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩, false, [.noop])⟩
+
+def c1709 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.yield),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩, false, [])⟩
+
+def c1710 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .holdIdle⟩,
+   .add .point,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [.update ⟨.add, 0, .point⟩])⟩
+
+def c1711 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 3,
+   .error (.refuse .notRemovable)⟩
+
+def c1712 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1713 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .waitIdle true⟩,
+   .receive (.update ⟨.add, 0, .point⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1714 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .receive (.noop),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩, false, [])⟩
+
+def c1715 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .fail 1,
+   .error (.refuse .notHolder)⟩
+
+def c1716 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .fulfill 2,
+   .error (.refuse .notRemovable)⟩
+
+def c1717 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩]⟩,
+   .add .hash,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [.update ⟨.add, 1, .hash⟩])⟩
+
+def c1718 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .building [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .sign,
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.point, .hash]⟩⟩⟩, true, [.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.point, .hash]⟩, true⟩])⟩
+
+def c1719 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩]⟩,
+   .receive (.update ⟨.add, 1, .hash⟩),
+   .ok (⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, false, [])⟩
+
+def c1720 : Case :=
+  ⟨⟨true, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .following [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨true, 1, [], [.live, .live], [], [.point, .hash]⟩, true⟩),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.point, .hash]⟩⟩⟩, true, [.revokeAndAck 0, .commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.point, .hash]⟩, true⟩])⟩
+
+def c1721 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .signed [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩] ⟨⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨true, 1, [], [.live, .live], [], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩, true, [])⟩
+
+def c1722 : Case :=
+  ⟨⟨false, ⟨0, ⟨[], [], [], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .revoked [⟨.add, 0, .point⟩, ⟨.add, 1, .hash⟩]⟩,
+   .receive (.commitSig ⟨1, ⟨false, 1, [], [.live, .live], [], [.point, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩, true, [.revokeAndAck 0])⟩
+
+def c1723 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨0, ⟨[], [], [], []⟩⟩, .answered ⟨⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨false, 1, [], [.live, .live], [], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 0),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩, true, [])⟩
+
+def c1724 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .holdIdle⟩,
+   .add .hash,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩, false, [.update ⟨.add, 0, .hash⟩])⟩
+
+def c1725 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .waitIdle false⟩,
+   .receive (.update ⟨.add, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩, false, [])⟩
+
+def c1726 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .reconnect ⟨3, 0, true⟩,
+   .error (.violate .cannotSync)⟩
+
+def c1727 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [.update ⟨.fulfill, 0, .hash⟩])⟩
+
+def c1728 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fail 0,
+   .error (.refuse .alreadyRemoved)⟩
+
+def c1729 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩]⟩,
+   .receive (.update ⟨.fulfill, 0, .hash⟩),
+   .ok (⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, false, [])⟩
+
+def c1730 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .requestTurn,
+   .error (.refuse .turnInProgress)⟩
+
+def c1731 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .fulfill 0,
+   .error (.refuse .notHolder)⟩
+
+def c1732 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .building [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .sign,
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩⟩, true, [.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩, true⟩])⟩
+
+def c1733 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 2),
+   .error (.violate .wrongRevocation)⟩
+
+def c1734 : Case :=
+  ⟨⟨false, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .following [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨false, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩, true⟩),
+   .ok (⟨false, ⟨2, ⟨[.fulfilled, .live], [.live], [.point, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live], [.point, .hash], [.hash]⟩⟩, ⟨true, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩⟩, true, [.revokeAndAck 1, .commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩, true⟩])⟩
+
+def c1735 : Case :=
+  ⟨⟨false, ⟨2, ⟨[.fulfilled, .live], [.live], [.point, .hash], [.hash]⟩⟩, ⟨1, ⟨[.live, .live], [], [.point, .hash], []⟩⟩, .answered ⟨⟨2, ⟨[.fulfilled, .live], [.live], [.point, .hash], [.hash]⟩⟩, ⟨true, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩⟩,
+   .fail 0,
+   .error (.refuse .notHolder)⟩
+
+def c1736 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, .signed [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩] ⟨⟨2, ⟨[.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩, ⟨false, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩⟩,
+   .receive (.revokeAndAck 1),
+   .ok (⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩, true, [])⟩
+
+def c1737 : Case :=
+  ⟨⟨true, ⟨1, ⟨[], [.live, .live], [], [.point, .hash]⟩⟩, ⟨2, ⟨[.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩⟩, .revoked [⟨.add, 0, .hash⟩, ⟨.fulfill, 0, .hash⟩]⟩,
+   .receive (.commitSig ⟨2, ⟨true, 2, [.live], [.fulfilled, .live], [.hash], [.point, .hash]⟩, false⟩),
    .error (.violate .badSignature)⟩
 
 /-- Every recorded case, in order. -/
@@ -9761,13 +10326,126 @@ def all : Array Case := #[
   c1621,
   c1622,
   c1623,
-  c1624
+  c1624,
+  c1625,
+  c1626,
+  c1627,
+  c1628,
+  c1629,
+  c1630,
+  c1631,
+  c1632,
+  c1633,
+  c1634,
+  c1635,
+  c1636,
+  c1637,
+  c1638,
+  c1639,
+  c1640,
+  c1641,
+  c1642,
+  c1643,
+  c1644,
+  c1645,
+  c1646,
+  c1647,
+  c1648,
+  c1649,
+  c1650,
+  c1651,
+  c1652,
+  c1653,
+  c1654,
+  c1655,
+  c1656,
+  c1657,
+  c1658,
+  c1659,
+  c1660,
+  c1661,
+  c1662,
+  c1663,
+  c1664,
+  c1665,
+  c1666,
+  c1667,
+  c1668,
+  c1669,
+  c1670,
+  c1671,
+  c1672,
+  c1673,
+  c1674,
+  c1675,
+  c1676,
+  c1677,
+  c1678,
+  c1679,
+  c1680,
+  c1681,
+  c1682,
+  c1683,
+  c1684,
+  c1685,
+  c1686,
+  c1687,
+  c1688,
+  c1689,
+  c1690,
+  c1691,
+  c1692,
+  c1693,
+  c1694,
+  c1695,
+  c1696,
+  c1697,
+  c1698,
+  c1699,
+  c1700,
+  c1701,
+  c1702,
+  c1703,
+  c1704,
+  c1705,
+  c1706,
+  c1707,
+  c1708,
+  c1709,
+  c1710,
+  c1711,
+  c1712,
+  c1713,
+  c1714,
+  c1715,
+  c1716,
+  c1717,
+  c1718,
+  c1719,
+  c1720,
+  c1721,
+  c1722,
+  c1723,
+  c1724,
+  c1725,
+  c1726,
+  c1727,
+  c1728,
+  c1729,
+  c1730,
+  c1731,
+  c1732,
+  c1733,
+  c1734,
+  c1735,
+  c1736,
+  c1737
 ]
 
 /-- The number of cases the generator wrote. -/
-def count : Nat := 1625
+def count : Nat := 1738
 
 /-- The number of cases in which the Go method succeeded. -/
-def okCount : Nat := 894
+def okCount : Nat := 961
 
 end PqChannels.Ledger.Vectors

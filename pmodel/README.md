@@ -63,9 +63,11 @@ Reestablishing phase for the peer's, which it answers with the
 reconnection table, `turn_unfinished` included. A signature is the digest
 of the signed commitment and one bit for whether both halves verify, as in
 the ledger and the TLA+ model; the signer's leaf is the commitment number,
-so there is no leaf counter. HTLC keys and digests name the nodes
-absolutely (A is the lesser node id), so both nodes compute the same
-digest without translating local and remote.
+so there is no leaf counter. A table entry is a status and a lock kind,
+hash for an HTLC or point for a PTLC, which no rule reads and the digest
+includes. HTLC keys and digests name the nodes absolutely (A is the
+lesser node id), so both nodes compute the same digest without
+translating local and remote.
 
 A transition that both persists and sends (rules C1, C2 and R2) is split
 in two: the node writes, then waits in a `Pending` state until World
@@ -151,7 +153,8 @@ node's state.
 | `tcMutRevokeBeforeVerify` | mutant | 0 | 1 | `BothHalves` |
 | `tcMutNoYield` | mutant | 1 | 0 | `TurnLiveness` |
 
-Each node may offer six HTLCs per run, and an owner may come to want
+Each node may offer six HTLCs or PTLCs per run, each add drawing its lock
+kind evenly from the two, and an owner may come to want
 the turn three times. Each mutant switches on one flag of `tProfile` in
 both nodes; the flag breaks the node the way the TLA+ mutant of the same
 name does (see the comment on `tProfile` in `src/node.p` and the mutant
@@ -163,35 +166,37 @@ were given (commands, messages, reconnections and releases) in the
 failing schedule. The schedule number is the one the checker stopped at.
 
 The summary lines of the run of `KEEP_TRACES=1 TRACE_RUNS=5 ./check.sh`
-started at 2026-12-08 05:23 UTC with the default 2000 schedules, copied
-from its output. It exited 0 and took 9 minutes 30 seconds.
+started at 2026-12-12 20:06 UTC with the default 2000 schedules, after
+adds gained a lock kind, copied from its output. It exited 0 and took 41
+minutes 9 seconds, sharing the machine with TLC for most of that time; the
+earlier run before the lock kind, alone, took 9 minutes 30 seconds.
 
 ```text
 P 3.0.4.0, schedules 2000, max steps 20000
-PASS tcHonest: 0 bugs in 2000 schedules; scheduling points 890 (min), 1813 (avg), 2759 (max).
-PASS tcFaults: 0 bugs in 2000 schedules; scheduling points 963 (min), 1892 (avg), 2899 (max).
-PASS tcCorrupt: 0 bugs in 2000 schedules; scheduling points 68 (min), 685 (avg), 2768 (max).
-PASS tcMutOutOfTurnSig: OneInFlight fired in schedule 1 after 170 node inputs: Assertion Failed: src/spec.p:79:5 OneInFlight: unrevoked commitments A 2, B 2
-PASS tcMutSignBeforePersist: NoLeafReuse fired in schedule 5 after 44 node inputs: Assertion Failed: src/spec.p:169:9 NoLeafReuse: A signed leaf 1 with two different digests
-PASS tcMutReplayNewUpdates: ExactReplay fired in schedule 48 after 31 node inputs: Assertion Failed: src/spec.p:203:9 ExactReplay: B's commitment 1 was sent twice, differently
-PASS tcMutNoTurnBit: TurnExclusive fired in schedule 4 after 25 node inputs: Assertion Failed: src/spec.p:227:7 TurnExclusive: both hold the turn, A in HoldIdle and B in Signed
-PASS tcMutRevokeBeforeVerify: BothHalves fired in schedule 1 after 90 node inputs: Assertion Failed: src/spec.p:141:7 BothHalves: A revoked 2 without accepting 3 with both halves valid
-PASS tcMutNoYield: TurnLiveness fired in schedule 23 after 146 node inputs: PImplementation.TurnLiveness detected liveness bug in hot state 'Wanting' at the end of program execution.
-PASS trace tcHonest: 5 runs, seed 1, 1599 lines, same on a second recording
-PASS trace tcFaults: 5 runs, seed 1, 1736 lines, same on a second recording
-PASS trace tcCorrupt: 5 runs, seed 1, 827 lines, same on a second recording
+PASS tcHonest: 0 bugs in 2000 schedules; scheduling points 902 (min), 1819 (avg), 2775 (max).
+PASS tcFaults: 0 bugs in 2000 schedules; scheduling points 964 (min), 1890 (avg), 2875 (max).
+PASS tcCorrupt: 0 bugs in 2000 schedules; scheduling points 65 (min), 671 (avg), 2832 (max).
+PASS tcMutOutOfTurnSig: OneInFlight fired in schedule 2 after 40 node inputs: Assertion Failed: src/spec.p:79:5 OneInFlight: unrevoked commitments A 2, B 2
+PASS tcMutSignBeforePersist: NoLeafReuse fired in schedule 2 after 32 node inputs: Assertion Failed: src/spec.p:169:9 NoLeafReuse: B signed leaf 1 with two different digests
+PASS tcMutReplayNewUpdates: ExactReplay fired in schedule 4 after 36 node inputs: Assertion Failed: src/spec.p:203:9 ExactReplay: B's commitment 1 was sent twice, differently
+PASS tcMutNoTurnBit: TurnExclusive fired in schedule 35 after 20 node inputs: Assertion Failed: src/spec.p:227:7 TurnExclusive: both hold the turn, A in HoldIdle and B in Signed
+PASS tcMutRevokeBeforeVerify: BothHalves fired in schedule 1 after 11 node inputs: Assertion Failed: src/spec.p:141:7 BothHalves: A revoked 0 without accepting 1 with both halves valid
+PASS tcMutNoYield: TurnLiveness fired in schedule 25 after 219 node inputs: PImplementation.TurnLiveness detected liveness bug in hot state 'Wanting' at the end of program execution.
+PASS trace tcHonest: 5 runs, seed 1, 1435 lines, same on a second recording
+PASS trace tcFaults: 5 runs, seed 1, 1792 lines, same on a second recording
+PASS trace tcCorrupt: 5 runs, seed 1, 788 lines, same on a second recording
 ```
 
 Which monitor caught each mutant, and where, in that run:
 
 | Mutant | Monitor | Schedule | Depth (node inputs) |
 |---|---|---:|---:|
-| `MutOutOfTurnSig` | `OneInFlight` | 1 | 170 |
-| `MutSignBeforePersist` | `NoLeafReuse` | 5 | 44 |
-| `MutReplayNewUpdates` | `ExactReplay` | 48 | 31 |
-| `MutNoTurnBit` | `TurnExclusive` | 4 | 25 |
-| `MutRevokeBeforeVerify` | `BothHalves` | 1 | 90 |
-| `MutNoYield` | `TurnLiveness` | 23 | 146 |
+| `MutOutOfTurnSig` | `OneInFlight` | 2 | 40 |
+| `MutSignBeforePersist` | `NoLeafReuse` | 2 | 32 |
+| `MutReplayNewUpdates` | `ExactReplay` | 4 | 36 |
+| `MutNoTurnBit` | `TurnExclusive` | 35 | 20 |
+| `MutRevokeBeforeVerify` | `BothHalves` | 1 | 11 |
+| `MutNoYield` | `TurnLiveness` | 25 | 219 |
 
 The schedule and depth change with the random seed, since the checker
 stops at the first failing schedule; an earlier run at 300 schedules and
@@ -238,7 +243,7 @@ checker prefixes it with `<PrintLog> ` under `-v`, and
 | Line | Meaning for the Go ledger |
 |---|---|
 | `A begin lesser=1` | `New(lesser)` |
-| `A in cmd add`, `fulfill id=N`, `fail id=N`, `sign`, `request` | a local command |
+| `A in cmd add lock=L`, `fulfill id=N`, `fail id=N`, `sign`, `request` | a local command; `L` is `hash` or `point` |
 | `A out refuse ErrX` | the command is refused with the ledger error of that name (`ErrReestablishing` has no ledger counterpart; see the replay bridge below) |
 | `A in msg <msg>` | a peer message received |
 | `A out send <msg>` | a message released to the peer |
@@ -247,16 +252,22 @@ checker prefixes it with `<PrintLog> ` under `-v`, and
 | `A in cut`, `A in crash` | the node continues from disk; it then sends `channel_reestablish` |
 | `A out plan Resume`, `Await`, `ReplayTurn`, `ResendRevocation`, `ResendAnswer` | the `SyncPlan` variant, followed by its messages |
 
-Messages print as `add id=N`, `fulfill id=N`, `fail id=N`,
+Messages print as `add id=N lock=L`, `fulfill id=N`, `fail id=N`,
 `cs h=N ok=B d=<digest>`, `raa h=N`, `noop`, `yield` and
 `reest nc=N nr=N unf=B`. The digest is printed exactly as the ledger's
-`Digest` string (`owner=second h=1 {first/0=live}`). A crash right after a
+`Digest` string (`owner=second h=1 {first/0=live:point}`), in which each
+entry is `offerer/id=status:lock`. A crash right after a
 `persist` line, with no `send` lines between, is a crash between the
 persist and the send: the bridge applies the write and drops the step's
 messages.
 
-`traces/` holds the honest cases recorded with `KEEP_TRACES=1
-TRACE_RUNS=5`, seed 1.
+`traces/` holds the honest cases recorded with `TRACE_RUNS=5` and
+`TRACE_SEED=2`, the same `p check` command `check.sh` runs to record,
+and recorded a second time with the same result. Seed 1, the default,
+gave traces whose reconnections never reach `ResendRevocation`, which
+the bridge requires; seeds 2 to 5 each reach every plan, and 2 was kept.
+The three trace lines of the `check.sh` output above are from its seed 1
+recording, which was replaced by the seed 2 one.
 
 ## The replay bridge
 
@@ -302,12 +313,12 @@ One run of `go test ./chanfsm/ -run TestPModelBridge -v` on the traces
 recorded above, copied from its log:
 
 ```text
-tcCorrupt.trace: 5 runs, 827 lines
-tcFaults.trace: 5 runs, 1736 lines
-tcHonest.trace: 5 runs, 1599 lines
-replayed 4162 lines, 2066 inputs, 56 completed turns
-plans: map[Await:12 ReplayTurn:3 ResendAnswer:6 ResendRevocation:2 Resume:36]
-mapped: map[refuse ErrReestablishing:44]; crash between persist and send: 4
+tcCorrupt.trace: 5 runs, 575 lines
+tcFaults.trace: 5 runs, 2172 lines
+tcHonest.trace: 5 runs, 1473 lines
+replayed 4220 lines, 2109 inputs, 54 completed turns
+plans: map[Await:24 ReplayTurn:9 ResendAnswer:10 ResendRevocation:5 Resume:9]
+mapped: map[refuse ErrReestablishing:45]; crash between persist and send: 17
 ```
 
 No input diverged. A completed turn is counted when a node in `Answered`

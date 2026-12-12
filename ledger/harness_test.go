@@ -320,7 +320,11 @@ func (w *world) step(pick func(int) int) {
 	i := pick(2)
 	switch pick(12) {
 	case 0, 1:
-		w.command(i, "add", Ledger.Add)
+		// Adds draw both lock kinds, so that tables mix HTLCs and
+		// PTLCs and the digests the nodes compare cover both.
+		lock := LockKind(pick(2))
+		w.command(i, "add "+lock.String(),
+			func(l Ledger) (Ledger, Step, error) { return l.Add(lock) })
 	case 2:
 		id := uint64(pick(4))
 		w.command(i, fmt.Sprintf("fulfill(%d)", id),

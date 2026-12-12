@@ -10,9 +10,14 @@ type Event interface {
 	chanEvent()
 }
 
-// AddHTLC is the command to offer the peer a new HTLC (ledger.Ledger.Add).
-// The HTLC takes the next id of the node's own sequence.
-type AddHTLC struct{}
+// AddHTLC is the command to offer the peer a new HTLC or PTLC
+// (ledger.Ledger.Add). The entry takes the next id of the node's own
+// sequence. The name stays AddHTLC for both kinds; Lock says which.
+type AddHTLC struct {
+	// Lock is the new entry's lock kind. The zero value, ledger.HashLock,
+	// offers an HTLC; ledger.PointLock offers a PTLC.
+	Lock ledger.LockKind
+}
 
 // FulfillHTLC is the command to fulfill one of the peer's HTLCs
 // (ledger.Ledger.Fulfill).

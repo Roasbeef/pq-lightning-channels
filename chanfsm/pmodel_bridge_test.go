@@ -196,17 +196,19 @@ type traceRun struct {
 
 // Patterns of the message and record formats of pmodel/README.md.
 var (
-	reUpdate = regexp.MustCompile(`^(add|fulfill|fail) id=(\d+)$`)
-	reCS     = regexp.MustCompile(`^cs h=(\d+) ok=([01]) ` +
+	reUpdate = regexp.MustCompile(`^(add|fulfill|fail) id=(\d+)` +
+		`(?: lock=(hash|point))?$`)
+	reCS = regexp.MustCompile(`^cs h=(\d+) ok=([01]) ` +
 		`d=(owner=(?:first|second) h=\d+ \{[^{}]*\})$`)
-	reRAA   = regexp.MustCompile(`^raa h=(\d+)$`)
-	reReest = regexp.MustCompile(`^reest nc=(\d+) nr=(\d+) unf=([01])$`)
-	reCmdID = regexp.MustCompile(`^(fulfill|fail) id=(\d+)$`)
+	reRAA    = regexp.MustCompile(`^raa h=(\d+)$`)
+	reReest  = regexp.MustCompile(`^reest nc=(\d+) nr=(\d+) unf=([01])$`)
+	reCmdID  = regexp.MustCompile(`^(fulfill|fail) id=(\d+)$`)
+	reCmdAdd = regexp.MustCompile(`^add lock=(hash|point)$`)
 
 	reCommit = `h=\d+ \{[^{}]*\}`
 	reDigest = `owner=(?:first|second) ` + reCommit
-	reUpds   = `\[(?:(?:add|fulfill|fail) id=\d+(?:,(?:add|fulfill|` +
-		`fail) id=\d+)*)?\]`
+	reUpd    = `(?:add|fulfill|fail) id=\d+(?: lock=(?:hash|point))?`
+	reUpds   = `\[(?:` + reUpd + `(?:,` + reUpd + `)*)?\]`
 	reRecord = regexp.MustCompile(`^(?:AtRest|HolderSigned|HolderRevoked|` +
 		`ResponderAnswered) local=\(` + reCommit + `\) remote=\(` +
 		reCommit + `\)(?: upd=` + reUpds + `)?(?: pending=\(` +
@@ -234,7 +236,7 @@ func parseMsg(s string) (ledger.Message, bool, error) {
 		}[m[1]]
 
 		return ledger.UpdateMsg{Update: ledger.Update{
-			Kind: kind, ID: atoi(m[2]),
+			Kind: kind, ID: atoi(m[2]), Lock: locks[m[3]],
 		}}, true, nil
 	}
 	if m := reCS.FindStringSubmatch(s); m != nil {
@@ -262,6 +264,13 @@ func parseMsg(s string) (ledger.Message, bool, error) {
 	return nil, false, fmt.Errorf("unknown message %q", s)
 }
 
+// locks maps the model's name of a lock kind to the ledger's. A removal
+// prints none, and the empty name maps to the zero value, HashLock, which
+// is what a removal carries.
+var locks = map[string]ledger.LockKind{
+	"hash": ledger.HashLock, "point": ledger.PointLock,
+}
+
 // b01 prints a boolean as the model does.
 func b01(b bool) int {
 	if b {
@@ -271,8 +280,12 @@ func b01(b bool) int {
 	return 0
 }
 
-// fmtUpdate prints an update as the model does.
+// fmtUpdate prints an update as the model does: an add with its lock kind.
 func fmtUpdate(u ledger.Update) string {
+	if u.Kind == ledger.Add {
+		return fmt.Sprintf("%v id=%d lock=%v", u.Kind, u.ID, u.Lock)
+	}
+
 	return fmt.Sprintf("%v id=%d", u.Kind, u.ID)
 }
 
@@ -306,6 +319,7 @@ func fmtCommit(c ledger.Commitment, lesser bool) string {
 		word string
 		id   uint64
 		s    ledger.Status
+		lock ledger.LockKind
 	}
 	var entries []entry
 	for _, k := range c.Table.Keys() {
@@ -313,7 +327,8 @@ func fmtCommit(c ledger.Commitment, lesser bool) string {
 		if (k.Offerer == ledger.Local) == lesser {
 			word = "first"
 		}
-		entries = append(entries, entry{word, k.ID, c.Table.Status(k)})
+		entries = append(entries, entry{word, k.ID, c.Table.Status(k),
+			c.Table.Lock(k)})
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].word != entries[j].word {
@@ -325,8 +340,8 @@ func fmtCommit(c ledger.Commitment, lesser bool) string {
 
 	parts := make([]string, 0, len(entries))
 	for _, e := range entries {
-		parts = append(parts, fmt.Sprintf("%s/%d=%v", e.word, e.id,
-			e.s))
+		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v", e.word, e.id,
+			e.s, e.lock))
 	}
 
 	return fmt.Sprintf("h=%d {%s}", c.Height, strings.Join(parts, " "))
@@ -372,9 +387,11 @@ func parseIn(line int, text string) (traceIn, error) {
 
 	case strings.HasPrefix(text, "cmd "):
 		cmd := strings.TrimPrefix(text, "cmd ")
+		if m := reCmdAdd.FindStringSubmatch(cmd); m != nil {
+			in.cmd = AddHTLC{Lock: locks[m[1]]}
+			break
+		}
 		switch cmd {
-		case "add":
-			in.cmd = AddHTLC{}
 		case "sign":
 			in.cmd = SignCommitment{}
 		case "request":
@@ -809,10 +826,14 @@ func TestPModelBridgeParser(t *testing.T) {
 	t.Parallel()
 
 	good := "B begin lesser=0\nA begin lesser=1\n" +
-		"A in cmd add\nA out send add id=0\n"
+		"A in cmd add lock=point\nA out send add id=0 lock=point\n"
 
 	for _, bad := range []string{
 		"A in cmd teleport\n",
+		"A in cmd add\n",
+		"A in cmd add lock=ecdsa\n",
+		"A in msg add id=0\n",
+		"A in msg fulfill id=0 lock=point\n",
 		"A in msg add id=x\n",
 		"A out send cs h=1 ok=1 d=nonsense\n",
 		"A out refuse ErrMadeUp\n",

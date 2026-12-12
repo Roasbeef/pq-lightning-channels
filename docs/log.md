@@ -480,3 +480,30 @@ witness bytes through the ECC leaf and 1,103 through the hybrid leaf, and a
 `commitment_signed` holds 54 to 70 PTLCs. Not done: the lock kind in the Go
 ledger and the models, and the adaptor signature in libp521, which is an
 unmerged draft. `make doc-check` passes and the diagrams render locally.
+
+## [2026-12-12] change | A lock kind in the ledger and the models, and the adaptor encodings
+
+The Go ledger now records the kind of lock of each entry: `ledger.LockKind`,
+`HashLock` or `PointLock`, carried by an add, kept by the table, and written
+into the canonical string and so the digest, as `offerer/id=status:lock`.
+`HashLock` is the zero value. `chanfsm` carries it in `AddHTLC.Lock`. The
+TLA+, P and Lean models record it too, and the Lean vectors were regenerated
+on purpose: 1738 recorded calls. No transition depends on the kind, and a
+value past `PointLock` is not rejected by the ledger. `tla/Safety.cfg` checks
+hash locks only, at its earlier state count, because both kinds with two ids
+per node did not finish; every other configuration checks both kinds. The P
+traces were re-recorded with seed 2.
+
+Rerun on the merge with the PTLC documents: `make check` exit 0, `make lean`
+exit 0 (30 jobs), `make tla` exit 0 with Safety 16,515,010 distinct states,
+Faults 326,977 and Liveness 162,724 and the witness and six mutants refuted.
+`make pmodel` exit 0: the three honest cases found 0 bugs in 2,000 schedules
+each, all six mutant profiles fired their monitor, and the three traces
+recorded the same on a second recording. The run changed no tracked file.
+
+The PTLC text now quotes the encodings of the libp521 adaptor draft (pull
+request 2 there, unmerged): a 133-byte pre-signature, a 67-byte adaptor point
+and a 66-byte secret. A PTLC the sender offered therefore adds 913 bytes and
+266 more to `commitment_signed`, and the counts of 54 and 70 are unchanged.
+The pages that said the code recorded no lock kind were corrected, and the
+pages that quoted 1625 recorded calls as the current count now say 1738.

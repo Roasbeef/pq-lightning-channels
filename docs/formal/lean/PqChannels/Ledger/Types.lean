@@ -30,7 +30,8 @@ inductive Status
   | failed
   deriving DecidableEq, Repr
 
-/-- Go `HtlcKey`: the offerer and the id in the offerer's sequence of adds. -/
+/-- Go `HtlcKey`: the offerer and the id in the offerer's sequence of adds. It
+names an HTLC or a PTLC; the entry's `LockKind` says which. -/
 structure HtlcKey where
   offerer : Party
   id : Nat
@@ -51,16 +52,38 @@ def Col.put (c : Col) (i : Nat) (s : Status) : Col :=
 /-- The number of ids the column holds. -/
 def Col.nextId (c : Col) : Nat := c.countP (fun s => s != .absent)
 
-/-- Go `Table`: the HTLCs a commitment holds, with their statuses. The Go type
-is a map from `HtlcKey` to `Status` that never stores `Absent`. Here it is one
-column per offerer. -/
+/-- Go `LockKind`: how an entry is locked, by a payment hash (an HTLC) or by a
+point (a PTLC). No rule depends on it. -/
+inductive LockKind
+  | hash
+  | point
+  deriving DecidableEq, Repr
+
+/-- The lock kinds of one party's entries, by id. An id past the end reads as
+`hash`, which is the Go zero value of `LockKind`. -/
+abbrev LockCol := List LockKind
+
+/-- The lock kind at an id. -/
+def LockCol.get (c : LockCol) (i : Nat) : LockKind := c.getD i .hash
+
+/-- Set the lock kind at an id, padding a gap with `hash`. -/
+def LockCol.put (c : LockCol) (i : Nat) (k : LockKind) : LockCol :=
+  if i < c.length then c.set i k
+  else c ++ List.replicate (i - c.length) .hash ++ [k]
+
+/-- Go `Table`: the HTLCs and PTLCs a commitment holds, with their statuses
+and lock kinds. The Go type is a map from `HtlcKey` to a status and a lock
+kind that never stores `Absent`. Here it is one column of statuses and one of
+lock kinds per offerer. -/
 structure Table where
   loc : Col
   rem : Col
+  locLocks : LockCol
+  remLocks : LockCol
   deriving DecidableEq, Repr
 
 /-- The empty table. -/
-def Table.empty : Table := ⟨[], []⟩
+def Table.empty : Table := ⟨[], [], [], []⟩
 
 /-- The column of one offerer. -/
 def Table.col (t : Table) : Party → Col
@@ -73,11 +96,27 @@ def Table.status (t : Table) (k : HtlcKey) : Status := (t.col k.offerer).get k.i
 /-- Go `Table.NextID`: the number of HTLCs the party has offered. -/
 def Table.nextId (t : Table) (p : Party) : Nat := (t.col p).nextId
 
-/-- Go `Table.with`. -/
+/-- Go `Table.with`: set a status and keep the lock kind. -/
 def Table.set (t : Table) (k : HtlcKey) (s : Status) : Table :=
   match k.offerer with
   | .local => { t with loc := t.loc.put k.id s }
   | .remote => { t with rem := t.rem.put k.id s }
+
+/-- The lock column of one offerer. -/
+def Table.lockCol (t : Table) : Party → LockCol
+  | .local => t.locLocks
+  | .remote => t.remLocks
+
+/-- Go `Table.Lock`. -/
+def Table.lock (t : Table) (k : HtlcKey) : LockKind :=
+  (t.lockCol k.offerer).get k.id
+
+/-- The lock half of Go `Table.set` with a new entry: set a lock kind and keep
+the status. -/
+def Table.setLock (t : Table) (k : HtlcKey) (x : LockKind) : Table :=
+  match k.offerer with
+  | .local => { t with locLocks := t.locLocks.put k.id x }
+  | .remote => { t with remLocks := t.remLocks.put k.id x }
 
 /-- Go `UpdateKind`. -/
 inductive UpdateKind
@@ -86,16 +125,19 @@ inductive UpdateKind
   | fail
   deriving DecidableEq, Repr
 
-/-- Go `Update`: one update of a turn. -/
+/-- Go `Update`: one update of a turn. `lock` is the lock kind of the entry an
+add creates; a removal does not read it. -/
 structure Update where
   kind : UpdateKind
   id : Nat
+  lock : LockKind
   deriving DecidableEq, Repr
 
-/-- One iteration of the loop in Go `Table.apply`. -/
+/-- One iteration of the loop in Go `Table.apply`. An add creates a live entry
+with the add's lock kind; a removal sets a status and keeps the lock kind. -/
 def Table.apply1 (sender : Party) (t : Table) (u : Update) : Table :=
   match u.kind with
-  | .add => t.set ⟨sender, u.id⟩ .live
+  | .add => (t.set ⟨sender, u.id⟩ .live).setLock ⟨sender, u.id⟩ u.lock
   | .fulfill => t.set ⟨sender.other, u.id⟩ .fulfilled
   | .fail => t.set ⟨sender.other, u.id⟩ .failed
 
@@ -111,13 +153,15 @@ structure Commitment where
 
 /-- Go `Digest`. The Go value is a string that names the owner and the HTLC
 offerers by node id order ("first" is the lesser node id) and lists the
-height and every held HTLC with its status. This structure holds the same
-facts. -/
+height and every held entry with its status and lock kind. This structure
+holds the same facts. -/
 structure Digest where
   ownerFirst : Bool
   height : Nat
   first : Col
   second : Col
+  firstLocks : LockCol
+  secondLocks : LockCol
   deriving DecidableEq, Repr
 
 /-- Go `Commitment.digest`, with `nodeName` and `canonical` folded in: a
@@ -128,6 +172,8 @@ def Commitment.digest (c : Commitment) (owner : Party) (lesser : Bool) :
   height := c.height
   first := if lesser then c.table.loc else c.table.rem
   second := if lesser then c.table.rem else c.table.loc
+  firstLocks := if lesser then c.table.locLocks else c.table.remLocks
+  secondLocks := if lesser then c.table.remLocks else c.table.locLocks
 
 /-- Go `InFlight`: a commitment signed for the peer and not yet revoked, with
 the digest that was signed. -/

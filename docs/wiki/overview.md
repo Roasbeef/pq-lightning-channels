@@ -1,7 +1,7 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-11
+updated: 2026-12-12
 sources: [README.md, docs/design.md, docs/next.md, docs/spec/turn-protocol.md, docs/spec/channel.md, docs/formal/lean/README.md]
 ---
 
@@ -35,12 +35,12 @@ covers all four and the order of work across them.
 | Spec of the turn protocol | [turn protocol](../spec/turn-protocol.md) | rules, reconnection table, properties P1 to P9 |
 | Spec of the channel | [channel](../spec/channel.md) | keys, trees, scripts, transactions, witnesses and message fields, transcribed from the design draft and the rulings of 2026-12-11; PTLCs added as section 19 on 2026-12-12; provisional choices and open points listed; nothing built |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
-| Value model of a node | [ledger](implementation/ledger.md) | with a property harness |
+| Value model of a node | [ledger](implementation/ledger.md) | with a property harness; each entry has a lock kind, hash or point |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
 | SHRINCS signing | [pqsig](implementation/pqsig.md) | leaf n signs commitment n; signs through the node cache |
 | Commitment signature | [chansig](implementation/chansig.md) | still the three modes of the earlier design, ECC (stand-in), PQC, Hybrid, which the design no longer has; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
-| Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1625 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
+| Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1738 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
 | Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |
 
 ## Where to read next

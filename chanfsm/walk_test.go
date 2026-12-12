@@ -294,3 +294,45 @@ func TestReconnectionE7(t *testing.T) {
 	requireState(t, w.a, "Failed")
 	requireViolation(t, w.a.failed, ledger.ErrCannotSync)
 }
+
+// TestLockKindCarried checks that the machine carries an add's lock kind
+// from the command to the message, into both nodes' tables and through a
+// restart from disk. The machine has no state or transition for it.
+func TestLockKindCarried(t *testing.T) {
+	t.Parallel()
+
+	w := newWorld(t, nil)
+	a, b := w.a, w.b
+
+	out := a.apply(AddHTLC{Lock: ledger.PointLock})
+	require.Equal(t, []ledger.Message{ledger.UpdateMsg{Update: ledger.Update{
+		Kind: ledger.Add, ID: 0, Lock: ledger.PointLock,
+	}}}, sentMsgs(out))
+	a.apply(AddHTLC{})
+	a.apply(SignCommitment{})
+	w.flush()
+	requireState(t, a, "WaitIdle")
+	requireState(t, b, "HoldIdle")
+
+	check := func() {
+		t.Helper()
+
+		for id, want := range []ledger.LockKind{ledger.PointLock,
+			ledger.HashLock} {
+
+			ka := ledger.HtlcKey{Offerer: ledger.Local, ID: uint64(id)}
+			kb := ledger.HtlcKey{Offerer: ledger.Remote, ID: uint64(id)}
+			require.Equal(t, want, a.ledger().Local().Table.Lock(ka))
+			require.Equal(t, want, a.ledger().Remote().Table.Lock(ka))
+			require.Equal(t, want, b.ledger().Local().Table.Lock(kb))
+			require.Equal(t, want, b.ledger().Remote().Table.Lock(kb))
+		}
+	}
+	check()
+
+	w.disconnect()
+	w.connect()
+	w.flush()
+	check()
+	require.True(t, a.ledger().Local().Equal(a.ledger().Remote()))
+}

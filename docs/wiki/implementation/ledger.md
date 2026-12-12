@@ -1,7 +1,7 @@
 ---
 title: The ledger package
 type: implementation
-updated: 2026-12-09
+updated: 2026-12-12
 sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md]
 ---
 
@@ -30,6 +30,17 @@ Tests: unit tests, a property harness over random workloads with cuts, crashes
 and corrupted signatures that checks the spec's properties after every step
 under the same names as the model, and a determinism test. The numbers
 (coverage, the harness's run counts, the hand mutation pass) are in
-[next.md](../../next.md), which says which were rerun. A hand-written Lean model of the package has invariants proved for every state one node can reach, and was checked against 1625 recorded calls of this code; the scope and limits are in the [Lean README](../../../docs/formal/lean/README.md). The
+[next.md](../../next.md), which says which were rerun. A hand-written Lean model of the package has invariants proved for every state one node can reach, and was checked against 1738 recorded calls of this code; the scope and limits are in the [Lean README](../../../docs/formal/lean/README.md). The
 [state machine](chanfsm.md) is a thin shell around it. P9, forwarding, is not
 in it.
+
+**Lock kinds.** Since 2026-12-12 an add carries a `LockKind`, `HashLock` or
+`PointLock`, the table keeps it for each entry (`Table.Lock`), and the
+canonical string, and so the digest, writes each entry as
+`offerer/id=status:lock`. `HashLock` is the zero value, so an add with no
+kind set is an HTLC. A value past `PointLock` is not rejected by the ledger:
+both nodes would still compute the same digest, and a wire decoder is where
+it would be refused. No transition depends on the kind. The tests
+`TestLockKindInDigest`, `TestLockKindMixedTable` and
+`TestLockKindRestoreAndReplay` pin this. The [PTLCs](../concepts/ptlcs.md)
+page says what the point lock is for.
