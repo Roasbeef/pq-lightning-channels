@@ -308,3 +308,13 @@ page and a mermaid sequence diagram of one turn, with the `update_noop` and
 `yield` request, to the turn taking page. Both were drawn from the pages'
 own text and from sections 2 to 5 of the turn protocol spec, and both render
 with `mmdc`. No rule, size or claim changed.
+
+## [2026-12-11] change | Witness sizes for every spend
+
+Added a subsection to the force close section of `docs/design.md` with three
+tables: the witness of each funding spend, each HTLC spend and each revocation
+spend, through ECC and PQC leaves. The figures are arithmetic from the sizes
+the draft already assumes, and they agree with its three earlier rows (about
+1.9 KB, 0.7 KB and 1.4 KB). The HTLC scripts were read from the diff of BOLTs
+pull request 1330 on 2026-12-11, version 3 forms. Nothing was built or
+measured, and the depth of the HTLC tree is an assumption.

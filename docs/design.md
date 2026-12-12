@@ -502,6 +502,67 @@ Through the PQC leaves, with stateful signatures (arithmetic):
 
 With stateless signatures the funding spend is about 11.7 KB of witness.
 
+### Witness sizes for each spend
+
+The tables below extend the three rows above to every spend, through each
+kind of leaf. All of it is arithmetic on assumed scripts and encodings; no
+transaction has been built. Sizes are in bytes. The witness total is the
+signatures, any other stack items, the script and the Merkle proof, with
+their length prefixes. The last column is the witness total divided by four,
+rounded up, so it leaves out the 41 bytes of the input that are not witness.
+
+The assumptions are these. A P-521 signature is 132 bytes and a key is 67. A
+SHRINCS key is 48 bytes and a stateful signature is 533 + 16d: 853 for the
+funding key at depth 20 and 645 for a per-commitment HTLC key at depth 7.
+The local signature on a second-level transaction is taken as 565, and a
+fixed key that signs rarely as 548, its smallest signature. The proof is one
+byte of leaf version and 32 bytes for each level, with no internal key. The
+funding tree's ECC leaf is at depth 1 and its other leaves at depth 2; the
+four-leaf trees are taken at depth 2 and the six-leaf HTLC trees at depth 3,
+though the shape of the HTLC tree is not fixed. The HTLC scripts are PR
+1330's version 3 scripts, read from its diff on 2026-12-11, with the full
+SHA-256 check in place of the 160-bit one.
+
+Funding output:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| ECC leaf (MuSig2) | 132 | 69 | 33 | 238 | 60 |
+| PQC leaf, stateful | 1,706 | 100 | 65 | 1,880 | 470 |
+| Combined leaf, stateful | 1,838 | 169 | 65 | 2,082 | 521 |
+| PQC leaf, stateless | 11,554 | 100 | 65 | 11,728 | 2,932 |
+
+HTLC spends. The success rows also carry the 32-byte preimage, which is in
+the total and not in the signature column:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| Offered, timeout through the HTLC-timeout transaction, ECC | 264 | 138 | 97 | 504 | 126 |
+| Offered, timeout through the HTLC-timeout transaction, PQC | 1,210 | 100 | 97 | 1,416 | 354 |
+| Offered, success by the remote, ECC | 132 | 108 | 97 | 374 | 94 |
+| Offered, success by the remote, PQC | 645 | 89 | 97 | 870 | 218 |
+| Received, success through the HTLC-success transaction, ECC | 264 | 177 | 97 | 576 | 144 |
+| Received, success through the HTLC-success transaction, PQC | 1,210 | 139 | 97 | 1,488 | 372 |
+| Received, timeout by the remote, ECC | 132 | 74 | 97 | 307 | 77 |
+| Received, timeout by the remote, PQC | 645 | 55 | 97 | 803 | 201 |
+| Second-level output after the delay, ECC | 132 | 73 | 65 | 274 | 69 |
+| Second-level output after the delay, PQC | 548 | 54 | 65 | 673 | 169 |
+
+Revocation spends. The PQC rows also carry the 32-byte per-commitment
+secret:
+
+| Spend | Signatures | Script | Proof | Witness total | vB |
+|---|---:|---:|---:|---:|---:|
+| `to_local`, ECC | 132 | 69 | 65 | 270 | 68 |
+| `to_local`, PQC | 548 | 85 | 65 | 737 | 185 |
+| HTLC output, ECC | 132 | 69 | 97 | 302 | 76 |
+| HTLC output, PQC | 548 | 85 | 97 | 769 | 193 |
+| Second-level output, ECC | 132 | 69 | 65 | 270 | 68 |
+| Second-level output, PQC | 548 | 85 | 65 | 737 | 185 |
+
+A fixed key that has lost its state signs statelessly, and its 548 becomes
+5,777.
+
 **Fee bumping needs attention.** The commitment pays no fee; a child that
 spends the anchor pays it. That child also spends one of the node's own
 outputs. Version 3 rules limit the child to 1,000 virtual bytes (BIP 431,
