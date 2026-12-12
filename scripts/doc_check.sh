@@ -2,7 +2,9 @@
 # Checks the documentation: every relative markdown link resolves, every
 # wiki page starts with frontmatter that has the four required keys and a
 # known type, and docs/index.md lists every markdown file under docs/ other
-# than itself. Run by make check, from any directory.
+# than itself. Lake's .lake directories, which hold fetched dependencies and
+# build output and are not tracked, are skipped. Run by make check, from any
+# directory.
 set -u
 
 cd "$(dirname "$0")/.."
@@ -23,7 +25,7 @@ while IFS= read -r file; do
 			status=1
 		fi
 	done < <(grep -o '\]([^)]*)' "$file" | sed 's/^](//; s/)$//')
-done < <(find . -name '*.md' -not -path './.git/*' -not -path './pmodel/PGenerated/*')
+done < <(find . -name '*.md' -not -path './.git/*' -not -path './pmodel/PGenerated/*' -not -path '*/.lake/*')
 
 # Frontmatter of the wiki pages.
 while IFS= read -r page; do
@@ -61,7 +63,7 @@ else
 			echo "not in docs/index.md: $doc"
 			status=1
 		fi
-	done < <(find docs -name '*.md' | sort)
+	done < <(find docs -name '*.md' -not -path '*/.lake/*' | sort)
 fi
 
 [ "$status" -eq 0 ] && echo "doc-check: ok"
