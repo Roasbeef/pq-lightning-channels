@@ -3,13 +3,14 @@
 (* The turn-taking channel update protocol of docs/spec/turn-protocol.md,  *)
 (* for two nodes, A (the lesser node id) and B.                            *)
 (*                                                                         *)
-(* The model has no amounts, scripts or signatures. An HTLC is a key       *)
-(* <<offerer, id>> with a status, a commitment is a height and a table of  *)
-(* statuses, and a signature is a record of who signed what. The leaf of   *)
-(* the signer's stateful pq_funding_key that signs a commitment is its     *)
-(* height, so the model keeps no leaf index of its own. Both halves of a   *)
-(* commitment_signed are one boolean, ok, which the environment can flip   *)
-(* in flight.                                                              *)
+(* The model has no amounts, scripts or signatures. An HTLC or a PTLC is a *)
+(* key <<offerer, id>> with a status and a lock kind, a commitment is a    *)
+(* height and a table of those entries, and a signature is a record of who *)
+(* signed what. No rule reads the lock kind; it is part of the table and   *)
+(* so of the digest. The leaf of the signer's stateful pq_funding_key     *)
+(* that signs a commitment is its height, so the model keeps no leaf index *)
+(* of its own. Both halves of a commitment_signed are one boolean, ok,     *)
+(* which the environment can flip in flight.                               *)
 (*                                                                         *)
 (* Each node has a volatile state, mem, and a persisted state, disk. A cut *)
 (* of the connection or a crash empties both message queues, and on        *)
@@ -26,6 +27,7 @@ EXTENDS Integers, Sequences, FiniteSets, TLC
 
 CONSTANTS
     MaxId,                 \* Each node offers HTLCs with ids 0..MaxId-1.
+    LockKinds,             \* The lock kinds an add may carry.
     MaxFaults,             \* Cuts plus crashes in one behaviour.
     MaxCorrupt,            \* commitment_signed messages corrupted in flight.
     MutOutOfTurnSig,       \* Allow commitment_signed out of turn (PR 867).
@@ -42,16 +44,21 @@ UNode(u) == IF u = "uA" THEN "A" ELSE "B"
 Peer(n) == IF n = "A" THEN "B" ELSE "A"
 Ids == 0..(MaxId - 1)
 Keys == Nodes \X Ids
-EmptyTable == [k \in Keys |-> "none"]
+(* A table entry: its status s, "none" for an HTLC never added, and its    *)
+(* lock kind lk, one of LockKinds once added.                              *)
+EmptyTable == [k \in Keys |-> [s |-> "none", lk |-> "none"]]
 
 (* An update. k is "add", "ful" (update_fulfill_htlc) or "fail"            *)
 (* (update_fail_htlc and update_fail_malformed_htlc). An add names the     *)
-(* sender's new HTLC id, a removal names an HTLC the receiver offered.     *)
-Upd(k, i) == [k |-> k, id |-> i]
+(* sender's new HTLC id and its lock kind, a removal names an HTLC the     *)
+(* receiver offered and carries lock kind "none".                          *)
+Upd(k, i, lk) == [k |-> k, id |-> i, lk |-> lk]
 
+\* An add creates a live entry with its lock kind; a removal sets the status
+\* and keeps the lock kind.
 ApplyOne(t, o, u) ==
-    IF u.k = "add" THEN [t EXCEPT ![<<o, u.id>>] = "live"]
-    ELSE [t EXCEPT ![<<Peer(o), u.id>>] = u.k]
+    IF u.k = "add" THEN [t EXCEPT ![<<o, u.id>>] = [s |-> "live", lk |-> u.lk]]
+    ELSE [t EXCEPT ![<<Peer(o), u.id>>].s = u.k]
 
 RECURSIVE ApplySeq(_, _, _)
 \* The table after the updates U, all sent by node o, are applied to t.
@@ -59,25 +66,26 @@ ApplySeq(t, o, U) ==
     IF U = <<>> THEN t ELSE ApplySeq(ApplyOne(t, o, Head(U)), o, Tail(U))
 
 \* HTLC ids are allocated in order, so the next id is the number used.
-NextId(t, o) == Cardinality({i \in Ids : t[<<o, i>>] # "none"})
+NextId(t, o) == Cardinality({i \in Ids : t[<<o, i>>].s # "none"})
 
 RemovedIn(U, i) == \E j \in 1..Len(U) : U[j].k # "add" /\ U[j].id = i
 
 \* An HTLC offered by owner may be removed when it is live in both current
 \* commitments (irrevocably committed) and this turn has not removed it.
 Removable(s, owner, i) ==
-    /\ s.lt[<<owner, i>>] = "live"
-    /\ s.rt[<<owner, i>>] = "live"
+    /\ s.lt[<<owner, i>>].s = "live"
+    /\ s.rt[<<owner, i>>].s = "live"
     /\ ~RemovedIn(s.upd, i)
 
 (* Messages are uniform records so that TLC can compare any two.           *)
-MsgOf(t, id, h, d, ok) == [t |-> t, id |-> id, h |-> h, d |-> d, ok |-> ok]
-UpdMsg(u) == MsgOf(u.k, u.id, 0, <<>>, TRUE)
+MsgOf(t, id, lk, h, d, ok) ==
+    [t |-> t, id |-> id, lk |-> lk, h |-> h, d |-> d, ok |-> ok]
+UpdMsg(u) == MsgOf(u.k, u.id, u.lk, 0, <<>>, TRUE)
 UpdMsgs(U) == [j \in 1..Len(U) |-> UpdMsg(U[j])]
-NoopMsg == MsgOf("noop", 0, 0, <<>>, TRUE)
-YieldMsg == MsgOf("yield", 0, 0, <<>>, TRUE)
-CsMsg(h, d) == MsgOf("cs", 0, h, d, TRUE)
-RaaMsg(h) == MsgOf("raa", 0, h, <<>>, TRUE)
+NoopMsg == MsgOf("noop", 0, "none", 0, <<>>, TRUE)
+YieldMsg == MsgOf("yield", 0, "none", 0, <<>>, TRUE)
+CsMsg(h, d) == MsgOf("cs", 0, "none", h, d, TRUE)
+RaaMsg(h) == MsgOf("raa", 0, "none", h, <<>>, TRUE)
 
 (* A released signature: signer used leaf h on digest d, the commitment of *)
 (* owner at height h, sent with the turn updates upd.                      *)
@@ -166,7 +174,7 @@ Recv(n, s, m) ==
                /\ m.id = NextId(ApplySeq(s.lt, p, s.upd), p)
             THEN Same([s EXCEPT !.st = "Following", !.req = FALSE,
                                 !.opt = FALSE,
-                                !.upd = Append(@, Upd("add", m.id))])
+                                !.upd = Append(@, Upd("add", m.id, m.lk))])
             ELSE Bad
       [] m.t \in {"ful", "fail"} ->
             IF /\ s.st \in {"WaitIdle", "Following"}
@@ -174,7 +182,7 @@ Recv(n, s, m) ==
                /\ Removable(s, n, m.id)
             THEN Same([s EXCEPT !.st = "Following", !.req = FALSE,
                                 !.opt = FALSE,
-                                !.upd = Append(@, Upd(m.t, m.id))])
+                                !.upd = Append(@, Upd(m.t, m.id, "none"))])
             ELSE Bad
       [] m.t = "cs" -> RecvSig(n, s, m)
       [] m.t = "raa" ->
@@ -367,10 +375,12 @@ U:
                                  mem[UNode(self)].upd), UNode(self))
                  < MaxId;
         with n = UNode(self),
-             i = NextId(ApplySeq(mem[n].lt, n, mem[n].upd), n) do
+             i = NextId(ApplySeq(mem[n].lt, n, mem[n].upd), n),
+             lk \in LockKinds do
             mem[n] := [mem[n] EXCEPT !.st = "Building",
-                                     !.upd = Append(@, Upd("add", i))];
-            net := [net EXCEPT ![Peer(n)] = Append(@, UpdMsg(Upd("add", i)))];
+                                     !.upd = Append(@, Upd("add", i, lk))];
+            net := [net EXCEPT ![Peer(n)] =
+                        Append(@, UpdMsg(Upd("add", i, lk)))];
         end with;
     or
         with n = UNode(self), i \in Ids, k \in {"ful", "fail"} do
@@ -378,8 +388,9 @@ U:
                   /\ mem[n].st \in {"HoldIdle", "Building"}
                   /\ Removable(mem[n], Peer(n), i);
             mem[n] := [mem[n] EXCEPT !.st = "Building",
-                                     !.upd = Append(@, Upd(k, i))];
-            net := [net EXCEPT ![Peer(n)] = Append(@, UpdMsg(Upd(k, i)))];
+                                     !.upd = Append(@, Upd(k, i, "none"))];
+            net := [net EXCEPT ![Peer(n)] =
+                        Append(@, UpdMsg(Upd(k, i, "none")))];
         end with;
     or
         await ~failed /\ ~wants[UNode(self)] /\ ~Holder(UNode(self));
@@ -540,9 +551,11 @@ user(self) == /\ \/ /\ /\ Live(UNode(self))
                           < MaxId
                     /\ LET n == UNode(self) IN
                          LET i == NextId(ApplySeq(mem[n].lt, n, mem[n].upd), n) IN
-                           /\ mem' = [mem EXCEPT ![n] = [mem[n] EXCEPT !.st = "Building",
-                                                                       !.upd = Append(@, Upd("add", i))]]
-                           /\ net' = [net EXCEPT ![Peer(n)] = Append(@, UpdMsg(Upd("add", i)))]
+                           \E lk \in LockKinds:
+                             /\ mem' = [mem EXCEPT ![n] = [mem[n] EXCEPT !.st = "Building",
+                                                                         !.upd = Append(@, Upd("add", i, lk))]]
+                             /\ net' = [net EXCEPT ![Peer(n)] =
+                                            Append(@, UpdMsg(Upd("add", i, lk)))]
                     /\ wants' = wants
                  \/ /\ LET n == UNode(self) IN
                          \E i \in Ids:
@@ -551,8 +564,9 @@ user(self) == /\ \/ /\ /\ Live(UNode(self))
                                 /\ mem[n].st \in {"HoldIdle", "Building"}
                                 /\ Removable(mem[n], Peer(n), i)
                              /\ mem' = [mem EXCEPT ![n] = [mem[n] EXCEPT !.st = "Building",
-                                                                         !.upd = Append(@, Upd(k, i))]]
-                             /\ net' = [net EXCEPT ![Peer(n)] = Append(@, UpdMsg(Upd(k, i)))]
+                                                                         !.upd = Append(@, Upd(k, i, "none"))]]
+                             /\ net' = [net EXCEPT ![Peer(n)] =
+                                            Append(@, UpdMsg(Upd(k, i, "none")))]
                     /\ wants' = wants
                  \/ /\ ~failed /\ ~wants[UNode(self)] /\ ~Holder(UNode(self))
                     /\ wants' = [wants EXCEPT ![UNode(self)] = TRUE]
@@ -658,7 +672,7 @@ PersistDiscipline ==
 NoRemovalAfterFault ==
     ~(/\ faults > 0
       /\ Resting("A") /\ Resting("B")
-      /\ \E k \in Keys : mem["A"].lt[k] \in {"ful", "fail"})
+      /\ \E k \in Keys : mem["A"].lt[k].s \in {"ful", "fail"})
 
 \* P7. A node that wants the turn gets it, unless the channel fails.
 TurnLiveness == \A n \in Nodes : wants[n] ~> (Holder(n) \/ failed)

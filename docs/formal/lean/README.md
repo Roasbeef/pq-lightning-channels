@@ -12,7 +12,7 @@ recorded from the Go code.
 Nothing here proves the channel type secure. The theorems are about models
 written by hand from the Go source. The leaf models are not connected to the Go
 code by anything but the comparison in this file. The ledger model is connected
-to the Go code by a differential check on 1625 recorded calls, which is
+to the Go code by a differential check on 1738 recorded calls, which is
 evidence that the model was transcribed correctly and not a proof. No theorem
 is about two nodes at once, about a signature scheme, or about SHRINCS.
 
@@ -23,8 +23,8 @@ fails if the committed file differs, and then runs `lake build`. It is not part
 of `make check`. `make lean-vectors` rewrites the recorded calls and is run on
 purpose, when the ledger or the generator changed.
 
-Run on 2026-12-08 with Lake 5.0.0 and Lean 4.36.0 on arm64 macOS, after
-deleting `.lake`: `make lean` exited 0 and its last line was
+Run on 2026-12-12 with Lake 5.0.0 and Lean 4.36.0 on arm64 macOS, after
+deleting `.lake`, once adds carried a lock kind: `make lean` exited 0 and its last line was
 `Build completed successfully (30 jobs).` The build printed no warning. A
 search of the sources for `sorry`, `admit` and `axiom` finds none.
 
@@ -203,9 +203,10 @@ not have yet.
 
 | Go | Lean | Effect |
 |---|---|---|
-| `Table` is a map from `HtlcKey` to `Status` that never stores `Absent`. | Two lists of statuses, one per offerer, indexed by id. A write past the end pads with absent entries. | The same finite maps, in another representation. `NextID` counts keys in Go and non-absent entries in Lean. `Keys`, `Len`, `Equal` and `String` are not modelled. |
+| `Table` is a map from `HtlcKey` to a status and a lock kind that never stores `Absent`. | Two lists of statuses and two lists of lock kinds, one of each per offerer, indexed by id. A write past the end pads a status list with absent entries and a lock list with `hash`, the Go zero value. | The same finite maps, in another representation. `NextID` counts keys in Go and non-absent entries in Lean. `Keys`, `Len`, `Equal` and `String` are not modelled. |
+| `LockKind` is a `uint8`; the ledger does not check it, so a value past `PointLock` would be written into the digest. | Two constructors, `hash` and `point`. | An unknown lock kind cannot be written. No rule reads the lock kind in either. |
 | Heights and ids are `uint64`. | Natural numbers. | Overflow is not modelled. |
-| `Digest` is a string naming the owner, the height and each held HTLC in node id order. | A structure with the same four facts. | The generator parses the string into the structure, so a fault in the string's format would not be seen. |
+| `Digest` is a string naming the owner, the height and each held HTLC in node id order, with its status and lock kind. | A structure with the same facts: the statuses and the lock kinds of each node are separate lists. | The generator parses the string into the structure, so a fault in the string's format would not be seen. |
 | A failed call returns the unchanged receiver and an error with a command name or the message. | A failed call returns the kind (refusal or violation) and the reason. | The unchanged receiver is implicit. Error text is not modelled. |
 | `UpdateKind` is a `uint8`; a received update of an unknown kind is `ErrOutOfTurn`. | Three constructors. | An unknown kind cannot be written. |
 | `Restored.Reestablish` is called on the disk. | `Op.reconnect` calls it on `restore` of the ledger. | Equal when every write was carried out (`persist_discipline`). |
@@ -228,24 +229,26 @@ The counts are the generator's own output, from the run that wrote the
 committed file:
 
 ```text
-add                ok  133  error   70
-fulfill            ok   21  error  130
-fail               ok   10  error  143
-sign               ok   63  error  147
-request            ok   61  error   69
-receive            ok  471  error    8
-reconnect          ok  104  error    0
-strange receive    ok   26  error  110
-strange reconnect  ok    5  error   54
-all                ok  894  total 1625
-plan Resume              67
-plan Await               21
-plan ReplayTurn           6
-plan ResendRevocation     5
-plan ResendAnswer        10
+add                ok  126  error   76
+fulfill            ok   23  error  146
+fail               ok   15  error  117
+sign               ok   68  error  162
+request            ok   61  error   85
+receive            ok  484  error    6
+reconnect          ok  144  error    0
+strange receive    ok   29  error  113
+strange reconnect  ok   11  error   72
+all                ok  961  total 1738
+plan Resume             122
+plan Await               17
+plan ReplayTurn           2
+plan ResendRevocation     3
+plan ResendAnswer        11
 ```
 
-The model agreed with all 1625 on its first run. No disagreement was found, so
+Adds draw their lock kind evenly from hash and point, and the strange
+updates draw one too. The model agreed with all 1738 on the run after the
+lock kind was added. No disagreement was found, so
 the check has found no bug in either side. What it does not cover: tables with
 a gap in their ids, which no run produces; heights above the few a 60 action
 run reaches; and any input the generator's distribution does not draw.
@@ -268,12 +271,13 @@ time, with `lake build PqChannels.Vectors.Check` and then
 | one recorded result altered | fails | pass |
 | a revocation for any height is accepted | fails | fail in `exec_trans` |
 | `receiveUpdate` does not check the id of an add | fails | fail in `exec_takeUpdate` |
+| an add's lock kind is dropped: `apply1` writes `hash` | fails | pass |
 
 The lemmas named are those under `exec_trans` in `Trans.lean`, where the
 model's methods are tied to the list of transitions. A proof that fails after a
 change shows the proof depends on the rule. It does not show the property is
-false without the rule; no counterexample was built for these. The digest change passes the proofs because no theorem depends on
-what a digest contains. For part one the two mutant theorems are the negative
+false without the rule; no counterexample was built for these. The digest change and the lock change pass the proofs because no theorem
+depends on what a digest contains or on a lock kind. For part one the two mutant theorems are the negative
 checks, and they do exhibit the reuse. Replacing one proof with `sorry` makes
 `Axioms.lean` fail the build, and appending a line to `Data.lean` makes
 `make lean` stop with the message that the file is stale.

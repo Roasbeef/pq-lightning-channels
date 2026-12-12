@@ -253,7 +253,7 @@ func (o open) ProcessEvent(_ context.Context, event Event,
 	)
 	switch e := event.(type) {
 	case AddHTLC:
-		l, step, err = o.l.Add()
+		l, step, err = o.l.Add(e.Lock)
 	case FulfillHTLC:
 		l, step, err = o.l.Fulfill(e.ID)
 	case FailHTLC:
