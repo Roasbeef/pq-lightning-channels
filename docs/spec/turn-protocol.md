@@ -87,7 +87,7 @@ does not lose it.
 | `update_fulfill_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_htlc` | BOLT 2 | the id of an HTLC the receiver offered | |
 | `update_fail_malformed_htlc` | BOLT 2 | as `update_fail_htlc` | The model and the ledger fold it into `update_fail_htlc`: its effect on the protocol state is the same. |
-| `commitment_signed` | BOLT 2, extended | height, ECC half, PQC half | The design doc lists the halves. Here they are one outcome: both verify, or the message is invalid. The PQC half's funding signature is made with the leaf whose index is the height. |
+| `commitment_signed` | BOLT 2, extended | height, ECC-leaf signatures, hybrid-leaf signatures | The two sets are the message's two halves, and [the channel spec](channel.md) lists them. Here they are one outcome: all verify, or the message is invalid. The SHRINCS funding signature, which is among the hybrid-leaf signatures, is made with the leaf whose index is the height. |
 | `revoke_and_ack` | BOLT 2 | the height it revokes | |
 | `update_noop` | 129, PR 867 | `channel_id` | A request for the turn. |
 | `yield` | 138, PR 867 | `channel_id` | Hands the turn over in answer to `update_noop`. |
@@ -218,8 +218,9 @@ Sender:
 - **C3.** A node MUST NOT send `commitment_signed` in any other case. In
   particular, a node that does not hold the turn never signs before it
   holds the turn (design doc, change 1).
-- **C4.** The PQC half of a `commitment_signed` for the peer's commitment
-  number *n* MUST be signed with leaf *n* of the sender's `pq_funding_key`.
+- **C4.** The SHRINCS funding signature in a `commitment_signed` for the
+  peer's commitment number *n* MUST be made with leaf *n* of the sender's
+  `pq_funding_key`.
   A retransmission of a commitment MUST carry the same digest: it is the
   same message, signed with the same leaf.
 - **C5.** The node MUST persist per rule S2 before it sends the
@@ -232,8 +233,8 @@ Receiver:
   (from a node that does not hold the turn) and a duplicate.
 - **C7.** The receiver MUST check that the height is its current height
   plus one, that the signature is over the commitment it computes (its
-  current commitment with the turn's updates), and that both the ECC half
-  and the PQC half verify. If any check fails it MUST fail the channel and
+  current commitment with the turn's updates), and that the ECC-leaf signatures
+  and the hybrid-leaf signatures all verify. If any check fails it MUST fail the channel and
   MUST NOT revoke.
 - **C8.** A node in WaitIdle that receives `commitment_signed` MUST fail
   the channel: a turn with no updates is not allowed.
@@ -372,11 +373,11 @@ sequenceDiagram
     A->>B: update_add_htlc (one or more)
     Note over A: persist: B's h+1, its digest, updates
     A->>B: commitment_signed (B's h+1, A's leaf h+1)
-    Note over B: check both halves (C7)<br/>persist: B's h+1, A's h+1 and its digest
+    Note over B: check every signature (C7)<br/>persist: B's h+1, A's h+1 and its digest
     B->>A: revoke_and_ack (B's h)
     B->>A: commitment_signed (A's h+1, B's leaf h+1)
     Note over A: persist: B's current is h+1
-    Note over A: check both halves<br/>persist: A's h+1
+    Note over A: check every signature<br/>persist: A's h+1
     A->>B: revoke_and_ack (A's h)
     Note over A: WaitIdle
     Note over B: persist: A's current is h+1<br/>HoldIdle: B holds the turn
@@ -518,7 +519,7 @@ TLA+ definitions in `tla/TurnProtocol.tla` and of the checks in
 |---|---|---|---|---|
 | P1 | One commitment in flight | For each node, the commitments the peer has signed for it and it has not revoked number at most two (its current one and one next one). Over the channel they number at most three: only one next commitment exists at a time. | `OneInFlight` | `OneInFlight` |
 | P2 | Agreement | When both nodes are in a resting phase, both current commitments have the same height and the same HTLCs, and each node's view of the peer's commitment is the peer's commitment. | `Agreement` | `Agreement` |
-| P3 | Both halves or neither | A node revokes height *k* only after accepting a `commitment_signed` for height *k* + 1 whose ECC and PQC halves both verified. | `BothHalves` | `BothHalves` |
+| P3 | Both halves or neither | A node revokes height *k* only after accepting a `commitment_signed` for height *k* + 1 whose ECC-leaf and hybrid-leaf signatures all verified. | `BothHalves` | `BothHalves` |
 | P4 | No leaf signs twice | For each node, no commitment number is signed with two different digests, across turns, yields, retransmissions, disconnections and crashes. Since leaf *n* signs commitment *n*, this is the statement that no leaf of the node's `pq_funding_key` signs two different messages. P5 implies it. | `NoLeafReuse` | `NoLeafReuse` |
 | P5 | Exact replay | Every `commitment_signed` ever sent for a given owner and height carries the same digest, and for the holder's signature the same turn updates. A retransmission is the original. | `ExactReplay` | `ExactReplay` |
 | P6 | One holder | At no moment do both nodes hold the turn. | `TurnExclusive` | `TurnExclusive` |
@@ -535,8 +536,9 @@ step and also that a step's write is exactly the new persisted state.
 
 - Fees, amounts, dust, reserve and `max_accepted_htlcs`. The ledger has no
   amounts.
-- The contents and sizes of the two halves of `commitment_signed`, and the
-  per-commitment `pq_htlc_key` (design doc, section "Keys").
+- The contents and sizes of the two halves of `commitment_signed`, which are
+  its ECC-leaf signatures and its hybrid-leaf signatures, and the
+  per-commitment `pq_htlc_key`. [The channel spec](channel.md) specifies them.
 - Data loss recovery: BOLT 2's `your_last_per_commitment_secret` and
   `my_current_per_commitment_point`. A node that finds its state behind
   the peer's fails the channel under rule E7.

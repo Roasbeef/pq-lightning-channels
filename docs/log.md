@@ -427,3 +427,15 @@ tables gain a table of the hybrid spends made by a node that has lost a fixed
 key's counter, each with one stateless signature. Every such input is over
 1,000 virtual bytes (arithmetic), so a restored node cannot use `to_remote` to
 pay for a version 3 commitment while only hybrid leaves work. No rule changed.
+
+## [2026-12-11] change | The turn spec and the turn taking page name the two signature sets
+
+The turn protocol spec and the turn taking page still called the two parts of
+`commitment_signed` the ECC half and the PQC half. Since the rulings of
+2026-12-11 the second part is the hybrid-leaf signatures, which include P-521
+signatures. Rules C4 and C7, the message table, figure 3, property P3's
+description and section 11 now say ECC-leaf signatures and hybrid-leaf
+signatures, and point at the channel spec for their contents. No rule changed
+in meaning: C4 still binds the SHRINCS funding signature to leaf *n*, and C7
+still requires every signature to verify. The property's name and the model
+names `BothHalves` are unchanged.

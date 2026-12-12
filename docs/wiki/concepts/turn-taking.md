@@ -1,7 +1,7 @@
 ---
 title: Turn taking
 type: concept
-updated: 2026-12-10
+updated: 2026-12-11
 sources: [docs/spec/turn-protocol.md, docs/design.md, tla/README.md]
 ---
 
@@ -33,15 +33,15 @@ sequenceDiagram
     Note right of B: Following
 
     Note left of A: persist, then sign B's commitment n+1<br/>with leaf n+1 of pq_funding_key
-    A->>B: commitment_signed (height n+1, ECC half, PQC half)
+    A->>B: commitment_signed (height n+1, ECC-leaf and hybrid-leaf signatures)
     Note left of A: Signed
 
-    Note right of B: verify both halves, persist,<br/>then sign A's commitment n+1 with leaf n+1
+    Note right of B: verify every signature, persist,<br/>then sign A's commitment n+1 with leaf n+1
     B->>A: revoke_and_ack (revokes B's commitment n)
-    B->>A: commitment_signed (height n+1, ECC half, PQC half)
+    B->>A: commitment_signed (height n+1, ECC-leaf and hybrid-leaf signatures)
     Note right of B: Answered
 
-    Note left of A: verify both halves, persist
+    Note left of A: verify every signature, persist
     A->>B: revoke_and_ack (revokes A's commitment n)
     Note left of A: WaitIdle
     Note right of B: HoldIdle
