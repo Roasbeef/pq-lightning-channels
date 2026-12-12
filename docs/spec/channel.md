@@ -828,6 +828,49 @@ A fixed key that has lost its counter signs statelessly, and its 548 becomes
 the 533 + 16*d* formula it is a tree of depth 2, and a tree deep enough for
 114 HTLCs is depth 7, which is 645 (arithmetic).
 
+### 9.5 Transaction sizes
+
+The tables below add up whole transactions, in virtual bytes, from the witness
+sizes of section 9.4. They are arithmetic, computed on 2026-12-11 by a script
+that is not in the repository. No transaction has been built. They are in this
+document only.
+
+The assumptions: every output of the new type is 43 bytes (a value, a length
+and a 34-byte script under rule BL1), every input is 41 bytes plus its witness,
+the anchor output is 13 bytes, and a transaction has 10 bytes of version,
+counts and locktime and 2 witness bytes of marker and flag. A wallet input is
+taken to have the same tree as `to_remote`, one P-521 leaf and one hybrid leaf,
+which the base-layer proposal does not fix. The funding transaction has two
+wallet inputs and two outputs, the funding output and change. The commitment
+has no HTLC outputs. Each sweep is its own transaction with one input and one
+output. The three columns are: every spend through an ECC leaf, every spend
+through a hybrid leaf with stateful SHRINCS signatures (853 bytes for the
+funding key, 548 for any other), and every spend through a hybrid leaf with
+stateless ones.
+
+| Transaction | Inputs and outputs | ECC leaves | Hybrid, stateful | Hybrid, stateless |
+|---|---|---:|---:|---:|
+| Funding | 2 wallet inputs, funding output and change | 297 | 598 | 3,212 |
+| Cooperative close | funding input, 2 outputs | 197 | 650 | 3,112 |
+| Commitment, no HTLCs | funding input, `to_local`, `to_remote`, anchor | 210 | 663 | 3,125 |
+| Fee-paying child | anchor and 1 wallet input, 1 output | 195 | 346 | 1,653 |
+| `to_local` sweep after the delay | 1 input, 1 output | 163 | 313 | 1,621 |
+| `to_remote` sweep | 1 input, 1 output | 154 | 304 | 1,612 |
+
+Over the life of a channel:
+
+| Path | ECC leaves | Hybrid, stateful | Hybrid, stateless |
+|---|---:|---:|---:|
+| Open, then cooperative close | 494 | 1,248 | 6,324 |
+| Open, then force close | 1,019 | 2,224 | 11,223 |
+| Force close alone: commitment, child and both sweeps | 722 | 1,626 | 8,011 |
+
+The stateless column is a worst case, a node that has lost every counter, and
+not an expected path. A cooperative close in which one node signs statelessly
+and the other statefully is 1,881. The stateless fee-paying child, at 1,653,
+is over the 1,000 virtual byte limit on the child of a version 3 transaction
+(open point 17.14).
+
 ## 10. Messages
 
 The base is PR 1330's use of `open_channel`, `accept_channel`,

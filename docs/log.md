@@ -439,3 +439,14 @@ signatures, and point at the channel spec for their contents. No rule changed
 in meaning: C4 still binds the SHRINCS funding signature to leaf *n*, and C7
 still requires every signature to verify. The property's name and the model
 names `BothHalves` are unchanged.
+
+## [2026-12-11] change | Whole-transaction sizes in the channel spec
+
+Added section 9.5 to the channel spec: the size in virtual bytes of the
+funding transaction, a cooperative close, the commitment, its fee-paying child
+and the two balance sweeps, through ECC leaves, through hybrid leaves with
+stateful signatures and through hybrid leaves with stateless ones, and their
+totals for an open followed by a cooperative close (494, 1,248 and 6,324) or a
+force close (1,019, 2,224 and 11,223). All arithmetic from section 9.4's
+witness sizes, with a wallet input assumed to have `to_remote`'s tree. The
+design draft does not carry these tables.
