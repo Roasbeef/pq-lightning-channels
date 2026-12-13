@@ -48,7 +48,8 @@ covers all four and the order of work across them.
 
 For the idea, read [design.md](../design.md), then
 [turn taking](concepts/turn-taking.md), [the commitment number is the leaf
-index](concepts/commitment-number-is-leaf.md) and [signature
+index](concepts/commitment-number-is-leaf.md), [keys and what is
+exchanged](concepts/keys-per-state.md) and [signature
 modes](concepts/signature-modes.md), and [PTLCs](concepts/ptlcs.md). For the rules, the [spec README](../spec/README.md), which gives the
 reading order of the four spec documents.
 For what a machine checks and what none of the checks covers, [the formal README](../formal/README.md).

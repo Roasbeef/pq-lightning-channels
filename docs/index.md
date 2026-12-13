@@ -34,6 +34,7 @@ describe them.
 
 - [Turn taking](wiki/concepts/turn-taking.md): who may send what, why the design needs it, and how it departs from BOLTs pull request 867.
 - [The commitment number is the leaf index](wiki/concepts/commitment-number-is-leaf.md): leaf n of the funding key signs commitment n, and what keeps a leaf from signing twice.
+- [Keys, their derivation and what is exchanged](wiki/concepts/keys-per-state.md): the fixed and per-commitment keys of both sets, what each is derived from, which message carries it, and what the per-commitment HTLC keys cost to generate.
 - [The funding tree and the output trees](wiki/concepts/funding-tree.md): the two funding leaves and the ECC and hybrid leaves of every output.
 - [Signature modes](wiki/concepts/signature-modes.md): the two states of a channel, ECC leaves enabled and disabled, and the three modes the code still has.
 - [PTLCs](wiki/concepts/ptlcs.md): the point lock held by an adaptor signature, why it is not post-quantum, the PTLC-claim transaction, and why turn taking makes it simple.
