@@ -37,31 +37,31 @@ open BtcLean BtcLean.Script BtcLean.Script.Pq LeanScript LeanScript.Pq
 
 namespace CommitKeys
 
-variable (k : CommitKeys) (hash : Digest) (expiry : LockTime)
+variable (k : CommitKeys) (hash : Hash256) (expiry : LockValue)
 
 /-! ## Script lengths -/
 
 /-- The ECC two-key leaf is 136 bytes. -/
 theorem timeoutEcc_script_length : k.timeoutEcc.script.length = 136 := by
-  simp [timeoutEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
+  simp [timeoutEcc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
     Frag.sigVerify, encodeTokens_length, pushToken, sigToken, k.localHtlc.2, k.remoteHtlc.2]
 
 /-- The hybrid two-key leaf is 236 bytes. -/
 theorem timeoutHybrid_script_length : k.timeoutHybrid.script.length = 236 := by
-  simp [timeoutHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig,
+  simp [timeoutHybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig,
     Frag.p521, Frag.shrincs, Frag.sigVerify, encodeTokens_length, pushToken, sigToken,
     k.localHtlc.2, k.remoteHtlc.2, k.localPqHtlc.2, k.remotePqHtlc.2]
 
 /-- `offered_success_ecc` is 107 bytes. -/
 theorem offeredSuccessEcc_script_length : (k.offeredSuccessEcc hash).script.length = 107 := by
-  simp [offeredSuccessEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sizedHash,
+  simp [offeredSuccessEcc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sizedHash,
     Tail.ofCond, Cond.tokens, Prim.spec, Prim.tokens, Frag.p521, Frag.sigVerify,
     encodeTokens_length, pushToken, opToken, sigToken, k.remoteHtlc.2, hash.2]
 
 /-- `offered_success_hybrid` is 157 bytes. -/
 theorem offeredSuccessHybrid_script_length :
     (k.offeredSuccessHybrid hash).script.length = 157 := by
-  simp [offeredSuccessHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sizedHash,
+  simp [offeredSuccessHybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.sizedHash,
     Tail.ofCond, Cond.tokens, Prim.spec, Prim.tokens, Frag.p521, Frag.shrincs, Frag.sigVerify,
     encodeTokens_length, pushToken, opToken, sigToken, k.remoteHtlc.2, k.remotePqPayment.2,
     hash.2]
@@ -70,7 +70,7 @@ theorem offeredSuccessHybrid_script_length :
 number. -/
 theorem receivedTimeoutEcc_script_length (hlo : 32768 ≤ expiry.1) (hhi : expiry.1 < 8388608) :
     (k.receivedTimeoutEcc expiry).script.length = 73 := by
-  simp [receivedTimeoutEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.lock, Frag.p521,
+  simp [receivedTimeoutEcc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.lock, Frag.p521,
     Frag.sigVerify, encodeTokens_length, pushToken, sigToken, k.remoteHtlc.2,
     pushNum_data_length_three hlo hhi]
 
@@ -78,32 +78,32 @@ theorem receivedTimeoutEcc_script_length (hlo : 32768 ≤ expiry.1) (hhi : expir
 three-byte number. -/
 theorem receivedTimeoutHybrid_script_length (hlo : 32768 ≤ expiry.1)
     (hhi : expiry.1 < 8388608) : (k.receivedTimeoutHybrid expiry).script.length = 123 := by
-  simp [receivedTimeoutHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.lock, Frag.p521,
+  simp [receivedTimeoutHybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.lock, Frag.p521,
     Frag.shrincs, Frag.sigVerify, encodeTokens_length, pushToken, sigToken, k.remoteHtlc.2,
     k.remotePqPayment.2, pushNum_data_length_three hlo hhi]
 
 /-- `received_success_ecc` is 175 bytes. -/
 theorem receivedSuccessEcc_script_length : (k.receivedSuccessEcc hash).script.length = 175 := by
-  simp [receivedSuccessEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
+  simp [receivedSuccessEcc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
     Frag.sizedHashVerify, sizeTokens, Frag.p521, Frag.sigVerify, encodeTokens_length, pushToken,
     opToken, sigToken, k.localHtlc.2, k.remoteHtlc.2, hash.2]
 
 /-- `received_success_hybrid` is 275 bytes. -/
 theorem receivedSuccessHybrid_script_length :
     (k.receivedSuccessHybrid hash).script.length = 275 := by
-  simp [receivedSuccessHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs,
+  simp [receivedSuccessHybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs,
     Tail.sig, Frag.sizedHashVerify, sizeTokens, Frag.p521, Frag.shrincs, Frag.sigVerify,
     encodeTokens_length, pushToken, opToken, sigToken, k.localHtlc.2, k.remoteHtlc.2,
     k.localPqHtlc.2, k.remotePqHtlc.2, hash.2]
 
 /-- `offered_ptlc_claim_ecc` is 136 bytes. -/
 theorem claimEcc_script_length : k.claimEcc.script.length = 136 := by
-  simp [claimEcc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
+  simp [claimEcc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
     Frag.sigVerify, encodeTokens_length, pushToken, sigToken, k.localHtlc.2, k.remoteHtlc.2]
 
 /-- `offered_ptlc_claim_hybrid` is 186 bytes. -/
 theorem claimHybrid_script_length : k.claimHybrid.script.length = 186 := by
-  simp [claimHybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
+  simp [claimHybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig, Frag.p521,
     Frag.shrincs, Frag.sigVerify, encodeTokens_length, pushToken, sigToken, k.localHtlc.2,
     k.remoteHtlc.2, k.remotePqPayment.2]
 
@@ -162,10 +162,11 @@ theorem offeredSuccessEcc_eval {env : Env} {w : List (List UInt8)} :
   constructor
   · intro h
     obtain ⟨sr, wr, rfl, hr, h⟩ := Leaf.eval_signed_cons.mp h
-    obtain ⟨x, rfl, hx, hd⟩ := Leaf.eval_sizedHash_nil.mp h
+    obtain ⟨x, rfl, hx, hd⟩ := (Leaf.eval_sizedHash_nil (hdig := hash.2)).mp h
     exact ⟨sr, x, rfl, hr, hx, hd⟩
   · rintro ⟨sr, x, rfl, hr, hx, hd⟩
-    exact Leaf.eval_signed_cons.mpr ⟨sr, _, rfl, hr, Leaf.eval_sizedHash_nil.mpr ⟨x, rfl, hx, hd⟩⟩
+    exact Leaf.eval_signed_cons.mpr ⟨sr, _, rfl, hr,
+      (Leaf.eval_sizedHash_nil (hdig := hash.2)).mpr ⟨x, rfl, hx, hd⟩⟩
 
 /-- `offered_success_hybrid` accepts exactly three items, from the top: one
 signed for the remote HTLC key, one for the remote post-quantum payment key,
@@ -178,12 +179,12 @@ theorem offeredSuccessHybrid_eval {env : Env} {w : List (List UInt8)} :
   · intro h
     obtain ⟨sr, wr, rfl, hr, h⟩ := Leaf.eval_signed_cons.mp h
     obtain ⟨pr, wr, rfl, hpr, h⟩ := Leaf.eval_signed_cons.mp h
-    obtain ⟨x, rfl, hx, hd⟩ := Leaf.eval_sizedHash_nil.mp h
+    obtain ⟨x, rfl, hx, hd⟩ := (Leaf.eval_sizedHash_nil (hdig := hash.2)).mp h
     exact ⟨sr, pr, x, rfl, hr, hpr, hx, hd⟩
   · rintro ⟨sr, pr, x, rfl, hr, hpr, hx, hd⟩
     exact Leaf.eval_signed_cons.mpr ⟨sr, _, rfl, hr,
       Leaf.eval_signed_cons.mpr ⟨pr, _, rfl, hpr,
-        Leaf.eval_sizedHash_nil.mpr ⟨x, rfl, hx, hd⟩⟩⟩
+        (Leaf.eval_sizedHash_nil (hdig := hash.2)).mpr ⟨x, rfl, hx, hd⟩⟩⟩
 
 /-- `received_timeout_ecc` accepts exactly one item signed for the remote
 HTLC key, when the expiry is not zero and the spend's lock time has reached

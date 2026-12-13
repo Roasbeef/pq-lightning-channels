@@ -35,7 +35,7 @@ lake build
 | Pin | Value |
 |---|---|
 | Toolchain | `leanprover/lean4:v4.34.1`, btclean's |
-| btclean | `https://github.com/Roasbeef/btclean.git` at `ada695cf8cef065c33920a4da67a8409c498e04a`, the merge of the base-layer model into `master` on 2026-12-12 |
+| btclean | `https://github.com/Roasbeef/btclean.git` at `bb31a2a2dfe7d7f73dbbe341cc937ac28e31d2cb`, the merge of the `merkleroot` command into `master` on 2026-12-12 |
 | mathlib | `v4.34.1`, commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, through btclean |
 
 btclean's manifest also requires Perennial and Iris, so Lake clones them, but
@@ -258,8 +258,9 @@ ordinary signatures and the point lock is not modelled.
 | File | What it holds |
 |---|---|
 | `PqChain/Script/Frags.lean` | The hash lock with a size check, `OP_SIZE 32 OP_EQUALVERIFY OP_SHA256 <h> OP_EQUALVERIFY`, as a fragment with its run proofs, and `Signed`. |
-| `PqChain/Script/Keys.lean` | The key types and the records `FundingKeys`, `CommitKeys`, `PaymentKeys`. |
-| `PqChain/Script/Trees.lean` | **Every leaf and every output tree. Definitions only.** |
+| `PqChain/Script/Trees.lean` | **Every output tree, as a `merkleroot` block, with the scripts of its leaves printed and checked.** |
+| `PqChain/Script/Keys.lean` | The records `FundingKeys`, `CommitKeys`, `PaymentKeys` over btclean's key types. |
+| `PqChain/Script/Core.lean` | The blocks applied to the records: the name of each leaf and tree that the theorems use, each with a lemma by `rfl` that it is the term in core constructors. |
 | `PqChain/Script/Spend.lean` | `Active`, `Via` and the two directions between `verifyOutput` and a leaf's meaning. |
 | `PqChain/Script/ToRemote.lean` | Lengths, meaning and spend theorems of `to_remote`. |
 | `PqChain/Script/HtlcLeaves.lean` | Length and meaning of each HTLC and PTLC leaf. |
@@ -272,10 +273,105 @@ ordinary signatures and the point lock is not modelled.
 | `PqChain/Tx/Sizes.lean` | The transaction size method of appendix A and both of its tables. |
 | `PqChain/Tx/Tests.lean` | `#guard` checks on one channel built with toy signature schemes. |
 
+### The trees as `merkleroot` blocks
+
+Changed on 2026-12-12. `Trees.lean` writes each tree in btclean's surface
+syntax for a base-layer output, the `merkleroot` command: one line per
+leaf, with the leaf's kind, its name in the specification and its
+requirements in script order. Two of the blocks of this package:
+
+```lean
+merkleroot toRemote (remote : P521Key) (remotePqPayment : ShrincsKey) where
+  | ecc    to_remote_ecc    => sig remote
+  | hybrid to_remote_hybrid => sig remote, sig remotePqPayment
+
+merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
+    (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
+    (paymentHash revHash : Hash256) (cltvExpiry : LockValue) where
+  | ecc    htlc_revoke_ecc         => sig revocation
+  | ecc    received_timeout_ecc    => sig remoteHtlc, after cltvExpiry
+  | ecc    received_success_ecc    => sha256EqualVerify paymentHash, sig localHtlc, sig remoteHtlc
+  | hybrid htlc_revoke_hybrid      => sig revocation, sha256Unsized revHash, sig remotePqRevocation
+  | hybrid received_timeout_hybrid => sig remoteHtlc, sig remotePqPayment, after cltvExpiry
+  | hybrid received_success_hybrid =>
+      sha256EqualVerify paymentHash, sig localHtlc, sig localPqHtlc, sig remoteHtlc,
+      sig remotePqHtlc
+```
+
+and one of the three that are btclean's worked examples, used by import:
+
+```lean
+merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
+    (delay : LockValue) (revHash : Hash256) where
+  | ecc    delay_ecc     => sig delayed, older delay
+  | ecc    revoke_ecc    => sig revocation
+  | hybrid delay_hybrid  => sig delayed, sig pqDelayed, older delay
+  | hybrid revoke_hybrid => sig revocation, sha256Unsized revHash, sig pqRevocation
+```
+
+| Block | From | Output |
+|---|---|---|
+| `funding` | btclean | the funding output |
+| `toLocal` | btclean | `to_local` and the second-level output |
+| `offeredHtlc` | btclean | the offered HTLC output |
+| `toRemote` | this package | `to_remote`, a wallet output and the PTLC-claim output |
+| `receivedHtlc` | this package | the received HTLC output |
+| `offeredPtlc` | this package | the offered PTLC output |
+| `receivedPtlc` | this package | the received PTLC output |
+
+A `hybrid` leaf is a PQC leaf that the command checks to hold a P-521 key
+and a SHRINCS key. After each block the file has the output of `#script`,
+the scripts read from the elaborated leaves, under `#guard_msgs`, so the
+build fails if a script changes:
+
+```text
+leaf to_remote_ecc (ECC): <remote> OP_CHECKSIG
+leaf to_remote_hybrid (PQC): <remote> OP_CHECKSIGVERIFY <remotePqPayment> OP_CHECKSIG
+```
+
+`sha256EqualVerify` is a word this package adds to the command's
+vocabulary. The received success leaves start with `OP_SIZE 32
+OP_EQUALVERIFY OP_SHA256 <payment_hash> OP_EQUALVERIFY`, and btclean's
+`sha256` word ends in `OP_EQUAL OP_VERIFY` when it is not the last
+requirement, one byte more (btclean issue 61). The word is the fragment of
+`Frags.lean` under a name in the vocabulary's namespace, so the block
+takes it as it takes `sig`.
+
+For each block the command generates the branch names, each branch's leaf,
+the output, a witness builder and four theorems: `spend` (an accepted
+spend is a spend of some branch whose meaning holds), `spend_eccDisabled`,
+`spend_of_eval` and `witness_sound`. The theorems of this package do not
+use them yet. They are stated over the names of `Core.lean`, which applies
+each block to a key record. Each name there is a block's output or a
+block's branch, and an `_eq_core` lemma proves by `rfl` that it is the term
+the package defined with core constructors before the change. A leaf's
+script is a function of its term, so no script changed.
+
+One thing did change. A block puts six leaves in a balanced tree in the
+order written, each half `branch(first, branch(second, third))`, so each
+six-leaf block lists the revocation leaf first and builds
+`branch(revoke, branch(timeout, success))` where the earlier term was
+`branch(branch(timeout, success), revoke)`. A branch hash sorts its two
+children, and two theorems say the difference cannot be seen on chain:
+`htlcTree_root_eq_spec` (the root is that of the tree as rule HT1 writes
+it) and `htlcTree_mem_proofs_iff_spec` (each leaf has the same proof in
+both). The order of the leaves in the tree is the block's, so the index of
+a leaf moved: in each half the revocation leaf is first, then the timeout
+leaf, then the success or claim leaf. `secondLevelLeaf`, `ptlcClaimTx` and
+the tests name leaves by index and were changed to match. `htlcTree_proofs`
+lists the proof lengths in the new order, and `offeredHtlc_leaf` and
+`offeredPtlc_leaf` of `Props/Built.lean` are stated at the new indices: the
+two-key leaves of an offered HTLC at 1 and 4, the claim leaves of an
+offered PTLC at 2 and 5.
+
+The key types are btclean's: `P521Key`, `ShrincsKey`, `Hash256` and
+`LockValue`. The package's `PqKey`, `Digest` and `LockTime` are now
+abbreviations of the last three and are used only in `PqChain.Props`.
+
 ### Outputs
 
-Every definition is in `Trees.lean`. The funding output and `to_local` are
-btclean's worked examples, used by import. Each spend theorem lists exactly
+Every tree is a block of `Trees.lean`, and the definitions below are the
+names `Core.lean` gives it over a key record. Each spend theorem lists exactly
 the witnesses the rule accepts for the tree's root, under `Output.Binding`
 and `Active` (the lock-time flags are on, and an accepted SHRINCS signature
 is at least 49 bytes). Each ECC-disabled theorem is the same statement for a
@@ -434,7 +530,7 @@ rounding absorbs them.
 | CT2 | The obscuring factor is provisional. | `Commitment.obscured` is an input. `obscuringFactor` is BOLT 3's hash over whatever encoding it is given. |
 | Funding, closing, sweeps, child | No version, lock time or sequence is given. | Parameters, except that the child is version 3. |
 | CL7 | The forms of a closing output script are not specified. | `closingTx` takes the outputs as given. The size row uses two outputs of the new type, as the appendix does. |
-| HT2 | It does not say which sibling position each received leaf takes. | The order of `Trees.lean`. A branch sorts its children, so the root does not depend on it. |
+| HT1, HT2 | HT1 writes the pair of each half before the revocation leaf, and HT2 does not say which sibling position each received leaf takes. | The order of the blocks of `Trees.lean`, which put the revocation leaf of a half before the pair. A branch sorts its children, so the root and the proofs do not depend on it (`htlcTree_root_eq_spec`, `htlcTree_mem_proofs_iff_spec`). |
 | Sections 4.1 and 4.5, and document 4, section 5.2: the lock-time leaves | The received timeout leaves end in `OP_CHECKLOCKTIMEVERIFY`, and the delay leaves in `OP_CHECKSEQUENCEVERIFY`. | A script must leave a true value, so such a leaf can only be spent when its `cltv_expiry` or `to_self_delay` is not 0. The spend theorems carry that condition. |
 | PT10 | The received PTLC success leaves. | They are byte for byte the offered timeout leaves, `timeoutEcc` and `timeoutHybrid`, so one script serves both. |
 | HT6 and PT13 against appendix A | The remote node's signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`; the appendix counts 132 bytes for them. | 133 bytes, as the model requires. |

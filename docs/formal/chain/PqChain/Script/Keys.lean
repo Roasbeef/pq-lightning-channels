@@ -1,6 +1,6 @@
 import PqChain.Script.Frags
 import LeanScript.Examples.PqFunding
-import LeanScript.Examples.PqToLocal
+import LeanScript.Examples.PqToLocalSpend
 
 /-!
   # Keys and parameters of the channel's output trees
@@ -10,16 +10,22 @@ import LeanScript.Examples.PqToLocal
 
   The base-layer model takes a key as a byte string and reads its scheme off
   its length: 66 bytes is a P-521 key and 48 bytes is a SHRINCS key
-  (`BtcLean.Script.Pq.keyScheme?`). The types here are those byte strings
-  with their lengths, so that a P-521 key cannot be put where a script holds
-  a SHRINCS key. Nothing checks that a key is a point on the curve.
+  (`BtcLean.Script.Pq.keyScheme?`). The types of a key, a digest and a lock
+  time are btclean's (`LeanScript/Pq/Key.lean`), the ones a `merkleroot`
+  block takes. Each carries its length or its bound, so a P-521 key cannot
+  be put where a script holds a SHRINCS key. Nothing checks that a key is a
+  point on the curve.
 
-  | Type | Bytes | Spec |
-  |---|---:|---|
-  | `P521Key` | 66 | the x coordinate of a P-521 key in a script (README, encodings) |
-  | `PqKey` | 48 | a SHRINCS public key (README, encodings) |
-  | `Digest` | 32 | `per_commitment_hash` (KY6) and `payment_hash` |
-  | `LockTime` | below `2 ^ 31` | `to_self_delay` and `cltv_expiry` as script numbers |
+  | Type | Is | Spec |
+  |---|---|---|
+  | `P521Key` | 66 bytes | the x coordinate of a P-521 key in a script (README, encodings) |
+  | `ShrincsKey` | 48 bytes | a SHRINCS public key (README, encodings) |
+  | `Hash256` | 32 bytes | `per_commitment_hash` (KY6) and `payment_hash` |
+  | `LockValue` | a number below `2 ^ 31` | `to_self_delay` and `cltv_expiry` as script numbers |
+
+  `PqKey`, `Digest` and `LockTime` are the names this package had for the
+  last three before it took btclean's. They are abbreviations, kept for the
+  statements of `PqChain.Props` that use them.
 
   `FundingKeys` is the keys of the funding tree (FO1, FO2). `CommitKeys` is
   the keys of one commitment's trees, named from the side of the
@@ -32,29 +38,26 @@ namespace PqChain.Script
 
 open BtcLean BtcLean.Script BtcLean.Script.Pq LeanScript.Pq
 
-/-- A P-521 key as a script holds it: the 66-byte x coordinate. -/
-abbrev P521Key := { k : List UInt8 // k.length = 66 }
+/-- The package's earlier name of `ShrincsKey`. -/
+abbrev PqKey := ShrincsKey
 
-/-- A SHRINCS public key: 48 bytes. -/
-abbrev PqKey := { k : List UInt8 // k.length = 48 }
+/-- The package's earlier name of `Hash256`. -/
+abbrev Digest := Hash256
 
-/-- A SHA-256 digest: 32 bytes. -/
-abbrev Digest := { h : List UInt8 // h.length = 32 }
-
-/-- A lock time a script can push and compare: below `2 ^ 31`. -/
-abbrev LockTime := { n : Nat // n < 2 ^ 31 }
+/-- The package's earlier name of `LockValue`. -/
+abbrev LockTime := LockValue
 
 /-- `<key> OP_CHECKSIGVERIFY` for a P-521 key. -/
-abbrev P521Key.verify (k : P521Key) : Frag := Frag.p521 k.1 k.2
+abbrev _root_.LeanScript.Pq.P521Key.verify (k : P521Key) : Frag := Frag.p521 k.1 k.2
 
 /-- `<key> OP_CHECKSIG` for a P-521 key, as the end of a script. -/
-abbrev P521Key.check (k : P521Key) : Tail := Tail.p521 k.1 k.2
+abbrev _root_.LeanScript.Pq.P521Key.check (k : P521Key) : Tail := Tail.p521 k.1 k.2
 
 /-- `<key> OP_CHECKSIGVERIFY` for a SHRINCS key. -/
-abbrev PqKey.verify (k : PqKey) : Frag := Frag.shrincs k.1 k.2
+abbrev _root_.LeanScript.Pq.ShrincsKey.verify (k : ShrincsKey) : Frag := Frag.shrincs k.1 k.2
 
 /-- `<key> OP_CHECKSIG` for a SHRINCS key, as the end of a script. -/
-abbrev PqKey.check (k : PqKey) : Tail := Tail.shrincs k.1 k.2
+abbrev _root_.LeanScript.Pq.ShrincsKey.check (k : ShrincsKey) : Tail := Tail.shrincs k.1 k.2
 
 /-- The keys of the funding tree. -/
 structure FundingKeys where
@@ -62,9 +65,9 @@ structure FundingKeys where
   model does not know it is an aggregate. -/
   pAgg : P521Key
   /-- `pq_funding_1`, the lesser of the two `pq_funding_key`s (FO2). -/
-  pq1 : PqKey
+  pq1 : ShrincsKey
   /-- `pq_funding_2`, the greater of the two `pq_funding_key`s (FO2). -/
-  pq2 : PqKey
+  pq2 : ShrincsKey
 
 /-- The keys and parameters of the trees of one commitment, named from the
 side of the commitment's owner. -/
@@ -80,20 +83,20 @@ structure CommitKeys where
   /-- `remote_htlcpubkey` (KY1). -/
   remoteHtlc : P521Key
   /-- `local_pq_delayed_key`, the owner's `pq_delayed_key` (KY3). -/
-  localPqDelayed : PqKey
+  localPqDelayed : ShrincsKey
   /-- `remote_pq_revocation_key`, the remote node's `pq_revocation_key`
   (KY6). -/
-  remotePqRevocation : PqKey
+  remotePqRevocation : ShrincsKey
   /-- `remote_pq_payment_key`, the remote node's `pq_payment_key` (KY11). -/
-  remotePqPayment : PqKey
+  remotePqPayment : ShrincsKey
   /-- `local_pq_htlc_key`, the owner's per-commitment key (KY10). -/
-  localPqHtlc : PqKey
+  localPqHtlc : ShrincsKey
   /-- `remote_pq_htlc_key`, the signer's per-commitment key (KY8). -/
-  remotePqHtlc : PqKey
+  remotePqHtlc : ShrincsKey
   /-- `per_commitment_hash` (KY6). -/
-  perCommitmentHash : Digest
+  perCommitmentHash : Hash256
   /-- `to_self_delay`. -/
-  toSelfDelay : LockTime
+  toSelfDelay : LockValue
 
 /-- The keys of a `to_remote` tree: one P-521 key and one SHRINCS key. The
 size tables take a wallet output to be this tree as well. -/
@@ -101,25 +104,19 @@ structure PaymentKeys where
   /-- The P-521 key. -/
   key : P521Key
   /-- The SHRINCS key. -/
-  pqKey : PqKey
+  pqKey : ShrincsKey
 
 namespace CommitKeys
 
 /-- The parameters of the commitment's `to_local` tree, in the form of
 btclean's worked example. -/
 def toLocal (k : CommitKeys) : LeanScript.Examples.ToLocal where
-  delayedKey := k.localDelayed.1
-  revocationKey := k.revocation.1
-  pqDelayedKey := k.localPqDelayed.1
-  pqRevocationKey := k.remotePqRevocation.1
-  commitmentHash := k.perCommitmentHash.1
-  delay := k.toSelfDelay.1
-  delayedKey_length := k.localDelayed.2
-  revocationKey_length := k.revocation.2
-  pqDelayedKey_length := k.localPqDelayed.2
-  pqRevocationKey_length := k.remotePqRevocation.2
-  commitmentHash_length := k.perCommitmentHash.2
-  delay_lt := k.toSelfDelay.2
+  delayedKey := k.localDelayed
+  revocationKey := k.revocation
+  pqDelayedKey := k.localPqDelayed
+  pqRevocationKey := k.remotePqRevocation
+  commitmentHash := k.perCommitmentHash
+  delay := k.toSelfDelay
 
 /-- The keys of the commitment's `to_remote` tree (section 4.2). -/
 def toRemote (k : CommitKeys) : PaymentKeys := ⟨k.remotePayment, k.remotePqPayment⟩

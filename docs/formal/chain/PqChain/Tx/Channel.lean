@@ -139,7 +139,7 @@ def fundingTx (rule : Rule) (version lockTime : UInt32) (coins : List Coin) (f :
 No script holds the point (document 4, section 1), so it is not a field. -/
 inductive Lock where
   /-- An HTLC, with its `payment_hash`. -/
-  | hash (paymentHash : Digest)
+  | hash (paymentHash : Hash256)
   /-- A PTLC. -/
   | point
 
@@ -152,7 +152,7 @@ structure Entry where
   /-- Its amount in satoshis. -/
   amount : UInt64
   /-- Its `cltv_expiry`. -/
-  expiry : LockTime
+  expiry : LockValue
 
 /-- The tree of an entry's output (sections 4.4 and 4.5, and document 4,
 sections 5.1 and 5.2). -/
@@ -301,7 +301,7 @@ theorem tx_accepted {rule : Rule} {c : Commitment} {leaf : Nat} {material : Mat}
     (h : c.tx rule leaf material = some t) {flags : Flags} (hact : Active rule flags) :
     verifyOutput rule flags ⟨[fundingOut rule c.fundingKeys c.fundingValue], 0, t⟩
       (t.inputWitness 0) (c.fundingKeys.output.root rule) = .ok () :=
-  assemble_accepted h (by simp [LeanScript.Examples.funding, TapTree.depth]) hact (i := 0)
+  assemble_accepted h ((Output.depth_ofBranches_le _ _ _).trans (by decide)) hact (i := 0)
     (by simp) rfl
 
 /-- The fields of a commitment transaction: version 3 (CT1), the lock time
@@ -320,13 +320,15 @@ end Commitment
 
 /-- The index of the two-key leaf a second-level transaction spends through:
 the timeout leaf of an offered output and the success leaf of a received
-one, of either kind (HT6). -/
+one, of either kind (HT6). A six-leaf tree lists its leaves as its block
+does: revocation, timeout, success or claim, in the ECC half (0 to 2) and
+then in the PQC half (3 to 5). -/
 def secondLevelLeaf (e : Entry) (hybrid : Bool) : Nat :=
   match e.offered, hybrid with
-  | true, false => 0
-  | true, true => 3
-  | false, false => 1
-  | false, true => 4
+  | true, false => 1
+  | true, true => 4
+  | false, false => 2
+  | false, true => 5
 
 /-- **An HTLC-timeout, HTLC-success, PTLC-timeout or PTLC-success
 transaction** (HT4, PT11). Version 3. Lock time `cltv_expiry` for a timeout
@@ -369,7 +371,7 @@ the script rule checks as an ordinary P-521 signature (PT4, PT13). -/
 def ptlcClaimTx (rule : Rule) (k : CommitKeys) (amount : UInt64) (prevout : OutPoint)
     (hybrid : Bool) (material : Mat) : Option Tx :=
   assemble 3 0
-    [spendPlan rule k.offeredPtlc (if hybrid then 4 else 1) prevout 0 amount material]
+    [spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount material]
     [txOut rule k.toRemote.output amount]
 
 /-- The input of a PTLC-claim transaction is accepted by the base-layer rule
@@ -414,7 +416,7 @@ theorem closingTx_accepted {rule : Rule} {version lockTime sequence : UInt32} {f
       some t) {flags : Flags} (hact : Active rule flags) :
     verifyOutput rule flags ⟨[fundingOut rule f value], 0, t⟩ (t.inputWitness 0)
       (f.output.root rule) = .ok () :=
-  assemble_accepted h (by simp [LeanScript.Examples.funding, TapTree.depth]) hact (i := 0)
+  assemble_accepted h ((Output.depth_ofBranches_le _ _ _).trans (by decide)) hact (i := 0)
     (by simp) rfl
 
 /-- **The sweep of `to_local` or of a second-level output after the delay**

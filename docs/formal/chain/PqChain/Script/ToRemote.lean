@@ -35,12 +35,12 @@ variable (p : PaymentKeys)
 
 /-- `to_remote_ecc` is 68 bytes. -/
 theorem ecc_script_length : p.ecc.script.length = 68 := by
-  simp [ecc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
+  simp [ecc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
     encodeTokens_length, pushToken, sigToken, p.key.2]
 
 /-- `to_remote_hybrid` is 118 bytes. -/
 theorem hybrid_script_length : p.hybrid.script.length = 118 := by
-  simp [hybrid, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig, Frag.p521,
+  simp [hybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig, Frag.p521,
     Frag.sigVerify, encodeTokens_length, pushToken, sigToken, p.key.2, p.pqKey.2]
 
 /-- `to_remote_ecc` accepts exactly one item signed for the payment key. -/
@@ -63,7 +63,7 @@ theorem hybrid_eval {env : Env} {w : List (List UInt8)} :
 
 /-- The tree is within the proof depth of the base layer. -/
 theorem output_depth : p.output.tree.depth ≤ 128 := by
-  simp [output, TapTree.depth]
+  simp [output_eq_core, TapTree.depth]
 
 /-- **Who can spend `to_remote`.** Under the output's binding hypothesis the
 base-layer rule accepts a witness for the root exactly in two cases, each
@@ -85,19 +85,19 @@ theorem spend_iff (rule : Rule) (hbind : p.output.Binding rule) {flags : Flags}
   · intro h
     obtain ⟨l, hl, hen, stack, hev, hvia⟩ :=
       via_of_verifyOutput _ p.output_depth hbind hact ctx h
-    simp only [Output.leaves, output, TapTree.leaves, List.cons_append, List.nil_append,
+    simp only [Output.leaves, output_eq_core, TapTree.leaves, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hl
     rcases hl with rfl | rfl
     · obtain ⟨sig, rfl, h0⟩ := p.ecc_eval.mp hev
-      exact .inl ⟨by simpa [ecc] using hen, sig, hvia, h0⟩
+      exact .inl ⟨by simpa [ecc_eq_core] using hen, sig, hvia, h0⟩
     · obtain ⟨s0, s1, rfl, h0, h1⟩ := p.hybrid_eval.mp hev
       exact .inr ⟨s1, s0, hvia, h0, h1⟩
   · rintro (⟨hen, sig, hvia, h0⟩ | ⟨s1, s0, hvia, h0, h1⟩)
     · exact verifyOutput_of_via _ p.output_depth hact ctx hvia (by simp [hen])
-        (by simp [Pq.Leaf.peak, bodyPeak, ecc, Tail.p521, Tail.sig])
+        (by simp [Pq.Leaf.peak, bodyPeak, ecc_eq_core, Tail.p521, Tail.sig])
         (p.ecc_eval.mpr ⟨sig, rfl, h0⟩)
-    · exact verifyOutput_of_via _ p.output_depth hact ctx hvia (by simp [hybrid])
-        (by simp [Pq.Leaf.peak, bodyPeak, hybrid, Tail.shrincs, Tail.sig, Frag.p521,
+    · exact verifyOutput_of_via _ p.output_depth hact ctx hvia (by simp [hybrid_eq_core])
+        (by simp [Pq.Leaf.peak, bodyPeak, hybrid_eq_core, Tail.shrincs, Tail.sig, Frag.p521,
           Frag.sigVerify])
         (p.hybrid_eval.mpr ⟨s0, s1, rfl, h0, h1⟩)
 

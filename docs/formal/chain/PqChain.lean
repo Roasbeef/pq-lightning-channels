@@ -9,8 +9,9 @@ import PqChain.Wire.Sizes
 import PqChain.Wire.Tests
 import PqChain.Wire.Axioms
 import PqChain.Script.Frags
-import PqChain.Script.Keys
 import PqChain.Script.Trees
+import PqChain.Script.Keys
+import PqChain.Script.Core
 import PqChain.Script.Spend
 import PqChain.Script.ToRemote
 import PqChain.Script.HtlcLeaves

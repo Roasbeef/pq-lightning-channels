@@ -87,10 +87,10 @@ def mat (flagged preimages : List (List UInt8)) : Mat :=
 def pk (b : UInt8) : P521Key := ⟨List.replicate 66 b, by simp⟩
 
 /-- A SHRINCS key whose signatures have the length the byte `d` names. -/
-def qk (d b : UInt8) : PqKey := ⟨d :: List.replicate 47 b, by simp⟩
+def qk (d b : UInt8) : ShrincsKey := ⟨d :: List.replicate 47 b, by simp⟩
 
 /-- The SHA-256 of a byte string, as a digest. -/
-def digest (x : List UInt8) : Digest := ⟨Sha256.sha256 x, Sha256.sha256_length x⟩
+def digest (x : List UInt8) : Hash256 := ⟨Sha256.sha256 x, Sha256.sha256_length x⟩
 
 /-- The per-commitment secret. -/
 def secret : List UInt8 := List.replicate 32 0x55
@@ -315,15 +315,15 @@ def allAccepted : Bool :=
     | none => false) &&
   good (s.second 0) && good (s.second 1) && good (s.second 2) && good (s.second 3) &&
   good s.claim &&
-  good (s.sweep (.entry 0) (k.offeredHtlc (digest preimage)) (s.half 1 3) 0 0 [preimage]) &&
-  good (s.sweep (.entry 1) (k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) (s.half 0 3)
+  good (s.sweep (.entry 0) (k.offeredHtlc (digest preimage)) (s.half 2 3) 0 0 [preimage]) &&
+  good (s.sweep (.entry 1) (k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) (s.half 1 3)
     500010 0 []) &&
-  good (s.sweep (.entry 3) (k.receivedPtlc ⟨500030, by decide⟩) (s.half 0 3) 500030 0 []) &&
+  good (s.sweep (.entry 3) (k.receivedPtlc ⟨500030, by decide⟩) (s.half 1 3) 500030 0 []) &&
   good s.toLocalDelay && good s.toRemote &&
   good (s.sweep .toLocal k.toLocalOutput (s.half 1 2) 0 0xfffffffd [secret]) &&
-  good (s.sweep (.entry 0) (k.offeredHtlc (digest preimage)) (s.half 2 3) 0 0xfffffffd
+  good (s.sweep (.entry 0) (k.offeredHtlc (digest preimage)) (s.half 0 3) 0 0xfffffffd
     [secret]) &&
-  good (s.sweep (.entry 2) k.offeredPtlc (s.half 2 3) 0 0xfffffffd [secret]) &&
+  good (s.sweep (.entry 2) k.offeredPtlc (s.half 0 3) 0 0xfffffffd [secret]) &&
   (match s.second 0 with
     | some (t, _) =>
       let out := txOut rule k.secondLevel 5000
@@ -420,7 +420,7 @@ def thenSigs (x : List UInt8) (keys : List (List UInt8)) (ctx : SpendContext) (l
 def k : CommitKeys := ckeys 7 1
 
 /-- The expiry of the checks below. -/
-def expiry : LockTime := ⟨500000, by decide⟩
+def expiry : LockValue := ⟨500000, by decide⟩
 
 /-- The offered HTLC output. -/
 def offered : Output := k.offeredHtlc (digest preimage)
@@ -431,51 +431,51 @@ def received : Output := k.receivedHtlc (digest preimage) expiry
 -- A missing signature. The timeout leaf needs the remote node's signature
 -- and the owner's. With both it is accepted, with one it is refused, and
 -- with an empty item in place of the other it is refused.
-#guard tryLeaf rule offered 0 500000 0 (sigs [k.remoteHtlc.1, k.localHtlc.1]) == some true
-#guard tryLeaf rule offered 0 500000 0 (sigs [k.localHtlc.1]) == some false
-#guard tryLeaf rule offered 0 500000 0 (thenSigs [] [k.localHtlc.1]) == some false
-#guard tryLeaf rule offered 0 500000 0 (sigs []) == some false
+#guard tryLeaf rule offered 1 500000 0 (sigs [k.remoteHtlc.1, k.localHtlc.1]) == some true
+#guard tryLeaf rule offered 1 500000 0 (sigs [k.localHtlc.1]) == some false
+#guard tryLeaf rule offered 1 500000 0 (thenSigs [] [k.localHtlc.1]) == some false
+#guard tryLeaf rule offered 1 500000 0 (sigs []) == some false
 
 -- A signature by another key in place of the remote node's.
-#guard tryLeaf rule offered 0 500000 0 (fun ctx l => do
+#guard tryLeaf rule offered 1 500000 0 (fun ctx l => do
   let a ← (ring []).item rule ctx l k.localHtlc.1
   pure [a, a]) == some false
 
 -- The hybrid timeout leaf needs all four signatures.
-#guard tryLeaf rule offered 3 500000 0
+#guard tryLeaf rule offered 4 500000 0
   (sigs [k.remotePqHtlc.1, k.remoteHtlc.1, k.localPqHtlc.1, k.localHtlc.1]) == some true
-#guard tryLeaf rule offered 3 500000 0
+#guard tryLeaf rule offered 4 500000 0
   (sigs [k.remoteHtlc.1, k.localPqHtlc.1, k.localHtlc.1]) == some false
-#guard tryLeaf rule offered 3 500000 0
+#guard tryLeaf rule offered 4 500000 0
   (thenSigs [] [k.remoteHtlc.1, k.localPqHtlc.1, k.localHtlc.1]) == some false
 
 -- A wrong preimage. The remote node's success spend of the offered HTLC is
 -- accepted with the preimage and refused with another 32-byte string, with
 -- a string of another length, and with no preimage.
-#guard tryLeaf rule offered 1 0 0 (thenSigs preimage [k.remoteHtlc.1]) == some true
-#guard tryLeaf rule offered 1 0 0 (thenSigs wrongPreimage [k.remoteHtlc.1]) == some false
-#guard tryLeaf rule offered 1 0 0 (thenSigs (preimage ++ [0]) [k.remoteHtlc.1]) == some false
-#guard tryLeaf rule offered 1 0 0 (sigs [k.remoteHtlc.1]) == some false
-#guard tryLeaf rule offered 4 0 0
+#guard tryLeaf rule offered 2 0 0 (thenSigs preimage [k.remoteHtlc.1]) == some true
+#guard tryLeaf rule offered 2 0 0 (thenSigs wrongPreimage [k.remoteHtlc.1]) == some false
+#guard tryLeaf rule offered 2 0 0 (thenSigs (preimage ++ [0]) [k.remoteHtlc.1]) == some false
+#guard tryLeaf rule offered 2 0 0 (sigs [k.remoteHtlc.1]) == some false
+#guard tryLeaf rule offered 5 0 0
   (thenSigs preimage [k.remotePqPayment.1, k.remoteHtlc.1]) == some true
-#guard tryLeaf rule offered 4 0 0
+#guard tryLeaf rule offered 5 0 0
   (thenSigs wrongPreimage [k.remotePqPayment.1, k.remoteHtlc.1]) == some false
 
 -- The owner's success spend of the received HTLC.
-#guard tryLeaf rule received 1 0 0
+#guard tryLeaf rule received 2 0 0
   (sigsThen [k.remoteHtlc.1, k.localHtlc.1] preimage) == some true
-#guard tryLeaf rule received 1 0 0
+#guard tryLeaf rule received 2 0 0
   (sigsThen [k.remoteHtlc.1, k.localHtlc.1] wrongPreimage) == some false
 
 -- An early timeout. The remote node's timeout spend of the received HTLC
 -- is accepted at the expiry and refused one block before it, and refused
 -- when the input's sequence is final, which turns the lock time off.
-#guard tryLeaf rule received 0 500000 0 (sigs [k.remoteHtlc.1]) == some true
-#guard tryLeaf rule received 0 499999 0 (sigs [k.remoteHtlc.1]) == some false
-#guard tryLeaf rule received 0 500000 0xffffffff (sigs [k.remoteHtlc.1]) == some false
-#guard tryLeaf rule received 3 500000 0
+#guard tryLeaf rule received 1 500000 0 (sigs [k.remoteHtlc.1]) == some true
+#guard tryLeaf rule received 1 499999 0 (sigs [k.remoteHtlc.1]) == some false
+#guard tryLeaf rule received 1 500000 0xffffffff (sigs [k.remoteHtlc.1]) == some false
+#guard tryLeaf rule received 4 500000 0
   (sigs [k.remotePqPayment.1, k.remoteHtlc.1]) == some true
-#guard tryLeaf rule received 3 499999 0
+#guard tryLeaf rule received 4 499999 0
   (sigs [k.remotePqPayment.1, k.remoteHtlc.1]) == some false
 
 -- A delay not yet served. `to_local` is accepted when the input's sequence
@@ -484,12 +484,12 @@ def received : Output := k.receivedHtlc (digest preimage) expiry
 #guard tryLeaf rule k.toLocalOutput 0 0 143 (sigs [k.localDelayed.1]) == some false
 
 -- A revocation through the hybrid leaf needs the per-commitment secret.
-#guard tryLeaf rule offered 5 0 0
+#guard tryLeaf rule offered 3 0 0
   (fun ctx l => do
     let a ← (ring []).item rule ctx l k.remotePqRevocation.1
     let b ← (ring []).item rule ctx l k.revocation.1
     pure [a, secret, b]) == some true
-#guard tryLeaf rule offered 5 0 0
+#guard tryLeaf rule offered 3 0 0
   (fun ctx l => do
     let a ← (ring []).item rule ctx l k.remotePqRevocation.1
     let b ← (ring []).item rule ctx l k.revocation.1
@@ -498,12 +498,12 @@ def received : Output := k.receivedHtlc (digest preimage) expiry
 -- An ECC leaf once ECC leaves are disabled. The same witnesses that the
 -- rule accepts are refused by the rule with ECC leaves disabled, and the
 -- hybrid leaves are still accepted.
-#guard tryLeaf ruleOff offered 0 500000 0 (sigs [k.remoteHtlc.1, k.localHtlc.1]) == some false
-#guard tryLeaf ruleOff offered 1 0 0 (thenSigs preimage [k.remoteHtlc.1]) == some false
+#guard tryLeaf ruleOff offered 1 500000 0 (sigs [k.remoteHtlc.1, k.localHtlc.1]) == some false
+#guard tryLeaf ruleOff offered 2 0 0 (thenSigs preimage [k.remoteHtlc.1]) == some false
 #guard tryLeaf ruleOff k.toLocalOutput 0 0 144 (sigs [k.localDelayed.1]) == some false
 #guard tryLeaf ruleOff (fkeys 20 20).output 0 0 0 (sigs [(fkeys 20 20).pAgg.1]) == some false
 #guard tryLeaf rule (fkeys 20 20).output 0 0 0 (sigs [(fkeys 20 20).pAgg.1]) == some true
-#guard tryLeaf ruleOff offered 3 500000 0
+#guard tryLeaf ruleOff offered 4 500000 0
   (sigs [k.remotePqHtlc.1, k.remoteHtlc.1, k.localPqHtlc.1, k.localHtlc.1]) == some true
 #guard tryLeaf ruleOff (fkeys 20 20).output 1 0 0
   (sigs [(fkeys 20 20).pq2.1, (fkeys 20 20).pq1.1, (fkeys 20 20).pAgg.1]) == some true
@@ -547,9 +547,9 @@ open Size PqChain.Script.Model in
   w s.claim == some (claimHybrid (item shrincsFixed) p521Sig p521Flagged) &&
   w s.toLocalDelay == some (delayHybrid (item shrincsFixed) p521Sig) &&
   w s.toRemote == some (toRemoteHybrid (item shrincsFixed) p521Sig) &&
-  w (s.sweep (.entry 0) (s.k.offeredHtlc (digest preimage)) 4 0 0 [preimage]) ==
+  w (s.sweep (.entry 0) (s.k.offeredHtlc (digest preimage)) 5 0 0 [preimage]) ==
     some (offeredSuccessHybrid (item shrincsFixed) p521Sig) &&
-  w (s.sweep (.entry 1) (s.k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) 3 500010 0
+  w (s.sweep (.entry 1) (s.k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) 4 500010 0
     []) == some (receivedTimeoutHybrid (item shrincsFixed) p521Sig) &&
   w (s.sweep .toLocal s.k.toLocalOutput 3 0 0xfffffffd [secret]) ==
     some (revokeHybrid (item shrincsFixed) p521Sig)

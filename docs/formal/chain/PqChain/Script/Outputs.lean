@@ -54,10 +54,11 @@ theorem quad_proofs (a b c d : Leaf) (rule : Rule) :
       rule).map (fun p => (p.1, p.2.length)) = [(a, 65), (b, 65), (c, 65), (d, 65)] := by
   simp [Output.proofs, TapTree.paths, MerkleProof.encode, TapTree.root_length]
 
-/-- The leaves of a tree of the HT1 shape and the lengths of their proofs. -/
+/-- The leaves of a tree of the HT1 shape and the lengths of their proofs,
+in the order of the tree: the revocation leaf of each half first. -/
 theorem htlcTree_proofs (a b c d e f : Leaf) (rule : Rule) :
     ((htlcTree a b c d e f).proofs rule).map (fun p => (p.1, p.2.length)) =
-      [(a, 97), (b, 97), (c, 65), (d, 97), (e, 97), (f, 65)] := by
+      [(c, 65), (a, 97), (b, 97), (f, 65), (d, 97), (e, 97)] := by
   simp [htlcTree, Output.proofs, TapTree.paths, MerkleProof.encode, TapTree.root_length]
 
 /-! ## The funding output -/
@@ -68,8 +69,8 @@ variable (f : FundingKeys)
 
 /-- `funding_ecc` is 68 bytes and `funding_hybrid` is 168. -/
 theorem script_lengths : f.ecc.script.length = 68 ∧ f.hybrid.script.length = 168 :=
-  ⟨LeanScript.Examples.fundingEcc_script_length,
-    LeanScript.Examples.fundingHybrid_script_length⟩
+  ⟨LeanScript.Examples.fundingEcc_script_length _ _ _,
+    LeanScript.Examples.fundingHybrid_script_length _ _ _⟩
 
 /-- Both funding leaves have a 33-byte proof. -/
 theorem output_proofs (rule : Rule) :
@@ -102,7 +103,7 @@ end FundingKeys
 
 namespace CommitKeys
 
-variable (k : CommitKeys) (hash : Digest) (expiry : LockTime)
+variable (k : CommitKeys) (hash : Hash256) (expiry : LockValue)
 
 /-! ## `to_local` and the second-level output -/
 
@@ -202,7 +203,7 @@ theorem offeredHtlc_spend_iff (rule : Rule) (hbind : (k.offeredHtlc hash).Bindin
         Sha256.sha256 secret = k.perCommitmentHash.1 ∧
         Signed (Output.leafEnv rule ctx k.revokeHybrid) remotePqSig k.remotePqRevocation.1) := by
   refine (htlcTree_spend_iff rfl rfl rfl rfl rfl rfl timeoutEcc_fits offeredSuccessEcc_fits revokeEcc_fits timeoutHybrid_fits offeredSuccessHybrid_fits revokeHybrid_fits rule hbind hact ctx wit).trans ?_
-  simp only [offeredHtlc, timeoutEcc_spends, offeredSuccessEcc_spends, revokeEcc_spends, timeoutHybrid_spends, offeredSuccessHybrid_spends, revokeHybrid_spends]
+  simp only [offeredHtlc_eq_htlcTree, timeoutEcc_spends, offeredSuccessEcc_spends, revokeEcc_spends, timeoutHybrid_spends, offeredSuccessHybrid_spends, revokeHybrid_spends]
 
 /-- **The offered HTLC output with ECC leaves disabled.** Only the three hybrid
 spends remain. -/
@@ -283,7 +284,7 @@ theorem receivedHtlc_spend_iff (rule : Rule) (hbind : (k.receivedHtlc hash expir
         Sha256.sha256 secret = k.perCommitmentHash.1 ∧
         Signed (Output.leafEnv rule ctx k.revokeHybrid) remotePqSig k.remotePqRevocation.1) := by
   refine (htlcTree_spend_iff rfl rfl rfl rfl rfl rfl receivedTimeoutEcc_fits receivedSuccessEcc_fits revokeEcc_fits receivedTimeoutHybrid_fits receivedSuccessHybrid_fits revokeHybrid_fits rule hbind hact ctx wit).trans ?_
-  simp only [receivedHtlc, receivedTimeoutEcc_spends, receivedSuccessEcc_spends, revokeEcc_spends, receivedTimeoutHybrid_spends, receivedSuccessHybrid_spends, revokeHybrid_spends]
+  simp only [receivedHtlc_eq_htlcTree, receivedTimeoutEcc_spends, receivedSuccessEcc_spends, revokeEcc_spends, receivedTimeoutHybrid_spends, receivedSuccessHybrid_spends, revokeHybrid_spends]
 
 /-- **The received HTLC output with ECC leaves disabled.** Only the three hybrid
 spends remain. -/
@@ -358,7 +359,7 @@ theorem offeredPtlc_spend_iff (rule : Rule) (hbind : k.offeredPtlc.Binding rule)
         Sha256.sha256 secret = k.perCommitmentHash.1 ∧
         Signed (Output.leafEnv rule ctx k.revokeHybrid) remotePqSig k.remotePqRevocation.1) := by
   refine (htlcTree_spend_iff rfl rfl rfl rfl rfl rfl timeoutEcc_fits claimEcc_fits revokeEcc_fits timeoutHybrid_fits claimHybrid_fits revokeHybrid_fits rule hbind hact ctx wit).trans ?_
-  simp only [offeredPtlc, timeoutEcc_spends, claimEcc_spends, revokeEcc_spends, timeoutHybrid_spends, claimHybrid_spends, revokeHybrid_spends]
+  simp only [offeredPtlc_eq_htlcTree, timeoutEcc_spends, claimEcc_spends, revokeEcc_spends, timeoutHybrid_spends, claimHybrid_spends, revokeHybrid_spends]
 
 /-- **The offered PTLC output with ECC leaves disabled.** Only the three hybrid
 spends remain. -/
@@ -433,7 +434,7 @@ theorem receivedPtlc_spend_iff (rule : Rule) (hbind : (k.receivedPtlc expiry).Bi
         Sha256.sha256 secret = k.perCommitmentHash.1 ∧
         Signed (Output.leafEnv rule ctx k.revokeHybrid) remotePqSig k.remotePqRevocation.1) := by
   refine (htlcTree_spend_iff rfl rfl rfl rfl rfl rfl receivedTimeoutEcc_fits timeoutEcc_fits revokeEcc_fits receivedTimeoutHybrid_fits timeoutHybrid_fits revokeHybrid_fits rule hbind hact ctx wit).trans ?_
-  simp only [receivedPtlc, receivedTimeoutEcc_spends, timeoutEcc_spends, revokeEcc_spends, receivedTimeoutHybrid_spends, timeoutHybrid_spends, revokeHybrid_spends]
+  simp only [receivedPtlc_eq_htlcTree, receivedTimeoutEcc_spends, timeoutEcc_spends, revokeEcc_spends, receivedTimeoutHybrid_spends, timeoutHybrid_spends, revokeHybrid_spends]
 
 /-- **The received PTLC output with ECC leaves disabled.** Only the three hybrid
 spends remain. -/
