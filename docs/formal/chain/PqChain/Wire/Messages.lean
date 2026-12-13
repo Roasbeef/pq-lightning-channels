@@ -2,14 +2,14 @@ import PqChain.Wire.Fields
 /-!
   # The TLV sets of the channel's messages
 
-  Sections 10.3 to 10.8 and 19.7 of `docs/spec/channel.md` say which of the
-  TLVs each message carries. Each set here is a record with one field per
-  TLV, in type order, a `Schema` and the whole codec it gives. A field the
-  spec requires is a field of the record, so a stream without it does not
-  decode (rules MO7, MF5, MR2, MC9, MV4 and ME2, as far as they are about the
-  bytes). The sets are written for ECC leaves enabled, as the spec's
-  requirements are; with ECC leaves disabled the ECC-leaf fields would be
-  absent, and that state is not modelled.
+  Sections 4 to 9 of `docs/spec/02-funding-and-messages.md` and section 4 of
+  `docs/spec/04-ptlcs.md` say which of the TLVs each message carries. Each set
+  here is a record with one field per TLV, in type order, a `Schema` and the
+  whole codec it gives. A field the spec requires is a field of the record, so
+  a stream without it does not decode (rules MO7, MF5, MR2, MC9, MV4 and ME2,
+  as far as they are about the bytes). The sets are written for ECC leaves
+  enabled, as the spec's requirements are; with ECC leaves disabled the
+  ECC-leaf fields would be absent, and that state is not modelled.
 
   Choices where the spec is silent:
 
@@ -22,8 +22,11 @@ import PqChain.Wire.Fields
     spec computes for HTLCs alone.
   * The HTLC signature lists, types 54, 56 and 64, are present even when
     empty, since rule MC9 fails a message when a field is absent.
-  * `channel_reestablish`'s `turn_unfinished` (turn protocol, rule E2) has no
-    type number and no stated value in the spec, so it is not modelled.
+  * In `closing_complete` and `closing_sig` each of the six signature fields
+    is optional on its own. Which of the three closing transactions a node
+    signs depends on the outputs, and that a transaction's ECC-leaf signature
+    and its hybrid set come together (rule CL2) is a check of the receiver
+    against the transaction, not of the bytes.
   * BOLT 2's own TLVs of these messages, such as `channel_type` and
     `upfront_shutdown_script`, are not modelled. The strict decoders reject
     them, and the lenient decoders drop the odd ones and reject the even
@@ -33,8 +36,9 @@ import PqChain.Wire.Fields
 
   * one `Schema` for each of `open_channel`/`accept_channel`,
     `funding_created`/`funding_signed`, `channel_ready`,
-    `commitment_signed`, `revoke_and_ack` and `channel_reestablish`, each
-    giving a whole codec with both laws, and each with its lenient decoder.
+    `commitment_signed`, `revoke_and_ack`, `channel_reestablish`, `shutdown`,
+    `closing_complete` and `closing_sig`, each giving a whole codec with both
+    laws, and each with its lenient decoder.
 -/
 
 namespace PqChain.Wire
@@ -100,9 +104,43 @@ theorem Field.lookupList_cons_ne [TlvValue (BList β)] (r : TlvRecord) (rs : Lis
 @[simp] theorem Field.lookupList_nil [TlvValue (BList β)] :
     Field.lookupList t β [] = some ⟨⟨[], by simp⟩⟩ := rfl
 
+/-- Look an optional field up: absent is `none`, and a record of the type
+that does not decode fails. -/
+def Field.lookupOpt (t : UInt64) (α : Type) [TlvValue α] (rs : List TlvRecord) :
+    Option (Option (Field t α)) :=
+  match rs.find? (fun r => r.type == t) with
+  | some r => (Field.ofRecord r).map some
+  | none => some none
+
+/-- The record of an optional field: none when the field is absent. -/
+def Field.recordOpt [TlvValue α] : Option (Field t α) → List TlvRecord
+  | none => []
+  | some f => [f.toRecord]
+
+/-- Looking an optional field up in a list that starts with its record
+returns it. -/
+@[simp] theorem Field.lookupOpt_cons_self [TlvValue α] (f : Field t α) (rs : List TlvRecord) :
+    Field.lookupOpt t α (f.toRecord :: rs) = some (some f) := by
+  simp [Field.lookupOpt, Field.ofRecord_toRecord]
+
+/-- Looking an optional field up skips a record of another type. -/
+theorem Field.lookupOpt_cons_ne [TlvValue α] (r : TlvRecord) (rs : List TlvRecord)
+    (h : r.type ≠ t) : Field.lookupOpt t α (r :: rs) = Field.lookupOpt t α rs := by
+  simp [Field.lookupOpt, h]
+
+/-- Looking an optional field up skips the record of a field of another
+type. -/
+@[simp] theorem Field.lookupOpt_toRecord_ne [TlvValue α] [TlvValue β] (g : Field t' β)
+    (rs : List TlvRecord) (h : t' ≠ t) :
+    Field.lookupOpt t α (g.toRecord :: rs) = Field.lookupOpt t α rs :=
+  Field.lookupOpt_cons_ne _ rs h
+
+/-- Looking an optional field up in an empty list finds none. -/
+@[simp] theorem Field.lookupOpt_nil [TlvValue α] : Field.lookupOpt t α [] = some none := rfl
+
 /-! ## `open_channel` and `accept_channel` -/
 
-/-- The TLVs of `open_channel` and `accept_channel` (section 10.3). -/
+/-- The TLVs of `open_channel` and `accept_channel` (section 5.1). -/
 structure OpenChannelTlvs where
   /-- Type 4. -/
   nextLocalNonce : NextLocalNonce
@@ -148,7 +186,7 @@ abbrev AcceptChannelTlvs := OpenChannelTlvs
 
 /-! ## `funding_created` and `funding_signed` -/
 
-/-- The TLVs of `funding_created` and `funding_signed` (section 10.4). -/
+/-- The TLVs of `funding_created` and `funding_signed` (section 5.2). -/
 structure FundingCreatedTlvs where
   /-- Type 2. -/
   partialSig : PartialSignatureWithNonce
@@ -187,7 +225,7 @@ abbrev FundingSignedTlvs := FundingCreatedTlvs
 
 /-! ## `channel_ready` -/
 
-/-- The TLVs of `channel_ready` (section 10.5), all for the sender's
+/-- The TLVs of `channel_ready` (section 5.3), all for the sender's
 commitment 1. -/
 structure ChannelReadyTlvs where
   /-- Type 4. -/
@@ -231,7 +269,7 @@ end ChannelReadyTlvs
 
 /-! ## `revoke_and_ack` -/
 
-/-- The TLVs of `revoke_and_ack` (section 10.7), for the sender's next
+/-- The TLVs of `revoke_and_ack` (section 7), for the sender's next
 commitment that the peer has no values for. BOLT 2's fixed
 `per_commitment_secret` is not a TLV and is not here. -/
 structure RevokeAndAckTlvs where
@@ -276,32 +314,44 @@ end RevokeAndAckTlvs
 
 /-! ## `channel_reestablish` -/
 
-/-- The TLVs of `channel_reestablish` (section 10.8) that have type numbers.
-`turn_unfinished` has none in the spec. -/
+/-- The TLVs of `channel_reestablish` (section 8): the two nonce lists, and
+the flag `turn_unfinished` of the turn protocol's rule E2, which is present
+exactly when it is set. -/
 structure ChannelReestablishTlvs where
   /-- Type 22. -/
   nextLocalNonces : NextLocalNonces
   /-- Type 62. -/
   nextHybridNonces : NextHybridNonces
+  /-- Type 74, present when the sender's turn is unfinished. -/
+  turnUnfinished : Option TurnUnfinished
   deriving DecidableEq
 
 namespace ChannelReestablishTlvs
 
 /-- The records, in type order. -/
 def records (m : ChannelReestablishTlvs) : List TlvRecord :=
-  [m.nextLocalNonces.toRecord, m.nextHybridNonces.toRecord]
+  [m.nextLocalNonces.toRecord, m.nextHybridNonces.toRecord] ++ Field.recordOpt m.turnUnfinished
+
+/-- The types of the records strictly increase. -/
+theorem records_increasing (m : ChannelReestablishTlvs) : Increasing (records m) := by
+  obtain ⟨a, b, c⟩ := m
+  cases c <;> simp [records, Field.recordOpt, Increasing]
 
 /-- The schema of the set. -/
 def schema : Schema ChannelReestablishTlvs where
-  toStream m := ⟨records m, by simp [records, Increasing]⟩
+  toStream m := ⟨records m, records_increasing m⟩
   ofRecords rs := do
     let a ← Field.lookup 22 (BList FundingNonce) rs
     let b ← Field.lookup 62 (BList FundingNonce) rs
-    pure ⟨a, b⟩
+    let c ← Field.lookupOpt 74 Unit rs
+    pure ⟨a, b, c⟩
   ofRecords_toStream m := by
-    simp +decide [records]
-  known := [22, 62]
-  toStream_known m := by simp [records]
+    obtain ⟨a, b, c⟩ := m
+    cases c <;> simp +decide [records, Field.recordOpt]
+  known := [22, 62, 74]
+  toStream_known m := by
+    obtain ⟨a, b, c⟩ := m
+    cases c <;> simp [records, Field.recordOpt]
 
 /-- The codec of the set. -/
 instance instWholeCodecChannelReestablishTlvs : WholeCodec ChannelReestablishTlvs :=
@@ -309,9 +359,170 @@ instance instWholeCodecChannelReestablishTlvs : WholeCodec ChannelReestablishTlv
 
 end ChannelReestablishTlvs
 
+/-! ## `shutdown` -/
+
+/-- The TLVs of `shutdown` (sections 4.1 and 9): the sender's closee nonce for
+each funding leaf. -/
+structure ShutdownTlvs where
+  /-- Type 8. -/
+  shutdownNonce : ShutdownNonce
+  /-- Type 48. -/
+  shutdownHybridNonce : ShutdownHybridNonce
+  deriving DecidableEq
+
+namespace ShutdownTlvs
+
+/-- The records, in type order. -/
+def records (m : ShutdownTlvs) : List TlvRecord :=
+  [m.shutdownNonce.toRecord, m.shutdownHybridNonce.toRecord]
+
+/-- The schema of the set. -/
+def schema : Schema ShutdownTlvs where
+  toStream m := ⟨records m, by simp [records, Increasing]⟩
+  ofRecords rs := do
+    let a ← Field.lookup 8 PubNonce rs
+    let b ← Field.lookup 48 PubNonce rs
+    pure ⟨a, b⟩
+  ofRecords_toStream m := by
+    simp +decide [records]
+  known := [8, 48]
+  toStream_known m := by simp [records]
+
+/-- The codec of the set. -/
+instance instWholeCodecShutdownTlvs : WholeCodec ShutdownTlvs := schema.codec
+
+end ShutdownTlvs
+
+/-! ## `closing_complete` -/
+
+/-- The TLVs of `closing_complete` (sections 4.1 and 9, rules CL1 and CL2).
+For each of the three closing transactions the closer may sign, the ECC-leaf
+partial signature with its closer nonce and the hybrid set. -/
+structure ClosingCompleteTlvs where
+  /-- Type 5, `closer_no_closee`. -/
+  closerNoClosee : Option (CloserSig 5)
+  /-- Type 6, `no_closer_closee`. -/
+  noCloserClosee : Option (CloserSig 6)
+  /-- Type 7, `closer_and_closee`. -/
+  closerAndClosee : Option (CloserSig 7)
+  /-- Type 45, `hybrid_closer_no_closee`. -/
+  hybridCloserNoClosee : Option (HybridCloserSigField 45)
+  /-- Type 46, `hybrid_no_closer_closee`. -/
+  hybridNoCloserClosee : Option (HybridCloserSigField 46)
+  /-- Type 47, `hybrid_closer_and_closee`. -/
+  hybridCloserAndClosee : Option (HybridCloserSigField 47)
+  deriving DecidableEq
+
+namespace ClosingCompleteTlvs
+
+/-- The records, in type order. -/
+def records (m : ClosingCompleteTlvs) : List TlvRecord :=
+  Field.recordOpt m.closerNoClosee ++ Field.recordOpt m.noCloserClosee ++ Field.recordOpt m.closerAndClosee ++
+    Field.recordOpt m.hybridCloserNoClosee ++ Field.recordOpt m.hybridNoCloserClosee ++
+    Field.recordOpt m.hybridCloserAndClosee
+
+/-- The types of the records strictly increase. -/
+theorem records_increasing (m : ClosingCompleteTlvs) : Increasing (records m) := by
+  obtain ⟨a, b, c, d, e, f⟩ := m
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+    simp [records, Field.recordOpt, Increasing]
+
+/-- The schema of the set. -/
+def schema : Schema ClosingCompleteTlvs where
+  toStream m := ⟨records m, records_increasing m⟩
+  ofRecords rs := do
+    let a ← Field.lookupOpt 5 PartialSigWithNonce rs
+    let b ← Field.lookupOpt 6 PartialSigWithNonce rs
+    let c ← Field.lookupOpt 7 PartialSigWithNonce rs
+    let d ← Field.lookupOpt 45 HybridCloserSig rs
+    let e ← Field.lookupOpt 46 HybridCloserSig rs
+    let f ← Field.lookupOpt 47 HybridCloserSig rs
+    pure ⟨a, b, c, d, e, f⟩
+  ofRecords_toStream m := by
+    obtain ⟨a, b, c, d, e, f⟩ := m
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+      simp +decide [records, Field.recordOpt]
+  known := [5, 6, 7, 45, 46, 47]
+  toStream_known m := by
+    obtain ⟨a, b, c, d, e, f⟩ := m
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+      simp [records, Field.recordOpt]
+
+/-- The codec of the set. -/
+instance instWholeCodecClosingCompleteTlvs : WholeCodec ClosingCompleteTlvs := schema.codec
+
+end ClosingCompleteTlvs
+
+/-! ## `closing_sig` -/
+
+/-- The TLVs of `closing_sig` (sections 4.1 and 9, rules CL1 and CL2). For the
+closing transaction the closee signs, the ECC-leaf partial signature and the
+hybrid set, and the closee's next nonce for each funding leaf. -/
+structure ClosingSigTlvs where
+  /-- Type 5, `closer_no_closee`. -/
+  closerNoClosee : Option (CloseeSig 5)
+  /-- Type 6, `no_closer_closee`. -/
+  noCloserClosee : Option (CloseeSig 6)
+  /-- Type 7, `closer_and_closee`. -/
+  closerAndClosee : Option (CloseeSig 7)
+  /-- Type 22, `next_closee_nonce`. -/
+  nextCloseeNonce : NextCloseeNonce
+  /-- Type 45, `hybrid_closer_no_closee`. -/
+  hybridCloserNoClosee : Option (HybridCloseeSigField 45)
+  /-- Type 46, `hybrid_no_closer_closee`. -/
+  hybridNoCloserClosee : Option (HybridCloseeSigField 46)
+  /-- Type 47, `hybrid_closer_and_closee`. -/
+  hybridCloserAndClosee : Option (HybridCloseeSigField 47)
+  /-- Type 62, `next_closee_hybrid_nonce`. -/
+  nextCloseeHybridNonce : NextCloseeHybridNonce
+  deriving DecidableEq
+
+namespace ClosingSigTlvs
+
+/-- The records, in type order. -/
+def records (m : ClosingSigTlvs) : List TlvRecord :=
+  Field.recordOpt m.closerNoClosee ++ Field.recordOpt m.noCloserClosee ++ Field.recordOpt m.closerAndClosee ++
+    [m.nextCloseeNonce.toRecord] ++ Field.recordOpt m.hybridCloserNoClosee ++
+    Field.recordOpt m.hybridNoCloserClosee ++ Field.recordOpt m.hybridCloserAndClosee ++
+    [m.nextCloseeHybridNonce.toRecord]
+
+/-- The types of the records strictly increase. -/
+theorem records_increasing (m : ClosingSigTlvs) : Increasing (records m) := by
+  obtain ⟨a, b, c, n, d, e, f, n'⟩ := m
+  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+    simp [records, Field.recordOpt, Increasing]
+
+/-- The schema of the set. -/
+def schema : Schema ClosingSigTlvs where
+  toStream m := ⟨records m, records_increasing m⟩
+  ofRecords rs := do
+    let a ← Field.lookupOpt 5 PartialSig rs
+    let b ← Field.lookupOpt 6 PartialSig rs
+    let c ← Field.lookupOpt 7 PartialSig rs
+    let n ← Field.lookup 22 PubNonce rs
+    let d ← Field.lookupOpt 45 HybridCloseeSig rs
+    let e ← Field.lookupOpt 46 HybridCloseeSig rs
+    let f ← Field.lookupOpt 47 HybridCloseeSig rs
+    let n' ← Field.lookup 62 PubNonce rs
+    pure ⟨a, b, c, n, d, e, f, n'⟩
+  ofRecords_toStream m := by
+    obtain ⟨a, b, c, n, d, e, f, n'⟩ := m
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+      simp +decide [records, Field.recordOpt]
+  known := [5, 6, 7, 22, 45, 46, 47, 62]
+  toStream_known m := by
+    obtain ⟨a, b, c, n, d, e, f, n'⟩ := m
+    cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
+      simp [records, Field.recordOpt]
+
+/-- The codec of the set. -/
+instance instWholeCodecClosingSigTlvs : WholeCodec ClosingSigTlvs := schema.codec
+
+end ClosingSigTlvs
+
 /-! ## `commitment_signed` -/
 
-/-- The TLVs of `commitment_signed` (sections 10.6 and 19.7) for a receiver's
+/-- The TLVs of `commitment_signed` (section 6, and section 4 of document 4) for a receiver's
 commitment of the given shape. -/
 structure CommitmentSignedTlvs (shape : Shape) where
   /-- Type 2. -/

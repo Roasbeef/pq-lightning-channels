@@ -66,8 +66,8 @@ exists; the other namespaces are reserved, and no file has been made for them.
 | `PqChain/Wire/BigSize.lean` | Big-endian integers and BOLT 1's BigSize. |
 | `PqChain/Wire/Tlv.lean` | TLV records and streams, typed fields, message schemas and the lenient decoder. |
 | `PqChain/Wire/Prim.lean` | The encodings of section 4.4 and rule PT6: keys, nonces, signatures, pre-signatures, SHRINCS signatures. |
-| `PqChain/Wire/Fields.lean` | Every TLV of sections 10.1 and 19.7, types 2 to 72. |
-| `PqChain/Wire/Messages.lean` | The TLV sets of six messages. |
+| `PqChain/Wire/Fields.lean` | Every TLV of document 2, section 4, and of document 4: types 2 to 74, and the closing messages' own types. |
+| `PqChain/Wire/Messages.lean` | The TLV sets of nine messages. |
 | `PqChain/Wire/CommitmentSigned.lean` | The whole `commitment_signed` and its size. |
 | `PqChain/Wire/Sizes.lean` | The spec's size figures as theorems. |
 | `PqChain/Wire/Tests.lean` | `#guard` examples. |
@@ -118,7 +118,9 @@ result.
 | `instTlvValueSigs` | The P-521 HTLC list of a commitment's shape satisfies both laws. |
 | `Schema.decode_encode`, `Schema.decode_canonical` | Every message's TLV set satisfies both laws. |
 | `Schema.decode_lenient` | The lenient decoder agrees with the strict one wherever the strict one accepts. |
-| `OpenChannelTlvs.schema`, `FundingCreatedTlvs.schema`, `ChannelReadyTlvs.schema`, `CommitmentSignedTlvs.schema`, `RevokeAndAckTlvs.schema`, `ChannelReestablishTlvs.schema` | The six schemas, each carrying its round-trip proof. |
+| `OpenChannelTlvs.schema`, `FundingCreatedTlvs.schema`, `ChannelReadyTlvs.schema`, `CommitmentSignedTlvs.schema`, `RevokeAndAckTlvs.schema`, `ChannelReestablishTlvs.schema`, `ShutdownTlvs.schema`, `ClosingCompleteTlvs.schema`, `ClosingSigTlvs.schema` | The nine schemas, each carrying its round-trip proof. `ChannelReestablishTlvs` includes the flag `turn_unfinished`, type 74. |
+| `instTlvValueUnit` | A flag's value is empty, and a flag with a value is rejected. |
+| `instTlvValueHybridCloserSig`, `instTlvValueHybridCloseeSig`, `HybridCloserSig.encode_length`, `HybridCloseeSig.encode_length` | The hybrid set of a closing signature (rule CL2) satisfies both laws, and is 200 bytes more than its SHRINCS signature from the closer and 66 more from the closee. |
 | `CommitmentSigned.instWholeCodecCommitmentSigned` | The whole `commitment_signed` satisfies both laws. |
 | `CommitmentSigned.encode_length` | The exact size of any `commitment_signed`, from its fields. |
 | `CommitmentSigned.encode_length_eq_csLen` | That size, from the entry counts and the SHRINCS signature sizes, is `csLen`. |
@@ -167,7 +169,10 @@ transport limit does.
 | BOLT 2's `signature` field "set to zero bytes" (rule MC1). | 64 bytes of value zero, so the field still takes 64 bytes. The decoder keeps any 64 bytes, since the receiver ignores the field. |
 | What a receiver does with `num_htlcs` other than 0. | Rejects it: BOLT 2's 64-byte HTLC signatures would follow, and the spec gives them no meaning. |
 | `point521` "one parity byte, then the x coordinate". | Any 67 bytes. Which parity values are allowed, and whether x is on the curve, is left to point validation, which is not modelled. |
-| `turn_unfinished` in `channel_reestablish` (turn protocol, rule E2). | Not modelled: the spec gives it no type number and no value. |
+| `turn_unfinished` in `channel_reestablish` (turn protocol, rule E2). | Type 74 with an empty value, present exactly when the flag is set, as the spec now says. A record of type 74 with a value is rejected. |
+| Which of the three signature fields a closing message carries, and that a transaction's ECC-leaf signature and its hybrid set come together (rule CL2). | Each of the six fields of `closing_complete` and `closing_sig` is optional on its own. The pairing, and that at least one transaction is signed, are checks of the receiver against the closing transaction and are not modelled. |
+| The hybrid set of a closing signature holds a SHRINCS signature of variable length beside fixed-width MuSig2 data. | One TLV value: the MuSig2 part first, then the SHRINCS signature to the end of the value, with no length of its own. Its length must be one a SHRINCS signature can have. |
+| A type number in `shutdown`, `closing_complete` and `closing_sig`. | Scoped to that message's stream, as PR 1330 scopes 5, 6, 7 and 22. Type 6 is a 200-byte value in `closing_complete` and a 66-byte value in `closing_sig`, and each schema reads its own. |
 | BOLT 2's own TLVs in these messages, such as `channel_type` (1) and `upfront_shutdown_script` (0). | Not modelled. The strict decoders reject them; the lenient decoders drop type 1 and reject type 0. |
 | Lists in a TLV have no count. | A list runs to the end of its value, and has fewer than 2^16 entries so its encoding fits a BigSize length. A 65,535-byte message cannot carry more. |
 | `pq_funding_depth`. | One byte, any value. Rules MO2 and MO10 bound it against the reserve; that is a check of the receiver, not of the encoding. |
@@ -176,7 +181,9 @@ transport limit does.
 
 `Tests.lean` encodes a `commitment_signed` with one HTLC, one PTLC the sender
 offered and its two claim pre-signatures, decodes it back, and checks its size
-against `csLen` and against the arithmetic. The other examples each give a
+against `csLen` and against the arithmetic. It does the same for a
+`channel_reestablish` with and without `turn_unfinished`, a `shutdown`, a
+`closing_complete` and a `closing_sig`. The other examples each give a
 decoder one broken input. Each check below was removed, one at a time, in the
 working tree, with any proof that no longer held replaced by `sorry` for that
 run only, and `lake build PqChain.Wire.Tests` was run. In every case the
@@ -194,6 +201,13 @@ examples named failed, and the build passed again after the change was undone.
 | The lenient decoder's check for unknown even types | an unknown even type in the lenient decoder |
 | `num_htlcs` must be 0 | `num_htlcs` of 1 |
 | The message type must be 132 | type 133 |
+| That a flag's value is empty (run on 2026-12-12) | a `turn_unfinished` field with a one-byte value |
+
+The other examples added on 2026-12-12, for `shutdown`, `closing_complete`
+and `closing_sig`, were not put through this exercise. A `turn_unfinished`
+with a value inside a whole `channel_reestablish` is also rejected by the
+schema's check that a stream encodes back to itself, so that example alone
+does not depend on the flag's own check.
 
 A value that is too short, such as a 199-byte `partial_signature_with_nonce`,
 is rejected by btclean's `Bytes n` decoder, whose width is part of its type: the
@@ -211,9 +225,9 @@ extra axioms. Replacing one proof with `sorry` makes the build fail with
 
 ## Not modelled
 
-The TLV sets of `shutdown`, `closing_complete`, `closing_sig`,
-`update_add_htlc` and `update_fulfill_htlc` (their TLVs, types 6, 8, 66 and 68,
-are modelled as fields); the ECC-leaves-disabled state, in which the ECC-leaf
-fields are absent; the counts that rules MC9 and PT19 check against the
-commitment; every cryptographic check; and BOLT 2's fixed fields of every
-message but `commitment_signed`.
+The TLV sets of `update_add_htlc` and `update_fulfill_htlc` (their TLVs, types
+66 and 68, are modelled as fields); the ECC-leaves-disabled state, in which
+the ECC-leaf fields are absent; the counts that rules MC9 and PT19 check
+against the commitment; which closing transactions a closing message signs;
+every cryptographic check; and BOLT 2's fixed fields of every message but
+`commitment_signed`.

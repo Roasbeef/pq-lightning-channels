@@ -101,7 +101,7 @@ not lose it.
 | `revoke_and_ack` | BOLT 2 | the height it revokes | |
 | `update_noop` | 129, PR 867 | `channel_id` | A request for the turn. |
 | `yield` | 138, PR 867 | `channel_id` | Hands the turn over in answer to `update_noop`. |
-| `channel_reestablish` | BOLT 2, extended | `next_commitment_number`, `next_revocation_number`, TLV `turn_unfinished` | The TLV is new here; see rule E2. |
+| `channel_reestablish` | BOLT 2, extended | `next_commitment_number`, `next_revocation_number`, TLV `turn_unfinished` | The TLV is new here, type 74 with an empty value; see rule E2. |
 
 `update_fee` does not exist in this channel type (rule G3).
 
@@ -370,7 +370,11 @@ The evidence:
 - **E2.** `channel_reestablish` carries `next_commitment_number` = own
   current height plus one, `next_revocation_number` = the peer's current
   height as known, and the TLV `turn_unfinished`, set exactly when the
-  sender's persisted record is HolderSigned or HolderRevoked.
+  sender's persisted record is HolderSigned or HolderRevoked. The TLV is a
+  flag: type 74 with a value of no bytes, present when it is set and absent
+  when it is not ([document 2, section 4](02-funding-and-messages.md#4-tlv-types)).
+  The number is a placeholder, and it is even because a node that did not
+  know the field could not apply rules E3 to E6. Provisional.
 
 Each node then decides from its persisted record and the peer's message. Let
 *h* be the node's current height, *nc* and *nr* the peer's two counters, and
@@ -406,9 +410,11 @@ table, and every other pair is refused by at least one side: the Go test
 `TestE7CannotSync` checks it over the persisted states of one turn, and
 `HonestNeverFails` in TLC and P over their runs. Removing `turn_unfinished`
 (mutant `MutNoTurnBit`) breaks `TurnExclusive`, and abandoning an unreceived
-turn (`MutReplayNewUpdates`) breaks `ExactReplay`. `turn_unfinished` has no
-TLV type number yet, so the Lean codec of `channel_reestablish` leaves it
-out.
+turn (`MutReplayNewUpdates`) breaks `ExactReplay`. The models and the ledger
+hold `turn_unfinished` as a boolean. Its bytes are in the Lean codec of
+`channel_reestablish` (`ChannelReestablishTlvs` in
+[`Messages.lean`](../formal/chain/PqChain/Wire/Messages.lean)), which rejects
+a record of type 74 that has a value.
 
 ## 8. Sequences
 

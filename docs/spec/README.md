@@ -199,10 +199,11 @@ standing of each kind is the table above.
 | P model of the turn protocol | [`pmodel/src/node.p`](../../pmodel/src/node.p), [`pmodel/src/spec.p`](../../pmodel/src/spec.p) | every rule of document 1; P1 to P8; PT16 | monitors of the same names as the TLA+ properties; a case per TLA+ mutant, `tcMutOutOfTurnSig` and so on |
 | Lean leaf models | [`Counter.lean`](../formal/lean/PqChannels/Leaf/Counter.lean), [`Record.lean`](../formal/lean/PqChannels/Leaf/Record.lean) | S2, C4, LF1, LF2, for one node | `no_leaf_reuse`, `no_leaf_reuse_record`, `release_first_reuses`, `sign_first_reuses`, `guarded_turn` |
 | Lean ledger model | [`docs/formal/lean/PqChannels/Ledger`](../formal/lean/README.md#part-two-the-ledger) | the rules of document 1 for one node; P1, P2 (one node's view), P3, P4, the digest part of P5; `PersistDiscipline`; PT16 | `wf_reachable`, `heights`, `views_agree`, `both_halves`, `ledger_no_leaf_reuse`, `persist_discipline`, `released_is_pending`, `no_settle_and_fail`, `exec_trans` |
-| Lean package on btclean | [`docs/formal/chain/PqChain/Wire`](../formal/chain/README.md) | the encodings above and PT6; every TLV of document 2, section 4, and of document 4; the TLV sets of six messages; MC7 and the sizes of appendix A, sections 4 and 5 | the field codecs of `Fields.lean`; the schemas `OpenChannelTlvs.schema` and five more; `CommitmentSigned.encode_length`, `htlc_capacity`, `stateless_capacity`, `sender_ptlc_capacity`, `csLen_zero`, `csLen_one` |
+| Lean package on btclean | [`docs/formal/chain/PqChain/Wire`](../formal/chain/README.md) | the encodings above and PT6; every TLV of document 2, section 4, and of document 4; the TLV sets of nine messages, the three closing messages and `turn_unfinished` among them; MC7 and the sizes of appendix A, sections 4 and 5 | the field codecs of `Fields.lean`; the schemas `OpenChannelTlvs.schema` and eight more; `CommitmentSigned.encode_length`, `htlc_capacity`, `stateless_capacity`, `sender_ptlc_capacity`, `csLen_zero`, `csLen_one` |
 
 Nothing formal covers document 3, the funding flow, the key derivations, the
-reserve of leaves (LF3 to LF10) or closing. The Lean package on btclean
+reserve of leaves (LF3 to LF10) or the closing flow; of closing, only the
+lengths of the fields are in Lean. The Lean package on btclean
 reserves namespaces for scripts, transactions and flows, none of them started.
 
 ## Sources

@@ -27,14 +27,14 @@ are documents 2, 3 and 4.
 | 5 | Every commitment tree is the branch of its ECC half and its hybrid half, with the HTLC revocation leaves at depth 2 | none | CT6, HT1 |
 | 6 | `per_commitment_hash` travels where the per-commitment point travels (kept by the owner, 2026-12-11) | BOLT 2 | KY7 |
 | 7 | The owner's `local_pq_htlc_key` is sent ahead as `next_pq_htlc_key` (kept by the owner, 2026-12-11), and is derived from a seed and the commitment number alone | BOLT 2's next per-commitment point | KY10 |
-| 8 | All TLV type numbers, and the reuse of 2, 4, 6, 8 and 22 | simple taproot channels BOLT | D2 section 4 |
+| 8 | All TLV type numbers, the reuse of 2, 4 and 22, and in the closing messages of 5, 6, 7, 8 and 22 | simple taproot channels BOLT and PR 1330 | D2 sections 4 and 4.1 |
 | 9 | BOLT 2's secp256k1 fields are zero and ignored, and the P-521 and SHRINCS values travel in TLVs | the taproot BOLT's zeroed `signature` | D2 section 4 |
 | 10 | `num_htlcs` is 0 and HTLC signatures travel in three TLVs | none | MC1, MC5 |
 | 11 | `pq_funding_depth` is sent in `pq_channel_keys` | `pqsig/README.md`, which calls the depth a channel parameter | MO2 |
 | 12 | A retransmitted `commitment_signed` is the stored bytes, and the verification nonces for a height do not change | the chansig page's proposed flow | MC8, ME1, KY13 |
 | 13 | The nonce lists keep PR 1330's list form | PR 1330 | MV2 |
 | 14 | Rule S2 applies to the funding signatures | turn protocol | MF4 |
-| 15 | The hybrid-leaf signatures for a closing transaction travel in the closing messages beside the ECC-leaf ones, in fields with no type numbers yet (that both sets are exchanged is the owner's ruling, not provisional) | the two sessions of `commitment_signed` | CL2 |
+| 15 | The hybrid-leaf signatures for a closing transaction travel in the closing messages beside the ECC-leaf ones, each transaction's hybrid set as one value in type 45, 46 or 47, with the second session's nonces in types 48 and 62 (that both sets are exchanged is the owner's ruling, not provisional; the fields are resolution 3 of section 4) | the two sessions of `commitment_signed` | CL2 |
 | 16 | The obscured commitment number uses the 67-byte `payment_basepoint`s | BOLT 3 | CT2 |
 | 17 | `announce_channel` is allowed when pq-lightning-gossip is in use, and duplicate `pq_funding_key`s are refused | none | MO5, MO9 |
 | 18 | The per-commitment point is the secret times the P-521 generator | BOLT 3 | KY2 |
@@ -44,7 +44,7 @@ are documents 2, 3 and 4.
 | 22 | `pq_htlc_key` is derived from the seed, the commitment number and a hash of the commitment's contents other than the SHRINCS HTLC keys (the owner's direction to close the gap) | none | KY9 |
 | 23 | The remote node's direct HTLC spends are signed by its fixed `pq_payment_key` (the owner's direction) | none | KY11, HT3 |
 | 24 | Leaf *i* of each per-commitment HTLC key signs the *i*-th HTLC output's second-level transaction | BOLT 2's order of `htlc_signature` | KY8, KY10, MC5 |
-| 25 | Once ECC leaves are disabled, the hybrid session of a close takes over PR 1330's closing nonce and signature fields, with one SHRINCS signature beside each partial signature | PR 1330 | CL3 |
+| 25 | Once ECC leaves are disabled, a close carries the hybrid fields of row 15 under the same type numbers and the ECC-leaf fields are absent (until 2026-12-12 this row had the hybrid session take over PR 1330's fields) | the ECC-leaf fields of `commitment_signed`, document 3 rule MD3 | CL3 |
 | 26 | Which unused reserved leaf a node takes is its own choice | none | LF5 |
 | 27 | The PTLC scripts, the PTLC-claim transaction and its output, and the claim leaf with the two keys in the other order | the HTLC leaves of D3 sections 4.4 and 4.5 | PT7 to PT13 |
 | 28 | The hybrid claim leaf holds no SHRINCS key of the owner | none | PT9 |
@@ -53,6 +53,7 @@ are documents 2, 3 and 4.
 | 31 | A stateful commitment signature for commitment *n* uses leaf *n* and no other, and a stateless one, in the cases of LF7 and LF8, uses no leaf (resolution 1 of section 4) | the rulings of 2026-12-07 and 2026-12-11, read together | C4, MC3 |
 | 32 | A SHRINCS signature takes the sighash flags of a P-521 signature, so the remote node's SHRINCS signature on a second-level transaction is `SIGHASH_SINGLE\|SIGHASH_ANYONECANPAY` (resolution 2 of section 4) | PR 1330's flags for its HTLC signatures | BL6, HT6, MC5 |
 | 33 | The size tables take both per-commitment HTLC keys at depth 7, 128 leaves and 644 bytes a signature (resolution 5 of section 4) | rule KY10, and the 70 HTLCs that fit one message | KY10, appendix A section 1 |
+| 34 | `turn_unfinished` is TLV type 74 of `channel_reestablish`, a flag with no value, present when set (resolution 6 of section 4) | BOLT 2's `require_confirmed_inputs`, a TLV with no value (recalled, not re-read) | E2, ME2 |
 
 ## 2. Open points
 

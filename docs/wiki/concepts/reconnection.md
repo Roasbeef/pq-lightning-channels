@@ -10,8 +10,9 @@ sources: [docs/spec/01-turn-protocol.md, chanfsm/README.md, pmodel/README.md, tl
 On any disconnection or restart a node continues from its persisted state and
 discards the rest: an unsigned turn, an outstanding `update_noop`, and which
 node held a resting turn (rule E1). Each node then sends `channel_reestablish`
-with two BOLT 2 counters and the `turn_unfinished` field (rule E2), and
-decides from its persisted record and the peer's message, by the table in the
+with two BOLT 2 counters and the `turn_unfinished` field (rule E2; on the
+wire a TLV of type 74 with no value, present when set, the number a
+placeholder), and decides from its persisted record and the peer's message, by the table in the
 spec's section 7 (rules E3 to E7). Each persisted record has a case: a signed
 turn resumes and either replays or awaits, an answered turn resends what the
 peer lacks, and a resting node resends the `revoke_and_ack` that ended its turn

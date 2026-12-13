@@ -235,10 +235,17 @@ The base is PR 1330's use of `open_channel`, `accept_channel`,
 `closing_sig`. The update messages, `update_noop` and `yield` are in the turn
 protocol.
 
-Every type number is a placeholder. Types 2, 4, 6, 8 and 22 are the simple
-taproot channels BOLT's numbers for the same roles, kept with P-521 lengths.
-The numbers from 40 up are free choices made here. All are provisional. The
-last column names the field's codec in
+A TLV type number belongs to one message's TLV stream. The table below holds
+the types of every message but the three closing messages, and a number in it
+means the same in each message that carries it, as PR 1330 arranges its own
+types. `shutdown`, `closing_complete` and `closing_sig` number their own
+streams, as they do in PR 1330, and are in [section
+4.1](#41-the-closing-messages).
+
+Every type number is a placeholder. Types 2, 4 and 22 are the simple taproot
+channels BOLT's numbers for the same roles, kept with P-521 lengths. The
+numbers from 40 up are free choices made here. All are provisional. The last
+column names the field's codec in
 [`Fields.lean`](../formal/chain/PqChain/Wire/Fields.lean); each satisfies the
 round-trip and canonical-decoding laws (`instCodecField`), and the encodings
 of its values are those of [`Prim.lean`](../formal/chain/PqChain/Wire/Prim.lean).
@@ -248,8 +255,6 @@ of its values are those of [`Prim.lean`](../formal/chain/PqChain/Wire/Prim.lean)
 |---:|---|---|---|---|
 | 2 | `partial_signature_with_nonce` | `66*byte` partial signature, `134*byte` public nonce, for `funding_ecc` | `funding_created`, `funding_signed`, `commitment_signed` | `PartialSignatureWithNonce` |
 | 4 | `next_local_nonce` | `134*byte` public nonce, for `funding_ecc` | `open_channel`, `accept_channel`, `channel_ready` | `NextLocalNonce` |
-| 6 | `partial_signature` | `66*byte` partial signature | `closing_sig` (inside its own TLVs) | `PartialSignature` |
-| 8 | `shutdown_nonce` | `134*byte` public nonce | `shutdown` | `ShutdownNonce` |
 | 22 | `next_local_nonces` | a list of entries, each `32*byte` `funding_txid` and `134*byte` public nonce, for `funding_ecc` | `revoke_and_ack`, `channel_reestablish` | `NextLocalNonces` |
 | 40 | `p521_channel_keys` | six `point521`, 67 bytes each: `funding_pubkey`, `revocation_basepoint`, `payment_basepoint`, `delayed_payment_basepoint`, `htlc_basepoint`, `first_per_commitment_point` | `open_channel`, `accept_channel` | `P521ChannelKeysTlv` |
 | 42 | `pq_channel_keys` | four `48*byte` keys: `pq_funding_key`, `pq_revocation_key`, `pq_delayed_key`, `pq_payment_key`, then `byte` `pq_funding_depth` | `open_channel`, `accept_channel` | `PqChannelKeysTlv` |
@@ -264,6 +269,7 @@ of its values are those of [`Prim.lean`](../formal/chain/PqChain/Wire/Prim.lean)
 | 60 | `next_hybrid_nonce` | as type 4, for `funding_hybrid` | `open_channel`, `accept_channel`, `channel_ready` | `NextHybridNonce` |
 | 62 | `next_hybrid_nonces` | as type 22, for `funding_hybrid` | `revoke_and_ack`, `channel_reestablish` | `NextHybridNonces` |
 | 64 | `hybrid_p521_htlc_signatures` | `num*132*byte`, for the hybrid two-key leaves | `commitment_signed` | `HybridP521HtlcSignatures` |
+| 74 | `turn_unfinished` | no bytes: a flag, present when set (turn protocol, rule E2) | `channel_reestablish` | `TurnUnfinished` |
 
 BOLT 2's fixed fields that hold a secp256k1 point or signature have no meaning
 in this channel type. Provisional: a sender sets each such field to zero bytes
@@ -275,10 +281,12 @@ and a receiver ignores it, as the simple taproot channels BOLT does with the
 `my_current_per_commitment_point` of `channel_reestablish`. Whether the channel
 type should define new messages instead is open (open point 10).
 
-In the requirements below, "the ECC-leaf fields" are types 2, 4, 22 and 54: the
-signatures and nonces that serve ECC leaves only. Every other field is needed
-while the channel lives, including the P-521 keys and the hybrid-leaf MuSig2
-fields. When ECC leaves are disabled the ECC-leaf fields are absent ([document
+In the requirements below, "the ECC-leaf fields" are types 2, 4, 22 and 54 of
+the table above, and in the closing messages type 8 of `shutdown` and types 5,
+6, 7 and 22 of `closing_complete` and `closing_sig`: the signatures and nonces
+that serve ECC leaves only. Every other field is needed while the channel
+lives, including the P-521 keys and the hybrid-leaf MuSig2 fields. When ECC
+leaves are disabled the ECC-leaf fields are absent ([document
 3, section 9](03-transactions-and-scripts.md#9-ecc-leaves-enabled-and-disabled)).
 The requirements are written for ECC leaves enabled. The turn protocol's
 ECC-leaf signatures of `commitment_signed` are the ECC-leaf fields, and its
@@ -287,12 +295,66 @@ hybrid-leaf signatures are types 50, 52, 56, 58 and 64.
 The TLV sets of `open_channel` and `accept_channel` (`OpenChannelTlvs`),
 `funding_created` and `funding_signed` (`FundingCreatedTlvs`),
 `channel_ready` (`ChannelReadyTlvs`), `commitment_signed`
-(`CommitmentSignedTlvs`), `revoke_and_ack` (`RevokeAndAckTlvs`) and
-`channel_reestablish` (`ChannelReestablishTlvs`) are schemas in
+(`CommitmentSignedTlvs`), `revoke_and_ack` (`RevokeAndAckTlvs`),
+`channel_reestablish` (`ChannelReestablishTlvs`), `shutdown` (`ShutdownTlvs`),
+`closing_complete` (`ClosingCompleteTlvs`) and `closing_sig`
+(`ClosingSigTlvs`) are schemas in
 [`Messages.lean`](../formal/chain/PqChain/Wire/Messages.lean), each carrying
-its round-trip proof. The closing messages' TLV sets are not modelled. Where
-this text is silent on the encoding, the choices the Lean package made are
-listed in [its README](../formal/chain/README.md#choices-where-the-spec-is-silent-or-ambiguous).
+its round-trip proof. Where this text is silent on the encoding, the choices
+the Lean package made are listed in [its
+README](../formal/chain/README.md#choices-where-the-spec-is-silent-or-ambiguous).
+
+### 4.1 The closing messages
+
+The types 5, 6, 7 and 8, and the 22 of `closing_sig`, are PR 1330's numbers
+for the same roles, with P-521 lengths. The others are free choices made here:
+each hybrid field is the number of its ECC-leaf field plus 40. All are
+placeholders and provisional. A number here is read in its own message: type
+22 is `next_closee_nonce` in `closing_sig` and `next_local_nonces` in
+`revoke_and_ack`, and type 6 holds 200 bytes in `closing_complete` and 66 in
+`closing_sig`.
+
+`shutdown` carries the sender's closee nonces, one for each funding leaf:
+
+| Type | Name | Data | Lean |
+|---:|---|---|---|
+| 8 | `shutdown_nonce` | `134*byte` public nonce, for `funding_ecc` | `ShutdownNonce` |
+| 48 | `shutdown_hybrid_nonce` | `134*byte` public nonce, for `funding_hybrid` | `ShutdownHybridNonce` |
+
+`closing_complete` and `closing_sig` name the closing transaction a signature
+is for by the type that carries it, as PR 1330 does: `closer_no_closee`,
+`no_closer_closee` and `closer_and_closee`, for a transaction with the
+closer's output only, the closee's only, or both. In `closing_complete`, from
+the closer:
+
+| Type | Name | Data | Lean |
+|---:|---|---|---|
+| 5 | `closer_no_closee` | `66*byte` partial signature and `134*byte` closer nonce, for `funding_ecc` | `CloserSig 5` |
+| 6 | `no_closer_closee` | as type 5 | `CloserSig 6` |
+| 7 | `closer_and_closee` | as type 5 | `CloserSig 7` |
+| 45 | `hybrid_closer_no_closee` | the hybrid set for the transaction of type 5: `66*byte` partial signature and `134*byte` closer nonce for `funding_hybrid`, then the closer's SHRINCS signature, which runs to the end of the value | `HybridCloserSigField 45` |
+| 46 | `hybrid_no_closer_closee` | as type 45, for the transaction of type 6 | `HybridCloserSigField 46` |
+| 47 | `hybrid_closer_and_closee` | as type 45, for the transaction of type 7 | `HybridCloserSigField 47` |
+
+In `closing_sig`, from the closee:
+
+| Type | Name | Data | Lean |
+|---:|---|---|---|
+| 5 | `closer_no_closee` | `66*byte` partial signature, for `funding_ecc` | `CloseeSig 5` |
+| 6 | `no_closer_closee` | as type 5 | `CloseeSig 6` |
+| 7 | `closer_and_closee` | as type 5 | `CloseeSig 7` |
+| 22 | `next_closee_nonce` | `134*byte` public nonce, for `funding_ecc` | `NextCloseeNonce` |
+| 45 | `hybrid_closer_no_closee` | the hybrid set for the transaction of type 5: `66*byte` partial signature for `funding_hybrid`, then the closee's SHRINCS signature, which runs to the end of the value | `HybridCloseeSigField 45` |
+| 46 | `hybrid_no_closer_closee` | as type 45, for the transaction of type 6 | `HybridCloseeSigField 46` |
+| 47 | `hybrid_closer_and_closee` | as type 45, for the transaction of type 7 | `HybridCloseeSigField 47` |
+| 62 | `next_closee_hybrid_nonce` | `134*byte` public nonce, for `funding_hybrid` | `NextCloseeHybridNonce` |
+
+A hybrid set is one value so that its MuSig2 part and its SHRINCS signature
+cannot be sent apart. With an 854-byte SHRINCS signature the closer's set is
+1,054 bytes and the closee's 920, and with a stateless one they are 5,977 and
+5,843 (`HybridCloserSig.encode_length` and `HybridCloseeSig.encode_length` in
+`Fields.lean`, with the sizes of the [README](README.md#encodings)). The
+requirements are in [section 9](#9-cooperative-close).
 
 ## 5. Channel establishment
 
@@ -500,15 +562,18 @@ The receiver:
 
 ## 8. `channel_reestablish`
 
-It carries BOLT 2's two counters, the turn protocol's `turn_unfinished` (rule
-E2), `next_local_nonces` and `next_hybrid_nonces`. What the counters mean, and
-what each node retransmits, is the turn protocol's section 7, with its models.
+It carries BOLT 2's two counters, `next_local_nonces`, `next_hybrid_nonces`
+and, when the sender's turn is unfinished, the turn protocol's
+`turn_unfinished` (rule E2), a TLV of type 74 with no value. What the counters
+and the flag mean, and what each node retransmits, is the turn protocol's
+section 7, with its models.
 
 - **ME1.** The sender MUST set the two nonce lists to its verification nonces
   for the commitment numbered `next_commitment_number`, and they MUST be the
   nonces it sent for that commitment before (rules KY13 and MC8). Provisional.
 - **ME2.** The receiver MUST fail the channel if a nonce list is absent or
-  malformed.
+  malformed, or if `turn_unfinished` is present with a value that is not
+  empty.
 - **ME3.** What is retransmitted, and by whom, is the turn protocol's table of
   rules E3 to E7. A retransmitted `revoke_and_ack` or `commitment_signed` is
   the original message.
@@ -519,31 +584,45 @@ and open point 8).
 
 ## 9. Cooperative close
 
-No formal model yet. The base is PR 1330's use of `shutdown`,
-`closing_complete` and `closing_sig`, the simplified close with RBF.
+No formal model yet of the flow. The base is PR 1330's use of `shutdown`,
+`closing_complete` and `closing_sig`, the simplified close with RBF. The
+fields are those of [section 4.1](#41-the-closing-messages), and their TLV
+sets are Lean schemas (`ShutdownTlvs`, `ClosingCompleteTlvs`,
+`ClosingSigTlvs`), which check lengths and nothing else.
 
 - **CL1.** While ECC leaves are enabled, a closing transaction spends the
   funding output through `funding_ecc` with one MuSig2 signature. The messages
   are PR 1330's with P-521 sizes: `shutdown` carries `shutdown_nonce`, 134
-  bytes. `closing_complete` carries a `partial_signature_with_nonce`, 200
-  bytes, in PR 1330's TLV types 5, 6 and 7. `closing_sig` carries a 66-byte
+  bytes, in type 8. `closing_complete` carries a partial signature with the
+  closer's nonce, 200 bytes, in PR 1330's TLV types 5, 6 and 7, one for each
+  closing transaction the closer signs. `closing_sig` carries a 66-byte
   partial signature in the same types and `next_closee_nonce`, 134 bytes, in
-  type 22. The nonce rotation is PR 1330's. The lengths are arithmetic from
-  the libp521 draft's sizes.
+  type 22. The nonce rotation is PR 1330's: the closee's nonce for the first
+  closing transaction is its `shutdown_nonce`, and for each later one the
+  `next_closee_nonce` of its previous `closing_sig`. The lengths are
+  arithmetic from the libp521 draft's sizes.
 - **CL2.** While ECC leaves are enabled, the nodes also exchange the
   hybrid-leaf signatures for every closing transaction they sign (an owner's
   ruling, 2026-12-11: the signatures are exchanged on close as on an update,
   and kept off chain unless they are needed). Beside each ECC-leaf partial
-  signature it sends, in `closing_complete` or `closing_sig`, a node sends a
-  second MuSig2 partial signature made for the leaf `funding_hybrid`, with
-  its own nonces, and a SHRINCS signature of its `pq_funding_key` over the
-  same closing transaction. The second session needs a second nonce wherever
-  CL1 carries one. The fields that carry the hybrid set have no type numbers
-  yet. The nodes expect to publish the closing transaction through
-  `funding_ecc`.
+  signature it sends, in `closing_complete` or `closing_sig`, a node sends
+  the hybrid set for the same closing transaction: a second MuSig2 partial
+  signature made for the leaf `funding_hybrid`, with its own nonces, and a
+  SHRINCS signature of its `pq_funding_key`. The set travels in type 45, 46
+  or 47, the type of the ECC-leaf signature plus 40. The second session has
+  a second nonce wherever CL1 carries one: `shutdown_hybrid_nonce` in
+  `shutdown`, the closer's nonce inside its hybrid set, and
+  `next_closee_hybrid_nonce` in `closing_sig`, rotated as in CL1. A node
+  MUST send both for a transaction or neither, and a receiver MUST NOT
+  accept a closing signature for one leaf without the other for the same
+  transaction, as rule MD1 requires of an update. The type numbers and the
+  layout of the set are provisional. The nodes expect to publish the closing
+  transaction through `funding_ecc`.
 - **CL3.** When ECC leaves are disabled, a closing transaction spends the
   funding output through `funding_hybrid`. The nodes send the hybrid-leaf
-  signatures of CL2 and no longer send the ECC-leaf ones.
+  fields of CL2 under the same type numbers and no longer send the ECC-leaf
+  fields: type 8 of `shutdown`, and types 5, 6, 7 and 22 of the two closing
+  messages.
 - **CL4.** Each SHRINCS closing signature uses one reserved leaf (rules LF3
   and LF5), whether the node signs as closer or as closee, for each
   transaction and each fee it signs, and whether or not ECC leaves are
@@ -579,5 +658,5 @@ and packages it touches. "Rulings" means the owner's rulings of 2026-12-11.
 | MF1 to MF7 | "The funding output" | S2, and leaf 0 of section 2 | `chansig`, `pqsig` sign a digest | field lengths: `FundingCreatedTlvs` |
 | MC1 to MC10 | "What is signed on each update" | C1 to C8, S2, E3, E4 | `chansig`, `pqsig`, `chanfsm.Seal` | encoding and size: `CommitmentSigned.encode_length`, `htlc_capacity`; order: the turn protocol's models |
 | MV1 to MV4 | "Keys", "The revocation hash" | R1 to R3 | none | field lengths: `RevokeAndAckTlvs` |
-| ME1 to ME3 | "The update protocol" | E2 to E8 | `ledger`, `chanfsm` for the counters and `turn_unfinished` | counters: the turn protocol's models; nonce lists: `ChannelReestablishTlvs` |
-| CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none | none |
+| ME1 to ME3 | "The update protocol" | E2 to E8 | `ledger`, `chanfsm` for the counters and `turn_unfinished` | counters and the flag: the turn protocol's models; nonce lists and the flag's bytes: `ChannelReestablishTlvs` |
+| CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none | field lengths: `ShutdownTlvs`, `ClosingCompleteTlvs`, `ClosingSigTlvs` |
