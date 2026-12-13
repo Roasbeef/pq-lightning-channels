@@ -26,7 +26,7 @@ that proposal.
 |---|---|---|---|---|
 | [1. The turn protocol](01-turn-protocol.md) | Who may send what, persistence, reconnection, properties P1 to P9 | G, U, C, R, N, S, E | `ledger`, `chanfsm` | TLA+, P, Lean (one node) |
 | [2. Funding and messages](02-funding-and-messages.md) | Feature bit, keys, the funding key's leaves, TLVs, channel establishment, `commitment_signed`, `revoke_and_ack`, reestablish, cooperative close | FB, KY, LF, MO, MF, MR, MC, MV, ME, CL | no | Lean codecs and sizes; LF1 and LF2 through the turn protocol's models |
-| [3. Transactions and scripts](03-transactions-and-scripts.md) | Base-layer forms, every output tree and transaction, witnesses, what each signature covers, force close, ECC leaves enabled and disabled | BL, FO, CT, HT, SG, FC, MD | no | none yet |
+| [3. Transactions and scripts](03-transactions-and-scripts.md) | Base-layer forms, every output tree and transaction, witnesses, what each signature covers, force close, ECC leaves enabled and disabled | BL, FO, CT, HT, SG, FC, MD | no | Lean: every tree with a spend theorem, every transaction, script lengths and sizes, on a model of the base layer |
 | [4. PTLCs](04-ptlcs.md) | PTLCs, as changes to documents 1 to 3 | PT | the lock kind only | the lock kind in the turn protocol's models; Lean codecs and sizes |
 | [Appendix A. Sizes](appendix-sizes.md) | Every witness, transaction and message size, with its method | none | no | Lean theorems for `commitment_signed` |
 | [Appendix B. Open](appendix-open.md) | The provisional choices, the open points and the resolutions of 2026-12-12 | none | | |

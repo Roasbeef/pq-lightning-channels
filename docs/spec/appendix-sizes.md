@@ -48,6 +48,24 @@ a figure kept from an earlier edition that no rule gives, and the other sizes
 as 853 and 645 ([appendix B, resolutions 4 and
 5](appendix-open.md#4-resolutions-of-2026-12-12)).
 
+**What Lean computes.** The [Lean package on btclean](../formal/chain/README.md)
+restates this method as a function and reproduces every row of sections 2, 3
+and 5 from the sizes assumed here (`PqChain.Script.Spec`, `PqChain.Tx.Spec`),
+so the arithmetic of the tables is checked. It also computes the sizes of the
+transactions its builders return under the base-layer model
+(`PqChain.Script.Model`), and those are larger than the tables in two ways,
+which the tables do not yet count. A SHRINCS item carries one sighash byte in
+the model, as rule BL6 now assumes, so each SHRINCS signature is one byte
+longer. A P-521 signature with a sighash flag other than the default is 133
+bytes, and rules HT6 and PT13 require such a flag for the remote node's
+second-level signature and the owner's PTLC-claim signature. No ECC-leaf
+transaction size changes. The largest differences are 3 bytes of witness
+(the hybrid second-level spends, 1,896 against 1,899) and 2 vB (open then
+force close, stateful: 2,225 against 2,227). The package's README has both
+columns for every row. Whether the tables should move to the model's figures
+is open, since it depends on the base layer's sighash encoding (open point
+1).
+
 ## 2. Witness sizes
 
 Funding output:

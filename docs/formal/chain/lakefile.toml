@@ -6,7 +6,7 @@ defaultTargets = ["PqChain"]
 [[require]]
 name = "btclean"
 git = "https://github.com/Roasbeef/btclean.git"
-rev = "57cb0a04efc5fef8009c9475c7d014dc83367f96"
+rev = "ada695cf8cef065c33920a4da67a8409c498e04a"
 
 [[lean_lib]]
 name = "PqChain"

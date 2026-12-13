@@ -8,3 +8,17 @@ import PqChain.Wire.CommitmentSigned
 import PqChain.Wire.Sizes
 import PqChain.Wire.Tests
 import PqChain.Wire.Axioms
+import PqChain.Script.Frags
+import PqChain.Script.Keys
+import PqChain.Script.Trees
+import PqChain.Script.Spend
+import PqChain.Script.ToRemote
+import PqChain.Script.HtlcLeaves
+import PqChain.Script.HtlcTree
+import PqChain.Script.Outputs
+import PqChain.Script.Sizes
+import PqChain.Tx.Build
+import PqChain.Tx.Channel
+import PqChain.Tx.Sizes
+import PqChain.Tx.Tests
+import PqChain.Script.Axioms

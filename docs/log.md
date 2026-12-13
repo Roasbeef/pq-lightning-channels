@@ -625,3 +625,26 @@ split, which reports fifteen more bodies as changed than it did before (BL6,
 C4, CL1, CL2, CL3, E2, HT6, KY10, LF6, LF8, MC3, MC5, ME2, SG2, U4); LF7
 changed as well and was already counted for a cross-reference. No Go code and no TLA+, P or Lean
 ledger model changed. `make check` exits 0. No mermaid diagram changed.
+
+## [2026-12-12] change | Every output tree and transaction in Lean
+
+The Lean package on btclean now states every output tree of the channel
+(`PqChain.Script`) and every transaction (`PqChain.Tx`) on the base-layer
+model that merged into btclean (pinned at `ada695c`). Each tree has a
+theorem saying exactly which spends the model's rule accepts, under a
+binding hypothesis on the tree's hashes, and one for the rule with ECC leaves
+disabled. `make chain` exits 0 (2133 jobs) and `make check` exits 0 on a
+rerun. Nothing in it is about security.
+
+Every script and proof length of the spec matches. Lean reproduces every row
+of the witness and transaction tables from the sizes the appendix assumes.
+The sizes of the transactions the model builds are larger by one byte for
+each SHRINCS signature (a sighash byte, rule BL6) and one byte for each
+P-521 signature with a non-default sighash flag (rules HT6 and PT13).
+Appendix A says so and keeps its tables, and document 3 now says what the
+Lean package covers. Found while building: the anchor rule CT9 does not say
+what happens to a trimmed sum above 240 satoshi, and the spec gives no
+version, lock time or sequence for the funding, closing and sweep
+transactions. Every theorem that mentions the base-layer rule inherits one
+`bv_decide` certificate axiom from btclean's `CompactSize`, which the audit
+lists.
