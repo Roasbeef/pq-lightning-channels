@@ -9,6 +9,7 @@ describe them.
 ## Start here
 
 - [Overview](wiki/overview.md): what the channel type is, how it fits the stack, what exists, and where to read next.
+- [The formal README](formal/README.md): what is specified, what a machine checks, how the layers are tied to each other, the headline results, what is not covered, and the commands that check each layer.
 - [Open questions](wiki/open-questions.md): what is undecided, built or unverified, with the issue that tracks each, and the contradictions found.
 
 ## Handoffs and record
@@ -23,7 +24,7 @@ describe them.
 - [Spec README](spec/README.md): the four documents of the spec and two appendices, how rules are numbered, the standing of each kind of evidence, and a table from each formal artifact to the rules it covers.
 - [Spec 1, the turn protocol](spec/01-turn-protocol.md): the normative rules G, U, C, R, N, S and E, the reconnection table, properties P1 to P9 with the TLA+, P and Lean names, and the rule map.
 - [Spec 2, funding and messages](spec/02-funding-and-messages.md): the feature bit, the keys, the funding key's leaves and reserve, the TLV fields with their Lean codecs, channel establishment, `commitment_signed`, `revoke_and_ack`, reestablish and cooperative close.
-- [Spec 3, transactions and scripts](spec/03-transactions-and-scripts.md): the base-layer assumptions, every output tree and transaction, the witnesses, what each signature covers, force close, and ECC leaves enabled and disabled. No formal model yet.
+- [Spec 3, transactions and scripts](spec/03-transactions-and-scripts.md): the base-layer assumptions, every output tree and transaction, the witnesses, what each signature covers, force close, and ECC leaves enabled and disabled. Its trees and transactions are stated in Lean against a model of the base layer.
 - [Spec 4, PTLCs](spec/04-ptlcs.md): PTLCs written as changes to specs 1 to 3, then the PTLC-claim transaction and a forwarding walk-through.
 - [Spec appendix A, sizes](spec/appendix-sizes.md): every witness, transaction and `commitment_signed` size, with its method and the Lean theorems.
 - [Spec appendix B, open](spec/appendix-open.md): the provisional choices, the open points, and what the turn protocol leaves out.
