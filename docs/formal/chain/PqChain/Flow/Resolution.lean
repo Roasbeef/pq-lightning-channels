@@ -68,11 +68,17 @@ import PqChain.Props.Tests
     revocation basepoint secret is rule KY1, which is not modelled, so
     nothing here connects the secret of `update_hands_over` to the ECC
     revocation leaf. The hybrid leaf checks the secret itself.
-  * **The current commitment is not marked.** Nothing stops a `punish`
-    step on an output of a commitment that was not revoked: the step is
-    refused only if its material makes no accepted witness.
-    `PqChain.Props.Unrevoked.not_revocation` is the statement for that
-    case, in its witness-content form.
+  * **A current commitment and the ECC revocation leaf.**
+    `forceClose_unrevoked` says that no secret the channel holds hashes to
+    the `per_commitment_hash` of a published current commitment, in every
+    state a run reaches (`Run.current_unrevoked`). So a `punish` step on
+    its outputs through the hybrid leaf needs a preimage that was not
+    handed over. Through the ECC leaf the step needs only a signature
+    under `revocation_pubkey`, and the machine refuses it only if the
+    material makes none: that the key's private half is not known before
+    the secret is handed over is rule KY1 and discrete logarithms, neither
+    modelled. `PqChain.Props.Unrevoked.not_revocation` is the statement
+    for that case, in its witness-content form.
 -/
 
 namespace PqChain.Flow
@@ -302,8 +308,9 @@ def Action.Takes (rule : Rule) (ctx : SpendContext) (wit : List (List UInt8)) :
   | .punish .., .entry k e => Revocation k rule ctx (e.tree k) wit
   | _, _ => True
 
-variable {unspent : List Slot} {i : Nat} {version lockTime sequence : UInt32} {hybrid : Bool}
-  {material : Mat} {out : TxOut} {m : Move} {t : Tx}
+variable {unspent : List Slot} {spent : List OutPoint} {i : Nat}
+  {version lockTime sequence : UInt32} {hybrid : Bool} {material : Mat} {out : TxOut} {m : Move}
+  {t : Tx}
 
 /-- The spend of the one input of a step's transaction. -/
 abbrev spendOf (rule : Rule) (slot : Slot) (t : Tx) : SpendContext :=
@@ -526,12 +533,13 @@ or `OwnerSuccess` for `secondLevel`, `RemoteSuccess`, `RemoteTimeout`,
 
 Hypothesis: the step exists. No binding hypothesis: the leaf comes from
 the builder's choice of index. -/
-theorem fire_path {a : Action} (h : fire rule (.published unspent) a = some m)
+theorem fire_path {a : Action} (h : fire rule ⟨.published unspent, spent⟩ a = some m)
     (ht : m.tx = some t) :
     ∃ slot, m.spends = [slot] ∧
       a.Takes rule (spendOf rule slot t) (t.inputWitness 0) slot.kind := by
+  replace h : step rule (.published unspent) a = some m := (fire_step h).1
   cases a with
-  | fund | update | close | forceClose | publishRevoked => simp [fire] at h
+  | fund | update | close | forceClose | publishRevoked => simp [step] at h
   | sweepLocal i version lockTime hybrid material out =>
     obtain ⟨slot, k, value, hs, hk, hp⟩ := sweepLocal_path h ht
     exact ⟨slot, hs, by rw [hk]; exact hp⟩
@@ -586,18 +594,19 @@ for each of the two commitments the step revoked, a secret that hashes to
 that commitment's `per_commitment_hash`. Everything it held before, it
 still holds. -/
 theorem update_hands_over {opener acceptor : Commitment} {openerSecret acceptorSecret : List UInt8}
-    (h : fire rule (.funded ch) (.update opener acceptor openerSecret acceptorSecret) = some m) :
+    (h : fire rule ⟨.funded ch, spent⟩ (.update opener acceptor openerSecret acceptorSecret) =
+      some m) :
     ∃ ch', m.next = .funded ch' ∧ m.tx = none ∧ ch'.opener = opener ∧ ch'.acceptor = acceptor ∧
       (⟨ch.opener, openerSecret⟩ : Revoked) ∈ ch'.revoked ∧
       (⟨ch.acceptor, acceptorSecret⟩ : Revoked) ∈ ch'.revoked ∧
       Channel.Reveals ch.opener openerSecret ∧ Channel.Reveals ch.acceptor acceptorSecret ∧
       ∀ r ∈ ch.revoked, r ∈ ch'.revoked := by
-  have hu : ch.updated opener acceptor openerSecret acceptorSecret = some m := h
+  have hu : ch.updated opener acceptor openerSecret acceptorSecret = some m := (fire_step h).1
   unfold Channel.updated at hu
   split at hu
   · rename_i hg
     cases hu
-    exact ⟨_, rfl, rfl, rfl, rfl, by simp, by simp, hg.2.2.1, hg.2.2.2, fun r hr => by simp [hr]⟩
+    exact ⟨_, rfl, rfl, rfl, rfl, by simp, by simp, hg.2.2.1, hg.2.2.2.1, fun r hr => by simp [hr]⟩
   · cases hu
 
 /-- The outputs of a commitment that have revocation leaves carry the
@@ -625,10 +634,11 @@ every output of the next state that has revocation leaves has
 `per_commitment_hash` equal to the SHA-256 of `r.secret`, the secret its
 owner handed over in the `update` step that revoked it. -/
 theorem publishRevoked_secret {n leaf : Nat} (hwf : ch.Wf)
-    (h : fire rule (.funded ch) (.publishRevoked n leaf material) = some m) :
+    (h : fire rule ⟨.funded ch, spent⟩ (.publishRevoked n leaf material) = some m) :
     ∃ r, ch.revoked[n]? = some r ∧ ∀ slot ∈ m.next.slots, ∀ k,
       slot.kind.commitKeys = some k → Sha256.sha256 r.secret = k.perCommitmentHash.1 := by
-  have hp : (ch.revoked[n]?.bind fun r => ch.publish rule r.commitment leaf material) = some m := h
+  have hp : (ch.revoked[n]?.bind fun r => ch.publish rule r.commitment leaf material) = some m :=
+    (fire_step h).1
   simp only [Option.bind_eq_some_iff] at hp
   obtain ⟨r, hr, hp⟩ := hp
   simp only [Channel.publish, Option.map_eq_some_iff] at hp
@@ -636,7 +646,7 @@ theorem publishRevoked_secret {n leaf : Nat} (hwf : ch.Wf)
   refine ⟨r, hr, ?_⟩
   intro slot hslot k hk
   rw [slots_commitKeys hslot hk]
-  exact (hwf.2.2 r (List.mem_of_getElem? hr)).2
+  exact (hwf.revoked r (List.mem_of_getElem? hr)).2
 
 /-- **What a `punish` step's witness needs** (FC6). The step spends an
 output with revocation leaves, of a commitment with keys `k`. Its witness
@@ -650,18 +660,71 @@ Hypothesis: the step exists. Nothing here says the signature under
 `revocation_pubkey` can be made from the secret: rule KY1 is not
 modelled. -/
 theorem punish_needs
-    (h : fire rule (.published unspent) (.punish i version lockTime sequence hybrid material out) =
-      some m) (ht : m.tx = some t) :
+    (h : fire rule ⟨.published unspent, spent⟩
+      (.punish i version lockTime sequence hybrid material out) = some m) (ht : m.tx = some t) :
     ∃ slot k, m.spends = [slot] ∧ slot.kind.commitKeys = some k ∧
       (∃ l, (l = k.revokeEcc ∨ l = k.revokeHybrid) ∧ ∃ item ∈ t.inputWitness 0,
         VerifiesP521 rule (spendOf rule slot t) l item k.revocation.1) ∧
       (hybrid = true → RevealsPreimage (t.inputWitness 0) k.perCommitmentHash.1) := by
-  obtain ⟨slot, k, d, hs, hk, -, hsp, hoff⟩ := punish_spends h ht
+  obtain ⟨slot, k, d, hs, hk, -, hsp, hoff⟩ := punish_spends (fire_step h).1 ht
   refine ⟨slot, k, hs, hk, ?_, ?_⟩
   · cases hybrid
     · exact (Revocation.of_ecc (hoff rfl) hsp).p521
     · exact (Revocation.of_hybrid hsp).1.p521
   · rintro rfl
     exact (Revocation.of_hybrid hsp).2
+
+/-! ## A current commitment is not a revoked one -/
+
+/-- The channel of a funded state a run reaches satisfies the channel's
+invariant. -/
+theorem Run.funded_wf {s : State} {ms : List Move} (h : Run rule .start ms s)
+    (hp : s.phase = .funded ch) : ch.Wf := by
+  have hwf := h.wf (show State.start.Wf from trivial)
+  simp only [State.Wf, hp] at hwf
+  exact hwf
+
+/-- **No secret the channel holds is a current commitment's.** In every
+funded state a run from the first state reaches, the two current
+commitments have the same commitment number, every revoked commitment's
+number is below it, and no secret the channel holds hashes to the
+`per_commitment_hash` of a current commitment.
+
+No hypothesis beyond the run: `update` advances each number by one and
+refuses a `per_commitment_hash` the channel has used. -/
+theorem Run.current_unrevoked {s : State} {ms : List Move} (h : Run rule .start ms s)
+    (hp : s.phase = .funded ch) :
+    ch.number ch.acceptor = ch.number ch.opener ∧
+      ∀ r ∈ ch.revoked, ch.number r.commitment < ch.number ch.opener ∧
+        Sha256.sha256 r.secret ≠ Channel.hashOf ch.opener ∧
+        Sha256.sha256 r.secret ≠ Channel.hashOf ch.acceptor := by
+  have hwf := h.funded_wf hp
+  refine ⟨hwf.level, fun r hr => ⟨hwf.below r hr, ?_, ?_⟩⟩
+  · exact fun e => (hwf.unrevoked r hr).1 ((hwf.revoked r hr).2.symm.trans e)
+  · exact fun e => (hwf.unrevoked r hr).2 ((hwf.revoked r hr).2.symm.trans e)
+
+/-- **A current commitment, published, has no secret in the channel.**
+When `forceClose` is a step from a channel that satisfies the invariant,
+no secret the channel holds hashes to the `per_commitment_hash` of an
+output of the next state that has revocation leaves.
+
+With `punish_needs`: a `punish` step on such an output through the hybrid
+leaf needs a preimage of that `per_commitment_hash`, and none of the
+secrets handed over in an `update` is one. Through the ECC leaf it needs
+only a signature under `revocation_pubkey`, and what that key's private
+half follows from is rule KY1, which is not modelled. -/
+theorem forceClose_unrevoked {who : Node} {leaf : Nat} (hwf : ch.Wf)
+    (h : fire rule ⟨.funded ch, spent⟩ (.forceClose who leaf material) = some m) :
+    ∀ slot ∈ m.next.slots, ∀ k, slot.kind.commitKeys = some k →
+      ∀ r ∈ ch.revoked, Sha256.sha256 r.secret ≠ k.perCommitmentHash.1 := by
+  have hp : ch.publish rule (ch.current who) leaf material = some m := (fire_step h).1
+  simp only [Channel.publish, Option.map_eq_some_iff] at hp
+  obtain ⟨t, -, rfl⟩ := hp
+  intro slot hslot k hk r hr e
+  rw [slots_commitKeys hslot hk] at e
+  have hrev : Sha256.sha256 r.secret = Channel.hashOf r.commitment := (hwf.revoked r hr).2
+  cases who
+  · exact (hwf.unrevoked r hr).1 (hrev.symm.trans e)
+  · exact (hwf.unrevoked r hr).2 (hrev.symm.trans e)
 
 end PqChain.Flow

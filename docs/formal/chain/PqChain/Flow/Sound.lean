@@ -27,11 +27,11 @@ import PqChain.Props.Disabled
   not exceed the outputs it spends. `Run.value`: along a run, what the
   channel's unspent outputs held and what wallets added is what the
   channel's unspent outputs hold, what was paid out of the channel and
-  what was left as fee. `Run.whole`: for a whole life, from `unfunded` to
+  what was left as fee. `Run.whole`: for a whole life, from the first state to
   a closed or resolved channel, what wallets put in is what was paid out
   and what was left as fee.
 
-  **3. Lineage.** `Run.lineage`: in every state a run from `unfunded`
+  **3. Lineage.** `Run.lineage`: in every state a run from the first state
   reaches, each unspent output of the channel is an output of a
   transaction of the run. With `Kind.paths` of
   `PqChain/Flow/Resolution.lean` this says what any accepted spend of
@@ -52,7 +52,8 @@ import PqChain.Props.Disabled
     built, leaves none: its broadcaster adds an input (HT6).
   * **An outpoint is a name.** `Run.accepted` says the input names the
     outpoint of an earlier transaction's output. That a chain gives one
-    output to one outpoint is the chain's rule and is not modelled.
+    output to one outpoint is the chain's rule and is not modelled. That
+    no outpoint is spent twice along a run is `Run.no_double_spend`.
 -/
 
 namespace PqChain.Flow
@@ -62,28 +63,40 @@ open PqChain.Script PqChain.Tx PqChain.Props
 
 /-! ## What a reachable channel holds -/
 
-/-- **The channel's invariant.** Both current commitments and every
-revoked one are commitments of this channel, and each revoked commitment
-is held with a secret that hashes to its `per_commitment_hash`. `fund` and
-`update` establish it. -/
-def Channel.Wf (ch : Channel) : Prop :=
-  ch.Admits ch.opener ∧ ch.Admits ch.acceptor ∧
-    ∀ r ∈ ch.revoked, ch.Admits r.commitment ∧ Channel.Reveals r.commitment r.secret
+/-- **The channel's invariant.** `fund` and `update` establish it. -/
+structure Channel.Wf (ch : Channel) : Prop where
+  /-- The opener's current commitment is a commitment of this channel. -/
+  opener : ch.Admits ch.opener
+  /-- The acceptor's current commitment is a commitment of this channel. -/
+  acceptor : ch.Admits ch.acceptor
+  /-- Every revoked commitment is a commitment of this channel, held with
+  a secret that hashes to its `per_commitment_hash`. -/
+  revoked : ∀ r ∈ ch.revoked, ch.Admits r.commitment ∧ Channel.Reveals r.commitment r.secret
+  /-- The two current commitments are the two sides of one state. -/
+  mirror : Mirror ch.opener ch.acceptor
+  /-- The two current commitments have the same commitment number. -/
+  level : ch.number ch.acceptor = ch.number ch.opener
+  /-- Every revoked commitment's number is below the current one. -/
+  below : ∀ r ∈ ch.revoked, ch.number r.commitment < ch.number ch.opener
+  /-- No revoked commitment has the `per_commitment_hash` of a current
+  one. -/
+  unrevoked : ∀ r ∈ ch.revoked,
+    Channel.hashOf r.commitment ≠ Channel.hashOf ch.opener ∧
+      Channel.hashOf r.commitment ≠ Channel.hashOf ch.acceptor
 
-/-- The invariant of a state: that of its channel, when it has one. -/
-def State.Wf : State → Prop
+/-- The invariant of a phase: that of its channel, when it has one. -/
+def Phase.Wf : Phase → Prop
   | .funded ch => ch.Wf
   | _ => True
+
+/-- The invariant of a state: that of its phase. -/
+abbrev State.Wf (s : State) : Prop := s.phase.Wf
 
 /-! ## What a move spends -/
 
 namespace Move
 
 variable (m : Move)
-
-/-- The outpoints a move's transaction spends, in the order of its
-inputs. -/
-def outpoints : List OutPoint := m.spends.map (·.outpoint) ++ m.wallet.map (·.prevout)
 
 /-- The transaction outputs a move's transaction spends, in the order of
 its inputs. -/
@@ -94,7 +107,10 @@ def prevouts (rule : Rule) : List TxOut :=
 anchor. -/
 def trees : List (Option Output) := m.spends.map (·.kind.tree) ++ m.wallet.map fun c => some c.tree
 
-/-- What wallets add to a move's transaction. -/
+/-- What wallets add to a move's transaction: the amounts of the wallet
+coins the action names. A step refuses a coin whose outpoint is an unspent
+channel output or was spent before (`Move.Fresh`), so no amount is counted
+twice along a run. Nothing says a transaction created the coin. -/
 def walletIn : Nat := coinSum m.wallet
 
 /-- What the outputs a move's transaction spends hold. -/
@@ -116,9 +132,10 @@ def paid : Nat := m.outValue - total m.creates
 
 end Move
 
-/-- **What every step satisfies.** `fire_sound` proves it for every step
-from a state that satisfies the channel's invariant. -/
-structure Sound (rule : Rule) (s : State) (m : Move) : Prop where
+/-- **What every step satisfies.** `step_sound_wf` proves it for every row
+of the transition table from a phase that satisfies the channel's
+invariant. -/
+structure Sound (rule : Rule) (s : Phase) (m : Move) : Prop where
   /-- The channel outputs a step spends are unspent in the state it is
   taken from. -/
   spends_mem : ∀ slot ∈ m.spends, slot ∈ s.slots
@@ -208,7 +225,7 @@ theorem assembled {version lockTime : UInt32} {plans : List InputPlan} {outputs 
 /-- A transaction with one input, which spends one unspent output of the
 channel through a leaf of its tree, is a sound step. Every step but
 `fund`, `update` and `bump` is this. -/
-theorem sound_of_single {rule : Rule} {s next : State} {slot : Slot} {creates : List Slot}
+theorem sound_of_single {rule : Rule} {s next : Phase} {slot : Slot} {creates : List Slot}
     {t : Tx} {version lockTime : UInt32} {plan : InputPlan} {outputs : List TxOut}
     (h : assemble version lockTime [plan] outputs = some t) (hmem : slot ∈ s.slots)
     (hprev : plan.prevout = slot.outpoint) (hspent : plan.spent = slot.kind.txOut rule)
@@ -265,10 +282,10 @@ theorem resolve_sound {rule : Rule} {unspent : List Slot} {i : Nat} {slot : Slot
     Sound rule (.published unspent) (resolve unspent i slot creates t) := by
   refine sound_of_single h (List.mem_of_getElem? hget) hprev hspent hwit hcreates hcov hcre ?_ ?_
   · intro x hx
-    simp only [State.slots, List.mem_append] at hx ⊢
+    simp only [Phase.slots, List.mem_append] at hx ⊢
     exact hx.imp_left List.mem_of_mem_eraseIdx
   · have := total_eraseIdx hget
-    simp only [State.value, State.slots, total_append]
+    simp only [Phase.value, Phase.slots, total_append]
     omega
 
 /-- A sweep's one output holds what it holds. -/
@@ -280,8 +297,10 @@ theorem outSum_singleton (out : TxOut) : outSum [out] = out.value.toNat := by
 variable {rule : Rule}
 
 theorem openChannel_sound {version lockTime : UInt32} {coins : List Tx.Coin} {keys : FundingKeys}
-    {value : UInt64} {change : List TxOut} {opener acceptor : Commitment} {m : Move}
-    (h : openChannel rule version lockTime coins keys value change opener acceptor = some m) :
+    {value : UInt64} {factor : Nat} {change : List TxOut} {opener acceptor : Commitment}
+    {m : Move}
+    (h : openChannel rule version lockTime coins keys value factor change opener acceptor =
+      some m) :
     Sound rule .unfunded m ∧ m.next.Wf := by
   simp only [openChannel, Option.bind_eq_some_iff] at h
   obtain ⟨t, ht, h⟩ := h
@@ -289,7 +308,8 @@ theorem openChannel_sound {version lockTime : UInt32} {coins : List Tx.Coin} {ke
   · rename_i hg
     cases h
     obtain ⟨hin, hout⟩ := assembled ht
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg.1, hg.2.1, by simp⟩
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      ⟨hg.1, hg.2.1, by simp, hg.2.2.2.2.2, by rw [hg.2.2.2.1, hg.2.2.2.2.1], by simp, by simp⟩⟩
     · simp
     · intro x hx
       exact .inr hx
@@ -312,12 +332,12 @@ theorem openChannel_sound {version lockTime : UInt32} {coins : List Tx.Coin} {ke
       exact spendTx_accepted ht hact hi (hdepth _ (List.getElem_mem hi))
     · simp only [Move.outValue, Move.inValue, Move.walletIn, hout, total, List.map_nil,
         List.sum_nil]
-      have := hg.2.2
+      have := hg.2.2.1
       simp only [outSum, fundingOut, txOut, List.map_cons, List.sum_cons] at this ⊢
       omega
     · simp [Move.outValue, hout, total, outSum, Slot.value, Channel.slot, Kind.value, fundingOut,
         txOut]
-    · simp [State.value, State.slots, total]
+    · simp [Phase.value, Phase.slots, total]
   · cases h
 
 theorem updated_sound {ch : Channel} {opener acceptor : Commitment}
@@ -328,7 +348,10 @@ theorem updated_sound {ch : Channel} {opener acceptor : Commitment}
   split at h
   · rename_i hg
     cases h
-    refine ⟨⟨by simp, ?_, by simp, ?_, ?_, ?_, ?_, ?_, ?_⟩, hg.1, hg.2.1, ?_⟩
+    obtain ⟨hao, haa, hro, hra, hno, hna, hho, hha, hmir⟩ := hg
+    simp only [Channel.hashes, List.mem_cons, List.mem_map, not_or, not_exists, not_and] at hho hha
+    have hlevel := hwf.level
+    refine ⟨⟨by simp, ?_, by simp, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨hao, haa, ?_, hmir, ?_, ?_, ?_⟩⟩
     · intro x hx
       exact .inl hx
     · intro t ht
@@ -339,13 +362,33 @@ theorem updated_sound {ch : Channel} {opener acceptor : Commitment}
       cases ht
     · simp [Move.outValue]
     · simp [Move.outValue, total]
-    · simp [State.value, State.slots, total, Channel.slot]
+    · simp [Phase.value, Phase.slots, total, Channel.slot]
     · intro r hr
       simp only [List.mem_cons] at hr
       rcases hr with rfl | rfl | hr
-      · exact ⟨hwf.1, hg.2.2.1⟩
-      · exact ⟨hwf.2.1, hg.2.2.2⟩
-      · exact hwf.2.2 r hr
+      · exact ⟨hwf.opener, hro⟩
+      · exact ⟨hwf.acceptor, hra⟩
+      · exact hwf.revoked r hr
+    · show ch.number acceptor = ch.number opener
+      omega
+    · intro r hr
+      show ch.number r.commitment < ch.number opener
+      simp only [List.mem_cons] at hr
+      rcases hr with rfl | rfl | hr
+      · show ch.number ch.opener < ch.number opener
+        omega
+      · show ch.number ch.acceptor < ch.number opener
+        omega
+      · have := hwf.below r hr
+        omega
+    · intro r hr
+      show Channel.hashOf r.commitment ≠ Channel.hashOf opener ∧
+        Channel.hashOf r.commitment ≠ Channel.hashOf acceptor
+      simp only [List.mem_cons] at hr
+      rcases hr with rfl | rfl | hr
+      · exact ⟨fun e => hho.1 e.symm, fun e => hha.1 e.symm⟩
+      · exact ⟨fun e => hho.2.1 e.symm, fun e => hha.2.1 e.symm⟩
+      · exact ⟨fun e => hho.2.2 r hr e, fun e => hha.2.2 r hr e⟩
   · cases h
 
 theorem closed_sound {ch : Channel} {version lockTime sequence : UInt32} {leaf : Nat}
@@ -357,8 +400,8 @@ theorem closed_sound {ch : Channel} {version lockTime sequence : UInt32} {leaf :
   · rename_i hg
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨t, ht, rfl⟩ := h
-    refine ⟨sound_of_single ht (by simp [State.slots]) rfl rfl ?_ (by simp) hg.2.2 (by simp [total])
-      (by simp [State.slots]) (by simp [State.value, State.slots, total]), by simp [State.Wf]⟩
+    refine ⟨sound_of_single ht (by simp [Phase.slots]) rfl rfl ?_ (by simp) hg.2.2 (by simp [total])
+      (by simp [Phase.slots]) (by simp [Phase.value, Phase.slots, total]), by simp [Phase.Wf]⟩
     intro d hd
     cases hd
     exact ⟨leaf, material, rfl⟩
@@ -370,10 +413,10 @@ theorem publish_sound {ch : Channel} {c : Commitment} {leaf : Nat} {material : M
   simp only [Channel.publish, Option.map_eq_some_iff] at h
   obtain ⟨t, ht, rfl⟩ := h
   obtain ⟨hf, hk, hv, htot⟩ := hc
-  refine ⟨sound_of_single ht (by simp [State.slots]) (by simp [spendPlan, Channel.slot, hf])
+  refine ⟨sound_of_single ht (by simp [Phase.slots]) (by simp [spendPlan, Channel.slot, hf])
     (by simp [spendPlan, Channel.slot, Kind.txOut, fundingOut, hk, hv]) ?_
     (fun x hx => c.slots_backed rule hx) ?_ (c.total_slots_le rule _) (fun x hx => .inr hx)
-    (by simp [State.value, State.slots, total, Nat.add_comm]), by simp [State.Wf]⟩
+    (by simp [Phase.value, Phase.slots, total, Nat.add_comm]), by simp [Phase.Wf]⟩
   · intro d hd
     simp only [Channel.slot, Kind.tree, Option.some.injEq] at hd
     subst hd
@@ -394,7 +437,7 @@ theorem sweepLocal_sound {unspent : List Slot} {i : Nat} {version lockTime : UIn
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -415,7 +458,7 @@ theorem sweepRemote_sound {unspent : List Slot} {i : Nat} {version lockTime sequ
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -432,7 +475,7 @@ theorem secondLevel_sound {unspent : List Slot} {i : Nat} {hybrid : Bool} {mater
   · rename_i prevout k e hget
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨t, ht, rfl⟩ := h
-    refine ⟨resolve_sound ht hget rfl rfl ?_ ?_ ?_ ?_, by simp [resolve, State.Wf]⟩
+    refine ⟨resolve_sound ht hget rfl rfl ?_ ?_ ?_ ?_, by simp [resolve, Phase.Wf]⟩
     · intro d hd
       cases hd
       exact ⟨_, material, rfl⟩
@@ -456,7 +499,7 @@ theorem remoteSuccess_sound {unspent : List Slot} {i : Nat} {version lockTime se
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -477,7 +520,7 @@ theorem remoteTimeout_sound {unspent : List Slot} {i : Nat} {version lockTime se
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -494,7 +537,7 @@ theorem ptlcClaim_sound {unspent : List Slot} {i : Nat} {hybrid : Bool} {materia
   · rename_i prevout k amount expiry hget
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨t, ht, rfl⟩ := h
-    refine ⟨resolve_sound ht hget rfl rfl ?_ ?_ ?_ ?_, by simp [resolve, State.Wf]⟩
+    refine ⟨resolve_sound ht hget rfl rfl ?_ ?_ ?_ ?_, by simp [resolve, Phase.Wf]⟩
     · intro d hd
       cases hd
       exact ⟨_, material, rfl⟩
@@ -518,7 +561,7 @@ theorem punish_sound {unspent : List Slot} {i : Nat} {version lockTime sequence 
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -531,7 +574,7 @@ theorem punish_sound {unspent : List Slot} {i : Nat} {version lockTime sequence 
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       refine ⟨resolve_sound ht hget rfl rfl ?_ (by simp) ?_ (by simp [total]),
-        by simp [resolve, State.Wf]⟩
+        by simp [resolve, Phase.Wf]⟩
       · intro d hd
         cases hd
         exact ⟨_, material, rfl⟩
@@ -551,7 +594,7 @@ theorem bump_sound {unspent : List Slot} {i : Nat} {lockTime : UInt32} {coin : T
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨t, ht, rfl⟩ := h
       obtain ⟨hin, hout⟩ := assembled ht
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by simp [State.Wf]⟩
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by simp [Phase.Wf]⟩
       · intro x hx
         simp only [List.mem_singleton] at hx
         exact hx ▸ List.mem_of_getElem? hget
@@ -579,7 +622,7 @@ theorem bump_sound {unspent : List Slot} {i : Nat} {lockTime : UInt32} {coin : T
         omega
       · simp [total]
       · have := total_eraseIdx hget
-        simp only [State.value, State.slots, total, Slot.value, Kind.value, List.map_cons,
+        simp only [Phase.value, Phase.slots, total, Slot.value, Kind.value, List.map_cons,
           List.map_nil, List.sum_cons, List.sum_nil] at this ⊢
         omega
     · cases h
@@ -588,9 +631,9 @@ theorem bump_sound {unspent : List Slot} {i : Nat} {lockTime : UInt32} {coin : T
 /-! ## Every step -/
 
 /-- **Every step is sound, and keeps the channel's invariant.** -/
-theorem fire_sound_wf {s : State} {a : Action} {m : Move} (hwf : s.Wf)
-    (h : fire rule s a = some m) : Sound rule s m ∧ m.next.Wf := by
-  unfold fire at h
+theorem step_sound_wf {s : Phase} {a : Action} {m : Move} (hwf : s.Wf)
+    (h : step rule s a = some m) : Sound rule s m ∧ m.next.Wf := by
+  unfold step at h
   split at h
   · exact openChannel_sound h
   · exact updated_sound hwf h
@@ -598,13 +641,13 @@ theorem fire_sound_wf {s : State} {a : Action} {m : Move} (hwf : s.Wf)
   · rename_i ch who leaf material
     have hc : ch.Admits (ch.current who) := by
       cases who
-      · exact hwf.1
-      · exact hwf.2.1
+      · exact hwf.opener
+      · exact hwf.acceptor
     exact publish_sound hc h
   · rename_i ch index leaf material
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨r, hr, h⟩ := h
-    exact publish_sound (hwf.2.2 r (List.mem_of_getElem? hr)).1 h
+    exact publish_sound (hwf.revoked r (List.mem_of_getElem? hr)).1 h
   · exact sweepLocal_sound h
   · exact sweepRemote_sound h
   · exact secondLevel_sound h

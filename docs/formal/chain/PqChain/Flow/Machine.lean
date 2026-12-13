@@ -14,7 +14,10 @@ import BtcLean.Transaction.Txid
 
   ## The states
 
-  | State | What is on chain | What the nodes hold |
+  A state is a phase of the channel and the list of every outpoint a
+  transaction of the run has spent so far.
+
+  | Phase | What is on chain | What the nodes hold |
   |---|---|---|
   | `unfunded` | nothing | nothing |
   | `funded ch` | the funding output, unspent | each node's current commitment, and for every revoked commitment the secret its owner handed over |
@@ -25,8 +28,8 @@ import BtcLean.Transaction.Txid
 
   ## The steps
 
-  Each row is one constructor of `Action` and one line of `fire`. "From" and
-  "to" are states. A step that names an output takes its index in
+  Each row is one constructor of `Action` and one line of `step`, the
+  transition table. "From" and "to" are phases. A step that names an output takes its index in
   `unspent`. The transaction is the function of `PqChain/Tx/Channel.lean`
   that builds it, and the path is the spending path of
   `PqChain/Props/Paths.lean` that the built witness takes
@@ -34,9 +37,9 @@ import BtcLean.Transaction.Txid
 
   | Step | From | Transaction | To | Rule |
   |---|---|---|---|---|
-  | `fund` | `unfunded` | `fundingTx` | `funded` | FO6, MF1 |
-  | `update` | `funded` | none: both commitments are replaced off chain, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, C7, R1 to R3, MV1, MV3 |
-  | `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending | `closed` | CL1, CL3 |
+  | `fund` | `unfunded` | `fundingTx`. Both first commitments have number 0 and are the two sides of one state | `funded` | FO6, MF1 |
+  | `update` | `funded` | none: both commitments are replaced off chain by the two sides of one new state, each with the next commitment number and a `per_commitment_hash` not used before, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, R1 to R3, MV1, MV3, KY6. C7 in part: what a commitment's content must be, beyond its total and its agreement with the other node's, is not checked |
+  | `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending. The closing amounts are not tied to the balances | `closed` | CL1 and CL3 for the leaf spent. The amounts are not checked |
   | `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
   | `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
   | `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay`: path `Delayed` | `published` | CT6, HT5 |
@@ -53,10 +56,18 @@ import BtcLean.Transaction.Txid
   `fire rule s a` is `none` when action `a` is not a step from state `s`,
   and otherwise a `Move`: the transaction, the channel outputs it spends,
   the wallet coins it spends, the channel outputs it creates and the next
-  state. A step is refused when the output named is not of the kind the
+  phase. A step is refused when the output named is not of the kind the
   step spends, when a guard fails, or when the transaction builder returns
   no transaction, which happens when the material it is given does not
   make a witness the base-layer rule accepts.
+
+  A step is also refused when its transaction would spend an outpoint
+  twice (`Move.Fresh`): when two of its inputs name one outpoint, when an
+  input names an outpoint an earlier transaction of the run spent, or when
+  a wallet coin names the outpoint of an unspent channel output. The state
+  records every outpoint spent for this check, and
+  `PqChain.Flow.Run.no_double_spend` is the theorem: along a run, the
+  inputs of all the transactions are pairwise distinct outpoints.
 
   The machine is a model of what the specification has the two nodes do.
   It is not a model of the chain, of the network or of what a node knows.
@@ -74,9 +85,16 @@ import BtcLean.Transaction.Txid
     miners, and no rule about time: a step that needs a lock checks it
     against the transaction's own fields, as the script does, and the
     consensus rules that keep such a transaction out of a block until the
-    lock has passed are not connected. Two steps cannot spend one output,
-    because a step removes the output it spends, but nothing models a
+    lock has passed are not connected. No two transactions of a run spend
+    one outpoint, because every step checks its inputs against the
+    outpoints the state records as spent. That is a property of runs of
+    this machine. Nothing models a transaction outside the run, a
     reorganisation or a race between two transactions.
+  * **A wallet coin is what the action says it is.** A wallet coin is an
+    outpoint, an amount and a tree given by the action. The machine checks
+    that its outpoint is not spent twice and is not an unspent channel
+    output. It does not check that any transaction created it, so "what
+    wallets add" in the value theorems is the amounts the actions name.
   * **Where the specification is silent.** The version, lock time and
     sequence of the funding transaction, the closing transaction and the
     sweeps are fields of the action, as they are parameters of the
@@ -89,6 +107,12 @@ namespace PqChain.Script
 deriving instance DecidableEq for FundingKeys
 
 end PqChain.Script
+
+namespace PqChain.Tx
+
+deriving instance DecidableEq for Lock, Entry
+
+end PqChain.Tx
 
 namespace PqChain.Flow
 
@@ -193,6 +217,22 @@ structure Revoked where
   /-- Its per-commitment secret. -/
   secret : List UInt8
 
+/-- An entry as the other node's commitment has it: offered there when
+received here. -/
+def flipEntry (e : Entry) : Entry := { e with offered := !e.offered }
+
+/-- **Two commitments of one state, one for each node.** Each node's
+balance in its own commitment is its balance in the other's, and the two
+have the same entries, each offered in one and received in the other. The
+relation is on the amounts before dust and trimming, which each
+commitment applies with its own owner's dust limit. -/
+def Mirror (a b : Commitment) : Prop :=
+  b.toLocal = a.toRemote ∧ b.toRemote = a.toLocal ∧ b.entries = a.entries.map flipEntry
+
+instance (a b : Commitment) : Decidable (Mirror a b) := by
+  unfold Mirror
+  infer_instance
+
 /-- An open channel: the funding output, each node's current commitment
 and the revoked commitments. -/
 structure Channel where
@@ -202,6 +242,8 @@ structure Channel where
   keys : FundingKeys
   /-- The amount of the funding output. -/
   value : UInt64
+  /-- The obscuring factor of the commitment number (CT2). -/
+  factor : Nat
   /-- The opener's current commitment. -/
   opener : Commitment
   /-- The acceptor's current commitment. -/
@@ -222,9 +264,10 @@ def current : Node → Commitment
   | .acceptor => ch.acceptor
 
 /-- **A commitment of this channel.** It spends the channel's funding
-output, and its balances and pending entries add up to the funding amount:
-a commitment pays no fee (CT1) and moves no value in or out of the
-channel. -/
+output, and its balances and pending entries add up to the funding amount,
+so it moves no value in or out of the channel. What its transaction leaves
+as fee is `Commitment.fee` of `PqChain/Flow/Commit.lean`: a balance below
+the dust limit and the trimmed amounts beyond the anchor's cap. -/
 def Admits (c : Commitment) : Prop :=
   c.funding = ch.funding ∧ c.fundingKeys = ch.keys ∧ c.fundingValue = ch.value ∧
     c.total = ch.value.toNat
@@ -232,6 +275,18 @@ def Admits (c : Commitment) : Prop :=
 instance (c : Commitment) : Decidable (ch.Admits c) := by
   unfold Admits
   infer_instance
+
+/-- The commitment number of a commitment (CT2): the number its
+transaction carries, with the channel's obscuring factor removed. -/
+def number (c : Commitment) : Nat := c.obscured ^^^ ch.factor
+
+/-- The `per_commitment_hash` of a commitment, as bytes. -/
+def hashOf (c : Commitment) : List UInt8 := c.keys.perCommitmentHash.1
+
+/-- Every `per_commitment_hash` the channel has used: those of the two
+current commitments and of every revoked one. -/
+def hashes : List (List UInt8) :=
+  hashOf ch.opener :: hashOf ch.acceptor :: ch.revoked.map fun r => hashOf r.commitment
 
 /-- **A revocation the other node can check** (rule MV3): the secret hashes
 to the `per_commitment_hash` of the commitment it revokes (KY6). -/
@@ -246,8 +301,8 @@ end Channel
 
 /-! ## States, actions and moves -/
 
-/-- The states of a channel. -/
-inductive State where
+/-- The phases of a channel. -/
+inductive Phase where
   /-- Before the funding transaction. -/
   | unfunded
   /-- The funding output is unspent. -/
@@ -258,26 +313,26 @@ inductive State where
   of it, and of the transactions that spent its outputs, are unspent. -/
   | published (unspent : List Slot)
 
-/-- The unspent outputs of the channel in a state. -/
-def State.slots : State → List Slot
+/-- The unspent outputs of the channel in a phase. -/
+def Phase.slots : Phase → List Slot
   | .unfunded => []
   | .funded ch => [ch.slot]
   | .closed => []
   | .published unspent => unspent
 
-/-- The value the channel's unspent outputs hold in a state. -/
-def State.value (s : State) : Nat := total s.slots
+/-- The value the channel's unspent outputs hold in a phase. -/
+def Phase.value (s : Phase) : Nat := total s.slots
 
 /-- The channel is resolved: a commitment was published and none of its
 outputs is left. -/
-def State.Resolved (s : State) : Prop := s = .published []
+def Phase.Resolved (s : Phase) : Prop := s = .published []
 
-/-- The steps of a channel. Each is described where `fire` gives its
+/-- The steps of a channel. Each is described where `step` gives its
 transaction. -/
 inductive Action where
   /-- Open the channel. -/
   | fund (version lockTime : UInt32) (coins : List Tx.Coin) (keys : FundingKeys) (value : UInt64)
-      (change : List TxOut) (opener acceptor : Commitment)
+      (factor : Nat) (change : List TxOut) (opener acceptor : Commitment)
   /-- One whole turn of the turn protocol. -/
   | update (opener acceptor : Commitment) (openerSecret acceptorSecret : List UInt8)
   /-- Close cooperatively. -/
@@ -326,7 +381,7 @@ structure Move where
   /-- The channel outputs the transaction creates. -/
   creates : List Slot
   /-- The next state. -/
-  next : State
+  next : Phase
 
 /-- The amounts of some transaction outputs, added up. -/
 def outSum (outputs : List TxOut) : Nat := (outputs.map (·.value.toNat)).sum
@@ -336,18 +391,26 @@ def coinSum (coins : List Tx.Coin) : Nat := (coins.map (·.value.toNat)).sum
 
 /-! ## The steps, one by one -/
 
+/-- The outpoints a move's transaction spends, in the order of its
+inputs. -/
+def Move.outpoints (m : Move) : List OutPoint :=
+  m.spends.map (·.outpoint) ++ m.wallet.map (·.prevout)
+
 /-- **`fund`: open the channel** (FO6, MF1). The funding transaction spends
 wallet coins to the funding output, at index 0, and to change.
 
 Requires: both first commitments are commitments of this channel, which
 they can be because the funding transaction's id is known before it is
-signed, and the coins cover the funding amount and the change. -/
+signed. The coins cover the funding amount and the change. Both
+commitments have commitment number 0, and they are the two sides of one
+state (`Mirror`). -/
 def openChannel (rule : Rule) (version lockTime : UInt32) (coins : List Tx.Coin)
-    (keys : FundingKeys) (value : UInt64) (change : List TxOut) (opener acceptor : Commitment) :
-    Option Move :=
+    (keys : FundingKeys) (value : UInt64) (factor : Nat) (change : List TxOut)
+    (opener acceptor : Commitment) : Option Move :=
   (fundingTx rule version lockTime coins keys value change).bind fun t =>
-    let ch : Channel := ⟨⟨t.txid, 0⟩, keys, value, opener, acceptor, []⟩
-    if ch.Admits opener ∧ ch.Admits acceptor ∧ value.toNat + outSum change ≤ coinSum coins then
+    let ch : Channel := ⟨⟨t.txid, 0⟩, keys, value, factor, opener, acceptor, []⟩
+    if ch.Admits opener ∧ ch.Admits acceptor ∧ value.toNat + outSum change ≤ coinSum coins ∧
+        ch.number opener = 0 ∧ ch.number acceptor = 0 ∧ Mirror opener acceptor then
       some ⟨some t, [], coins, [ch.slot], .funded ch⟩
     else none
 
@@ -360,14 +423,24 @@ Each node's commitment is replaced by its next one, signed by the other
 node, and each node revokes its old commitment by handing over that
 commitment's per-commitment secret (MV1). No transaction is published.
 
-Requires: both new commitments are commitments of this channel, as the
-receiver of a `commitment_signed` checks by computing the commitment
-itself (C7), and each secret hashes to the `per_commitment_hash` of the
-commitment it revokes (MV3). -/
+Requires:
+
+* both new commitments are commitments of this channel and the two sides
+  of one state (`Mirror`), which is the part of C7, the receiver computing
+  the commitment itself, that this machine checks;
+* each new commitment's number is its old one's plus one, as the Go
+  ledger requires of a `commitment_signed` (`ErrWrongHeight`);
+* each new `per_commitment_hash` is one the channel has not used, in a
+  current or a revoked commitment (KY6 derives one for each commitment);
+* each secret hashes to the `per_commitment_hash` of the commitment it
+  revokes (MV3). -/
 def updated (opener acceptor : Commitment) (openerSecret acceptorSecret : List UInt8) :
     Option Move :=
   if ch.Admits opener ∧ ch.Admits acceptor ∧ Reveals ch.opener openerSecret ∧
-      Reveals ch.acceptor acceptorSecret then
+      Reveals ch.acceptor acceptorSecret ∧
+      ch.number opener = ch.number ch.opener + 1 ∧
+      ch.number acceptor = ch.number ch.acceptor + 1 ∧
+      hashOf opener ∉ ch.hashes ∧ hashOf acceptor ∉ ch.hashes ∧ Mirror opener acceptor then
     some ⟨none, [], [], [], .funded { ch with
       opener := opener
       acceptor := acceptor
@@ -549,11 +622,13 @@ def bump (rule : Rule) (unspent : List Slot) (i : Nat) (lockTime : UInt32) (coin
 
 /-! ## The transition table -/
 
-/-- **The channel's transition table.** `fire rule s a` is the move of
-action `a` from state `s`, and `none` when `a` is not a step from `s`. -/
-def fire (rule : Rule) : State → Action → Option Move
-  | .unfunded, .fund version lockTime coins keys value change opener acceptor =>
-    openChannel rule version lockTime coins keys value change opener acceptor
+/-- **The channel's transition table.** `step rule p a` is the move of
+action `a` from phase `p`, and `none` when `a` is not a step from `p`.
+`fire` below adds the one check that is about the whole run: no outpoint
+is spent twice. -/
+def step (rule : Rule) : Phase → Action → Option Move
+  | .unfunded, .fund version lockTime coins keys value factor change opener acceptor =>
+    openChannel rule version lockTime coins keys value factor change opener acceptor
   | .funded ch, .update opener acceptor openerSecret acceptorSecret =>
     ch.updated opener acceptor openerSecret acceptorSecret
   | .funded ch, .close version lockTime sequence leaf material outputs =>
@@ -580,6 +655,68 @@ def fire (rule : Rule) : State → Action → Option Move
     bump rule unspent i lockTime coin out
   | _, _ => none
 
+/-! ## The state, and no outpoint spent twice -/
+
+/-- **The state of the machine**: the phase of the channel, and every
+outpoint a transaction of the run has spent so far, channel outputs and
+wallet coins alike. -/
+structure State where
+  /-- The phase of the channel. -/
+  phase : Phase
+  /-- The outpoints spent so far. -/
+  spent : List OutPoint
+
+namespace State
+
+/-- The first state: no channel, and nothing spent. -/
+def start : State := ⟨.unfunded, []⟩
+
+/-- The unspent outputs of the channel in a state. -/
+abbrev slots (s : State) : List Slot := s.phase.slots
+
+/-- The value the channel's unspent outputs hold in a state. -/
+abbrev value (s : State) : Nat := s.phase.value
+
+/-- The channel is resolved. -/
+abbrev Resolved (s : State) : Prop := s.phase.Resolved
+
+end State
+
+/-- **A move spends only what is there to spend.** No two inputs of its
+transaction name one outpoint. No input names an outpoint that a
+transaction of the run already spent. And no wallet coin names the
+outpoint of an unspent channel output: a channel output is spent only by
+the step that is for it. -/
+def Move.Fresh (m : Move) (s : State) : Prop :=
+  m.outpoints.Nodup ∧ (∀ o ∈ m.outpoints, o ∉ s.spent) ∧
+    ∀ c ∈ m.wallet, c.prevout ∉ s.slots.map (·.outpoint)
+
+instance (m : Move) (s : State) : Decidable (m.Fresh s) := by
+  unfold Move.Fresh
+  infer_instance
+
+/-- The state after a move: the move's next phase, with the outpoints its
+transaction spent added to those spent so far. -/
+def State.after (s : State) (m : Move) : State := ⟨m.next, s.spent ++ m.outpoints⟩
+
+/-- **A step of the machine.** `fire rule s a` is the move of action `a`
+from state `s`: the move the transition table gives for the state's phase,
+when it spends only what is there to spend, and `none` otherwise. The
+next state is `s.after m`. -/
+def fire (rule : Rule) (s : State) (a : Action) : Option Move :=
+  (step rule s.phase a).bind fun m => if m.Fresh s then some m else none
+
+/-- A step of the machine is a row of the transition table that spends
+only what is there to spend. -/
+theorem fire_step {rule : Rule} {s : State} {a : Action} {m : Move}
+    (h : fire rule s a = some m) : step rule s.phase a = some m ∧ m.Fresh s := by
+  simp only [fire, Option.bind_eq_some_iff] at h
+  obtain ⟨m', hm', h⟩ := h
+  split at h
+  · cases h
+    exact ⟨hm', by assumption⟩
+  · cases h
+
 /-- **A run**: a sequence of steps from one state to another, with the
 moves it makes. -/
 inductive Run (rule : Rule) : State → List Move → State → Prop where
@@ -587,7 +724,7 @@ inductive Run (rule : Rule) : State → List Move → State → Prop where
   | nil (s : State) : Run rule s [] s
   /-- A step, and then a run from the state it reaches. -/
   | cons {s s' : State} {a : Action} {m : Move} {ms : List Move} :
-      fire rule s a = some m → Run rule m.next ms s' → Run rule s (m :: ms) s'
+      fire rule s a = some m → Run rule (s.after m) ms s' → Run rule s (m :: ms) s'
 
 /-- Runs the actions in order from a state. It is `none` when one of them
 is not a step. `runFrom_run` says its result is a run. -/
@@ -595,7 +732,7 @@ def runFrom (rule : Rule) (s : State) : List Action → Option (List Move × Sta
   | [] => some ([], s)
   | a :: as =>
     (fire rule s a).bind fun m =>
-      (runFrom rule m.next as).map fun r => (m :: r.1, r.2)
+      (runFrom rule (s.after m) as).map fun r => (m :: r.1, r.2)
 
 /-- What `runFrom` returns is a run. -/
 theorem runFrom_run {rule : Rule} {s s' : State} {as : List Action} {ms : List Move}

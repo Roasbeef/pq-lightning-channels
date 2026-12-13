@@ -1,5 +1,6 @@
 import PqChain.Flow.Sound
 import PqChannels.Ledger.Amounts
+import PqChannels.Ledger.Invariants
 
 /-!
   # From the ledger to the commitment transaction
@@ -45,7 +46,9 @@ import PqChannels.Ledger.Amounts
   | `commitmentNumber_tx` | **The commitment number in the transaction is the ledger's height**: the number read back from the built transaction's sequence and lock time, with the obscuring factor removed, is the height. |
   | `total_commitmentOf` | **Totals are conserved.** The balances and the entries of the commitment add up to the funding amount. This is the ledger model's `conservation`. |
   | `outputs_conserved` | The outputs of the commitment transaction and its fee add up to the funding amount. |
-  | `admits_commitmentOf` | The commitment is a commitment of the channel, so it passes the guard of the `fund` and `update` steps of `PqChain/Flow/Machine.lean`. |
+  | `admits_commitmentOf` | The commitment is a commitment of the channel, so it passes that guard of the `fund` and `update` steps of `PqChain/Flow/Machine.lean`. |
+  | `number_commitmentOf` | The commitment's number, as the channel reads it, is the ledger's height, so heights that advance by one pass the `update` step's guard on numbers. |
+  | `mirror_commitmentOf`, `mirror_ofLedger_idle` | The two parties' commitments over one ledger commitment are the two sides of one state (`Mirror`), and so are the two commitments of a ledger that satisfies the ledger model's invariant and is between turns. |
 
   ## Hypotheses, and what they stand for
 
@@ -127,8 +130,8 @@ def entryOf (terms : Terms) (t : Ledger.Table) (owner : Ledger.Party) (key : Led
 
 /-- **The commitment of an owner over a ledger commitment.** The balances
 are the ledger model's for the owner and for the other party, the entries
-are the table's live entries, the opener's first, and the obscured
-commitment number is the ledger's height XOR the obscuring factor, as in
+are the table's live entries, those the ledger's `local` party offered
+first whoever the owner is, and the obscured commitment number is the ledger's height XOR the obscuring factor, as in
 BOLT 3 (CT2). -/
 def commitmentOf (params : Params) (terms : Terms) (keys : CommitKeys) (owner : Ledger.Party)
     (c : Ledger.Commitment) : Commitment where
@@ -363,5 +366,47 @@ theorem admits_commitmentOf {ch : Channel} (hf : ch.funding = params.funding)
     (hk : ch.keys = params.fundingKeys) (hv : ch.value = params.fundingValue)
     (hs : Solvent params terms c) : ch.Admits (commitmentOf params terms keys owner c) :=
   ⟨hf.symm, hk.symm, hv.symm, by rw [total_commitmentOf hs, hv]⟩
+
+/-! ## The other guards of the machine -/
+
+/-- **The commitment's number is the ledger's height.** A channel with the
+parameters' obscuring factor reads the height back. -/
+theorem number_commitmentOf {ch : Channel} (hf : ch.factor = params.obscuringFactor) :
+    ch.number (commitmentOf params terms keys owner c) = c.height := by
+  simp [Channel.number, commitmentOf, hf, Nat.xor_xor_cancel_right]
+
+/-- **The two parties' commitments over one ledger commitment are the two
+sides of one state.** Each party's balance in its own commitment is its
+balance in the other's, and the entries are the same, each offered in one
+and received in the other. The keys may differ. -/
+theorem mirror_commitmentOf {keys' : CommitKeys} :
+    Mirror (commitmentOf params terms keys .local c) (commitmentOf params terms keys' .remote c) := by
+  refine ⟨rfl, rfl, ?_⟩
+  simp only [commitmentOf, List.map_map]
+  apply List.map_congr_left
+  intro key _
+  simp only [Function.comp_apply, flipEntry, entryOf]
+  cases key.offerer <;> simp
+
+/-- The two commitments of a ledger whose own commitment and peer's are
+equal are the two sides of one state. -/
+theorem mirror_ofLedger {keys' : CommitKeys} {l : Ledger.Ledger} (h : l.rem = l.loc) :
+    Mirror (ofLedger params terms keys .local l) (ofLedger params terms keys' .remote l) := by
+  simp only [ofLedger, h]
+  exact mirror_commitmentOf
+
+/-- **The two commitments of a ledger between turns are the two sides of
+one state.** The ledger model's invariant `WF` says a ledger that is idle
+holds one commitment twice. Inside a turn the two differ, and the
+machine's `update` is a whole turn.
+
+Hypotheses: the ledger satisfies the ledger model's invariant, and it is
+idle, holding the turn or waiting for it. -/
+theorem mirror_ofLedger_idle {keys' : CommitKeys} {l : Ledger.Ledger} (hw : Ledger.WF l)
+    (hidle : l.turn = .holdIdle ∨ ∃ requested, l.turn = .waitIdle requested) :
+    Mirror (ofLedger params terms keys .local l) (ofLedger params terms keys' .remote l) := by
+  apply mirror_ofLedger
+  obtain ⟨-, h⟩ := hw
+  rcases hidle with hi | ⟨requested, hi⟩ <;> simpa [hi] using h
 
 end PqChain.Flow

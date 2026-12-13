@@ -41,8 +41,15 @@ import PqChain.Tx.Tests
     the base-layer rule with every flag set (`Run.accepted`);
   * every output a transaction spends is an output of an earlier
     transaction of the run, at the outpoint it names (`Run.lineage`);
+  * the inputs of all the transactions are pairwise distinct outpoints
+    (`Run.no_double_spend`);
   * what the wallets put in is what was paid out and what was left as fee
     (`Run.whole`).
+
+  The toy rule satisfies `Active` with every flag set
+  (`PqChain.Tx.Tests.active`), and `Solvent` is proved at every table of
+  the runs. No check instantiates a tree's binding hypothesis, which no
+  hash function meets.
 
   The checks at the end are steps the machine refuses.
 -/
@@ -141,8 +148,8 @@ example (s : Setup) (o : OutPoint) : Solvent (params s o) terms ⟨5, t5⟩ := �
 /-- `fund`: two wallet coins of 60,000 satoshis, a funding output of
 100,000 and 1,000 of change. -/
 def opening (s : Setup) (o : OutPoint) : Action :=
-  .fund 2 0 [s.coin 1, s.coin 2] (fkeys s.d1 s.d2) 100000 [payOut] (commitOf s o .local 0 t0)
-    (commitOf s o .remote 0 t0)
+  .fund 2 0 [s.coin 1, s.coin 2] (fkeys s.d1 s.d2) 100000 (obscuringFactor [1] [2]) [payOut]
+    (commitOf s o .local 0 t0) (commitOf s o .remote 0 t0)
 
 /-- `update` from a height to the next, with the table of the next. Each
 node hands over the secret of its commitment at the old height. -/
@@ -228,11 +235,11 @@ def revokedPublished (s : Setup) (o : OutPoint) : List Action :=
 
 /-! ## The checks -/
 
-/-- Runs actions from `unfunded`. The actions take the funding outpoint,
+/-- Runs actions from the first state. The actions take the funding outpoint,
 which is known before the funding transaction is signed. -/
 def run (s : Setup) (actions : OutPoint → List Action) : Option (List Move × State) := do
   let t ← s.funding
-  runFrom rule .unfunded (actions ⟨t.txid, 0⟩)
+  runFrom rule .start (actions ⟨t.txid, 0⟩)
 
 /-- Whether every input of a move's transaction is accepted by the
 consensus rule and the base-layer rule, with every flag set. -/
@@ -258,20 +265,25 @@ def balanced (ms : List Move) : Bool :=
 
 /-- Whether a state is the end of a channel: closed, or published with no
 output left. -/
-def ended : State → Bool
+def ended (s : State) : Bool :=
+  match s.phase with
   | .closed => true
   | .published [] => true
   | _ => false
 
-/-- **A whole life.** The actions are a run from `unfunded` to the end of
-the channel, of the given number of transactions, every input is
+/-- Whether the inputs of all the transactions, taken together, are
+pairwise distinct outpoints. -/
+def distinct (ms : List Move) : Bool := decide (ms.flatMap Move.inputs).Nodup
+
+/-- **A whole life.** The actions are a run from the first state to the
+end of the channel, of the given number of transactions, every input is
 accepted, every spent output comes from an earlier transaction of the run,
-and the amounts balance. -/
+no outpoint is spent twice, and the amounts balance. -/
 def wholeLife (s : Setup) (actions : OutPoint → List Action) (transactions : Nat) : Bool :=
   match run s actions with
   | some (ms, final) =>
     ended final && (ms.filterMap (·.tx)).length == transactions && ms.all accepted &&
-      lineage ms [] && balanced ms
+      lineage ms [] && distinct ms && balanced ms
   | none => false
 
 -- Run 1: the funding and the closing transaction.
@@ -368,7 +380,7 @@ def stateAfter (s : Setup) (actions : OutPoint → List Action) (n : Nat) : Opti
 -- with their secrets, the newest first (`update_hands_over`).
 #guard
   match stateAfter eccSetup (revokedPublished eccSetup) 6 with
-  | some (.funded ch) =>
+  | some ⟨.funded ch, _⟩ =>
     ch.revoked.map (·.secret) ==
       [secretOf .local 4, secretOf .remote 4, secretOf .local 3, secretOf .remote 3,
         secretOf .local 2, secretOf .remote 2, secretOf .local 1, secretOf .remote 1,
@@ -380,7 +392,7 @@ def stateAfter (s : Setup) (actions : OutPoint → List Action) (n : Nat) : Opti
 -- for it (`publishRevoked_secret`).
 #guard
   match stateAfter eccSetup (revokedPublished eccSetup) 7 with
-  | some (.published unspent) =>
+  | some ⟨.published unspent, _⟩ =>
     unspent.length == 7 &&
       (unspent.filterMap (·.kind.commitKeys)).map (·.perCommitmentHash.1) ==
         List.replicate 5 (Sha256.sha256 (secretOf .local 4))
@@ -449,13 +461,113 @@ def refused (s : Setup) (actions : OutPoint → List Action) : Bool := (run s ac
       .bump 0 0 (statefulSetup.coin 3) payOut, punishFirst statefulSetup (secretOf .local 3)]
 
 -- The current commitment, published, has no secret in the channel's
--- state: a revocation spend through the hybrid leaf with every secret the
--- channel holds is refused.
+-- state (`forceClose_unrevoked`): a revocation spend through the hybrid
+-- leaf with every secret the channel holds is refused.
 #guard refused statefulSetup fun o =>
   toFour statefulSetup o ++
     [.forceClose .opener 1 (mat [] []), .bump 0 0 (statefulSetup.coin 3) payOut,
       .punish 0 2 0 0xfffffffd true
         (mat [] ((List.range 4).flatMap fun h => [secretOf .local h, secretOf .remote h]))
         payOut]
+
+/-! ## No outpoint twice -/
+
+/-- Runs actions from the first state, and then more actions chosen from
+the state reached. -/
+def runThen (s : Setup) (actions : OutPoint → List Action) (more : State → Option (List Action)) :
+    Option (List Move × State) := do
+  let r ← run s actions
+  runFrom rule r.2 (← more r.2)
+
+/-- The opener's commitment at height 4, published. -/
+def published (s : Setup) (o : OutPoint) : List Action :=
+  toFour s o ++ [.forceClose .opener s.pairLeaf (mat [] [])]
+
+/-- A wallet coin that names the outpoint of the unspent `to_remote`
+output and has its tree and amount. -/
+def aliasCoin (st : State) : Option Tx.Coin :=
+  st.slots.findSome? fun slot =>
+    match slot with
+    | ⟨outpoint, .toRemote keys value⟩ =>
+      some ⟨outpoint, value, keys.output, 0, 0xfffffffd, mat [] []⟩
+    | _ => none
+
+-- A fee-paying child whose wallet coin is the channel's `to_remote`
+-- output. Without the check the child was a step, and so was the sweep of
+-- the same output after it.
+#guard (runThen eccSetup (published eccSetup) fun st =>
+  (aliasCoin st).map fun c => [.bump 0 0 c payOut]).isNone
+#guard (runThen eccSetup (published eccSetup) fun _ =>
+  some [.bump 0 0 (eccSetup.coin 3) payOut]).isSome
+
+-- A fee-paying child whose wallet coin names the anchor's own outpoint:
+-- one transaction with one outpoint as two inputs.
+#guard (runThen eccSetup (published eccSetup) fun st =>
+  match st.slots with
+  | ⟨outpoint, .anchor _⟩ :: _ =>
+    some [.bump 0 0 { eccSetup.coin 3 with prevout := outpoint } payOut]
+  | _ => none).isNone
+
+-- A fee-paying child that spends a wallet coin the funding transaction
+-- spent.
+#guard (runThen eccSetup (published eccSetup) fun _ =>
+  some [.bump 0 0 (eccSetup.coin 1) payOut]).isNone
+
+-- A funding transaction that spends one wallet coin twice. The funding
+-- outpoint is that of the transaction with those inputs.
+#guard ((fundingTx rule 2 0 [eccSetup.coin 1, eccSetup.coin 1] (fkeys 20 20) 100000 [payOut]).bind
+  fun t =>
+    let o : OutPoint := ⟨t.txid, 0⟩
+    runFrom rule .start
+      [.fund 2 0 [eccSetup.coin 1, eccSetup.coin 1] (fkeys 20 20) 100000 (obscuringFactor [1] [2])
+        [payOut] (commitOf eccSetup o .local 0 t0) (commitOf eccSetup o .remote 0 t0)]).isNone
+
+/-! ## Turns the machine refuses -/
+
+-- A turn that installs again the commitments it revokes. Without the
+-- check the opener's current commitment could then be published and
+-- punished through the hybrid leaf with a secret the channel held.
+#guard refused statefulSetup fun o =>
+  [opening statefulSetup o,
+    .update (commitOf statefulSetup o .local 0 t0) (commitOf statefulSetup o .remote 0 t0)
+      (secretOf .local 0) (secretOf .remote 0)]
+
+-- A turn that goes back to an earlier commitment number.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o, turn eccSetup o 0 t1,
+    .update (commitOf eccSetup o .local 0 t0) (commitOf eccSetup o .remote 0 t0)
+      (secretOf .local 1) (secretOf .remote 1)]
+
+-- A turn that skips a commitment number.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o,
+    .update (commitOf eccSetup o .local 2 t1) (commitOf eccSetup o .remote 2 t1)
+      (secretOf .local 0) (secretOf .remote 0)]
+
+-- A turn to a new number that uses again a `per_commitment_hash` the
+-- channel has revoked.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o, turn eccSetup o 0 t1,
+    .update
+      { commitOf eccSetup o .local 2 t2 with keys := keysOf eccSetup .local 0 }
+      (commitOf eccSetup o .remote 2 t2) (secretOf .local 1) (secretOf .remote 1)]
+#guard !refused eccSetup fun o =>
+  [opening eccSetup o, turn eccSetup o 0 t1,
+    .update
+      { commitOf eccSetup o .local 2 t2 with keys := keysOf eccSetup .local 9 }
+      (commitOf eccSetup o .remote 2 t2) (secretOf .local 1) (secretOf .remote 1)]
+
+-- A turn after which the two nodes' commitments disagree: the opener's
+-- has the new HTLC and the acceptor's does not.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o,
+    .update (commitOf eccSetup o .local 1 t1) (commitOf eccSetup o .remote 1 t0)
+      (secretOf .local 0) (secretOf .remote 0)]
+
+-- Not refused, and not tied to anything: a closing transaction that pays
+-- the whole funding amount to one output. `close` checks only that the
+-- outputs do not exceed the funding amount.
+#guard !refused eccSetup fun o =>
+  [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 100000]]
 
 end PqChain.Flow.Tests
