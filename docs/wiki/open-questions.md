@@ -80,7 +80,7 @@ Blocks: a spec rule for the check; any change of SHRINCS encoding. Discussed in:
 
 **The latency of turn taking, and whether an idle holder should yield unasked**
 
-An idle holder keeps the turn until asked (an interim ruling, spec section 9 point 5), so a node that does not hold the turn pays one round trip before it can send. Nothing has measured this, and real signing times add to every turn ([cost of signing](concepts/cost-of-signing.md)).
+An idle holder keeps the turn until asked (an interim ruling, turn protocol section 9, point 5), so a node that does not hold the turn pays one round trip before it can send. Nothing has measured this, and real signing times add to every turn ([cost of signing](concepts/cost-of-signing.md)).
 
 Blocks: fixing the spec's point 5. Discussed in: [spec](../spec/01-turn-protocol.md) sections 9 and 11; [next.md](../next.md). Tracked in [#12](https://github.com/Roasbeef/pq-lightning-channels/issues/12).
 
@@ -164,7 +164,7 @@ Blocks: nothing today, since there is no driver. Discussed in: [Lean README](../
 
 **The Go ledger has no amounts**
 
-The ledger holds HTLC statuses and no values, and the spec leaves amounts out (section 11). The Lean file `Amounts.lean` adds an accounting to the model: `conservation` holds for every table, and `negative_balance_reachable` shows a reachable state with a negative balance, since no rule bounds what a node offers. Both are theorems about the model's extension and not about the Go code. Non-negative balances will need a rule the ledger does not have.
+The ledger holds HTLC statuses and no values, and the spec leaves amounts out ([appendix B, section 3](../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). The Lean file `Amounts.lean` adds an accounting to the model: `conservation` holds for every table, and `negative_balance_reachable` shows a reachable state with a negative balance, since no rule bounds what a node offers. Both are theorems about the model's extension and not about the Go code. Non-negative balances will need a rule the ledger does not have.
 
 Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md). Tracked in [#26](https://github.com/Roasbeef/pq-lightning-channels/issues/26), which covers both findings from the Lean work.
 

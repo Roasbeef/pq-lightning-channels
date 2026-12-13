@@ -1,15 +1,22 @@
-# Lean on btclean: the channel's message codecs and sizes
+# Lean on btclean: the channel's codecs, trees, transactions and state machine
 
-This directory is a Lean 4 package, `pqchain`, whose library `PqChain` will
-hold the specification of this repository's channel type on top of
+This directory is a Lean 4 package, `pqchain`, whose library `PqChain` holds
+the specification of this repository's channel type on top of
 [btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin with
-verified serialization and a script language, LeanScript. Today it holds one
-layer, `PqChain.Wire`: the fields of the channel's messages as codecs with
-round-trip and canonicality laws, and theorems about the size of
-`commitment_signed`. Since 2026-12-12 it also holds `PqChain.Script` and
-`PqChain.Tx`, the output trees and the transactions, which have [their own
-section](#the-output-trees-and-the-transactions) at the end of this page. The
-sections before it are about `PqChain.Wire`.
+verified serialization and a script language, LeanScript. It has five layers,
+all present since 2026-12-12. `PqChain.Wire` is the fields of the channel's
+messages as codecs with round-trip and canonicality laws, and theorems about
+the size of `commitment_signed`. `PqChain.Script` and `PqChain.Tx` are the
+output trees and the transactions, which have [their own
+section](#the-output-trees-and-the-transactions). `PqChain.Props` is [what
+every accepted spend of each output
+contains](#the-channels-on-chain-properties), and `PqChain.Flow` is [the
+channel's life as a state machine](#the-channel-as-a-state-machine). The
+sections before the one on the output trees are about `PqChain.Wire`.
+
+For how this package sits beside the spec, the other Lean project, the TLA+
+and P models and the Go code, and for what none of them covers, start at
+[the formal README](../README.md).
 
 It is separate from the other Lean project, [`../lean`](../lean/README.md),
 which models the leaf-reuse rule and the ledger, has no dependency, and uses a
@@ -19,9 +26,13 @@ different toolchain. That project imports nothing from this one. Since
 state machine](#the-channel-as-a-state-machine).
 
 Nothing here is about the channel type's security, and nothing here proves it
-secure. The theorems are about encodings: that a decoder accepts exactly the
-encodings an encoder produces, and how many bytes they take. No signature is
-checked, no key is checked to be a point, and no transaction is built.
+secure. The theorems of `PqChain.Wire` are about encodings: that a decoder
+accepts exactly the encodings an encoder produces, and how many bytes they
+take. The theorems of the other layers are about which witnesses a model of
+the base-layer rule accepts, what those witnesses contain, and a state machine
+over the transactions. The base layer is a proposal with no BIP text. No
+theorem assumes or concludes that a signature cannot be forged, no signature
+scheme is implemented, and no key is checked to be a point.
 
 ## Building it
 
@@ -62,8 +73,8 @@ message flows are still not modelled.
 
 | Namespace | What it holds | State |
 |---|---|---|
-| `PqChain.Wire` | Message fields as codecs, and the size of `commitment_signed`. | This change. |
-| `PqChain.Script` | The output trees of the channel spec, sections 6, 7, 8 and 19, in LeanScript. | Stated, with spend theorems and sizes. See [the section below](#the-output-trees-and-the-transactions). |
+| `PqChain.Wire` | Message fields as codecs, and the size of `commitment_signed`. | Stated, with round-trip and canonicality laws and size theorems. See the sections from [Why a second kind of codec](#why-a-second-kind-of-codec) to [Not modelled](#not-modelled). |
+| `PqChain.Script` | The output trees of document 3, sections 3 to 5, and of document 4, section 5, in LeanScript. | Stated, with spend theorems and sizes. See [the section below](#the-output-trees-and-the-transactions). |
 | `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Stated as functions, with acceptance theorems and sizes. See the section below. |
 | `PqChain.Props` | What every accepted spend of each output contains. | Stated. See [the channel's on-chain properties](#the-channels-on-chain-properties). |
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
@@ -73,7 +84,7 @@ message flows are still not modelled.
 | `PqChain/Wire/Whole.lean` | `WholeCodec`, btclean's two laws for a decoder that reads to the end of its input, and its links to btclean's `Codec`. |
 | `PqChain/Wire/BigSize.lean` | Big-endian integers and BOLT 1's BigSize. |
 | `PqChain/Wire/Tlv.lean` | TLV records and streams, typed fields, message schemas and the lenient decoder. |
-| `PqChain/Wire/Prim.lean` | The encodings of section 4.4 and rule PT6: keys, nonces, signatures, pre-signatures, SHRINCS signatures. |
+| `PqChain/Wire/Prim.lean` | The encodings of the [spec README](../../spec/README.md#encodings) and rule PT6: keys, nonces, signatures, pre-signatures, SHRINCS signatures. |
 | `PqChain/Wire/Fields.lean` | Every TLV of document 2, section 4, and of document 4: types 2 to 74, and the closing messages' own types. |
 | `PqChain/Wire/Messages.lean` | The TLV sets of nine messages. |
 | `PqChain/Wire/CommitmentSigned.lean` | The whole `commitment_signed` and its size. |
@@ -476,8 +487,8 @@ btclean's assembler, so the result is a `Tx` that btclean's codec serializes.
 | HTLC-timeout, HTLC-success, PTLC-timeout, PTLC-success | HT4 to HT6, PT11 | `secondLevelTx` | `secondLevelTx_accepted`, `secondLevelTx_fields` |
 | PTLC-claim | PT12 | `ptlcClaimTx` | `ptlcClaimTx_accepted`, `ptlcClaimTx_fields` |
 | Cooperative close | CL1, CL3 | `closingTx` | `closingTx_accepted` |
-| `to_local` and second-level sweep | section 6.2 | `toLocalSweep` | `spendTx_accepted` |
-| `to_remote` sweep, any other one-leaf spend, a revocation | section 6.2, FC6 | `toRemoteSweep`, `spendTx` | `spendTx_accepted` |
+| `to_local` and second-level sweep | document 3, section 6.2 | `toLocalSweep` | `spendTx_accepted` |
+| `to_remote` sweep, any other one-leaf spend, a revocation | document 3, section 6.2, FC6 | `toRemoteSweep`, `spendTx` | `spendTx_accepted` |
 | Fee-paying child | FC3 | `feeChild` | `feeChild_accepted` |
 
 **What an acceptance theorem shows.** Each `*_accepted` theorem is an
@@ -535,7 +546,7 @@ rounding absorbs them.
 | Funding, closing, sweeps, child | No version, lock time or sequence is given. | Parameters, except that the child is version 3. |
 | CL7 | The forms of a closing output script are not specified. | `closingTx` takes the outputs as given. The size row uses two outputs of the new type, as the appendix does. |
 | HT1, HT2 | HT1 writes the pair of each half before the revocation leaf, and HT2 does not say which sibling position each received leaf takes. | The order of the blocks of `Trees.lean`, which put the revocation leaf of a half before the pair. A branch sorts its children, so the root and the proofs do not depend on it (`htlcTree_root_eq_spec`, `htlcTree_mem_proofs_iff_spec`). |
-| Sections 4.1 and 4.5, and document 4, section 5.2: the lock-time leaves | The received timeout leaves end in `OP_CHECKLOCKTIMEVERIFY`, and the delay leaves in `OP_CHECKSEQUENCEVERIFY`. | A script must leave a true value, so such a leaf can only be spent when its `cltv_expiry` or `to_self_delay` is not 0. The spend theorems carry that condition. |
+| Document 3, sections 4.1 and 4.5, and document 4, section 5.2: the lock-time leaves | The received timeout leaves end in `OP_CHECKLOCKTIMEVERIFY`, and the delay leaves in `OP_CHECKSEQUENCEVERIFY`. | A script must leave a true value, so such a leaf can only be spent when its `cltv_expiry` or `to_self_delay` is not 0. The spend theorems carry that condition. |
 | PT10 | The received PTLC success leaves. | They are byte for byte the offered timeout leaves, `timeoutEcc` and `timeoutHybrid`, so one script serves both. |
 | HT6 and PT13 against appendix A | The remote node's signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`; the appendix counts 132 bytes for them. | 133 bytes, as the model requires. |
 | BL6 against appendix A | A SHRINCS signature takes a sighash flag; the appendix counts no byte for it. | Every SHRINCS item carries the byte, as the model requires. |

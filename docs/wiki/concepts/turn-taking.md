@@ -18,7 +18,7 @@ S and E, with properties P1 to P9.
 
 The diagram shows one turn held by A, from height n to height n+1, with the
 spec's phase names beside each node, and then a request for the turn by
-`update_noop`. The spec's section 4 has the state diagram of the phases,
+`update_noop`. [Section 4 of the turn protocol](../../spec/01-turn-protocol.md#4-per-node-state) has the state diagram of the phases,
 including reconnection.
 
 ```mermaid
@@ -67,7 +67,7 @@ signatures, which matters because every signature is large.
 A node that wants to send while the other holds the turn sends `update_noop`;
 the holder answers `yield` if it has not started its own turn, and ignores the
 request if it has (rules N1 to N3). Differences from the pull request, settled
-in the spec's section 9: an out-of-turn node sends only `update_noop` and
+in [section 9 of the turn protocol](../../spec/01-turn-protocol.md#9-open-points-settled-here): an out-of-turn node sends only `update_noop` and
 never signs, an out-of-turn `commitment_signed` is a violation, a holder never
 signs an empty turn, an idle holder keeps the turn until asked, and
 `channel_reestablish` carries `turn_unfinished`. The cost of the last two,

@@ -22,7 +22,7 @@ specified so far; `docs/spec/README.md` says how its documents fit together.
 ```text
 README.md          Short entry point for humans.
 AGENTS.md          This file.
-Makefile           The gates: check, tla, pmodel and lean.
+Makefile           The gates: check, tla, pmodel, lean and chain.
 scripts/           doc_check.sh, the documentation check that make check runs.
 ledger/            Package ledger: the value model of one node's protocol state.
 chanfsm/           Package chanfsm: the state machine over the ledger.
@@ -31,10 +31,14 @@ chansig/           Package chansig: the commitment signature in three modes.
 tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
                    configurations and tla/check.sh.
 pmodel/            The P model of the turn protocol, its check.sh and traces.
+docs/formal/README.md  The entry page for everything machine checked: the
+                   layers, how each is tied to its neighbours, the headline
+                   results, what is not covered and how to check it.
 docs/formal/lean/  The Lean models of the leaf-reuse rule and of the ledger,
                    and the check of the ledger model against Go. make lean.
-docs/formal/chain/ The Lean package on btclean: message codecs and sizes now,
-                   scripts, transactions and flows later. make chain.
+docs/formal/chain/ The Lean package on btclean: message codecs and sizes,
+                   output trees, transactions, witness-content properties and
+                   the channel's state machine. make chain.
 docs/
   next.md          The handoff.
   stack-handoff.md The handoff for the whole stack of four repositories.

@@ -5,13 +5,13 @@ import PqChain.Wire.Messages
   A Lightning message is a two-byte type, the fixed fields and a TLV stream,
   and the transport carries at most 65,535 bytes of it (BOLT 1 and BOLT 8,
   recalled and not re-read). The size bound in rule MC7 of
-  `docs/spec/channel.md` is about the whole message, so this module models the
-  whole `commitment_signed`: type 132, BOLT 2's `channel_id`, `signature` and
+  `docs/spec/02-funding-and-messages.md` is about the whole message, so this
+  module models the whole `commitment_signed`: type 132, BOLT 2's `channel_id`, `signature` and
   `num_htlcs` (recalled from BOLT 2, not re-read), and the TLV set of
   `PqChain.Wire.Messages`.
 
   Rule MC1 has the sender set `signature` to zero bytes and `num_htlcs` to 0,
-  and section 10.1 has the receiver ignore `signature`. The model reads
+  and section 4 of that document has the receiver ignore `signature`. The model reads
   "zero bytes" as 64 bytes of value zero, since the field is fixed-width, so
   the field still takes 64 bytes. The decoder keeps whatever 64 bytes it is
   given, which is what ignoring the field means, and rejects a `num_htlcs`

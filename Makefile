@@ -1,4 +1,5 @@
-# Gates for this repository. AGENTS.md says when to run which.
+# Gates for this repository. AGENTS.md says when to run which, and
+# docs/formal/README.md says what each one checks.
 
 .PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain
 
@@ -51,8 +52,10 @@ lean-vectors:
 	go run ./docs/formal/lean/gen > docs/formal/lean/PqChannels/Vectors/Data.lean
 
 # Build the Lean package on btclean: the message codecs and their laws, the
-# commitment_signed size theorems, the examples and the axiom audit. Fails if
-# a proof uses sorry or if an audited theorem's axioms change. Needs elan; the
+# commitment_signed size theorems, the output trees with their spend theorems,
+# the transactions, the witness-content properties, the channel's state
+# machine, the examples and the axiom audits. Fails if a proof uses sorry or
+# if an audited theorem's axioms change. Needs elan; the
 # first run fetches btclean, mathlib and mathlib's build cache. See
 # docs/formal/chain/README.md. Not part of check.
 chain:

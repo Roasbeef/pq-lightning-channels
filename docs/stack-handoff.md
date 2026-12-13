@@ -67,7 +67,7 @@ revised; each one's docs/next.md lists them as rulings.
 
 1. **C1b, channels rework** (pq-lightning-channels). Three-leaf funding
    tree and no identity leaf in docs/design.md; remove the separate leaf
-   counter from docs/spec/turn-protocol.md (rule S2, section 11),
+   counter from docs/spec/01-turn-protocol.md (rule S2, section 11),
    tla/TurnProtocol.tla and ledger/, restating NoLeafReuse over
    commitment numbers; rewrite design.md's stateful-signing text. That
    repo's docs/next.md listed this as step 0. Done when `make check` and

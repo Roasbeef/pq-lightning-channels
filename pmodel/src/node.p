@@ -1,4 +1,4 @@
-// node.p is one node of the turn protocol of docs/spec/turn-protocol.md.
+// node.p is one node of the turn protocol of docs/spec/01-turn-protocol.md.
 //
 // The node follows the spec rule by rule, and every handler names the rules
 // it implements (G, U, C, R, N, S, E). Its state is what the Go ledger

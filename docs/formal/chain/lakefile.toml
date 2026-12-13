@@ -1,8 +1,9 @@
 name = "pqchain"
 defaultTargets = ["PqChain"]
 
-# The channel's specification on btclean: message codecs and their sizes now,
-# and later the output trees, the transactions and the flows. See README.md.
+# The channel's specification on btclean: the message codecs and their sizes,
+# the output trees, the transactions, what every accepted spend contains, and
+# the channel's life as a state machine. See README.md.
 [[require]]
 name = "btclean"
 git = "https://github.com/Roasbeef/btclean.git"

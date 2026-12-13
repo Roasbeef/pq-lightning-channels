@@ -183,7 +183,10 @@ Nothing is proved about `chanfsm`, the driver, `chansig` or `pqsig`.
 
 The brief for this work asked for balance conservation and for no negative
 balance. The Go ledger has neither: its package comment says it holds no
-amounts, and the spec leaves amounts out (section 11). `Amounts.lean` therefore
+amounts, and the spec leaves amounts out ([document 1, section
+11](../../spec/01-turn-protocol.md#11-not-specified-here), with the list in
+[appendix B, section
+3](../../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). `Amounts.lean` therefore
 states only what can be stated honestly. It fixes one accounting of a table,
 given an amount per HTLC and two opening balances: a live HTLC is taken from
 its offerer and locked, a fulfilled one is paid to the other party, a failed

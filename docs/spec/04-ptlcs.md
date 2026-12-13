@@ -21,7 +21,9 @@ Formal coverage:
 | A PTLC is an entry of the commitment with its own lock kind (PT16) | TLA+ (`LockKinds` in every configuration but `Safety.cfg`), P model, Lean ledger model | model checked to the bounds of [`tla/README.md`](../../tla/README.md), random schedules, and theorems about one node's model; no rule reads the lock kind |
 | The encodings of PT6 and the TLVs 66 to 72 | [`Prim.lean`](../formal/chain/PqChain/Wire/Prim.lean) (`PreSig`, `PreSig.encode_length`), [`Fields.lean`](../formal/chain/PqChain/Wire/Fields.lean) | codecs with round-trip and canonical-decoding theorems |
 | The size of `commitment_signed` with PTLCs | [`Sizes.lean`](../formal/chain/PqChain/Wire/Sizes.lean): `sender_ptlc_step`, `claim_step`, `csLen_sender_ptlcs`, `sender_ptlc_capacity` | theorems about encodings |
-| Scripts, transactions, adaptor signatures, the forwarding flow | none | no formal model yet |
+| The PTLC trees and the PTLC-timeout, PTLC-success and PTLC-claim transactions (PT7, PT10 to PT12) | [Lean package on btclean](../formal/chain/README.md#the-output-trees-and-the-transactions): `offeredPtlc` and `receivedPtlc` in `Trees.lean`, `offeredPtlc_spend_iff`, `receivedPtlc_spend_iff`, `ptlcClaimTx_accepted` | theorems about which witnesses a model of the base layer accepts; the point lock is not modelled, since a completed adaptor signature is an ordinary P-521 signature to the rule |
+| Adaptor signatures | [`Adaptor.lean`](../formal/chain/PqChain/Props/Adaptor.lean): an interface whose laws are hypotheses | nothing constructs a real instance, and the libp521 draft has no security proof |
+| The forwarding flow | none | no formal model yet |
 
 ## 1. What a PTLC is, and what it is not
 
@@ -169,7 +171,10 @@ only the two fields, not the messages' TLV sets.
 | 6.3, HTLC witnesses | Adds the PTLC rows of section 5.4 below. | |
 | none | Adds the PTLC-claim transaction (section 6). | PT12 to PT14 |
 
-No formal model yet for any of this section.
+The trees and transactions of this section are stated in the Lean package on
+btclean with ordinary signatures in place of adaptor signatures; the table at
+the top of this document says what that covers. No formal model yet of the
+point lock.
 
 ### 5.1 Offered PTLC outputs
 
@@ -439,4 +444,4 @@ P-521 points.
 
 | Rules | Design draft section, or rulings | Turn protocol | Code today | Formal |
 |---|---|---|---|---|
-| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger.LockKind` on each entry and in the digest, carried by `chanfsm.AddHTLC`; nothing else of this document | PT16: the lock kind in TLA+, P and the Lean ledger model; PT6, PT15, PT18: codecs and sizes in the Lean package on btclean; the rest: none |
+| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger.LockKind` on each entry and in the digest, carried by `chanfsm.AddHTLC`; nothing else of this document | PT16: the lock kind in TLA+, P and the Lean ledger model; PT6, PT15, PT18: codecs and sizes in the Lean package on btclean; PT7, PT10 to PT12: trees and transactions there, without the point lock; the rest: none |

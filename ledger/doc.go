@@ -1,5 +1,5 @@
 // Package ledger is a value model of one node's state in the turn-taking
-// channel update protocol of docs/spec/turn-protocol.md.
+// channel update protocol of docs/spec/01-turn-protocol.md.
 //
 // The package exists so that the protocol's rules can be stated, tested and
 // checked against the TLA+ model in tla/ before any state machine, signature

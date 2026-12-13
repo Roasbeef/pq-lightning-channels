@@ -15,7 +15,8 @@ does not depend on any rule of the protocol. And balances can go negative in
 reachable states, because no ledger rule looks at an amount: `Add` succeeds
 whatever the HTLC is worth. A rule that bounds what a node may offer is what
 BOLT 2's reserve and balance checks are for, and the turn protocol's spec
-leaves amounts out (section 11).
+leaves amounts out (`docs/spec/01-turn-protocol.md`, section 11, with the
+list in appendix B, section 3).
 -/
 
 namespace PqChannels.Ledger
