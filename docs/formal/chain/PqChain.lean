@@ -28,3 +28,5 @@ import PqChain.Props.Roles
 import PqChain.Props.Delay
 import PqChain.Props.Revocation
 import PqChain.Props.Htlc
+import PqChain.Props.Adaptor
+import PqChain.Props.Disabled
