@@ -3,43 +3,42 @@ import PqChain.Wire.CommitmentSigned
 /-!
   # The spec's size figures for `commitment_signed`
 
-  Sections 11 and 19.7 of `docs/spec/channel.md` give sizes for
-  `commitment_signed` that were computed by hand: each HTLC adds 911 bytes,
-  the rest of the message is 1,423 bytes with a stateful commitment
-  signature, so 70 HTLCs fit in 65,535 bytes, and 10 with stateless HTLC
-  signatures; a PTLC the sender offered adds 913, and 266 more for its claim
-  pre-signatures, so 54 fit. This module states each figure about `csLen`,
-  which `CommitmentSigned.encode_length_eq_csLen` ties to the encoder.
+  Appendix A of the spec (`docs/spec/appendix-sizes.md`, sections 4 and 5)
+  gives the sizes of `commitment_signed`: each HTLC adds 910 bytes, the rest
+  of the message is 1,424 bytes with a stateful commitment signature, so 70
+  HTLCs fit in 65,535 bytes, and 10 with stateless HTLC signatures; a PTLC the
+  sender offered adds 912, and 266 more for its claim pre-signatures, so 54
+  fit. This module states each figure about `csLen`, which
+  `CommitmentSigned.encode_length_eq_csLen` ties to the encoder.
 
-  The SHRINCS sizes are the spec's: 645 bytes for an HTLC signature (depth
-  7), 5,777 stateless. For the commitment signature section 11 says "about
-  855", section 9.4 uses 853 and section 4.4 reports 854 measured at depth
-  20. The figures below use 853, the one with which the 1,423 comes out; the
-  same statements with 855 are given beside them.
+  The SHRINCS sizes are the spec's (README, "Encodings"): a stateful signature
+  of a balanced tree of depth d is 531 + ceil(d/8) + 16 d bytes, so 854 for
+  the commitment signature at depth 20 and 644 for an HTLC signature at depth
+  7, and a stateless one is 5,777. The formula is the one the Go package
+  `pqsig` tests against signatures it makes; nothing here checks it. The
+  general statements, `csLen_htlcs_general` and `csLen_sender_general`, hold
+  for any two sizes.
 
-  What Lean computes and the spec does not say:
+  What Lean computes that a count per HTLC does not show:
 
-  * The 911 and the 1,423 hold from the second HTLC on. A TLV length below
+  * The 910 and the 1,424 hold from the second HTLC on. A TLV length below
     253 takes one byte and from 253 to 65,535 three, so with no HTLC the
-    message is 1,417 bytes and with one it is 2,330: the first HTLC adds 913
-    and the second 915 (`csLen_zero`, `csLen_one`).
-  * With PTLCs the sender offered, the message is 1,431 + 1,179 b bytes from
-    b = 2 on, not 1,423 + 1,179 b: the two claim lists, types 70 and 72, add
-    a type byte and a three-byte length each, which the 1,423 does not
-    include (`csLen_sender_ptlcs`). The count of 54 is unchanged.
-  * With 855 for the commitment signature the fixed part is 1,425, and the
-    count of 70 is unchanged.
+    message is 1,418 bytes and with one it is 2,330: the first HTLC adds 912
+    and the second 914 (`csLen_zero`, `csLen_one`, `csLen_two`).
+  * With PTLCs the sender offered, the message is 1,432 + 1,178 b bytes from
+    b = 2 on, not 1,424 + 1,178 b: the two claim lists, types 70 and 72, add
+    a type byte and a three-byte length each (`csLen_sender_ptlcs`).
 
   Checked claims:
 
-  * `csLen_htlcs`: for 2 to 101 HTLCs with 645-byte HTLC signatures and an
-    853-byte commitment signature, the message is 1,423 + 911 n bytes.
+  * `csLen_htlcs`: for 2 to 101 HTLCs with 644-byte HTLC signatures and an
+    854-byte commitment signature, the message is 1,424 + 910 n bytes.
   * `htlc_capacity`: such a message fits in 65,535 bytes exactly when n is at
     most 70.
   * `stateless_capacity`: with 5,777-byte HTLC signatures it fits exactly
     when n is at most 10, and from 2 on each HTLC adds 6,043 bytes.
   * `sender_ptlc_step`, `claim_step`, `sender_ptlc_capacity`: a PTLC the
-    sender offered adds 913 bytes to the HTLC lists and 266 to the claim
+    sender offered adds 912 bytes to the HTLC lists and 266 to the claim
     lists, and 54 fit.
 -/
 
@@ -67,14 +66,14 @@ theorem le_csLen (sc sh a b c : Nat) : (2 + sh) * (a + b) ≤ csLen sc sh a b c 
 
 /-! ## HTLCs -/
 
-/-- With no HTLC the message is 1,417 bytes. -/
-theorem csLen_zero : csLen 853 645 0 0 0 = 1417 := by decide
+/-- With no HTLC the message is 1,418 bytes. -/
+theorem csLen_zero : csLen 854 644 0 0 0 = 1418 := by decide
 
 /-- With one HTLC the message is 2,330 bytes. -/
-theorem csLen_one : csLen 853 645 1 0 0 = 2330 := by decide
+theorem csLen_one : csLen 854 644 1 0 0 = 2330 := by decide
 
-/-- With two HTLCs the message is 3,245 bytes. -/
-theorem csLen_two : csLen 853 645 2 0 0 = 3245 := by decide
+/-- With two HTLCs the message is 3,244 bytes. -/
+theorem csLen_two : csLen 854 644 2 0 0 = 3244 := by decide
 
 /-- For `n` HTLCs, from 2 while every list stays below 65,536 bytes, the
 message is 566 bytes, the commitment signature's record, and `266 + sh`
@@ -91,38 +90,30 @@ theorem csLen_htlcs_general (sc sh n : Nat) (h1 : 2 ≤ n) (h2 : 132 * n < 2 ^ 1
     len_one (n := 64) (by decide)]
   ring
 
-/-- For 2 to 101 HTLCs with 645-byte HTLC signatures and an 853-byte
-commitment signature, the message is 1,423 bytes and 911 per HTLC. -/
+/-- For 2 to 101 HTLCs with 644-byte HTLC signatures and an 854-byte
+commitment signature, the message is 1,424 bytes and 910 per HTLC. -/
 theorem csLen_htlcs (n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 101) :
-    csLen 853 645 n 0 0 = 1423 + 911 * n := by
-  rw [csLen_htlcs_general 853 645 n h1 (by omega) (by omega) (by omega)]
-  have : tlvLen 50 853 = 857 := by decide
+    csLen 854 644 n 0 0 = 1424 + 910 * n := by
+  rw [csLen_htlcs_general 854 644 n h1 (by omega) (by omega) (by omega)]
+  have : tlvLen 50 854 = 858 := by decide
   omega
 
-/-- The same with an 855-byte commitment signature: 1,425 bytes and 911 per
-HTLC. -/
-theorem csLen_htlcs_855 (n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 101) :
-    csLen 855 645 n 0 0 = 1425 + 911 * n := by
-  rw [csLen_htlcs_general 855 645 n h1 (by omega) (by omega) (by omega)]
-  have : tlvLen 50 855 = 859 := by decide
-  omega
-
-/-- From the second HTLC on, each HTLC adds 911 bytes. -/
+/-- From the second HTLC on, each HTLC adds 910 bytes. -/
 theorem htlc_step (sc n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 100) :
-    csLen sc 645 (n + 1) 0 0 = csLen sc 645 n 0 0 + 911 := by
-  rw [csLen_htlcs_general sc 645 (n + 1) (by omega) (by omega) (by omega) (by omega),
-    csLen_htlcs_general sc 645 n h1 (by omega) (by omega) (by omega)]
+    csLen sc 644 (n + 1) 0 0 = csLen sc 644 n 0 0 + 910 := by
+  rw [csLen_htlcs_general sc 644 (n + 1) (by omega) (by omega) (by omega) (by omega),
+    csLen_htlcs_general sc 644 n h1 (by omega) (by omega) (by omega)]
   ring
 
-/-- A message of `n` HTLCs with 645-byte HTLC signatures and an 853-byte
+/-- A message of `n` HTLCs with 644-byte HTLC signatures and an 854-byte
 commitment signature fits in 65,535 bytes exactly when `n` is at most 70. -/
-theorem htlc_capacity (n : Nat) : csLen 853 645 n 0 0 ≤ 65535 ↔ n ≤ 70 := by
+theorem htlc_capacity (n : Nat) : csLen 854 644 n 0 0 ≤ 65535 ↔ n ≤ 70 := by
   constructor
   · intro h
     by_contra hn
     by_cases hn' : n ≤ 101
     · rw [csLen_htlcs n (by omega) hn'] at h; omega
-    · have := le_csLen 853 645 n 0 0; omega
+    · have := le_csLen 854 644 n 0 0; omega
   · intro h
     by_cases h2 : 2 ≤ n
     · rw [csLen_htlcs n h2 (by omega)]; omega
@@ -130,38 +121,23 @@ theorem htlc_capacity (n : Nat) : csLen 853 645 n 0 0 ≤ 65535 ↔ n ≤ 70 := 
       · decide
       · decide
 
-/-- The same holds with an 855-byte commitment signature. -/
-theorem htlc_capacity_855 (n : Nat) : csLen 855 645 n 0 0 ≤ 65535 ↔ n ≤ 70 := by
-  constructor
-  · intro h
-    by_contra hn
-    by_cases hn' : n ≤ 101
-    · rw [csLen_htlcs_855 n (by omega) hn'] at h; omega
-    · have := le_csLen 855 645 n 0 0; omega
-  · intro h
-    by_cases h2 : 2 ≤ n
-    · rw [csLen_htlcs_855 n h2 (by omega)]; omega
-    · obtain rfl | rfl : n = 0 ∨ n = 1 := by omega
-      · decide
-      · decide
-
 /-- With stateless 5,777-byte HTLC signatures, from 2 to 11 HTLCs, each HTLC
-adds 6,043 bytes to 1,423. -/
+adds 6,043 bytes to 1,424. -/
 theorem csLen_stateless (n : Nat) (h1 : 2 ≤ n) (h2 : n ≤ 11) :
-    csLen 853 5777 n 0 0 = 1423 + 6043 * n := by
-  rw [csLen_htlcs_general 853 5777 n h1 (by omega) (by omega) (by omega)]
-  have : tlvLen 50 853 = 857 := by decide
+    csLen 854 5777 n 0 0 = 1424 + 6043 * n := by
+  rw [csLen_htlcs_general 854 5777 n h1 (by omega) (by omega) (by omega)]
+  have : tlvLen 50 854 = 858 := by decide
   omega
 
 /-- With stateless HTLC signatures the message fits in 65,535 bytes exactly
 when there are at most 10 HTLCs. -/
-theorem stateless_capacity (n : Nat) : csLen 853 5777 n 0 0 ≤ 65535 ↔ n ≤ 10 := by
+theorem stateless_capacity (n : Nat) : csLen 854 5777 n 0 0 ≤ 65535 ↔ n ≤ 10 := by
   constructor
   · intro h
     by_contra hn
     by_cases hn' : n ≤ 11
     · rw [csLen_stateless n (by omega) hn'] at h; omega
-    · have := le_csLen 853 5777 n 0 0; omega
+    · have := le_csLen 854 5777 n 0 0; omega
   · intro h
     by_cases h2 : 2 ≤ n
     · rw [csLen_stateless n h2 (by omega)]; omega
@@ -194,40 +170,40 @@ theorem csLen_sender_general (sc sh b c : Nat) (h1 : 2 ≤ b) (h2 : 133 * b < 2 
   ring
 
 /-- For 2 to 101 PTLCs the sender offered, each with its two claim
-pre-signatures, the message is 1,431 bytes and 1,179 per PTLC. -/
+pre-signatures, the message is 1,432 bytes and 1,178 per PTLC. -/
 theorem csLen_sender_ptlcs (b : Nat) (h1 : 2 ≤ b) (h2 : b ≤ 101) :
-    csLen 853 645 0 b b = 1431 + 1179 * b := by
-  rw [csLen_sender_general 853 645 b b h1 (by omega) (by omega) (by omega) h1 (by omega)]
-  have : tlvLen 50 853 = 857 := by decide
+    csLen 854 644 0 b b = 1432 + 1178 * b := by
+  rw [csLen_sender_general 854 644 b b h1 (by omega) (by omega) (by omega) h1 (by omega)]
+  have : tlvLen 50 854 = 858 := by decide
   omega
 
-/-- From the second on, a PTLC the sender offered adds 913 bytes to the HTLC
+/-- From the second on, a PTLC the sender offered adds 912 bytes to the HTLC
 lists. -/
 theorem sender_ptlc_step (sc b c : Nat) (h1 : 2 ≤ b) (h2 : b ≤ 100) (h5 : 2 ≤ c)
     (h6 : c ≤ 400) :
-    csLen sc 645 0 (b + 1) c = csLen sc 645 0 b c + 913 := by
-  rw [csLen_sender_general sc 645 (b + 1) c (by omega) (by omega) (by omega) (by omega) h5 (by omega),
-    csLen_sender_general sc 645 b c h1 (by omega) (by omega) (by omega) h5 (by omega)]
+    csLen sc 644 0 (b + 1) c = csLen sc 644 0 b c + 912 := by
+  rw [csLen_sender_general sc 644 (b + 1) c (by omega) (by omega) (by omega) (by omega) h5 (by omega),
+    csLen_sender_general sc 644 b c h1 (by omega) (by omega) (by omega) h5 (by omega)]
   ring
 
 /-- From the second on, a claim pre-signature in each claim list adds 266
 bytes. -/
 theorem claim_step (sc b c : Nat) (h1 : 2 ≤ b) (h2 : b ≤ 101) (h5 : 2 ≤ c)
     (h6 : c ≤ 400) :
-    csLen sc 645 0 b (c + 1) = csLen sc 645 0 b c + 266 := by
-  rw [csLen_sender_general sc 645 b (c + 1) h1 (by omega) (by omega) (by omega) (by omega) (by omega),
-    csLen_sender_general sc 645 b c h1 (by omega) (by omega) (by omega) h5 (by omega)]
+    csLen sc 644 0 b (c + 1) = csLen sc 644 0 b c + 266 := by
+  rw [csLen_sender_general sc 644 b (c + 1) h1 (by omega) (by omega) (by omega) (by omega) (by omega),
+    csLen_sender_general sc 644 b c h1 (by omega) (by omega) (by omega) h5 (by omega)]
   ring
 
 /-- A message of `b` PTLCs the sender offered, with their claim
 pre-signatures, fits in 65,535 bytes exactly when `b` is at most 54. -/
-theorem sender_ptlc_capacity (b : Nat) : csLen 853 645 0 b b ≤ 65535 ↔ b ≤ 54 := by
+theorem sender_ptlc_capacity (b : Nat) : csLen 854 644 0 b b ≤ 65535 ↔ b ≤ 54 := by
   constructor
   · intro h
     by_contra hb
     by_cases hb' : b ≤ 101
     · rw [csLen_sender_ptlcs b (by omega) hb'] at h; omega
-    · have := le_csLen 853 645 0 b b; omega
+    · have := le_csLen 854 644 0 b b; omega
   · intro h
     by_cases h2 : 2 ≤ b
     · rw [csLen_sender_ptlcs b h2 (by omega)]; omega

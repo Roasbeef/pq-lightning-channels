@@ -8,7 +8,7 @@ it was on 2026-12-07, which had a leaf for each. The owner's rulings of
 and removed every leaf that SHRINCS signatures spend alone. This package was
 not changed: it still has the three modes, its PQC mode matches no leaf of the
 design, and the design's ECC-enabled state needs two MuSig2 partial signatures
-where Hybrid mode has one ECC signature. `docs/spec/channel.md` has the
+where Hybrid mode has one ECC signature. `docs/spec/` has the
 design as it stands. The
 package comment in `chansig.go` is the contract; this page records the
 choices, the measurements and what is left open.

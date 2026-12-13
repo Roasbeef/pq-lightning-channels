@@ -2,10 +2,18 @@ import PqChain.Wire.Prim
 /-!
   # The TLVs of the channel spec
 
-  Every TLV of the tables in sections 10.1 and 19.7 of `docs/spec/channel.md`,
-  types 2 to 72, as a typed field: `Field t α` is the TLV of type `t` whose
-  value has type `α`, and `instCodecField` is its codec. This module gives
-  each value type its codec and names each field after the spec.
+  Every TLV of `docs/spec/02-funding-and-messages.md`, section 4, and of
+  `docs/spec/04-ptlcs.md`, as a typed field: `Field t α` is the TLV of type
+  `t` whose value has type `α`, and `instCodecField` is its codec. This module
+  gives each value type its codec and names each field after the spec.
+
+  A type number belongs to one message's TLV stream. The numbers of section 4's
+  main table, 2 to 74, mean the same in every message that carries them. The
+  closing messages number their own streams (section 4.1), so type 22 is
+  `next_local_nonces` in `revoke_and_ack` and `next_closee_nonce` in
+  `closing_sig`, and type 62 is `next_hybrid_nonces` in one and
+  `next_closee_hybrid_nonce` in the other. Each is its own field here, and a
+  message's schema in `PqChain.Wire.Messages` says which it carries.
 
   Three kinds of value are lists, and a list in a TLV has no count: it runs to
   the end of the value. `BList α` is such a list, bounded to fewer than 2^16
@@ -21,12 +29,19 @@ import PqChain.Wire.Prim
   by the commitment's `Shape`, the kind of each entry in output order, which
   the receiver computes before it reads the message (rule SG3, step 2).
 
+  The hybrid set of a closing signature (rule CL2) is one value: the MuSig2
+  part for the leaf `funding_hybrid`, then the SHRINCS signature, which runs
+  to the end of the value. `turn_unfinished` (turn protocol, rule E2) is a
+  flag: a record with an empty value, present exactly when the flag is set.
+
   Checked claims:
 
-  * a `TlvValue` instance, with both laws, for every value type of the two
+  * a `TlvValue` instance, with both laws, for every value type of the
     tables;
   * `Sigs.encode_length`: the list of P-521 HTLC signatures is the sum of its
-    entries' widths.
+    entries' widths;
+  * `HybridCloserSig.encode_length`, `HybridCloseeSig.encode_length`: a hybrid
+    closing set is 200 or 66 bytes more than its SHRINCS signature.
 -/
 
 namespace PqChain.Wire
@@ -140,6 +155,63 @@ theorem PqChannelKeys.encode_length (k : PqChannelKeys) :
 /-- The four keys and the depth as a TLV value. -/
 instance instTlvValuePqChannelKeys : TlvValue PqChannelKeys :=
   TlvValue.ofFixed _ 193 PqChannelKeys.encode_length (by decide)
+
+/-! ## A flag -/
+
+/-- The value of a flag: no bytes. A non-empty value is rejected. -/
+instance instTlvValueUnit : TlvValue Unit where
+  encode _ := []
+  decode bs := if bs = [] then some () else none
+  decode_encode _ := by simp
+  decode_canonical bs _ h := by
+    split at h
+    · rename_i hb; exact hb
+    · cases h
+  encode_length_lt _ := by simp
+
+/-! ## The hybrid set of a closing signature -/
+
+/-- A fixed-width value followed by a SHRINCS signature that runs to the end
+of the TLV value. -/
+@[reducible] def TlvValue.thenShrincsSig (α : Type) [Codec α] (n : Nat)
+    (hlen : ∀ a : α, (Codec.encode a).length = n) (hn : n < 2 ^ 63) :
+    TlvValue (α × ShrincsSig) :=
+  { instWholeCodecProd (α := α) (β := ShrincsSig) with
+    encode_length_lt := fun p => by
+      show (Codec.encode p.1 ++ p.2.1).length < 2 ^ 64
+      rw [List.length_append, hlen]
+      have := p.2.2.lt
+      omega }
+
+/-- The hybrid set a closer sends for one closing transaction (rule CL2): its
+MuSig2 partial signature and closer nonce for the leaf `funding_hybrid`, then
+its SHRINCS signature. -/
+abbrev HybridCloserSig := PartialSigWithNonce × ShrincsSig
+
+/-- The hybrid set a closee sends for one closing transaction (rule CL2): its
+MuSig2 partial signature for the leaf `funding_hybrid`, then its SHRINCS
+signature. -/
+abbrev HybridCloseeSig := PartialSig × ShrincsSig
+
+/-- A closer's hybrid set as a TLV value. -/
+instance instTlvValueHybridCloserSig : TlvValue HybridCloserSig :=
+  TlvValue.thenShrincsSig _ 200 PartialSigWithNonce.encode_length (by decide)
+
+/-- A closee's hybrid set as a TLV value. -/
+instance instTlvValueHybridCloseeSig : TlvValue HybridCloseeSig :=
+  TlvValue.thenShrincsSig _ 66 Bytes.encode_length (by decide)
+
+/-- A closer's hybrid set is 200 bytes more than its SHRINCS signature. -/
+theorem HybridCloserSig.encode_length (p : HybridCloserSig) :
+    (WholeCodec.encode p).length = 200 + p.2.1.length := by
+  show (Codec.encode p.1 ++ p.2.1).length = _
+  rw [List.length_append, PartialSigWithNonce.encode_length]
+
+/-- A closee's hybrid set is 66 bytes more than its SHRINCS signature. -/
+theorem HybridCloseeSig.encode_length (p : HybridCloseeSig) :
+    (WholeCodec.encode p).length = 66 + p.2.1.length := by
+  show (Codec.encode p.1 ++ p.2.1).length = _
+  rw [List.length_append, Bytes.encode_length]
 
 /-! ## Lists -/
 
@@ -368,10 +440,6 @@ instance instTlvValueSigs (shape : Shape) : TlvValue (Sigs shape) :=
 abbrev PartialSignatureWithNonce := Field 2 PartialSigWithNonce
 /-- Type 4, `next_local_nonce`, for `funding_ecc`. -/
 abbrev NextLocalNonce := Field 4 PubNonce
-/-- Type 6, `partial_signature`, in `closing_sig`. -/
-abbrev PartialSignature := Field 6 PartialSig
-/-- Type 8, `shutdown_nonce`. -/
-abbrev ShutdownNonce := Field 8 PubNonce
 /-- Type 22, `next_local_nonces`, for `funding_ecc`. -/
 abbrev NextLocalNonces := Field 22 (BList FundingNonce)
 /-- Type 40, `p521_channel_keys`. -/
@@ -408,5 +476,34 @@ abbrev PaymentScalar := Field 68 Scalar521
 abbrev P521PtlcClaimSignatures := Field 70 (BList PreSig)
 /-- Type 72, `hybrid_p521_ptlc_claim_signatures`, for the hybrid claim leaves. -/
 abbrev HybridP521PtlcClaimSignatures := Field 72 (BList PreSig)
+/-- Type 74, `turn_unfinished`, in `channel_reestablish`: a flag. -/
+abbrev TurnUnfinished := Field 74 Unit
+
+/-! ## The fields of the closing messages
+
+`shutdown`, `closing_complete` and `closing_sig` number their own streams
+(section 4.1 of document 2). -/
+
+/-- `shutdown`, type 8, `shutdown_nonce`: the sender's closee nonce for
+`funding_ecc`. -/
+abbrev ShutdownNonce := Field 8 PubNonce
+/-- `shutdown`, type 48, `shutdown_hybrid_nonce`: the sender's closee nonce
+for `funding_hybrid`. -/
+abbrev ShutdownHybridNonce := Field 48 PubNonce
+/-- `closing_complete`, types 5, 6 and 7: the closer's partial signature and
+closer nonce for `funding_ecc`, for one of the three closing transactions. -/
+abbrev CloserSig (t : UInt64) := Field t PartialSigWithNonce
+/-- `closing_complete`, types 45, 46 and 47: the closer's hybrid set for the
+same three transactions. -/
+abbrev HybridCloserSigField (t : UInt64) := Field t HybridCloserSig
+/-- `closing_sig`, types 5, 6 and 7: the closee's partial signature for
+`funding_ecc`. -/
+abbrev CloseeSig (t : UInt64) := Field t PartialSig
+/-- `closing_sig`, types 45, 46 and 47: the closee's hybrid set. -/
+abbrev HybridCloseeSigField (t : UInt64) := Field t HybridCloseeSig
+/-- `closing_sig`, type 22, `next_closee_nonce`, for `funding_ecc`. -/
+abbrev NextCloseeNonce := Field 22 PubNonce
+/-- `closing_sig`, type 62, `next_closee_hybrid_nonce`, for `funding_hybrid`. -/
+abbrev NextCloseeHybridNonce := Field 62 PubNonce
 
 end PqChain.Wire

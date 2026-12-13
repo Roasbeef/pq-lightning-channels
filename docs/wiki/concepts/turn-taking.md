@@ -2,7 +2,7 @@
 title: Turn taking
 type: concept
 updated: 2026-12-12
-sources: [docs/spec/turn-protocol.md, docs/design.md, tla/README.md]
+sources: [docs/spec/01-turn-protocol.md, docs/design.md, tla/README.md]
 ---
 
 # Turn taking
@@ -13,7 +13,7 @@ the holder, `revoke_and_ack` and `commitment_signed` from the other node, then
 `revoke_and_ack` from the holder, which ends the turn and hands it to the
 other node. The first turn goes to the node with the lesser node id. The
 protocol comes from [BOLTs pull request 867](../sources/bolts-pr-867.md) and
-is specified in [the spec](../../spec/turn-protocol.md) as rules G, U, C, R, N,
+is specified in [the spec](../../spec/01-turn-protocol.md) as rules G, U, C, R, N,
 S and E, with properties P1 to P9.
 
 The diagram shows one turn held by A, from height n to height n+1, with the
