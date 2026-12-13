@@ -32,14 +32,18 @@ import (
 // The verifier of the base layer does not see the layout: it checks one
 // leaf, its position and its authentication path. The layout is an agreement
 // between the two nodes of a channel, which is why VerifyWithClosing and
-// VerifyClosing take it as arguments. This is a proposal that the spec has
+// VerifyClosing take it as arguments. Each checks a signature against the
+// layout it is given: a verifier told the wrong layout for a key can accept
+// a leaf of one kind as the other, once the key has as many closing leaves
+// as its depth. This is a proposal that the spec has
 // not adopted (issue 37): rule LF3 still takes the closing leaves from the
 // top of a balanced tree.
 
 // MaxClosingLeaves is the most closing leaves a key may have. It is the
 // longest chain whose leaves the library can address below a right turn. A
 // chain is not worth making that long: from its twentieth leaf on, a closing
-// signature is no smaller than a commitment signature of a depth 20 key.
+// signature is no smaller than a commitment signature of the same key at
+// depth 20.
 const MaxClosingLeaves = 64
 
 var (

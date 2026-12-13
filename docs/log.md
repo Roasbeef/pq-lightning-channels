@@ -929,7 +929,7 @@ balanced layout: `GenerateKeyWithClosing`, `SignClosing`, `VerifyWithClosing`,
 Nothing else in the repository uses it, and no rule of the spec changed:
 LF3 to LF5 still describe the reserve at the top of a balanced tree.
 
-`go.mod` now pins the SHRINCS library at `67a2cbcd1e93`, one commit above the
+`go.mod` now pins the SHRINCS library at `b089adf4ddc2`, two commits above the
 head of btcd pull request 2707, which adds the typed tree layouts
 (Roasbeef/btcd pull request 40). `GenerateKey` moved to that API with no
 change in the keys it makes, which the package's existing tests check.

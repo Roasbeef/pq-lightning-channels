@@ -95,8 +95,15 @@ signature and `VerifyClosing` a closing signature, each requiring the exact
 depth and index the layout gives that leaf before the library verifies. The
 tests check that a commitment signature is refused as a closing signature,
 that a closing signature is refused as a commitment signature at every height,
-and that a signature under this layout is refused by the plain `Verify` and
-the reverse.
+and that a commitment signature under this layout is refused by the plain
+`Verify`.
+
+The checks are against one layout. A verifier that applied the balanced
+layout to a key with closing leaves could accept a closing signature as a
+commitment signature when the key has at least as many closing leaves as its
+depth, since closing leaf d - 2 then sits where a balanced tree of depth d has
+a leaf. The two layouts give different public keys from one seed, so this
+needs a verifier that was told the wrong layout for the key it holds.
 
 The layout comes from the SHRINCS library's typed tree,
 `Join(Balanced(d), Unbalanced(c-1))`, added in a pull request against the
