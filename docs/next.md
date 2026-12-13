@@ -1,32 +1,52 @@
 # Current handoff
 
-Written 2026-12-07 on the integration branch `c2`, at the head of its
-stage-two merges, and brought up to date by the lint pass of 2026-12-09. `c2`
-was merged into `main` by fast-forward at `97d223b` and the branch was deleted,
-so `main` holds stages one and two. Pull request 25 (`fv2-lean`, the Lean
-models) was then merged, and `main` was at `6b5db68` when the lint pass began.
-`git status` and `git log origin/main..main` are the check; do not assume.
+Rewritten in part on 2026-12-12 on the branch `formal-front-door`, cut from
+`main` at `6fa6981`, the merge of pull request 34. Since the edition of
+2026-12-09, which described `main` at `6b5db68`, these were merged: pull
+requests 27 (a documentation pass), 28 (PTLCs and the lock kind), 29 (the Lean
+package on btclean, with `PqChain.Wire`), 30 (the spec split into four
+documents and two appendices), 31 (`PqChain.Script` and `PqChain.Tx`), 32
+(`PqChain.Props`), 33 (the trees as `merkleroot` blocks) and 34
+(`PqChain.Flow`). `git status` and `git log origin/main..main` are the check;
+do not assume.
 
-This replaces the edition written on `c2-docs`. That edition said the
-simulation test and the replay bridge were in progress on other branches, that
-`pqsig` recomputes the tree on every signature and that `MaxDepth` was 32, and
-that the MuSig2 half did not exist. All four are wrong now. For the other three
-repositories and the order of work across them, see
+What this edition corrects in the one before it. That edition gave the TLC
+counts of the runs before the lock kind (85,486 distinct states for `Faults`
+and 42,553 for `Liveness`), the replay figures of the older traces (4162
+lines, 2066 inputs, 56 turns), 26 provisional choices and 17 open points, and
+1625 recorded calls in one place. The current figures are in the sections
+below, each with its source. Its sections "Rulings", "Open points", "What to
+do next" and "Hazards" were not re-examined for this edition beyond the
+references and counts named here; they stand as written on 2026-12-09 with
+the additions of 2026-12-11 and 2026-12-12 already in them.
+
+The page to send a newcomer to is [formal/README.md](formal/README.md): what
+is specified, what a machine checks, how the layers are tied to each other,
+the headline results, what none of them covers and how to check each. For the
+other three repositories and the order of work across them, see
 [stack-handoff.md](stack-handoff.md), whose channels row is out of date as its
 own note says.
 
 ## Where it is
 
-Stage one (the spec, the TLA+ model, the ledger) and stage two are merged on
-`c2`. Nothing about the channel type's security is proven; the Lean models prove
-properties of one node's models and nothing more. Stage two has had one independent review; stage
-one has had none.
+`main` holds stage one (the spec, the TLA+ model, the ledger), stage two (the
+state machine, the signature packages, the P model, the simulation and the
+replay bridge), the Lean models of the leaf-reuse rule and the ledger, and
+the Lean package on btclean with all five of its layers: `PqChain.Wire`,
+`PqChain.Script`, `PqChain.Tx`, `PqChain.Props` and `PqChain.Flow`. Nothing
+about the channel type's security is proven. The Lean models prove properties
+of one node's models, and the Lean package proves what a decoder accepts,
+which witnesses a model of the base-layer proposal accepts and what they
+contain, and properties of a state machine with no model of knowledge,
+forgery, the chain or the network. Stage two has had one independent review,
+`PqChain.Flow` has had one, whose four findings are fixed (see the log), and
+stage one has had none.
 
 | Artifact | Path | State |
 |---|---|---|
 | Spec, turn protocol | [spec/01-turn-protocol.md](spec/01-turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
-| Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 26 provisional choices and 17 open points; nothing built, and `chansig` and `pqsig` have not followed |
-| TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted |
+| Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 34 provisional choices and 18 open points (the counts the spec README gives); nothing built in Go, and `chansig` and `pqsig` have not followed; the codecs, trees and transactions are stated in Lean |
+| TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted; each entry carries a lock kind, and `Safety.cfg` keeps hash locks only |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
 | Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real keys in all three modes, crashes at every write, failed writes, two byzantine events, the ledger harness's invariants after every step |
@@ -35,17 +55,69 @@ one has had none.
 | Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
-| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network; `make chain`, not in `make check` |
+| Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
+| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | five layers, `PqChain.Wire`, `Script`, `Tx`, `Props` and `Flow`: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network; `make chain`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
-Not in the tree: any transaction, script, link or wallet code; forwarding
-(P9); data loss recovery; a rule for the end of the tree.
+Not in the tree: any transaction, script, link or wallet code in Go;
+forwarding (P9); data loss recovery; a rule for the end of the tree. In Lean:
+the message flows over the wire codecs, key derivation, MuSig2, a model of the
+chain or of what a party knows, and the adaptor scheme. The full list is in
+[formal/README.md](formal/README.md#what-is-not-covered).
 
 ## What was verified, and how
 
-Run by the agent that wrote this edition, on 2026-12-07, on branch `c2`, except
-where a line says 2026-12-09.
+### On 2026-12-12, on `formal-front-door`
+
+Run on arm64 macOS on the branch's tree, which differs from `main` at
+`6fa6981` in documents and comments only. `make tla` and `make pmodel` ran one
+after the other, and the Lean builds ran beside the first of them, so the
+times are of a shared machine.
+
+- `make check` exits 0, in 122 seconds. Its output:
+
+  ```text
+  go vet ./...
+  go test -race -count=1 -cover ./...
+  ok  	github.com/roasbeef/pq-lightning-channels/chanfsm	19.650s	coverage: 97.6% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/chansig	22.445s	coverage: 95.7% of statements
+  	github.com/roasbeef/pq-lightning-channels/docs/formal/lean/gen		coverage: 0.0% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/ledger	118.000s	coverage: 96.7% of statements
+  ok  	github.com/roasbeef/pq-lightning-channels/pqsig	5.694s	coverage: 95.5% of statements
+  doc-check: ok
+  ```
+
+- `make chain` exits 0. Its last line was `Build completed successfully (2208
+  jobs).` The run rebuilt the package after a comment changed in
+  `PqChain/Wire/Prim.lean`, which every other module imports, on a `.lake`
+  directory copied from an earlier build, and took 42 seconds.
+- `make lean` exits 0 in 19 seconds: `Build completed successfully (30
+  jobs).` The recorded calls were not stale: 1738, the value of `count` in
+  `PqChannels/Vectors/Data.lean`.
+- `make tla` exits 0 in 199 seconds. `Safety` found 16,515,010 distinct
+  states, `Faults` 326,977 and `Liveness` 162,724, the counts
+  [tla/README.md](../tla/README.md) quotes, and the witness and all six
+  mutants were refuted.
+- `make pmodel` exits 0 in 372 seconds: the three honest cases found 0 bugs in
+  2,000 schedules each, all six mutant profiles fired their monitor, and the
+  three traces of 20 runs each recorded the same on a second recording.
+- The replay bridge, `go test ./chanfsm/ -run TestPModelBridge -v`: 4220
+  lines, 2109 inputs, 54 completed turns, all five reconnection plans seen,
+  no divergence.
+
+Not rerun on 2026-12-12: the ledger's mutation pass, the removal of each
+rejecting check in `chansig`, the checks of
+[formal/lean/README.md](formal/lean/README.md#checks-that-the-checks-bite)
+and of [formal/chain/README.md](formal/chain/README.md) that remove a check
+and expect a failure, and every signing-time measurement.
+
+### On 2026-12-07 and 2026-12-09
+
+Run by the agent that wrote that edition, on 2026-12-07, on branch `c2`, except
+where a line says 2026-12-09. The TLC counts for `Faults` and `Liveness`, the
+replay figures and the count of recorded calls in this subsection are those of
+that date and have since changed, as the subsection above records.
 
 - `make check` exits 0. Its output, with the elapsed times of the run made
   after the `Disconnect` event was removed (issue 23). The same command was run
@@ -105,7 +177,7 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 
 - An out-of-turn node sends only `update_noop`; it sends updates and signs
   only once it holds the turn. Out-of-turn `commitment_signed` is a
-  violation. (Spec section 9, points 2 and 7.)
+  violation. ([Turn protocol](spec/01-turn-protocol.md#9-open-points-settled-here), section 9, points 2 and 7.)
 - No empty turns. (Point 4.)
 - No unsolicited `yield`; an idle holder keeps the turn until asked.
   (Point 5, an interim ruling until latency is measured.)

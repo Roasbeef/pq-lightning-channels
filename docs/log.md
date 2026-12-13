@@ -845,3 +845,63 @@ The reviewer's counterexamples are refused steps in
 (2208 jobs), `make check` exits 0 and `make lean` exits 0. The audit of
 `PqChain/Flow/Axioms.lean` fixes 31 names. Nothing here says the channel
 is secure.
+
+## [2026-12-12] change | An entry page for the formal work, and references brought in line with the split spec
+
+Added `docs/formal/README.md`, the page a newcomer is sent to. It has a
+table and a diagram of the layers (the prose spec, the base-layer rule and
+LeanScript in btclean, the wire codecs, the output trees, the transactions,
+the witness-content properties, the state machine, the ledger model with
+the calls recorded from Go, the TLA+ model, the P model and the Go code),
+with what each checks, how it is tied to its neighbours and the command that
+checks it; four files to read in order, each with an excerpt copied from the
+source; a table of the headline results with their hypotheses and kinds; a
+table of what no layer covers; and the commands. A script compared each
+excerpt with its source file and found each one verbatim, and the diagram was
+rendered with `mmdc`. The page is linked from the top README, the index, the
+spec README, the overview, the verification layers page and the handoff.
+
+References left from before the spec was split on 2026-12-12 were fixed, each
+after its target was read. In comments: `docs/spec/turn-protocol.md` became
+`docs/spec/01-turn-protocol.md` in `ledger`, `chanfsm`, `chansig`,
+`tla/TurnProtocol.tla` and the P model; in `PqChain/Wire/Prim.lean` section
+4.4 of `channel.md` became the "Encodings" section of the spec README and
+section 19.2 became document 4, section 2; in
+`PqChain/Wire/CommitmentSigned.lean` `channel.md` became document 2 and
+section 10.1 its section 4; in `Amounts.lean` "section 11" names its
+document. In pages: the chain README's "sections 6, 7, 8 and 19" became
+document 3, sections 3 to 5, and document 4, section 5, and its bare section
+numbers name their document; the Lean README, the stack handoff and four
+wiki pages (pqsig, reconnection, turn taking, open questions) link the
+section they cite. No definition, theorem, rule or model logic changed. Left
+as they are: the `sources:` lines of the spec documents, which name
+`channel.md` and `turn-protocol.md` as what each was split from; the raw
+pointers, which are never edited; and earlier entries of this log.
+
+Pages that described the Lean package on btclean as partial were corrected:
+the chain README's opening, which said the package held one layer and built
+no transaction, and its layout table; the spec README, which said nothing
+formal covered document 3 and that scripts, transactions and flows were not
+started, and which now has a row for each of the three later layers; the
+coverage table and one sentence of document 4, which said the PTLC scripts
+and transactions had no formal model; the index's line for document 3; the
+overview; `AGENTS.md`'s layout; and the comments at the top of the `chain`
+target and of `lakefile.toml`. No rule of the spec changed.
+
+Figures corrected, each from the page or run named. The top README's TLC
+counts for `Faults` and `Liveness` were those of before the lock kind
+(85,486 and 42,553) and are now 326,977 and 162,724, from `tla/README.md`;
+its replay figures (4162 lines, 2066 inputs, 56 turns) are now 4220, 2109 and
+54, from a run of `TestPModelBridge` on this branch; its count of recorded
+calls was 1625 and is 1738; its `ledger` coverage was 96.6% and is 96.7%,
+from this branch's `make check`. The P model's wiki page had the same older
+replay figures. The handoff said 26 provisional choices and 17 open points
+where the spec README gives 34 and 18.
+
+`docs/next.md` has a new opening, a rewritten "Where it is" and a record of
+this branch's runs. Run on this branch on arm64 macOS: `make check` exits 0,
+`make chain` exits 0 (2208 jobs), `make lean` exits 0 (30 jobs), `make tla`
+exits 0 with the three counts above for the good configurations and
+16,515,010 for `Safety`, and `make pmodel` exits 0 with 0 bugs in 2,000 schedules of each honest case
+and every mutant caught. Nothing here says the
+channel or the base layer is secure.
