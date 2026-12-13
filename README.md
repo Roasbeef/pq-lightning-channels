@@ -154,8 +154,14 @@ before it sends; see [chanfsm/README.md](chanfsm/README.md).
 
 ## Formal Verification & Testing
 
+[The formal README](docs/formal/README.md) is the page to start from: it maps
+every checked layer, from the prose spec to the Go code, says how each is tied
+to its neighbours, lists the headline results with their hypotheses and what
+none of them covers, and gives the commands that check each one. This section
+is a summary.
+
 `make check` passes on this tree. Statement coverage in that run was
-`chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.6% and `pqsig` 95.5%. The `ledger` package has a property harness and a
+`chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.7% and `pqsig` 95.5% (the run of 2026-12-12 recorded in [docs/next.md](docs/next.md)). The `ledger` package has a property harness and a
 determinism test, and a mutation pass of 50 mutants of which 49 were caught,
 which was run before the latest rulings and not rerun. The `chansig` README
 records that each rejecting check was removed in turn and a test failed; that
@@ -167,20 +173,19 @@ byzantine events, and checks the ledger's invariants after every step. One
 recorded run in PQC mode had 88 failed writes and took 76 of the 126 table
 entries.
 
-The model checking figures below are from the last full runs of
-`tla/check.sh` and `pmodel/check.sh`, recorded in
-[docs/next.md](docs/next.md) and [tla/README.md](tla/README.md). They were
-not rerun for this page, and nothing those scripts read has changed since.
+The model checking figures below are copied from the runs of 2026-12-12 that
+[tla/README.md](tla/README.md) and [pmodel/README.md](pmodel/README.md)
+quote, made after each entry gained a lock kind.
 
 | Check | Result as recorded |
 |---|---|
-| TLC, `Safety.cfg` (2 HTLC ids, 1 fault) | 16,515,010 distinct states, no error |
-| TLC, `Faults.cfg` (1 id, 6 faults, 1 corruption) | 85,486 distinct states, no error |
-| TLC, `Liveness.cfg` | 42,553 distinct states, no error |
+| TLC, `Safety.cfg` (2 HTLC ids, hash locks only, 1 fault) | 16,515,010 distinct states, no error |
+| TLC, `Faults.cfg` (1 id, both lock kinds, 6 faults, 1 corruption) | 326,977 distinct states, no error |
+| TLC, `Liveness.cfg` (1 id, both lock kinds, 3 faults, 1 corruption) | 162,724 distinct states, no error |
 | TLC, the witness and six mutants | each refuted with the violation its configuration names |
 | P model, three honest cases | 0 bugs in 2,000 schedules each |
 | P model, six mutant profiles | each fired its monitor |
-| Replay of recorded P traces into `chanfsm` | 4162 lines, 2066 inputs, 56 completed turns, no divergence |
+| Replay of recorded P traces into `chanfsm` | 4220 lines, 2109 inputs, 54 completed turns, no divergence |
 
 The TLA+ run is a bounded exhaustive check of a small instance, and the P
 model is randomised scheduling with monitors. Both are evidence about the
@@ -191,7 +196,7 @@ The Lean models in [docs/formal/lean](docs/formal/lean/README.md) are run by
 leaf-reuse rule, with a theorem over every trace and a mutant that breaks
 each, and a hand-written model of the ledger with invariants proved for every
 state one node can reach (`wf_reachable`, `no_settle_and_fail`,
-`ledger_no_leaf_reuse`). The ledger model agreed with 1625 recorded calls of
+`ledger_no_leaf_reuse`). The ledger model agreed with 1738 recorded calls of
 the Go ledger. These are machine-checked theorems about models written by
 hand, for one node, with no hashing and no signature scheme; they are not a
 proof about the Go code or the security of the channel type. They show that
@@ -201,6 +206,18 @@ production code
 The Go ledger has no amounts, so the conservation and negative-balance
 theorems are about the model's extension.
 
+The Lean package in [docs/formal/chain](docs/formal/chain/README.md) is run by
+`make chain`, which is not part of `make check` either. It is built on
+[btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin that
+includes a model of the base-layer proposal. It states the message fields as
+codecs with round-trip laws, every output tree with a theorem that lists the
+spends the model's rule accepts, every transaction as a function, what an
+accepted spend of each output contains, and the channel's life as a state
+machine over those transactions and the ledger model. These are theorems about
+what a model of a proposed rule accepts. They assume nothing about who can make
+a signature, and they model no chain, no network and no key derivation, so none
+of them is a statement about the channel type's security.
+
 What this does not give you:
 
 - No security proof and no independent implementation of the spec. The
@@ -208,10 +225,10 @@ What this does not give you:
   review of the state machine, simulation and signature packages found a gap
   in the driver contract, which the code now closes
   ([issue 23](https://github.com/Roasbeef/pq-lightning-channels/issues/23)).
-- No transactions, scripts, funding flow, link or wallet code. The scripts
-  in [design.md](docs/design.md) have not been built or run against any
-  base-layer implementation, and sizes it marks as arithmetic were not
-  produced by code.
+- No transactions, scripts, funding flow, link or wallet code in Go. The
+  scripts and transactions are stated in Lean against a model of the
+  base-layer proposal, and have not been built or run against any base-layer
+  implementation, since none exists.
 - The ECC half is secp256k1 Schnorr. The MuSig2 form of it is in
   `chansig/musig.go` but is not wired into the signer or verifier, and its
   nonce flow was argued from lnd's code, not model checked.
@@ -231,6 +248,8 @@ repository.
 - [Handoff](docs/next.md): where the work stands, the rulings made, and what
   to do next. [The stack handoff](docs/stack-handoff.md) covers all four
   repositories.
+- [The formal README](docs/formal/README.md): what is specified, what a
+  machine checks, how to read it in fifteen minutes and how to check it.
 - [Design draft](docs/design.md): the outputs, the keys, the signature modes,
   the update protocol and the verification plan.
 - [The spec](docs/spec/README.md): four BOLT-style documents (the turn
@@ -250,7 +269,10 @@ pqsig/       Package pqsig: the SHRINCS half of commitment_signed.
 chansig/     Package chansig: the commitment signature in three modes.
 tla/         The PlusCal/TLA+ model of the turn protocol, and its TLC runs.
 pmodel/      The P model of the turn protocol, with recorded traces.
+docs/formal/       README.md, the entry page for everything machine checked.
 docs/formal/lean/  The Lean models of the leaf-reuse rule and the ledger.
+docs/formal/chain/ The Lean package on btclean: codecs, trees, transactions,
+                   properties and the channel's state machine.
 scripts/     doc_check.sh, the documentation check.
 docs/        Design, spec, handoffs, the wiki and the raw source pointers.
 ```
@@ -262,6 +284,7 @@ make check    # gofmt, vet, race tests with coverage, doc check; 99 seconds on o
 make tla      # TLC on every configuration; needs Java 11 or newer and tla2tools.jar
 make pmodel   # the P model; needs P 3.0.4 and a .NET SDK, about ten minutes
 make lean     # the Lean models and their check against the Go ledger; needs elan
+make chain    # the Lean package on btclean; needs elan, fetches btclean and mathlib
 ```
 
 ## Siblings

@@ -2,7 +2,7 @@
 title: The channel specification
 type: spec
 updated: 2026-12-12
-sources: [docs/spec/channel.md, docs/spec/turn-protocol.md, docs/design.md, tla/README.md, pmodel/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md]
+sources: [docs/spec/channel.md, docs/spec/turn-protocol.md, docs/design.md, tla/README.md, pmodel/README.md, docs/formal/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md]
 ---
 
 # The channel specification
@@ -20,6 +20,10 @@ security is proven. The base layer the channel needs is a proposal with no BIP
 text, so every script, leaf version, hash and witness is an assumption about
 that proposal.
 
+What a machine checks about these documents, how the checked artifacts are tied
+to each other and what none of them covers is on one page, [the formal
+README](../formal/README.md).
+
 ## Documents
 
 | Document | Covers | Rules | Implemented | Formal coverage |
@@ -27,8 +31,8 @@ that proposal.
 | [1. The turn protocol](01-turn-protocol.md) | Who may send what, persistence, reconnection, properties P1 to P9 | G, U, C, R, N, S, E | `ledger`, `chanfsm` | TLA+, P, Lean (one node) |
 | [2. Funding and messages](02-funding-and-messages.md) | Feature bit, keys, the funding key's leaves, TLVs, channel establishment, `commitment_signed`, `revoke_and_ack`, reestablish, cooperative close | FB, KY, LF, MO, MF, MR, MC, MV, ME, CL | no | Lean codecs and sizes; LF1 and LF2 through the turn protocol's models |
 | [3. Transactions and scripts](03-transactions-and-scripts.md) | Base-layer forms, every output tree and transaction, witnesses, what each signature covers, force close, ECC leaves enabled and disabled | BL, FO, CT, HT, SG, FC, MD | no | Lean: every tree with a spend theorem, every transaction, script lengths and sizes, on a model of the base layer |
-| [4. PTLCs](04-ptlcs.md) | PTLCs, as changes to documents 1 to 3 | PT | the lock kind only | the lock kind in the turn protocol's models; Lean codecs and sizes |
-| [Appendix A. Sizes](appendix-sizes.md) | Every witness, transaction and message size, with its method | none | no | Lean theorems for `commitment_signed` |
+| [4. PTLCs](04-ptlcs.md) | PTLCs, as changes to documents 1 to 3 | PT | the lock kind only | the lock kind in the turn protocol's models; Lean codecs and sizes; the PTLC trees and transactions in Lean, without the point lock |
+| [Appendix A. Sizes](appendix-sizes.md) | Every witness, transaction and message size, with its method | none | no | Lean theorems for `commitment_signed` and the script lengths; the witness and transaction figures reproduced in Lean by `#guard` |
 | [Appendix B. Open](appendix-open.md) | The provisional choices, the open points and the resolutions of 2026-12-12 | none | | |
 
 Every document is a draft. Documents 2 to 4 have not been built, run or tested
@@ -181,7 +185,7 @@ cannot show:
 |---|---|---|---|
 | Model checked | the TLA+ model, with TLC | no violation of the stated invariants in any behaviour of a bounded instance (two HTLC ids per node with one fault, or one id with six faults; the bounds of each configuration are in [`tla/README.md`](../../tla/README.md)) | anything past the bounds; that the rules are safe |
 | Random schedules | the P model, the ledger harness, the simulation test | no monitor fired in the runs made (2,000 schedules per P case in the quoted run) | coverage of the state space |
-| Theorem about a model | the Lean projects | the statement holds for every state or trace of a hand-written model of one node, or for every encoding | anything about the Go code, two nodes at once, a signature scheme, or SHRINCS; the Lean ledger model is tied to the Go ledger only by a differential check on 1,738 recorded calls |
+| Theorem about a model | the Lean projects | the statement holds for every state or trace of a hand-written model of one node, for every encoding, or for every witness a model of the base-layer rule accepts | anything about the Go code, two nodes at once, a signature scheme, SHRINCS, or who can produce a witness; the Lean ledger model is tied to the Go ledger only by a differential check on 1,738 recorded calls |
 | Arithmetic | the size tables | the figure follows from the stated assumptions | that a built transaction has that size |
 | Argued in prose | marked where it appears | the argument as written | anything; it has not been checked |
 
@@ -201,10 +205,16 @@ standing of each kind is the table above.
 | Lean ledger model | [`docs/formal/lean/PqChannels/Ledger`](../formal/lean/README.md#part-two-the-ledger) | the rules of document 1 for one node; P1, P2 (one node's view), P3, P4, the digest part of P5; `PersistDiscipline`; PT16 | `wf_reachable`, `heights`, `views_agree`, `both_halves`, `ledger_no_leaf_reuse`, `persist_discipline`, `released_is_pending`, `no_settle_and_fail`, `exec_trans` |
 | Lean package on btclean | [`docs/formal/chain/PqChain/Wire`](../formal/chain/README.md) | the encodings above and PT6; every TLV of document 2, section 4, and of document 4; the TLV sets of nine messages, the three closing messages and `turn_unfinished` among them; MC7 and the sizes of appendix A, sections 4 and 5 | the field codecs of `Fields.lean`; the schemas `OpenChannelTlvs.schema` and eight more; `CommitmentSigned.encode_length`, `htlc_capacity`, `stateless_capacity`, `sender_ptlc_capacity`, `csLen_zero`, `csLen_one` |
 
-Nothing formal covers document 3, the funding flow, the key derivations, the
-reserve of leaves (LF3 to LF10) or the closing flow; of closing, only the
-lengths of the fields are in Lean. The Lean package on btclean
-reserves namespaces for scripts, transactions and flows, none of them started.
+| Lean package on btclean, trees and transactions | [`PqChain/Script`](../formal/chain/README.md#the-output-trees-and-the-transactions), [`PqChain/Tx`](../formal/chain/README.md#transactions) | the trees of FO3 to FO5, CT6, CT7, HT1, HT2, HT5, PT7 and PT10, and the transactions of FO6, CT1 to CT5, CT9, HT4 to HT6, PT11, PT12, CL1, CL3 and FC3, against a model of the base layer whose assumptions include BL1 to BL8; the script lengths and the sizes of appendix A, sections 1 to 3 and 5 | the blocks of `Trees.lean`; `offeredHtlc_spend_iff`, `receivedHtlc_spend_iff`, `offeredPtlc_spend_iff`, `receivedPtlc_spend_iff` and the `_disabled_spend_iff` forms; `tx_accepted`, `secondLevelTx_accepted`, `ptlcClaimTx_accepted`, `closingTx_accepted`, `feeChild_accepted` |
+| Lean package on btclean, properties | [`PqChain/Props`](../formal/chain/README.md#the-channels-on-chain-properties) | what an accepted spend of each output of document 3 and of document 4 contains; MD4 and the ECC-disabled state as a switch of the rule | `toLocal_roles`, `toLocal_delay`, `offeredHtlc_preimage`, `receivedHtlc_expiry`, `ecc_leaf_rejected`, `lockTime_of_presigned`, `offeredPtlc_claim_reveals` |
+| Lean package on btclean, state machine | [`PqChain/Flow`](../formal/chain/README.md#the-channel-as-a-state-machine) | the rules its step table cites, for a machine with no message, no chain and no model of knowledge: FO6, MF1, C1, C2, R1 to R3, MV1, MV3, KY6, CL1, CL3, FC1 to FC3, FC6 and the tree and transaction rules above | `step`, `fire`, `fire_wf`, `fire_path`, `no_double_spend`, `funding_paths`, `current_unrevoked`, `mirror_ofLedger_idle` |
+
+Nothing formal covers the funding flow, the key derivations (KY1 to KY13), the
+reserve of leaves (LF3 to LF10), the closing flow, or the messages of a turn as
+bytes; of closing, the lengths of the fields and the closing transaction are in
+Lean. The theorems about document 3 are about a model of the base layer, which
+is a proposal, and none says who can produce a signature. [The formal
+README](../formal/README.md) lists what no artifact covers.
 
 ## Sources
 

@@ -2,7 +2,7 @@
 title: Overview
 type: overview
 updated: 2026-12-12
-sources: [README.md, docs/design.md, docs/next.md, docs/spec/README.md, docs/formal/lean/README.md]
+sources: [README.md, docs/design.md, docs/next.md, docs/spec/README.md, docs/formal/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md]
 ---
 
 # Overview
@@ -33,7 +33,7 @@ covers all four and the order of work across them.
 | Part | Page | State |
 |---|---|---|
 | Spec of the turn protocol | [spec 1](../spec/01-turn-protocol.md) | rules, reconnection table, properties P1 to P9, with the TLA+, P and Lean names |
-| Spec of the channel | [spec README](../spec/README.md), specs [2](../spec/02-funding-and-messages.md), [3](../spec/03-transactions-and-scripts.md) and [4](../spec/04-ptlcs.md), appendices [A](../spec/appendix-sizes.md) and [B](../spec/appendix-open.md) | keys, messages and their TLVs; trees, scripts, transactions and witnesses; PTLCs as changes to the other three; sizes; provisional choices and open points. Split into these documents on 2026-12-12. Nothing built; the message codecs and sizes are in Lean |
+| Spec of the channel | [spec README](../spec/README.md), specs [2](../spec/02-funding-and-messages.md), [3](../spec/03-transactions-and-scripts.md) and [4](../spec/04-ptlcs.md), appendices [A](../spec/appendix-sizes.md) and [B](../spec/appendix-open.md) | keys, messages and their TLVs; trees, scripts, transactions and witnesses; PTLCs as changes to the other three; sizes; provisional choices and open points. Split into these documents on 2026-12-12. Nothing built in Go; the message codecs, the trees and the transactions are stated in Lean |
 | TLA+ model | [TLA+](implementation/tla.md) | three good configurations hold, a witness and six mutants refuted, at small bounds |
 | Value model of a node | [ledger](implementation/ledger.md) | with a property harness; each entry has a lock kind, hash or point |
 | State machine | [chanfsm](implementation/chanfsm.md) | transition table enforced by tests; a signature seam |
@@ -41,7 +41,7 @@ covers all four and the order of work across them.
 | Commitment signature | [chansig](implementation/chansig.md) | still the three modes of the earlier design, ECC (stand-in), PQC, Hybrid, which the design no longer has; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
 | Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1738 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
-| Lean package on btclean | [chain README](../formal/chain/README.md) | machine-checked codecs of the channel's message fields and the size and capacity figures of `commitment_signed`; encodings and sizes only, nothing about security; `make chain`, not in `make check` |
+| Lean package on btclean | [chain README](../formal/chain/README.md) | machine-checked codecs of the channel's message fields and the size and capacity figures of `commitment_signed`; every output tree with a theorem for which spends a model of the base layer accepts; the transactions; what an accepted spend contains; and the channel's life as a state machine over them and the ledger model. No model of knowledge, forgery, the chain or the network, and nothing about security; `make chain`, not in `make check` |
 | Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |
 
 ## Where to read next
@@ -51,6 +51,7 @@ For the idea, read [design.md](../design.md), then
 index](concepts/commitment-number-is-leaf.md) and [signature
 modes](concepts/signature-modes.md), and [PTLCs](concepts/ptlcs.md). For the rules, the [spec README](../spec/README.md), which gives the
 reading order of the four spec documents.
+For what a machine checks and what none of the checks covers, [the formal README](../formal/README.md).
 For what is unsettled, [open questions](open-questions.md). For where the work
 stands and what to do next, [the handoff](../next.md). The [catalog](../index.md)
 lists everything, and [AGENTS.md](../../AGENTS.md) says how these pages are
