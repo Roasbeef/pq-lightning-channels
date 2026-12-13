@@ -139,7 +139,7 @@ def fundingTx (rule : Rule) (version lockTime : UInt32) (coins : List Coin) (f :
 No script holds the point (document 4, section 1), so it is not a field. -/
 inductive Lock where
   /-- An HTLC, with its `payment_hash`. -/
-  | hash (paymentHash : Digest)
+  | hash (paymentHash : Hash256)
   /-- A PTLC. -/
   | point
 
@@ -152,7 +152,7 @@ structure Entry where
   /-- Its amount in satoshis. -/
   amount : UInt64
   /-- Its `cltv_expiry`. -/
-  expiry : LockTime
+  expiry : LockValue
 
 /-- The tree of an entry's output (sections 4.4 and 4.5, and document 4,
 sections 5.1 and 5.2). -/

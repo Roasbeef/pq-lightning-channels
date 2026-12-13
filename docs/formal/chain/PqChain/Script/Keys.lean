@@ -10,16 +10,22 @@ import LeanScript.Examples.PqToLocalSpend
 
   The base-layer model takes a key as a byte string and reads its scheme off
   its length: 66 bytes is a P-521 key and 48 bytes is a SHRINCS key
-  (`BtcLean.Script.Pq.keyScheme?`). The types here are those byte strings
-  with their lengths, so that a P-521 key cannot be put where a script holds
-  a SHRINCS key. Nothing checks that a key is a point on the curve.
+  (`BtcLean.Script.Pq.keyScheme?`). The types of a key, a digest and a lock
+  time are btclean's (`LeanScript/Pq/Key.lean`), the ones a `merkleroot`
+  block takes. Each carries its length or its bound, so a P-521 key cannot
+  be put where a script holds a SHRINCS key. Nothing checks that a key is a
+  point on the curve.
 
-  | Type | Bytes | Spec |
-  |---|---:|---|
-  | `P521Key` | 66 | the x coordinate of a P-521 key in a script (README, encodings) |
-  | `PqKey` | 48 | a SHRINCS public key (README, encodings) |
-  | `Digest` | 32 | `per_commitment_hash` (KY6) and `payment_hash` |
-  | `LockTime` | below `2 ^ 31` | `to_self_delay` and `cltv_expiry` as script numbers |
+  | Type | Is | Spec |
+  |---|---|---|
+  | `P521Key` | 66 bytes | the x coordinate of a P-521 key in a script (README, encodings) |
+  | `ShrincsKey` | 48 bytes | a SHRINCS public key (README, encodings) |
+  | `Hash256` | 32 bytes | `per_commitment_hash` (KY6) and `payment_hash` |
+  | `LockValue` | a number below `2 ^ 31` | `to_self_delay` and `cltv_expiry` as script numbers |
+
+  `PqKey`, `Digest` and `LockTime` are the names this package had for the
+  last three before it took btclean's. They are abbreviations, kept for the
+  statements of `PqChain.Props` that use them.
 
   `FundingKeys` is the keys of the funding tree (FO1, FO2). `CommitKeys` is
   the keys of one commitment's trees, named from the side of the

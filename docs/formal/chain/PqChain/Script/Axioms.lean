@@ -657,3 +657,359 @@ info: 'PqChain.Tx.feeChild_accepted' depends on axioms: [propext,
 -/
 #guard_msgs in
 #print axioms PqChain.Tx.feeChild_accepted
+
+/-! ## The `merkleroot` blocks and their core forms
+
+The four blocks of `PqChain/Script/Trees.lean` with the theorems the
+command generates for each, the word `sha256EqualVerify`, and the lemmas of
+`PqChain/Script/Core.lean` that give each leaf and each tree in core
+constructors and relate the six-leaf tree to the tree as rule HT1 writes
+it. -/
+
+/--
+info: 'PqChain.Script.htlcTree_root_eq_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.htlcTree_root_eq_spec
+
+/--
+info: 'PqChain.Script.htlcTree_mem_proofs_iff_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.htlcTree_mem_proofs_iff_spec
+
+/--
+info: 'LeanScript.Pq.Verify.sha256EqualVerify' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms LeanScript.Pq.Verify.sha256EqualVerify
+
+/--
+info: 'PqChain.Script.toRemote' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.toRemote
+
+/--
+info: 'PqChain.Script.toRemote.spend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.toRemote.spend
+
+/--
+info: 'PqChain.Script.toRemote.spend_eccDisabled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.toRemote.spend_eccDisabled
+
+/--
+info: 'PqChain.Script.toRemote.spend_of_eval' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.toRemote.spend_of_eval
+
+/--
+info: 'PqChain.Script.toRemote.witness_sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.toRemote.witness_sound
+
+/--
+info: 'PqChain.Script.receivedHtlc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedHtlc
+
+/--
+info: 'PqChain.Script.receivedHtlc.spend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedHtlc.spend
+
+/--
+info: 'PqChain.Script.receivedHtlc.spend_eccDisabled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedHtlc.spend_eccDisabled
+
+/--
+info: 'PqChain.Script.receivedHtlc.spend_of_eval' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedHtlc.spend_of_eval
+
+/--
+info: 'PqChain.Script.receivedHtlc.witness_sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedHtlc.witness_sound
+
+/--
+info: 'PqChain.Script.offeredPtlc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.offeredPtlc
+
+/--
+info: 'PqChain.Script.offeredPtlc.spend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.offeredPtlc.spend
+
+/--
+info: 'PqChain.Script.offeredPtlc.spend_eccDisabled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.offeredPtlc.spend_eccDisabled
+
+/--
+info: 'PqChain.Script.offeredPtlc.spend_of_eval' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.offeredPtlc.spend_of_eval
+
+/--
+info: 'PqChain.Script.offeredPtlc.witness_sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.offeredPtlc.witness_sound
+
+/--
+info: 'PqChain.Script.receivedPtlc' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedPtlc
+
+/--
+info: 'PqChain.Script.receivedPtlc.spend' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedPtlc.spend
+
+/--
+info: 'PqChain.Script.receivedPtlc.spend_eccDisabled' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedPtlc.spend_eccDisabled
+
+/--
+info: 'PqChain.Script.receivedPtlc.spend_of_eval' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedPtlc.spend_of_eval
+
+/--
+info: 'PqChain.Script.receivedPtlc.witness_sound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.receivedPtlc.witness_sound
+
+/--
+info: 'PqChain.Script.FundingKeys.output_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.FundingKeys.output_eq_core
+
+/--
+info: 'PqChain.Script.PaymentKeys.output_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.PaymentKeys.output_eq_core
+
+/--
+info: 'PqChain.Script.PaymentKeys.ecc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.PaymentKeys.ecc_eq_core
+
+/--
+info: 'PqChain.Script.PaymentKeys.hybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.PaymentKeys.hybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.timeoutEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.timeoutEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.timeoutHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.timeoutHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredSuccessEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredSuccessEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredSuccessHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredSuccessHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedTimeoutEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedTimeoutEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedTimeoutHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedTimeoutHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedSuccessEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedSuccessEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedSuccessHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedSuccessHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.claimEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.claimEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.claimHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.claimHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.revokeEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.revokeEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.revokeHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.revokeHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.toLocal_delayEcc_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.toLocal_delayEcc_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.toLocal_delayHybrid_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.toLocal_delayHybrid_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.toLocalOutput_eq_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.toLocalOutput_eq_core
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredHtlc_eq_htlcTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredHtlc_eq_htlcTree
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredHtlcLeaf_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredHtlcLeaf_eq
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedHtlc_eq_htlcTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedHtlc_eq_htlcTree
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedHtlcLeaf_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedHtlcLeaf_eq
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredPtlc_eq_htlcTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredPtlc_eq_htlcTree
+
+/--
+info: 'PqChain.Script.CommitKeys.offeredPtlcLeaf_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.offeredPtlcLeaf_eq
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedPtlc_eq_htlcTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedPtlc_eq_htlcTree
+
+/--
+info: 'PqChain.Script.CommitKeys.receivedPtlcLeaf_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.CommitKeys.receivedPtlcLeaf_eq

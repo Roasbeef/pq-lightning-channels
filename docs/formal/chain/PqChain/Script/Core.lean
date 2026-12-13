@@ -365,6 +365,17 @@ theorem toLocalOutput_eq_core :
       ⟨.branch (.branch (.leaf k.toLocal.delayEcc) (.leaf k.toLocal.revokeEcc))
         (.branch (.leaf k.toLocal.delayHybrid) (.leaf k.toLocal.revokeHybrid))⟩ := rfl
 
+/-- `to_local_delay_ecc` in core constructors. -/
+theorem toLocal_delayEcc_eq_core :
+    k.toLocal.delayEcc =
+      ⟨.ecc, [k.localDelayed.verify], Tail.lock true k.toSelfDelay.1 k.toSelfDelay.2⟩ := rfl
+
+/-- `to_local_delay_hybrid` in core constructors. -/
+theorem toLocal_delayHybrid_eq_core :
+    k.toLocal.delayHybrid =
+      ⟨.pqc, [k.localDelayed.verify, k.localPqDelayed.verify],
+        Tail.lock true k.toSelfDelay.1 k.toSelfDelay.2⟩ := rfl
+
 /-- The offered HTLC output is the HT1 tree of its six leaves. -/
 theorem offeredHtlc_eq_htlcTree :
     k.offeredHtlc hash =

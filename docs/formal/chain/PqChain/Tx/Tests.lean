@@ -87,10 +87,10 @@ def mat (flagged preimages : List (List UInt8)) : Mat :=
 def pk (b : UInt8) : P521Key := ⟨List.replicate 66 b, by simp⟩
 
 /-- A SHRINCS key whose signatures have the length the byte `d` names. -/
-def qk (d b : UInt8) : PqKey := ⟨d :: List.replicate 47 b, by simp⟩
+def qk (d b : UInt8) : ShrincsKey := ⟨d :: List.replicate 47 b, by simp⟩
 
 /-- The SHA-256 of a byte string, as a digest. -/
-def digest (x : List UInt8) : Digest := ⟨Sha256.sha256 x, Sha256.sha256_length x⟩
+def digest (x : List UInt8) : Hash256 := ⟨Sha256.sha256 x, Sha256.sha256_length x⟩
 
 /-- The per-commitment secret. -/
 def secret : List UInt8 := List.replicate 32 0x55
@@ -420,7 +420,7 @@ def thenSigs (x : List UInt8) (keys : List (List UInt8)) (ctx : SpendContext) (l
 def k : CommitKeys := ckeys 7 1
 
 /-- The expiry of the checks below. -/
-def expiry : LockTime := ⟨500000, by decide⟩
+def expiry : LockValue := ⟨500000, by decide⟩
 
 /-- The offered HTLC output. -/
 def offered : Output := k.offeredHtlc (digest preimage)
