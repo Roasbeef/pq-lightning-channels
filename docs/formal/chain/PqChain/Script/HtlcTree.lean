@@ -16,8 +16,18 @@ import PqChain.Script.HtlcLeaves
                 branch(branch(pqc d, pqc e), pqc f))
   ```
 
-  A branch sorts its two children, so which of two sibling leaves is written
-  first does not change the root.
+  A branch sorts its two children, so which of two siblings is written
+  first does not change the root. `htlcTree a b c d e f` is the term a
+  `merkleroot` block builds, with the revocation leaf first in each half,
+
+  ```text
+  branch(branch(ecc c, branch(ecc a, ecc b)),
+         branch(pqc f, branch(pqc d, pqc e)))
+  ```
+
+  and `htlcTree_root_eq_spec` and `htlcTree_mem_proofs_iff_spec`
+  (`PqChain/Script/Core.lean`) say it has the root and the proofs of the
+  tree above.
 
   `htlcTree_spend_iff` is the spend theorem for that shape, for any six
   leaves: the rule accepts a witness exactly when it is a spend through one
@@ -80,12 +90,12 @@ theorem htlcTree_spend_iff {a b c d e f : Leaf} (ha : a.kind = .ecc) (hb : b.kin
     simp only [Output.leaves, htlcTree, TapTree.leaves, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hl
     rcases hl with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact .inr (.inr (.inl ⟨by simpa [hc] using hen, stack, hev, hvia⟩))
     · exact .inl ⟨by simpa [ha] using hen, stack, hev, hvia⟩
     · exact .inr (.inl ⟨by simpa [hb] using hen, stack, hev, hvia⟩)
-    · exact .inr (.inr (.inl ⟨by simpa [hc] using hen, stack, hev, hvia⟩))
+    · exact .inr (.inr (.inr (.inr (.inr ⟨stack, hev, hvia⟩))))
     · exact .inr (.inr (.inr (.inl ⟨stack, hev, hvia⟩)))
     · exact .inr (.inr (.inr (.inr (.inl ⟨stack, hev, hvia⟩))))
-    · exact .inr (.inr (.inr (.inr (.inr ⟨stack, hev, hvia⟩))))
   · rintro (⟨hen, h⟩ | ⟨hen, h⟩ | ⟨hen, h⟩ | h | h | h)
     · exact accept a fa (by simp [hen]) h
     · exact accept b fb (by simp [hen]) h
@@ -96,16 +106,17 @@ theorem htlcTree_spend_iff {a b c d e f : Leaf} (ha : a.kind = .ecc) (hb : b.kin
 
 namespace CommitKeys
 
-variable {k : CommitKeys} {hash : Digest} {expiry : LockTime} {rule : Rule} {ctx : SpendContext}
+variable {k : CommitKeys} {hash : Hash256} {expiry : LockValue} {rule : Rule} {ctx : SpendContext}
   {d : Output} {wit : List (List UInt8)}
 
 /-! ## Room on the stack -/
 
 /-- Unfolds a leaf's peak to a number. -/
 local macro "leaf_peak" : tactic =>
-  `(tactic| simp [Pq.Leaf.peak, bodyPeak, timeoutEcc, timeoutHybrid, offeredSuccessEcc,
-    offeredSuccessHybrid, receivedTimeoutEcc, receivedTimeoutHybrid, receivedSuccessEcc,
-    receivedSuccessHybrid, claimEcc, claimHybrid, LeanScript.Examples.toLocal.branch,
+  `(tactic| simp [Pq.Leaf.peak, bodyPeak, timeoutEcc_eq_core, timeoutHybrid_eq_core,
+    offeredSuccessEcc_eq_core, offeredSuccessHybrid_eq_core, receivedTimeoutEcc_eq_core,
+    receivedTimeoutHybrid_eq_core, receivedSuccessEcc_eq_core, receivedSuccessHybrid_eq_core,
+    claimEcc_eq_core, claimHybrid_eq_core, LeanScript.Examples.toLocal.branch,
     LeanScript.Examples.ToLocal.revokeEcc,
     LeanScript.Examples.ToLocal.revokeHybrid, Tail.p521, Tail.shrincs, Tail.sig, Tail.lock,
     Tail.sizedHash, Tail.ofCond, Cond.peak, Prim.spec, Prim.peak, Frag.p521, Frag.shrincs,

@@ -141,12 +141,12 @@ variable (s : PqChain.Tx.Tests.Setup)
 
 /-- The remote node's success spend of the offered HTLC. -/
 def remoteSuccess : Option (Tx × TxOut) :=
-  s.sweep (.entry 0) (s.k.offeredHtlc (digest preimage)) (s.half 1 3) 0 0 [preimage]
+  s.sweep (.entry 0) (s.k.offeredHtlc (digest preimage)) (s.half 2 3) 0 0 [preimage]
 
 /-- The remote node's timeout spend of the received HTLC, with a lock
 time. -/
 def remoteTimeout (lockTime : UInt32) : Option (Tx × TxOut) :=
-  s.sweep (.entry 1) (s.k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) (s.half 0 3)
+  s.sweep (.entry 1) (s.k.receivedHtlc (digest preimage) ⟨500010, by decide⟩) (s.half 1 3)
     lockTime 0 []
 
 /-- The revocation spend of `to_local`. -/

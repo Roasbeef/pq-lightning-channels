@@ -320,13 +320,15 @@ end Commitment
 
 /-- The index of the two-key leaf a second-level transaction spends through:
 the timeout leaf of an offered output and the success leaf of a received
-one, of either kind (HT6). -/
+one, of either kind (HT6). A six-leaf tree lists its leaves as its block
+does: revocation, timeout, success or claim, in the ECC half (0 to 2) and
+then in the PQC half (3 to 5). -/
 def secondLevelLeaf (e : Entry) (hybrid : Bool) : Nat :=
   match e.offered, hybrid with
-  | true, false => 0
-  | true, true => 3
-  | false, false => 1
-  | false, true => 4
+  | true, false => 1
+  | true, true => 4
+  | false, false => 2
+  | false, true => 5
 
 /-- **An HTLC-timeout, HTLC-success, PTLC-timeout or PTLC-success
 transaction** (HT4, PT11). Version 3. Lock time `cltv_expiry` for a timeout
@@ -369,7 +371,7 @@ the script rule checks as an ordinary P-521 signature (PT4, PT13). -/
 def ptlcClaimTx (rule : Rule) (k : CommitKeys) (amount : UInt64) (prevout : OutPoint)
     (hybrid : Bool) (material : Mat) : Option Tx :=
   assemble 3 0
-    [spendPlan rule k.offeredPtlc (if hybrid then 4 else 1) prevout 0 amount material]
+    [spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount material]
     [txOut rule k.toRemote.output amount]
 
 /-- The input of a PTLC-claim transaction is accepted by the base-layer rule

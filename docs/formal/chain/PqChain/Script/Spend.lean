@@ -1,4 +1,4 @@
-import PqChain.Script.Trees
+import PqChain.Script.Core
 
 /-!
   # The shape of a spend theorem
