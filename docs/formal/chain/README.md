@@ -6,7 +6,10 @@ hold the specification of this repository's channel type on top of
 verified serialization and a script language, LeanScript. Today it holds one
 layer, `PqChain.Wire`: the fields of the channel's messages as codecs with
 round-trip and canonicality laws, and theorems about the size of
-`commitment_signed`.
+`commitment_signed`. Since 2026-12-12 it also holds `PqChain.Script` and
+`PqChain.Tx`, the output trees and the transactions, which have [their own
+section](#the-output-trees-and-the-transactions) at the end of this page. The
+sections before it are about `PqChain.Wire`.
 
 It is separate from the other Lean project, [`../lean`](../lean/README.md),
 which models the leaf-reuse rule and the ledger, has no dependency, and uses a
@@ -32,7 +35,7 @@ lake build
 | Pin | Value |
 |---|---|
 | Toolchain | `leanprover/lean4:v4.34.1`, btclean's |
-| btclean | `https://github.com/Roasbeef/btclean.git` at `57cb0a04efc5fef8009c9475c7d014dc83367f96`, the tip of `origin/master` on 2026-12-12 |
+| btclean | `https://github.com/Roasbeef/btclean.git` at `ada695cf8cef065c33920a4da67a8409c498e04a`, the merge of the base-layer model into `master` on 2026-12-12 |
 | mathlib | `v4.34.1`, commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, through btclean |
 
 btclean's manifest also requires Perennial and Iris, so Lake clones them, but
@@ -50,14 +53,15 @@ seconds of wall time.
 
 ## Layout
 
-The package is laid out for the work still to come. Only `PqChain.Wire`
-exists; the other namespaces are reserved, and no file has been made for them.
+The package is laid out for the work still to come. `PqChain.Wire`,
+`PqChain.Script` and `PqChain.Tx` exist; `PqChain.Flow` is reserved, and no
+file has been made for it.
 
 | Namespace | What it holds | State |
 |---|---|---|
 | `PqChain.Wire` | Message fields as codecs, and the size of `commitment_signed`. | This change. |
-| `PqChain.Script` | The output trees of the channel spec, sections 6, 7, 8 and 19, in LeanScript. | Not started. Needs btclean's base-layer model of the new output type. |
-| `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Not started. |
+| `PqChain.Script` | The output trees of the channel spec, sections 6, 7, 8 and 19, in LeanScript. | Stated, with spend theorems and sizes. See [the section below](#the-output-trees-and-the-transactions). |
+| `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Stated as functions, with acceptance theorems and sizes. See the section below. |
 | `PqChain.Flow` | The message flows of the funding, the turn and reconnection. | Not started. |
 
 | File | What it holds |
@@ -231,3 +235,226 @@ the ECC-leaf fields are absent; the counts that rules MC9 and PT19 check
 against the commitment; which closing transactions a closing message signs;
 every cryptographic check; and BOLT 2's fixed fields of every message but
 `commitment_signed`.
+
+## The output trees and the transactions
+
+Added on 2026-12-12. `PqChain.Script` states every output tree of [document
+3](../../spec/03-transactions-and-scripts.md) and [document
+4](../../spec/04-ptlcs.md) as a term of LeanScript's base-layer language, and
+`PqChain.Tx` states every transaction as a Lean function that returns a value
+of btclean's `Tx`. Both stand on btclean's model of the base layer
+(`BtcLean.Script.Pq`), which is a proposal with no BIP text. Its rule is
+`verifyOutput`, and "the rule accepts" below always means that rule.
+
+Nothing here says the channel is secure. No theorem assumes or concludes that
+a signature cannot be forged, and none is about a hash collision except
+through the hypothesis `Output.Binding`, which says that the proofs of a tree
+bind its leaves. A completed adaptor signature is an ordinary P-521 signature
+to the script rule, so the PTLC scripts and transactions are stated with
+ordinary signatures and the point lock is not modelled.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Script/Frags.lean` | The hash lock with a size check, `OP_SIZE 32 OP_EQUALVERIFY OP_SHA256 <h> OP_EQUALVERIFY`, as a fragment with its run proofs, and `Signed`. |
+| `PqChain/Script/Keys.lean` | The key types and the records `FundingKeys`, `CommitKeys`, `PaymentKeys`. |
+| `PqChain/Script/Trees.lean` | **Every leaf and every output tree. Definitions only.** |
+| `PqChain/Script/Spend.lean` | `Active`, `Via` and the two directions between `verifyOutput` and a leaf's meaning. |
+| `PqChain/Script/ToRemote.lean` | Lengths, meaning and spend theorems of `to_remote`. |
+| `PqChain/Script/HtlcLeaves.lean` | Length and meaning of each HTLC and PTLC leaf. |
+| `PqChain/Script/HtlcTree.lean` | The spend theorem of the six-leaf tree, and each leaf's spend and room lemmas. |
+| `PqChain/Script/Outputs.lean` | The spend theorem and the ECC-disabled theorem of each tree, and the proof lengths. |
+| `PqChain/Script/Sizes.lean` | The witness size method of appendix A and every row of its witness tables. |
+| `PqChain/Script/Axioms.lean` | The axiom audit of both namespaces. |
+| `PqChain/Tx/Build.lean` | The input plan of a base-layer spend, `assemble_accepted`, `weight`, `vsize`. |
+| `PqChain/Tx/Channel.lean` | Every transaction. |
+| `PqChain/Tx/Sizes.lean` | The transaction size method of appendix A and both of its tables. |
+| `PqChain/Tx/Tests.lean` | `#guard` checks on one channel built with toy signature schemes. |
+
+### Outputs
+
+Every definition is in `Trees.lean`. The funding output and `to_local` are
+btclean's worked examples, used by import. Each spend theorem lists exactly
+the witnesses the rule accepts for the tree's root, under `Output.Binding`
+and `Active` (the lock-time flags are on, and an accepted SHRINCS signature
+is at least 49 bytes). Each ECC-disabled theorem is the same statement for a
+rule with `eccDisabled`, where only the hybrid spends remain.
+
+| Output | Rule | Definition | Spend theorem | ECC disabled |
+|---|---|---|---|---|
+| Funding | FO3 to FO5 | `FundingKeys.output` | btclean's `funding_spend_iff` | `FundingKeys.disabled_spend_iff` |
+| `to_local` | CT6 | `CommitKeys.toLocalOutput` | btclean's `ToLocal.spend_iff` | `CommitKeys.toLocal_disabled_spend_iff` |
+| `to_remote`, PTLC-claim output | CT7, PT12 | `PaymentKeys.output` | `PaymentKeys.spend_iff` | `PaymentKeys.disabled_spend_iff` |
+| Offered HTLC | HT1 | `CommitKeys.offeredHtlc` | `offeredHtlc_spend_iff` | `offeredHtlc_disabled_spend_iff` |
+| Received HTLC | HT2 | `CommitKeys.receivedHtlc` | `receivedHtlc_spend_iff` | `receivedHtlc_disabled_spend_iff` |
+| Second-level output | HT5 | `CommitKeys.secondLevel`, the `to_local` tree | as `to_local` | as `to_local` |
+| Offered PTLC | PT7 | `CommitKeys.offeredPtlc` | `offeredPtlc_spend_iff` | `offeredPtlc_disabled_spend_iff` |
+| Received PTLC | PT10 | `CommitKeys.receivedPtlc` | `receivedPtlc_spend_iff` | `receivedPtlc_disabled_spend_iff` |
+| Anchor | CT9 | `PqChain.Tx.anchorOut` | none: it is not a base-layer output | |
+
+Script lengths are theorems for every choice of keys, and each equals the
+figure of appendix A. The two received timeout leaves take the hypothesis that
+`cltv_expiry` is a three-byte number, and the two delay leaves that
+`to_self_delay` is a two-byte number, as the appendix assumes.
+
+| Leaf | Spec | Lean | Theorem |
+|---|---:|---:|---|
+| `funding_ecc`, `funding_hybrid` | 68, 168 | 68, 168 | `FundingKeys.script_lengths` |
+| `to_local` delay, ECC and hybrid | 72, 122 | 72, 122 | btclean's `delayEcc_script_length`, `delayHybrid_script_length` |
+| Revocation, ECC and hybrid | 68, 153 | 68, 153 | `revokeEcc_script_length`, `revokeHybrid_script_length` |
+| `to_remote`, ECC and hybrid | 68, 118 | 68, 118 | `PaymentKeys.ecc_script_length`, `PaymentKeys.hybrid_script_length` |
+| Offered timeout, ECC and hybrid | 136, 236 | 136, 236 | `timeoutEcc_script_length`, `timeoutHybrid_script_length` |
+| Offered success, ECC and hybrid | 107, 157 | 107, 157 | `offeredSuccessEcc_script_length`, `offeredSuccessHybrid_script_length` |
+| Received success, ECC and hybrid | 175, 275 | 175, 275 | `receivedSuccessEcc_script_length`, `receivedSuccessHybrid_script_length` |
+| Received timeout, ECC and hybrid | 73, 123 | 73, 123 | `receivedTimeoutEcc_script_length`, `receivedTimeoutHybrid_script_length` |
+| PTLC claim, ECC and hybrid | 136, 186 | 136, 186 | `claimEcc_script_length`, `claimHybrid_script_length` |
+| Proofs at depth 1, 2 and 3 | 33, 65, 97 | 33, 65, 97 | `pair_proofs`, `quad_proofs`, `htlcTree_proofs` |
+
+### Witness sizes
+
+`witnessSize` restates the method of appendix A, section 1, and
+`witnessSerializedSize_eq` and `via_size` prove that it is btclean's
+serialized witness size on any spend through a leaf. The "Spec" column is the
+appendix's figure, and Lean reproduces every one of them from the sizes the
+appendix assumes (`PqChain.Script.Spec`, by `#guard`). The "Model" column is
+the size of the witness the base-layer model accepts (`PqChain.Script.Model`),
+and `Tx/Tests.lean` checks that the witnesses of transactions it builds have
+these sizes.
+
+The two columns differ for two reasons, and no figure was adjusted:
+
+1. In the model a SHRINCS item always ends in a hash-type byte (base-layer
+   assumption 4). The appendix counts the bare signature. One byte for each
+   SHRINCS signature.
+2. In the model a P-521 item with a hash type other than `SIGHASH_DEFAULT` is
+   133 bytes. Rules HT6 and PT13 give `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`
+   to the remote node's signature on a second-level transaction and to the
+   owner's on a PTLC-claim transaction. The appendix counts 132. One byte for
+   each such signature.
+
+| Spend | Spec | Model | Difference |
+|---|---:|---:|---|
+| Funding, ECC | 237 | 237 | |
+| Funding, hybrid, stateful | 2,051 | 2,053 | 2 SHRINCS |
+| Funding, hybrid, one stateless | 6,974 | 6,976 | 2 SHRINCS |
+| Funding, hybrid, both stateless | 11,897 | 11,899 | 2 SHRINCS |
+| `to_local` or second-level delay, ECC | 273 | 273 | |
+| `to_local` or second-level delay, hybrid | 874 | 875 | 1 SHRINCS |
+| `to_remote`, ECC | 237 | 237 | |
+| `to_remote`, hybrid | 838 | 839 | 1 SHRINCS |
+| Offered HTLC or PTLC timeout, received PTLC success, ECC | 502 | 503 | 1 flagged P-521 |
+| The same, hybrid | 1,896 | 1,899 | 2 SHRINCS, 1 flagged P-521 |
+| Offered HTLC success by the remote, ECC | 373 | 373 | |
+| Offered HTLC success by the remote, hybrid | 974 | 975 | 1 SHRINCS |
+| Received HTLC success, ECC | 574 | 575 | 1 flagged P-521 |
+| Received HTLC success, hybrid | 1,970 | 1,973 | 2 SHRINCS, 1 flagged P-521 |
+| Received HTLC or PTLC timeout by the remote, ECC | 306 | 306 | |
+| Received HTLC or PTLC timeout by the remote, hybrid | 907 | 908 | 1 SHRINCS |
+| Revocation, ECC | 269 | 269 | |
+| Revocation, hybrid | 938 | 939 | 1 SHRINCS |
+| `to_local` or second-level delay, hybrid, stateless | 6,103 | 6,104 | 1 SHRINCS |
+| `to_local` revocation, hybrid, stateless | 6,167 | 6,168 | 1 SHRINCS |
+| `to_remote`, hybrid, stateless | 6,067 | 6,068 | 1 SHRINCS |
+| Offered success by the remote, hybrid, stateless | 6,203 | 6,204 | 1 SHRINCS |
+| Received timeout by the remote, hybrid, stateless | 6,136 | 6,137 | 1 SHRINCS |
+| PTLC claim, ECC | 502 | 503 | 1 flagged P-521 |
+| PTLC claim, hybrid | 1,103 | 1,105 | 1 SHRINCS, 1 flagged P-521 |
+| PTLC claim, hybrid, remote node stateless | 6,332 | 6,334 | 1 SHRINCS, 1 flagged P-521 |
+
+The appendix's virtual-byte column is reproduced too (`vb`).
+
+### Transactions
+
+Each function is in `Tx/Channel.lean` and builds its transaction with
+btclean's assembler, so the result is a `Tx` that btclean's codec serializes.
+
+| Transaction | Rule | Function | Theorems |
+|---|---|---|---|
+| Funding | FO6 | `fundingTx`, `fundingOut` | `spendTx_accepted` |
+| Commitment | CT1 to CT5, CT9 | `Commitment.tx`, `Commitment.outputs` | `Commitment.tx_accepted`, `Commitment.tx_fields` |
+| HTLC-timeout, HTLC-success, PTLC-timeout, PTLC-success | HT4 to HT6, PT11 | `secondLevelTx` | `secondLevelTx_accepted`, `secondLevelTx_fields` |
+| PTLC-claim | PT12 | `ptlcClaimTx` | `ptlcClaimTx_accepted`, `ptlcClaimTx_fields` |
+| Cooperative close | CL1, CL3 | `closingTx` | `closingTx_accepted` |
+| `to_local` and second-level sweep | section 6.2 | `toLocalSweep` | `spendTx_accepted` |
+| `to_remote` sweep, any other one-leaf spend, a revocation | section 6.2, FC6 | `toRemoteSweep`, `spendTx` | `spendTx_accepted` |
+| Fee-paying child | FC3 | `feeChild` | `feeChild_accepted` |
+
+**What an acceptance theorem shows.** Each `*_accepted` theorem is an
+instance of `assemble_accepted`: if the function returns a transaction, the
+witness of its base-layer input is accepted by `verifyOutput` for the root of
+the tree it spends, in the spend of that input by that transaction. The
+`*_fields` theorems give the version, lock time, sequence and outputs of the
+returned transaction.
+
+**What it does not show.** It does not show that the function returns a
+transaction. The function returns none when a signing oracle gives a
+signature the rule's verification parameters refuse, or when a lock is not
+met, and whether an oracle's signatures verify is a property of a signature
+scheme that is not modelled. `Tx/Tests.lean` runs every function with toy
+schemes and gets a transaction from each. The theorems say nothing about who
+can make a signature, about fees, about the consensus rule beyond what the
+`#guard` checks evaluate, or about any input that is not a base-layer
+output. btclean's `Output.verifyOutput_of_signed` is not used: it covers
+`SIGHASH_DEFAULT` only, and the second-level transactions need another hash
+type, so `Keyring.item` makes the item under any hash type and the satisfier
+checks it.
+
+Transaction sizes in virtual bytes. `txVsize` restates the method of
+appendix A, section 3, and reproduces every figure of its two tables from the
+appendix's witness sizes (`PqChain.Tx.Spec`). The "Model" figures are the
+sizes of the transactions the functions above return, measured as
+`vsize` on btclean's serialization (`Tests.built`), and they equal `txVsize`
+on the model's witness sizes. The ECC column has no difference. Every
+difference in the other two columns is the SHRINCS hash-type byte.
+
+| Transaction | ECC | Stateful, spec | Stateful, model | Stateless, spec | Stateless, model |
+|---|---:|---:|---:|---:|---:|
+| Funding | 297 | 598 | 598 | 3,212 | 3,213 |
+| Cooperative close | 197 | 651 | 651 | 3,112 | 3,113 |
+| Commitment, no HTLCs | 210 | 664 | 664 | 3,125 | 3,126 |
+| Fee-paying child | 195 | 346 | 346 | 1,653 | 1,653 |
+| `to_local` sweep | 163 | 313 | 314 | 1,621 | 1,621 |
+| `to_remote` sweep | 154 | 304 | 305 | 1,612 | 1,612 |
+| Open, then cooperative close | 494 | 1,249 | 1,249 | 6,324 | 6,326 |
+| Open, then force close | 1,019 | 2,225 | 2,227 | 11,223 | 11,225 |
+| Force close alone | 722 | 1,627 | 1,629 | 8,011 | 8,012 |
+| Cooperative close, one node stateless | | 1,881 | 1,882 | | |
+
+A row with one or two more witness bytes keeps its virtual size when the
+rounding absorbs them.
+
+### Choices where the spec is silent or ambiguous
+
+| Where | What the spec says | What is modelled |
+|---|---|---|
+| CT3, output order | "ordered as BOLT 3 orders them" | By amount, then script bytes, then `cltv_expiry` (`Candidate.le`). |
+| CT3, presence of `to_local` and `to_remote` | "under BOLT 3's and PR 1330's conditions" | Present when the amount is at least `dust_limit_satoshis`. |
+| CT9, the anchor | The amount is "the trimmed and rounded value, capped at 240 satoshis"; the rule was not read from BOLT 3. | Always present. Its amount is the sum of the trimmed amounts, capped at 240. Amounts are whole satoshis, so nothing is rounded. A trimmed sum over 240 leaves the rest as fee, which CT1's "pays zero fee" does not mention. |
+| CT2 | The obscuring factor is provisional. | `Commitment.obscured` is an input. `obscuringFactor` is BOLT 3's hash over whatever encoding it is given. |
+| Funding, closing, sweeps, child | No version, lock time or sequence is given. | Parameters, except that the child is version 3. |
+| CL7 | The forms of a closing output script are not specified. | `closingTx` takes the outputs as given. The size row uses two outputs of the new type, as the appendix does. |
+| HT2 | It does not say which sibling position each received leaf takes. | The order of `Trees.lean`. A branch sorts its children, so the root does not depend on it. |
+| Sections 4.1 and 4.5, and document 4, section 5.2: the lock-time leaves | The received timeout leaves end in `OP_CHECKLOCKTIMEVERIFY`, and the delay leaves in `OP_CHECKSEQUENCEVERIFY`. | A script must leave a true value, so such a leaf can only be spent when its `cltv_expiry` or `to_self_delay` is not 0. The spend theorems carry that condition. |
+| PT10 | The received PTLC success leaves. | They are byte for byte the offered timeout leaves, `timeoutEcc` and `timeoutHybrid`, so one script serves both. |
+| HT6 and PT13 against appendix A | The remote node's signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`; the appendix counts 132 bytes for them. | 133 bytes, as the model requires. |
+| BL6 against appendix A | A SHRINCS signature takes a sighash flag; the appendix counts no byte for it. | Every SHRINCS item carries the byte, as the model requires. |
+
+### Axioms of this layer
+
+`PqChain/Script/Axioms.lean` fixes the axioms of every theorem named above.
+Each list is a subset of Lean's three and one axiom of btclean,
+`BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5`, a `bv_decide`
+certificate that btclean's audit admits. btclean's definition of
+`verifyOutput` depends on it, so every theorem that mentions the rule lists
+it. No proof in this package uses `bv_decide`, and the package adds no axiom.
+
+### What is not done
+
+The message flows (`PqChain.Flow`). The point lock of a PTLC and the adaptor
+signature scheme. MuSig2: the aggregate key is one P-521 key. The fee and
+relay rules of version 3 transactions, including the 1,000 virtual byte limit
+on the child. The inputs a broadcaster adds to a second-level or PTLC-claim
+transaction to pay its fee: `secondLevelTx` and `ptlcClaimTx` return the
+one-input, one-output transaction that the nodes sign. Which key derives from
+which basepoint (rules KY1 to KY13): the key records hold the derived keys.
