@@ -1,4 +1,4 @@
-import PqChain.Props.Sighash
+import PqChain.Props.Built
 import PqChain.Tx.Tests
 
 /-!
@@ -12,19 +12,19 @@ import PqChain.Tx.Tests
   Two kinds of check tie the properties of `PqChain.Props` to the
   transactions of `PqChain.Tx`.
 
-  **Theorems about every built transaction.** `PqChain.Tx` proves that the
-  input of each transaction it builds is accepted. With a property of the
-  output it spends, that gives a statement about the built transaction:
+  **Theorems about every built transaction.** The builder spends through
+  the leaf at an index it chose, and `PqChain.Props.Built` recovers that
+  leaf from the builder's definition. So each theorem names the one path
+  the built transaction takes, with no binding hypothesis and no
+  disjunction over the output's other paths:
 
   * `secondLevelTx_offeredHtlc_twoKey`: an HTLC-timeout transaction, as
-    built, is a spend through a two-key leaf, the remote node's success
-    spend or a revocation spend, and carries the remote node's HTLC
-    signature or the revocation key's.
-  * `ptlcClaimTx_reveals`: a PTLC-claim transaction, as built, is a spend
-    through a two-key leaf, a revocation spend, or a claim whose
-    `local_htlcsig` reveals the scalar of a pre-signature it completes.
-  * `toLocalSweep_delay`: a sweep of `to_local`, as built, carries the
-    revocation key's signature or satisfies the relative lock.
+    built, is a spend through a two-key leaf.
+  * `ptlcClaimTx_reveals`: a PTLC-claim transaction, as built, is a claim,
+    and its `local_htlcsig`, the first witness item, verifies under
+    `local_htlcpubkey`.
+  * `toLocalSweep_delay`: a sweep of `to_local`, as built, is the owner's
+    delayed spend and satisfies the relative lock.
 
   **Evaluation on the toy channel** of `PqChain.Tx.Tests`, with spends
   through ECC leaves and through hybrid leaves:
@@ -44,6 +44,11 @@ import PqChain.Tx.Tests
     transaction, are not;
   * the owner's signature on the PTLC-claim transaction is the first
     witness item and has hash type `0x83`;
+  * every item of the witness of that transaction satisfies `OnlySigned`
+    for `remote_htlcpubkey` against the one-input transaction, for both
+    two-key leaves, and one item does verify under that key with hash type
+    `0x83`, so the hypothesis of `TwoKey.presigned` holds there and not
+    vacuously;
   * the adaptor interface has a model, a degenerate one in which a
     pre-signature is the scalar itself.
 
@@ -58,58 +63,85 @@ open PqChain.Script PqChain.Tx PqChain.Tx.Tests
 
 /-! ## Theorems about every built transaction -/
 
-/-- **An HTLC-timeout transaction, as built.** The input of the
-second-level transaction of an offered HTLC is a spend along one of the
-offered HTLC's paths, and carries the remote node's HTLC signature or the
-revocation key's.
+/-- **An HTLC-timeout transaction, as built, is a spend through a two-key
+leaf.** The input of the second-level transaction of an offered HTLC is a
+spend through `htlc_timeout_ecc`, or `htlc_timeout_hybrid` when the builder
+is asked for the hybrid leaf, with the signatures that leaf checks.
 
-Hypotheses: the builder returned a transaction, the tree's binding
-hypothesis and `Active`. -/
+Hypothesis: the builder returned a transaction. The leaf comes from the
+builder's choice of index, so no binding hypothesis is needed. -/
 theorem secondLevelTx_offeredHtlc_twoKey {rule : Rule} {k : CommitKeys} {hash : Digest}
     {amount : UInt64} {expiry : LockTime} {prevout : OutPoint} {hybrid : Bool} {material : Mat}
     {t : Tx}
-    (h : secondLevelTx rule k ⟨true, .hash hash, amount, expiry⟩ prevout hybrid material = some t)
-    (hbind : (k.offeredHtlc hash).Binding rule) {flags : Flags} (hact : Active rule flags) :
-    let ctx : SpendContext := ⟨[txOut rule (k.offeredHtlc hash) amount], 0, t⟩
-    (TwoKey k rule ctx (k.offeredHtlc hash) (t.inputWitness 0) ∨
-        RemoteSuccess k rule ctx (k.offeredHtlc hash) (t.inputWitness 0) hash ∨
-        Revocation k rule ctx (k.offeredHtlc hash) (t.inputWitness 0)) ∧
-      RemoteOrRevocation k rule ctx (k.offeredHtlc hash) (t.inputWitness 0) :=
-  ⟨offeredHtlc_paths hbind hact (secondLevelTx_accepted h hact),
-    offeredHtlc_roles hbind hact (secondLevelTx_accepted h hact)⟩
+    (h : secondLevelTx rule k ⟨true, .hash hash, amount, expiry⟩ prevout hybrid material =
+      some t) :
+    TwoKey k rule ⟨[txOut rule (k.offeredHtlc hash) amount], 0, t⟩ (k.offeredHtlc hash)
+      (t.inputWitness 0) := by
+  obtain ⟨l, proof, hget, hen, hsp⟩ :=
+    assemble_spends h (d := k.offeredHtlc hash) (i := 0) (by simp) rfl
+  cases hybrid
+  · obtain rfl := offeredHtlc_leaf (hybrid := false) hget
+    obtain ⟨r, l, hvia, hl, hr⟩ := CommitKeys.timeoutEcc_spends.mp hsp
+    exact .inl ⟨Bool.eq_false_iff.mpr fun hd => hen ⟨rfl, hd⟩,
+      SignedThrough.intro hvia (by simp) hl, SignedThrough.intro hvia (by simp) hr⟩
+  · obtain rfl := offeredHtlc_leaf (hybrid := true) hget
+    obtain ⟨pr, r, pl, l, hvia, hl, hpl, hr, hpr⟩ := CommitKeys.timeoutHybrid_spends.mp hsp
+    exact .inr ⟨SignedThrough.intro hvia (by simp) hl, SignedThrough.intro hvia (by simp) hpl,
+      SignedThrough.intro hvia (by simp) hr, SignedThrough.intro hvia (by simp) hpr⟩
 
-/-- **A PTLC-claim transaction, as built.** Its input is a spend through a
-two-key leaf, a revocation spend, or a claim whose first witness item
-reveals the scalar of any pre-signature under `local_htlcpubkey` that it
-completes.
+/-- **A PTLC-claim transaction, as built, is a claim.** Its input is a
+spend through `offered_ptlc_claim_ecc`, or `offered_ptlc_claim_hybrid` when
+the builder is asked for the hybrid leaf. The first witness item is
+`local_htlcsig` and verifies under `local_htlcpubkey` on the transaction's
+message for that leaf, which by `revealsScalar_iff` is what `ClaimReveals`
+says of it.
 
-Hypotheses: the builder returned a transaction, the tree's binding
-hypothesis, `Active`, and an adaptor interface. -/
+Hypotheses: the builder returned a transaction, and an adaptor interface.
+The theorem does not say that the item has hash type `0x83` or completes a
+pre-signature: the builder signs with whatever material it is given. -/
 theorem ptlcClaimTx_reveals {rule : Rule} (A : Adaptor rule.schemes) {k : CommitKeys}
     {amount : UInt64} {prevout : OutPoint} {hybrid : Bool} {material : Mat} {t : Tx}
-    (h : ptlcClaimTx rule k amount prevout hybrid material = some t)
-    (hbind : k.offeredPtlc.Binding rule) {flags : Flags} (hact : Active rule flags) :
-    let ctx : SpendContext := ⟨[txOut rule k.offeredPtlc amount], 0, t⟩
-    TwoKey k rule ctx k.offeredPtlc (t.inputWitness 0) ∨
-      Revocation k rule ctx k.offeredPtlc (t.inputWitness 0) ∨
-      ClaimReveals A k ctx k.offeredPtlc (t.inputWitness 0) :=
-  offeredPtlc_claim_reveals A hbind hact (ptlcClaimTx_accepted h hact)
+    (h : ptlcClaimTx rule k amount prevout hybrid material = some t) :
+    Claim k rule ⟨[txOut rule k.offeredPtlc amount], 0, t⟩ k.offeredPtlc (t.inputWitness 0) ∧
+      ClaimReveals A k ⟨[txOut rule k.offeredPtlc amount], 0, t⟩ k.offeredPtlc
+        (t.inputWitness 0) := by
+  obtain ⟨l, proof, hget, hen, hsp⟩ :=
+    assemble_spends h (d := k.offeredPtlc) (i := 0) (by simp) rfl
+  cases hybrid
+  · obtain rfl := offeredPtlc_leaf (hybrid := false) hget
+    have hoff : rule.eccDisabled = false := Bool.eq_false_iff.mpr fun hd => hen ⟨rfl, hd⟩
+    obtain ⟨l, r, hvia, hr, hl⟩ := CommitKeys.claimEcc_spends.mp hsp
+    exact ⟨.inl ⟨hoff, SignedThrough.intro hvia (by simp) hr,
+      SignedThrough.intro hvia (by simp) hl⟩, .inl ⟨hoff, claimEcc_reveals A hsp⟩⟩
+  · obtain rfl := offeredPtlc_leaf (hybrid := true) hget
+    obtain ⟨l, pr, r, hvia, hr, hpr, hl⟩ := CommitKeys.claimHybrid_spends.mp hsp
+    exact ⟨.inr ⟨SignedThrough.intro hvia (by simp) hr, SignedThrough.intro hvia (by simp) hpr,
+      SignedThrough.intro hvia (by simp) hl⟩, .inr (claimHybrid_reveals A hsp)⟩
 
-/-- **A sweep of `to_local`, as built.** Its input carries the revocation
-key's signature, or it carries the owner's delayed key's signature and the
-transaction satisfies the relative lock `to_self_delay`.
+/-- **A sweep of `to_local`, as built, is the owner's delayed spend.** Its
+input goes through `to_local_delay_ecc`, or `to_local_delay_hybrid` when
+the builder is asked for the hybrid leaf, carries the owner's delayed key's
+signature, and the transaction satisfies the relative lock `to_self_delay`.
 
-Hypotheses: the builder returned a transaction, the tree's binding
-hypothesis and `Active`. -/
+Hypothesis: the builder returned a transaction. -/
 theorem toLocalSweep_delay {rule : Rule} {version lockTime : UInt32} {k : CommitKeys}
     {prevout : OutPoint} {value : UInt64} {hybrid : Bool} {material : Mat} {out : TxOut} {t : Tx}
-    (h : toLocalSweep rule version lockTime k prevout value hybrid material out = some t)
-    (hbind : k.toLocalOutput.Binding rule) {flags : Flags} (hact : Active rule flags) :
-    let ctx : SpendContext := ⟨[txOut rule k.toLocalOutput value], 0, t⟩
-    Delayed k rule ctx k.toLocalOutput (t.inputWitness 0) ∨
-      Revocation k rule ctx k.toLocalOutput (t.inputWitness 0) :=
-  toLocal_paths hbind hact
-    (spendTx_accepted h hact (i := 0) (by simp) (toLocalOutput_depth k))
+    (h : toLocalSweep rule version lockTime k prevout value hybrid material out = some t) :
+    Delayed k rule ⟨[txOut rule k.toLocalOutput value], 0, t⟩ k.toLocalOutput
+      (t.inputWitness 0) := by
+  obtain ⟨l, proof, hget, hen, stack, hev, hvia⟩ :=
+    assemble_spends h (d := k.toLocalOutput) (i := 0) (by simp) rfl
+  cases hybrid
+  · obtain rfl := toLocal_leaf (hybrid := false) hget
+    obtain ⟨sig, rfl, hne, hok, hd, hseq⟩ :=
+      (LeanScript.Examples.ToLocal.delayEcc_eval k.toLocal).mp hev
+    exact ⟨.inl ⟨Bool.eq_false_iff.mpr fun hd => hen ⟨rfl, hd⟩,
+      SignedThrough.intro hvia (by simp) ⟨hne, hok⟩⟩, hd, (sequenceOk_iff rule _ _ _).mp hseq⟩
+  · obtain rfl := toLocal_leaf (hybrid := true) hget
+    obtain ⟨s0, s1, rfl, n0, k0, n1, k1, hd, hseq⟩ :=
+      (LeanScript.Examples.ToLocal.delayHybrid_eval k.toLocal).mp hev
+    exact ⟨.inr ⟨SignedThrough.intro hvia (by simp) ⟨n0, k0⟩,
+      SignedThrough.intro hvia (by simp) ⟨n1, k1⟩⟩, hd, (sequenceOk_iff rule _ _ _).mp hseq⟩
 
 /-! ## Evaluation on the toy channel -/
 
@@ -207,6 +239,41 @@ def bumpedBound : Bool :=
     (t.inputWitness 0).drop shared != (t₀.inputWitness 0).drop shared
   | _, _ => false
 
+/-- Whether a witness item is a P-521 signature item of hash type `0x83`
+whose body verifies under the key on the message of the spend through the
+leaf. -/
+def verifies83 (ctx : SpendContext) (l : Leaf) (key item : List UInt8) : Bool :=
+  match sigItem .p521 item with
+  | none => false
+  | some (hashType, body) =>
+    hashType == singleAcp &&
+      match leafMessage rule ctx l hashType with
+      | none => false
+      | some m => rule.schemes.verifyP521 key m.bytes body
+
+/-- **The hypothesis of second-level binding holds on the toy channel.**
+For the HTLC-timeout transaction with a fee-paying input and a change
+output, against the one-input transaction: every item of the witness
+satisfies `OnlySigned` for `remote_htlcpubkey`, for the ECC and for the
+hybrid two-key leaf, by `onlySigned_iff`. That is the hypothesis `honly` of
+`TwoKey.presigned`. It does not hold vacuously: one item of the witness
+verifies under `remote_htlcpubkey` with hash type `0x83` in the leaf the
+transaction spends through. The owner's items are in the same witness and
+satisfy it because they do not verify under the remote node's key. The
+check is not constant: against the HTLC-success transaction of the other
+HTLC, which is not the transaction that was signed, it fails. -/
+def presignedOnly : Bool :=
+  match bumped s, s.second 0, s.second 1 with
+  | some (t, spent), some (t₀, out), some (t₁, out₁) =>
+    let ctx : SpendContext := ⟨spent, 0, t⟩
+    let ctx₀ : SpendContext := ⟨[out], 0, t₀⟩
+    let used := if s.hybrid then s.k.timeoutHybrid else s.k.timeoutEcc
+    [s.k.timeoutEcc, s.k.timeoutHybrid].all (fun l =>
+      (t.inputWitness 0).all (onlySigned rule ctx ctx₀ l s.k.remoteHtlc.1)) &&
+    (t.inputWitness 0).any (verifies83 ctx used s.k.remoteHtlc.1) &&
+    !(t.inputWitness 0).all (onlySigned rule ctx ⟨[out₁], 0, t₁⟩ used s.k.remoteHtlc.1)
+  | _, _, _ => false
+
 /-- **The PTLC-claim transaction.** The first witness item is a P-521
 signature item of hash type `0x83`, 133 bytes: the owner's signature, which
 in the protocol is a completed pre-signature (PT13). -/
@@ -224,6 +291,8 @@ end Toy
 #guard Toy.expiryServed statefulSetup
 #guard Toy.bumpedBound eccSetup
 #guard Toy.bumpedBound statefulSetup
+#guard Toy.presignedOnly eccSetup
+#guard Toy.presignedOnly statefulSetup
 #guard Toy.claimSigned eccSetup
 #guard Toy.claimSigned statefulSetup
 

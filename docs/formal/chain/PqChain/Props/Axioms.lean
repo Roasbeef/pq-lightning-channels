@@ -444,6 +444,15 @@ info: 'PqChain.Props.VerifiesP521.reveals' depends on axioms: [propext,
 #print axioms PqChain.Props.VerifiesP521.reveals
 
 /--
+info: 'PqChain.Props.revealsScalar_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.revealsScalar_iff
+
+/--
 info: 'PqChain.Props.claimEcc_reveals' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -678,6 +687,15 @@ info: 'PqChain.Props.singleAcpView_eq_of_sigMessage_eq' depends on axioms: [prop
 #print axioms PqChain.Props.singleAcpView_eq_of_sigMessage_eq
 
 /--
+info: 'PqChain.Props.onlySigned_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.onlySigned_iff
+
+/--
 info: 'PqChain.Props.VerifiesP521.presigned' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -712,6 +730,42 @@ info: 'PqChain.Props.TwoKey.output_of_presigned' depends on axioms: [propext,
 -/
 #guard_msgs in
 #print axioms PqChain.Props.TwoKey.output_of_presigned
+
+/--
+info: 'PqChain.Props.VerifiesP521.reveals_presigned' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.VerifiesP521.reveals_presigned
+
+/--
+info: 'PqChain.Props.leafEnv_eq_of_body_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.leafEnv_eq_of_body_eq
+
+/--
+info: 'PqChain.Props.leafWitness_spends' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.leafWitness_spends
+
+/--
+info: 'PqChain.Props.assemble_spends' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Props.assemble_spends
 
 /--
 info: 'PqChain.Props.Tests.secondLevelTx_offeredHtlc_twoKey' depends on axioms: [propext,
