@@ -46,14 +46,20 @@ import PqChain.Props.Disabled
 
   * `singleAcpView_eq_of_sigMessage_eq`: under those, two spends with the
     same message under hash type `0x83` have the same view.
-  * `VerifiesP521.presigned`: if an item verifies under a key on the
-    spend's message, and every message of this spend on which a signature
-    verifies under that key is the `0x83` message of a transaction `ctx₀`
-    (the hypothesis `OnlySigned`), then the spend has the view of `ctx₀`.
+  * `VerifiesP521.presigned`: if a witness item verifies under a key on
+    the spend's message, and that item, whenever it verifies under the key,
+    has hash type `0x83` and verifies on the `0x83` message of a
+    transaction `ctx₀` (the hypothesis `OnlySigned`, about that item), then
+    the spend has the view of `ctx₀`.
   * `TwoKey.presigned`, `TwoKey.lockTime_of_presigned`,
-    `TwoKey.output_of_presigned`: a spend through a two-key leaf has the
-    lock time of the pre-signed second-level transaction, and at the
-    input's index its output: the amount and the second-level tree.
+    `TwoKey.output_of_presigned`: a spend through a two-key leaf, every
+    witness item of which satisfies `OnlySigned` for `remote_htlcpubkey`,
+    has the lock time of the pre-signed second-level transaction, and at
+    the input's index its output: the amount and the second-level tree.
+  * `VerifiesP521.reveals_presigned`: a witness item of hash type `0x83`
+    that verifies in a spend with the view of `ctx₀`, and that carries the
+    nonce of a pre-signature which pre-verifies under a point `T` on the
+    `0x83` message of `ctx₀`, gives a scalar of `T` by `extract`.
 
   btclean has the lemma for `SIGHASH_ANYONECANPAY` with all outputs equal
   (`Sighash.Taproot.taproot_anyoneCanPay_eq`) and none for
@@ -62,12 +68,20 @@ import PqChain.Props.Disabled
 
   ## What a reader must add
 
-  `OnlySigned` is where unforgeability enters, and it is a hypothesis: it
-  says that the only signature under `remote_htlcpubkey` that verifies on a
-  message of this spend is one of hash type `0x83` on the message of the
-  pre-signed transaction. A reader gets it from unforgeability of P-521
-  Schnorr under that key and from the remote node having signed, for that
-  leaf, only that transaction and only with that hash type (HT6, HT7). The
+  `OnlySigned` is where unforgeability enters, and it is a hypothesis
+  about the items of the witness at hand: an item that verifies under
+  `remote_htlcpubkey` in this spend is of hash type `0x83` and verifies on
+  the message of the pre-signed transaction. It does not follow from
+  anything here. A reader argues for it from two things outside this
+  package: the remote node signed only that message under that key, for
+  that leaf (HT6, HT7), and P-521 Schnorr signatures are unforgeable, so
+  that whoever built the witness had no other signature under the key to
+  put in it. The hypothesis is not about which signatures exist. For a
+  Schnorr scheme a signature exists for every message under every key, so a
+  hypothesis that no signature on another message verifies would be false
+  of the real scheme, and a theorem under it would say nothing.
+  `PqChain.Props.Tests` evaluates `OnlySigned` on the toy channel and finds
+  it true of a second-level transaction with a fee-paying input added. The
   two binding hypotheses stand for collision resistance of SHA-256. That a
   transaction with lock time `cltv_expiry` cannot confirm before it is the
   consensus rule for lock times, which this package does not connect to.
@@ -326,19 +340,80 @@ theorem singleAcpView_eq_of_sigMessage_eq {ctx₁ ctx₂ : SpendContext} {leaf�
 variable {k : CommitKeys} {rule : Rule} {ctx ctx₀ : SpendContext} {d : Output}
   {wit : List (List UInt8)} {l : Leaf} {item key : List UInt8}
 
-/-- **The only signature under the key is the one made in advance.** Every
-message of the spend `ctx` through leaf `l` on which some signature
-verifies under the key is the message of hash type `0x83` of the spend
-`ctx₀` through the same leaf.
+/-- **The witness item is the signature made in advance.** If the item is
+a P-521 signature item that verifies under the key on the message of the
+spend `ctx` through leaf `l`, then its hash type is `0x83` and that message
+is the `0x83` message of the spend `ctx₀` through the same leaf.
 
-This is a hypothesis, and it is where unforgeability enters: a reader gets
-it from unforgeability of P-521 Schnorr under the key, and from the key's
-holder having signed, for this leaf, only the transaction of `ctx₀` and
-only with `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. -/
-def OnlySigned (rule : Rule) (ctx ctx₀ : SpendContext) (l : Leaf) (key : List UInt8) : Prop :=
-  ∀ hashType m, leafMessage rule ctx l hashType = some m →
-    (∃ body, rule.schemes.verifyP521 key m.bytes body = true) →
+This is a hypothesis about one item of a witness, and it is where
+unforgeability enters. It is not proved and does not follow from anything
+in this package. A reader argues for it from two facts: the holder of the
+key signed, for this leaf, only the `0x83` message of the transaction of
+`ctx₀`, and signatures under the key are unforgeable, so the builder of the
+witness had no other signature under the key to use.
+
+It is stated about the item and not about the key, on purpose. The form
+"every message of this spend on which some signature verifies under the key
+is the `0x83` message of `ctx₀`" is false of any Schnorr scheme: a valid
+signature exists for every message, unforgeability says only that it is
+hard to find, and the message of hash type `0x03` is defined whenever the
+one of hash type `0x83` is. So that form contradicts the existence of a
+signature on every message as soon as one item verifies, and a theorem
+under it is vacuous. `onlySigned_iff` gives a function that decides the
+present form, and `PqChain.Props.Tests` evaluates it to true on the toy
+channel. -/
+def OnlySigned (rule : Rule) (ctx ctx₀ : SpendContext) (l : Leaf) (key item : List UInt8) :
+    Prop :=
+  ∀ hashType body m, sigItem .p521 item = some (hashType, body) →
+    leafMessage rule ctx l hashType = some m →
+    rule.schemes.verifyP521 key m.bytes body = true →
     hashType = singleAcp ∧ leafMessage rule ctx₀ l singleAcp = some m
+
+/-- Decides `OnlySigned` for an item: it is no P-521 signature item, or the
+spend has no message for its hash type, or its body does not verify under
+the key, or its hash type is `0x83` and the message is that of `ctx₀`. -/
+def onlySigned (rule : Rule) (ctx ctx₀ : SpendContext) (l : Leaf) (key item : List UInt8) :
+    Bool :=
+  match sigItem .p521 item with
+  | none => true
+  | some (hashType, body) =>
+    match leafMessage rule ctx l hashType with
+    | none => true
+    | some m =>
+      !rule.schemes.verifyP521 key m.bytes body ||
+        (decide (hashType = singleAcp) && decide (leafMessage rule ctx₀ l singleAcp = some m))
+
+/-- `onlySigned` decides `OnlySigned`. -/
+theorem onlySigned_iff :
+    onlySigned rule ctx ctx₀ l key item = true ↔ OnlySigned rule ctx ctx₀ l key item := by
+  unfold onlySigned OnlySigned
+  split
+  · rename_i hi
+    simp [hi]
+  · rename_i hashType body hi
+    split
+    · rename_i hm
+      simp only [true_iff]
+      intro _ _ _ hi' hm'
+      rw [hi] at hi'
+      cases hi'
+      rw [hm] at hm'
+      cases hm'
+    · rename_i m hm
+      simp only [hi, Option.some.injEq, Prod.mk.injEq, and_imp, Bool.or_eq_true,
+        Bool.not_eq_true', Bool.and_eq_true, decide_eq_true_eq]
+      constructor
+      · rintro h _ _ _ rfl rfl hm' hv
+        rw [hm] at hm'
+        cases hm'
+        rcases h with h | h
+        · rw [h] at hv
+          cases hv
+        · exact h
+      · intro h
+        by_cases hv : rule.schemes.verifyP521 key m.bytes body = true
+        · exact .inr (h _ _ _ rfl rfl hm hv)
+        · exact .inl (by simpa using hv)
 
 /-- The two binding hypotheses for a spend and a transaction signed in
 advance, in a leaf of an output. -/
@@ -348,48 +423,52 @@ def PresignedBinding (rule : Rule) (ctx ctx₀ : SpendContext) (l : Leaf) : Prop
     OutputHashBinding ctx ctx₀
 
 /-- **A spend with a signature made in advance has the transaction's
-view.** If an item verifies under a key on the message of the spend `ctx`
-through a leaf, and the only signature under that key is the one made in
-advance over `ctx₀`, then under the two binding hypotheses `ctx` and `ctx₀`
-have the same view.
+view.** If a witness item verifies under a key on the message of the spend
+`ctx` through a leaf, and that item is the signature made in advance over
+`ctx₀` (`OnlySigned`), then under the two binding hypotheses `ctx` and
+`ctx₀` have the same view.
 
-Hypotheses: `OnlySigned` and `PresignedBinding`. -/
+Hypotheses: `OnlySigned` for the item, and `PresignedBinding`. -/
 theorem VerifiesP521.presigned (h : VerifiesP521 rule ctx l item key)
-    (honly : OnlySigned rule ctx ctx₀ l key) (hbind : PresignedBinding rule ctx ctx₀ l) :
+    (honly : OnlySigned rule ctx ctx₀ l key item) (hbind : PresignedBinding rule ctx ctx₀ l) :
     ∃ v, singleAcpView ctx = some v ∧ singleAcpView ctx₀ = some v := by
-  obtain ⟨hashType, body, m, -, hm, hv⟩ := h
-  obtain ⟨rfl, hm₀⟩ := honly hashType m hm ⟨body, hv⟩
+  obtain ⟨hashType, body, m, hi, hm, hv⟩ := h
+  obtain ⟨rfl, hm₀⟩ := honly hashType body m hi hm hv
   exact singleAcpView_eq_of_sigMessage_eq singleAcp_anyoneCanPay singleAcp_isSingle hbind.1
     hbind.2 hm hm₀
 
-/-- **Second-level binding.** A spend through a two-key leaf, where the
-only signatures under `remote_htlcpubkey` are the ones the remote node made
-in advance over the transaction of `ctx₀`, one for each two-key leaf, has
-the view of `ctx₀`: the same version and lock time, the same input with the
-same sequence, and at the input's index the same output.
+/-- **Second-level binding.** A spend through a two-key leaf, every
+witness item of which that verifies under `remote_htlcpubkey` is the
+signature the remote node made in advance over the transaction of `ctx₀`
+for that leaf, has the view of `ctx₀`: the same version and lock time, the
+same input with the same sequence, and at the input's index the same
+output.
 
-Hypotheses: `OnlySigned` and `PresignedBinding` for the ECC and the hybrid
-two-key leaf. -/
+Hypotheses: for the ECC and the hybrid two-key leaf, `OnlySigned` for every
+item of the witness, and `PresignedBinding`. -/
 theorem TwoKey.presigned (h : TwoKey k rule ctx d wit)
     (honly : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid →
-      OnlySigned rule ctx ctx₀ l k.remoteHtlc.1)
+      ∀ item ∈ wit, OnlySigned rule ctx ctx₀ l k.remoteHtlc.1 item)
     (hbind : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid → PresignedBinding rule ctx ctx₀ l) :
     ∃ v, singleAcpView ctx = some v ∧ singleAcpView ctx₀ = some v := by
   rcases h with ⟨-, -, hr⟩ | ⟨-, -, hr, -⟩
-  · obtain ⟨item, -, hv⟩ := hr.p521 k.remoteHtlc.2
-    exact hv.presigned (honly _ (.inl rfl)) (hbind _ (.inl rfl))
-  · obtain ⟨item, -, hv⟩ := hr.p521 k.remoteHtlc.2
-    exact hv.presigned (honly _ (.inr rfl)) (hbind _ (.inr rfl))
+  · obtain ⟨item, hmem, hv⟩ := hr.p521 k.remoteHtlc.2
+    exact hv.presigned (honly _ (.inl rfl) item hmem) (hbind _ (.inl rfl))
+  · obtain ⟨item, hmem, hv⟩ := hr.p521 k.remoteHtlc.2
+    exact hv.presigned (honly _ (.inr rfl) item hmem) (hbind _ (.inr rfl))
 
 /-- **The lock time of a second-level spend.** Under the hypotheses of
-`TwoKey.presigned`, the spending transaction has the lock time of the
-transaction the remote node signed. For an HTLC-timeout or PTLC-timeout
-transaction that is `cltv_expiry` (HT4), so the timeout path of an offered
-HTLC or PTLC is spent only by a transaction with that lock time, on an
-input with the sequence that was signed. -/
+`TwoKey.presigned`, the spending transaction has the lock time and the
+version of the transaction the remote node signed. For an HTLC-timeout or
+PTLC-timeout transaction that lock time is `cltv_expiry` (HT4). So a spend
+through a two-key leaf whose witness items under `remote_htlcpubkey` are
+the signatures made in advance has the lock time `cltv_expiry`. It does not
+say that no other spend through the leaf is accepted: one with another
+signature under that key is, and that such a signature cannot be made is
+unforgeability, which is not stated here. -/
 theorem TwoKey.lockTime_of_presigned (h : TwoKey k rule ctx d wit)
     (honly : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid →
-      OnlySigned rule ctx ctx₀ l k.remoteHtlc.1)
+      ∀ item ∈ wit, OnlySigned rule ctx ctx₀ l k.remoteHtlc.1 item)
     (hbind : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid → PresignedBinding rule ctx ctx₀ l) :
     ctx.tx.body.lockTime = ctx₀.tx.body.lockTime ∧
       ctx.tx.body.version = ctx₀.tx.body.version := by
@@ -405,11 +484,48 @@ transaction's index: the same amount and the same script, which for a
 second-level transaction is the second-level tree (HT5). -/
 theorem TwoKey.output_of_presigned (h : TwoKey k rule ctx d wit)
     (honly : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid →
-      OnlySigned rule ctx ctx₀ l k.remoteHtlc.1)
+      ∀ item ∈ wit, OnlySigned rule ctx ctx₀ l k.remoteHtlc.1 item)
     (hbind : ∀ l, l = k.timeoutEcc ∨ l = k.timeoutHybrid → PresignedBinding rule ctx ctx₀ l) :
     ∃ output, ctx.tx.body.outputs.val[ctx.index]? = some output ∧
       ctx₀.tx.body.outputs.val[ctx₀.index]? = some output := by
   obtain ⟨v, hv, hv₀⟩ := h.presigned honly hbind
   exact ⟨v.output, (singleAcpView_eq_some hv).2.2.2.2, (singleAcpView_eq_some hv₀).2.2.2.2⟩
+
+/-! ## A pre-signature and the point it is under -/
+
+/-- **A completed pre-signature of the pre-signed transaction reveals the
+scalar of its point.** Let a witness item of hash type `0x83` verify under
+a key in the spend `ctx` through a leaf, let `ctx` have the view of a spend
+`ctx₀`, and let `pre` be a pre-signature that pre-verifies for that key
+under a point `T` on the `0x83` message of `ctx₀` through the same leaf. If
+the item's body carries the nonce of `pre`, then `extract` applied to `pre`
+and the body is a scalar of `T`.
+
+Unlike `VerifiesP521.reveals`, this names the hash type, the transaction
+the pre-signature was made over and the point. The message of the spend is
+the message of `ctx₀` by `leafMessage_singleAcp_eq`, with no cryptographic
+hypothesis, so the pre-signature made over the one-input transaction
+(PT13) is for the message of the transaction with a fee-paying input added.
+
+Hypotheses: the adaptor interface with its laws; one spent output for each
+input of both transactions; equal views; `preVerify` on the message of
+`ctx₀`; and `Completes`. That the item in the witness does complete the
+other node's pre-signature is not proved: it needs unforgeability under
+the key and that its holder made no other signature on that message. -/
+theorem VerifiesP521.reveals_presigned (A : Adaptor rule.schemes) {body : List UInt8}
+    {m₀ : Hash256} {T : A.Point} {pre : A.PreSig} (h : VerifiesP521 rule ctx l item key)
+    (hitem : sigItem .p521 item = some (singleAcp, body))
+    (hlen : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
+    (hlen₀ : ctx₀.spentOutputs.length = ctx₀.tx.body.inputs.val.length)
+    (hview : singleAcpView ctx = singleAcpView ctx₀)
+    (hm₀ : leafMessage rule ctx₀ l singleAcp = some m₀)
+    (hpre : A.preVerify key m₀.bytes T pre = true) (hc : A.Completes pre body) :
+    A.base (A.extract pre body) = T := by
+  obtain ⟨hashType, body', m, hi, hm, hv⟩ := h
+  rw [hitem] at hi
+  cases hi
+  rw [leafMessage_singleAcp_eq rule l hlen hlen₀ hview, hm₀] at hm
+  cases hm
+  exact A.extract_equation key _ T pre body hpre hv hc
 
 end PqChain.Props

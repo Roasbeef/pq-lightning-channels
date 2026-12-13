@@ -31,7 +31,7 @@ import PqChain.Props.Revocation
   is "whoever sees the spend learns it". Nothing here says the spend will
   be seen in time.
 
-  ## (b) The timeout path waits for the expiry
+  ## (b) The timeout path satisfies the lock `cltv_expiry`
 
   * `receivedHtlc_expiry`, `receivedPtlc_expiry`: an accepted spend of a
     received HTLC or PTLC output that carries neither the owner's HTLC
@@ -39,15 +39,16 @@ import PqChain.Props.Revocation
     is at least `cltv_expiry`, of the same kind, on an input whose sequence
     is not final. The script checks this with `OP_CHECKLOCKTIMEVERIFY`.
   * The timeout path of an *offered* HTLC or PTLC is a two-key leaf with no
-    lock in the script (HT1). What keeps it closed before the expiry is
-    that the remote node signs only the HTLC-timeout transaction, whose
-    lock time is `cltv_expiry` (HT4), and that the signature fixes that
-    field. `offeredHtlc_timeout_signed` gives the first half: the spend
+    lock in the script (HT1). The protocol's argument for it is that the
+    remote node signs only the HTLC-timeout transaction, whose lock time
+    is `cltv_expiry` (HT4), and that the signature fixes that field. `offeredHtlc_timeout_signed` gives the first half: the spend
     carries the remote node's signature on the spending transaction's
     message. `PqChain.Props.Sighash` gives the second:
     `TwoKey.lockTime_of_presigned` concludes that the spending transaction
-    has the lock time of the transaction the remote node signed, under two
-    hypotheses stated there.
+    has the lock time of the transaction the remote node signed, under the
+    hypothesis that the witness items that verify under
+    `remote_htlcpubkey` are the signatures made in advance (`OnlySigned`)
+    and two hash hypotheses, all stated there.
 
   `LockTimeMet` is `OP_CHECKLOCKTIMEVERIFY`'s comparison of the script's
   operand with the spending transaction (BIP65). That a transaction with
@@ -118,7 +119,8 @@ theorem receivedHtlc_preimage (hbind : (k.receivedHtlc hash expiry).Binding rule
   · exact ⟨h.reveals, h.owner, h.remote⟩
   · exact absurd h.revocationKey hrev
 
-/-- **A received HTLC taken before the expiry shows the preimage.** An
+/-- **A spend of a received HTLC that does not satisfy the lock
+`cltv_expiry` has the preimage in its witness.** An
 accepted spend of a received HTLC output by a transaction that does not
 satisfy the absolute lock `cltv_expiry`, and that does not carry the
 revocation key's signature, has a 32-byte SHA-256 preimage of the payment
@@ -142,7 +144,7 @@ theorem RemoteTimeout.lockTimeMet (h : RemoteTimeout k rule ctx d wit expiry) :
     LockTimeMet ctx expiry.1 :=
   h.2.2
 
-/-- **The timeout of a received HTLC waits for the expiry.** An accepted
+/-- **The timeout of a received HTLC satisfies the lock `cltv_expiry`.** An accepted
 spend of a received HTLC output that carries neither the owner's HTLC
 signature nor the revocation key's signature is by a transaction that
 satisfies the absolute lock `cltv_expiry`, which is not zero, and carries
@@ -162,7 +164,7 @@ theorem receivedHtlc_expiry (hbind : (k.receivedHtlc hash expiry).Binding rule)
   · exact absurd h.owner howner
   · exact absurd h.revocationKey hrev
 
-/-- **The timeout of a received PTLC waits for the expiry.** An accepted
+/-- **The timeout of a received PTLC satisfies the lock `cltv_expiry`.** An accepted
 spend of a received PTLC output that carries neither the owner's HTLC
 signature nor the revocation key's signature is by a transaction that
 satisfies the absolute lock `cltv_expiry`, which is not zero, and carries

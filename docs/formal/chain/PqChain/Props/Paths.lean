@@ -166,7 +166,7 @@ local macro "reveal " hvia:term : term => `(mem_of_via $hvia (by simp))
 
 /-! ## `to_local` and the second-level output -/
 
-/-- **Who can spend `to_local`**, in the vocabulary of the other spend
+/-- **The accepted spends of `to_local`**, in the vocabulary of the other spend
 theorems. Under the output's binding hypothesis the base-layer rule accepts
 a witness for the root exactly in four cases, each the items below, in
 witness order, followed by that leaf's script and proof:

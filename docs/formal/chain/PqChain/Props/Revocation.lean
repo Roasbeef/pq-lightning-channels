@@ -117,7 +117,7 @@ theorem Unrevoked.not_revocation (h : Unrevoked k rule ctx d wit) : ¬ Revocatio
   · exact not_revocation_of_not_reveals hdis h
 
 /-- **`to_local` and the second-level output, unrevoked.** Every accepted
-spend is the owner's delayed spend, so it waits for `to_self_delay`.
+spend is the owner's delayed spend, so it satisfies the relative lock `to_self_delay`.
 
 Hypotheses: the tree's binding hypothesis, `Active`, and `Unrevoked`. -/
 theorem toLocal_unrevoked (hbind : k.toLocalOutput.Binding rule) (hact : Active rule flags)
