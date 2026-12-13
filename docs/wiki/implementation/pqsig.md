@@ -16,7 +16,7 @@ It is built on the implementation in btcd pull request 2707
 `Verify` reads the height byte and the leaf index spelled out in a stateful
 signature and requires depth and index to equal the expected depth and the
 commitment's height before the library checks the signature. That is the
-receiver-side leaf check that the spec's section 11 had left open, in the form
+receiver-side leaf check that section 11 of the [turn protocol](../../spec/01-turn-protocol.md#11-not-specified-here) had left open, in the form
 the encoding allows. The verifier supplies the tree depth, since the public key
 does not carry it. The package refuses to sign past the last leaf and makes the
 stateless path an explicit call, so what to do at the end of a tree is the
