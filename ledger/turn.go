@@ -5,9 +5,10 @@ import (
 	"slices"
 )
 
-// Phase names where a node is in the turn protocol. docs/spec/turn-protocol.md
-// draws the phases as a state diagram. Four belong to the turn holder and
-// three to the other node; HoldIdle and WaitIdle are the resting phases.
+// Phase names where a node is in the turn protocol. Section 4 of
+// docs/spec/01-turn-protocol.md draws the phases as a state diagram. Four
+// belong to the turn holder and three to the other node; HoldIdle and WaitIdle
+// are the resting phases.
 type Phase uint8
 
 const (

@@ -2,25 +2,27 @@ import PqChain.Wire.Tlv
 /-!
   # The primitive encodings of the channel spec
 
-  Section 4.4 of `docs/spec/channel.md` fixes the bytes of every key, nonce
-  and signature the channel's messages carry, and section 19.2 adds the
-  pre-signature. This module gives each its type and its codec. Most are
-  fixed-width byte strings, btclean's `Bytes n`, so their codecs and laws are
-  btclean's. Nothing here checks that a key is a point on the curve or that a
-  signature verifies; those are checks of the receiver, not of the encoding.
+  The section "Encodings" of `docs/spec/README.md` fixes the bytes of every
+  key, nonce and signature the channel's messages carry, and section 2 of
+  `docs/spec/04-ptlcs.md` adds the pre-signature. In the table, "Encodings"
+  is that section of the README. This module gives each its type and its
+  codec. Most are fixed-width byte strings, btclean's `Bytes n`, so their
+  codecs and laws are btclean's. Nothing here checks that a key is a point on
+  the curve or that a signature verifies; those are checks of the receiver,
+  not of the encoding.
 
   | Name | Bytes | Source |
   |---|---:|---|
-  | `XOnlyKey521` | 66 | 4.4, the libp521 draft |
-  | `Point521` | 67 | 4.4, `point521`: a parity byte and the x coordinate |
-  | `Sig521` | 132 | 4.4 |
-  | `PubNonce` | 134 | 4.4, a MuSig2 public nonce pair |
-  | `PartialSig` | 66 | 4.4, a MuSig2 partial signature |
-  | `PartialSigWithNonce` | 200 | 4.4, `partial_signature_with_nonce` |
-  | `PreSig` | 133 | 19.2, rule PT6: a 67-byte nonce point and a 66-byte scalar |
-  | `Scalar521` | 66 | 19.2, rule PT6, and type 68 |
-  | `ShrincsKey` | 48 | 4.4 |
-  | `ShrincsSig` | 548 to 4,619, or 5,777 | 4.4 and the design draft |
+  | `XOnlyKey521` | 66 | Encodings, the libp521 draft |
+  | `Point521` | 67 | Encodings, `point521`: a parity byte and the x coordinate |
+  | `Sig521` | 132 | Encodings |
+  | `PubNonce` | 134 | Encodings, a MuSig2 public nonce pair |
+  | `PartialSig` | 66 | Encodings, a MuSig2 partial signature |
+  | `PartialSigWithNonce` | 200 | Encodings, `partial_signature_with_nonce` |
+  | `PreSig` | 133 | document 4, rule PT6: a 67-byte nonce point and a 66-byte scalar |
+  | `Scalar521` | 66 | document 4, rule PT6, and type 68 |
+  | `ShrincsKey` | 48 | Encodings |
+  | `ShrincsSig` | 548 to 4,619, or 5,777 | Encodings and the design draft |
   | `Hash32` | 32 | `per_commitment_hash` and `funding_txid` |
 
   A SHRINCS signature has no fixed width. The spec gives its sizes as

@@ -5,7 +5,7 @@ import "slices"
 // Ledger is one node's state in the turn protocol: its current commitment,
 // the peer's current commitment as it knows it, and its turn phase with the
 // data the phase needs. Rule identifiers in the comments (U1, C3, and so on) refer to
-// docs/spec/turn-protocol.md.
+// docs/spec/01-turn-protocol.md.
 //
 // A Ledger is a value. Every method returns a new ledger and leaves the
 // receiver unchanged, so a caller can compute what an event would do before

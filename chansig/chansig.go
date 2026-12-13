@@ -7,8 +7,8 @@
 // ModePQC is the PQC leaf: one SHRINCS signature from the sender's
 // pq_funding_key, made by package pqsig. ModeHybrid is the combined leaf: both,
 // and a verifier accepts the signature only when both halves verify, which is
-// the "both halves or neither" property P3 of docs/spec/turn-protocol.md as
-// seen by one signature.
+// the "both halves or neither" property P3 of docs/spec/01-turn-protocol.md
+// as seen by one signature.
 //
 // The ECC half is a stand-in. The design calls for P-521, and the ECC leaf is
 // a two-of-two MuSig2 key, so the real ECC half of commitment_signed is a

@@ -1,4 +1,4 @@
-// spec.p holds one monitor per property of docs/spec/turn-protocol.md,
+// spec.p holds one monitor per property of docs/spec/01-turn-protocol.md,
 // section 10, named as the TLA+ definitions in tla/TurnProtocol.tla and the
 // checks in ledger/harness_test.go name them. Each monitor keeps its own
 // bookkeeping from what the nodes and World announce, and none reads a

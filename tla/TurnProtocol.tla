@@ -1,7 +1,8 @@
 ---------------------------- MODULE TurnProtocol ----------------------------
 (***************************************************************************)
-(* The turn-taking channel update protocol of docs/spec/turn-protocol.md,  *)
-(* for two nodes, A (the lesser node id) and B.                            *)
+(* The turn-taking channel update protocol of                              *)
+(* docs/spec/01-turn-protocol.md, for two nodes, A (the lesser node id)    *)
+(* and B.                                                                  *)
 (*                                                                         *)
 (* The model has no amounts, scripts or signatures. An HTLC or a PTLC is a *)
 (* key <<offerer, id>> with a status and a lock kind, a commitment is a    *)
@@ -623,7 +624,7 @@ Spec == /\ Init /\ [][Next]_vars
 \* END TRANSLATION
 
 -----------------------------------------------------------------------------
-(* Properties. docs/spec/turn-protocol.md numbers them P1 to P8.           *)
+(* Properties. docs/spec/01-turn-protocol.md numbers them P1 to P8.        *)
 
 \* P5. For each owner and height, every signature released is for the same
 \* commitment, with the same turn updates: a retransmission is the
