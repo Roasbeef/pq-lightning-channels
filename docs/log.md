@@ -648,3 +648,26 @@ version, lock time or sequence for the funding, closing and sweep
 transactions. Every theorem that mentions the base-layer rule inherits one
 `bv_decide` certificate axiom from btclean's `CompactSize`, which the audit
 lists.
+
+## [2026-12-12] change | The channel's on-chain properties in Lean
+
+The Lean package on btclean has a third layer, `PqChain.Props`, on top of
+the spend theorem of each output. It states who can take each output by
+role, the owner's delay, revocation, the preimage and the expiry of an HTLC,
+what a signature of hash type `0x83` fixes, that a PTLC claim reveals the
+adaptor scalar, and the forms with ECC leaves disabled. Every theorem says
+what an accepted witness contains. None says who can produce one, and
+nothing in it is about security: unforgeability, hash resistance and the
+hardness of discrete logarithms appear only as named hypotheses and in the
+README's column of what a reader must add.
+
+`make chain` exits 0 (2144 jobs). The audit module fixes the axioms of 83
+names: Lean's three and the one `bv_decide` certificate inherited from
+btclean. The adaptor signature scheme is an interface whose two laws are
+hypotheses, compared field by field with libp521's Lean theorems in the
+README. Not done: a model of knowledge, key derivation, the chain's
+enforcement of lock times, a SHRINCS signature made in advance, and a proof
+that libp521's byte-level functions satisfy the interface. The README lists
+six points the properties showed about the specification, among them that
+the timeout of an offered HTLC is locked only by the remote node's
+signature, and that the trees do not bound `to_self_delay` to 16 bits.

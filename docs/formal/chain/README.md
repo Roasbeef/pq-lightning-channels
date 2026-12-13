@@ -458,3 +458,228 @@ on the child. The inputs a broadcaster adds to a second-level or PTLC-claim
 transaction to pay its fee: `secondLevelTx` and `ptlcClaimTx` return the
 one-input, one-output transaction that the nodes sign. Which key derives from
 which basepoint (rules KY1 to KY13): the key records hold the derived keys.
+
+## The channel's on-chain properties
+
+Added on 2026-12-12. `PqChain.Props` is the layer above the spend theorems.
+A spend theorem says which witnesses the rule accepts for one output.
+`PqChain.Props` collects them into statements about the channel: which
+roles' signatures every accepted spend of an output carries, which spends
+wait for a lock, what a spend puts on chain for the other node to read, and
+what a signature made in advance fixes.
+
+**Nothing here says the channel is secure, and none of these theorems is a
+security statement.** Each has the form "if the rule accepts this witness,
+then the witness contains such and such". None says who can produce a
+witness. Unforgeability of P-521 Schnorr and of SHRINCS, preimage and
+collision resistance of SHA-256, and the hardness of discrete logarithms on
+P-521 are not assumed, not axioms and not proved. Where a theorem needs
+such a fact it takes it as a hypothesis that its statement names. The last
+column of the table below says what a reader has to add, from outside this
+package, to read a row as a statement about who can take an output. The
+base layer is a proposal with no BIP text, and the adaptor signature is a
+libp521 draft with no security proof.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Props/Basic.lean` | `Accepts`; what a check of a P-521 or SHRINCS key asks of a witness item (`VerifiesP521`, `VerifiesShrincs`, `signed_p521_iff`, `signed_shrincs_iff`); `SignedThrough` and `Carries`; the two lock checks written out on the spending transaction (`SequenceMet`, `LockTimeMet`). |
+| `PqChain/Props/Paths.lean` | The eight spending paths, each with its ECC and its hybrid leaf, and for each output the theorem that an accepted spend is along one of its paths. `toLocal_spend_iff`, btclean's theorem in the vocabulary of the others. |
+| `PqChain/Props/Roles.lean` | Item 1: who can take each output, by role, and the hybrid form. |
+| `PqChain/Props/Delay.lean` | Item 2: the owner's delay. |
+| `PqChain/Props/Revocation.lean` | Item 3: what a revocation spend holds, and the paths left when it is not available. |
+| `PqChain/Props/Htlc.lean` | Item 4: the preimage and the expiry. |
+| `PqChain/Props/Adaptor.lean` | Item 6: the adaptor interface, and that a PTLC claim reveals the scalar. |
+| `PqChain/Props/Disabled.lean` | Item 7: ECC leaves disabled. |
+| `PqChain/Props/Sighash.lean` | Item 5: what a signature of hash type `0x83` fixes, and second-level binding. |
+| `PqChain/Props/Tests.lean` | Theorems about the built transactions, `#guard` checks on the toy channel, and a degenerate model of the adaptor interface. |
+| `PqChain/Props/Axioms.lean` | The axiom audit of this layer. |
+
+"Local" is the commitment's owner and "remote" is the node that signed it,
+as in `CommitKeys`. A theorem is stated against the named trees and their
+spend theorems, and unfolds no tree.
+
+### The paths
+
+`Paths.lean` gives each output its paths. Every later theorem is about a
+path, so it holds for every output with that path.
+
+| Output | Theorem | Every accepted spend is |
+|---|---|---|
+| `to_local`, second level | `toLocal_paths` | `Delayed` or `Revocation` |
+| `to_remote`, PTLC-claim output | `toRemote_paths` | `Payment` |
+| Offered HTLC | `offeredHtlc_paths` | `TwoKey`, `RemoteSuccess` or `Revocation` |
+| Received HTLC | `receivedHtlc_paths` | `RemoteTimeout`, `OwnerSuccess` or `Revocation` |
+| Offered PTLC | `offeredPtlc_paths` | `TwoKey`, `Claim` or `Revocation` |
+| Received PTLC | `receivedPtlc_paths` | `RemoteTimeout`, `TwoKey` or `Revocation` |
+
+`TwoKey` is a spend through a two-key leaf, the leaf a second-level
+transaction spends. Each path's ECC case holds the fact that ECC leaves are
+enabled.
+
+### Summary of the properties
+
+In the hypotheses column, "binding" is `Output.Binding` for the tree at
+hand, the hypothesis that no tagged-hash input of that tree has a second
+preimage, and `Active` is the spend theorems' standing hypothesis. Every row
+has both unless it says "none".
+
+| Property | Theorem | Hypotheses | What a reader must add to read it as a security statement |
+|---|---|---|---|
+| 1. Every accepted spend of `to_local` or a second-level output carries a P-521 signature under the owner's delayed key or the revocation key | `toLocal_roles` | binding, `Active` | Unforgeability of P-521 Schnorr under both keys at the spending transaction's message; that each key's holder signed nothing else |
+| 1. Every accepted spend of `to_remote` carries one under the remote node's payment key | `toRemote_roles` | binding, `Active` | The same, for `remotepubkey` |
+| 1. Every accepted spend of an HTLC or PTLC output carries one under the remote node's HTLC key or the revocation key, so none is accepted on the owner's signatures alone | `offeredHtlc_roles`, `receivedHtlc_roles`, `offeredPtlc_roles`, `receivedPtlc_roles` | binding, `Active` | The same, for `remote_htlcpubkey` and `revocation_pubkey` |
+| 1, hybrid. With ECC leaves disabled each of those spends also carries a SHRINCS signature under the named SHRINCS key of the same role | `toLocal_roles_disabled`, `toRemote_roles_disabled`, `offeredHtlc_roles_disabled` and the three like it | ECC leaves disabled, binding, `Active` | Unforgeability of SHRINCS under the key named; that its holder signed nothing else. Until ECC leaves are disabled every row holds with the P-521 signature alone (rule MD4) |
+| 2. A spend of `to_local` or a second-level output without the revocation key's signature satisfies the relative lock `to_self_delay`: version at least 2, the input's sequence enabled and at least the delay | `toLocal_delay`, `secondLevel_delay`, `toLocal_delay_blocks` | binding, `Active`; for the last, `to_self_delay < 2 ^ 16` | BIP68 as the chain enforces it, which this package does not connect to; unforgeability under the revocation key; that the remote node watches the chain and acts within the delay |
+| 3. A revocation spend carries the revocation key's signature, and with ECC leaves disabled a preimage of `per_commitment_hash` and the remote node's SHRINCS signature | `Revocation.p521`, `Revocation.hybrid` | none beyond the path | See the next row |
+| 3. If no witness item is accepted under the revocation key, or ECC leaves are disabled and no witness item is a preimage of `per_commitment_hash`, no revocation spend is accepted, and the output is left with its other paths | `Unrevoked.not_revocation`, `toLocal_unrevoked`, `offeredHtlc_unrevoked`, `receivedHtlc_unrevoked`, `offeredPtlc_unrevoked`, `receivedPtlc_unrevoked` | `Unrevoked`, the witness-content form of "the secret of this commitment was not released"; binding, `Active` | The key derivation of rule KY1, which is not modelled, with the hash to a scalar that the specification leaves open; hardness of discrete logarithms on P-521 and unforgeability of P-521 Schnorr; preimage resistance of SHA-256 at `per_commitment_hash` |
+| 4a. A spend of an offered HTLC output that carries neither the owner's HTLC signature nor the revocation key's has a 32-byte preimage of the payment hash in its witness | `offeredHtlc_preimage` | binding, `Active` | Unforgeability under `local_htlcpubkey` and the revocation key, to read the two premises as "the owner did not sign and the commitment is not revoked"; that the owner sees the spend in time |
+| 4a. A spend of a received HTLC output that is not the remote node's timeout spend, or whose transaction does not satisfy the lock `cltv_expiry`, and that does not carry the revocation key's signature, has that preimage in its witness | `receivedHtlc_preimage`, `receivedHtlc_preimage_before_expiry` | binding, `Active` | The same for the revocation key; that the remote node sees the spend in time |
+| 4b. A spend of a received HTLC or PTLC output that carries neither the owner's HTLC signature nor the revocation key's satisfies the absolute lock `cltv_expiry` | `receivedHtlc_expiry`, `receivedPtlc_expiry` | binding, `Active` | The consensus rule for lock times, which this package does not connect to; unforgeability under `local_htlcpubkey` and the revocation key |
+| 4b. The timeout of an offered HTLC has no lock in the script: a spend with no preimage and no revocation signature carries the remote node's signature on the spending transaction's message | `offeredHtlc_timeout_signed`, with `TwoKey.lockTime_of_presigned` | binding, `Active` | That the remote node signs only the HTLC-timeout transaction (HT4, HT6); the rows of item 5 |
+| 5. Two spends with the same view (version, lock time, the signed input with its sequence, the output it spends, the output at the input's index) have the same message under hash type `0x83` | `sigMessage_singleAcp_eq`, `leafMessage_singleAcp_eq` | one spent output for each input | Nothing: it says what the signature does not fix |
+| 5. Two spends with the same message under hash type `0x83` have the same view | `singleAcpView_eq_of_sigMessage_eq` | `SighashBinding`, `OutputHashBinding`: the two `TapSighash` preimages and the two outputs' SHA-256 preimages do not collide | Collision resistance of SHA-256, for which the two hypotheses stand |
+| 5. A spend through a two-key leaf has the lock time, the version and, at the input's index, the output of the transaction the remote node signed in advance | `TwoKey.presigned`, `TwoKey.lockTime_of_presigned`, `TwoKey.output_of_presigned` | `OnlySigned`: every message of this spend on which a signature verifies under `remote_htlcpubkey` is the `0x83` message of the pre-signed transaction; `PresignedBinding`, the two hypotheses of the row above | `OnlySigned` is where unforgeability enters: unforgeability of P-521 Schnorr under `remote_htlcpubkey`, and that the remote node signed only that transaction, for that leaf, with that hash type. With ECC leaves disabled the same is needed of the SHRINCS signature, whose hash type is open (rule BL6) |
+| 6. In a claim of an offered PTLC the first witness item, `local_htlcsig`, and in a success spend of a received PTLC `remote_htlcsig`, is a P-521 signature such that `extract` applied to any pre-signature for the same key and message whose nonce it carries, and to its body, is a scalar of that pre-signature's point | `claimEcc_reveals`, `claimHybrid_reveals`, `successEcc_reveals`, `successHybrid_reveals`, `offeredPtlc_claim_reveals`, `receivedPtlc_success_reveals` | binding, `Active`, and an `Adaptor` interface, whose two law fields are hypotheses about the scheme | That the other node holds a pre-signature under `T` for that key and message; that the signature in the witness completes it, which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes; hardness of discrete logarithms on P-521 |
+| 6. With `T2 = T1 + y*G`, a scalar of `T2` less `y` is a scalar of `T1` | `Adaptor.forward` | the interface's group structure | Nothing about the protocol follows from it alone |
+| 7. With ECC leaves disabled no spend through an ECC leaf of any output is accepted | `ecc_leaf_rejected`, and `toLocal_no_ecc_spend`, `toRemote_no_ecc_spend`, `offeredHtlc_no_ecc_spend`, `receivedHtlc_no_ecc_spend`, `offeredPtlc_no_ecc_spend`, `receivedPtlc_no_ecc_spend` | ECC leaves disabled, binding, `Active` | Nothing: it is a fact about the rule's switch |
+| 7. Each path is then its hybrid leaf with that leaf's SHRINCS signatures | `Delayed.hybrid`, `TwoKey.hybrid`, `RemoteSuccess.hybrid`, `OwnerSuccess.hybrid`, `RemoteTimeout.hybrid`, `Claim.hybrid`, `Payment.hybrid`, `Revocation.hybrid` | ECC leaves disabled | Unforgeability of SHRINCS under the keys named |
+| 7. A PTLC claim or success spend then goes through the hybrid leaf, and its P-521 signature still reveals the scalar | `offeredPtlc_disabled_claim`, `receivedPtlc_disabled_success` | ECC leaves disabled, binding, `Active`, an `Adaptor` interface | As item 6. The point lock is carried by the P-521 check alone, so it is exactly as strong as P-521 (rule PT1) |
+
+### How a hypothesis like unforgeability is stated
+
+`Carries rule ctx d wit key` says that the witness is a spend of output `d`
+through some leaf and that one of its items is accepted under `key`.
+`SignedThrough.p521` and `SignedThrough.shrincs` write that out: an item of
+the witness is a signature item whose body the rule's verification
+parameter accepts under the key, on the BIP341 message of the spending
+transaction for that leaf (`VerifiesP521`, `VerifiesShrincs`). That is the
+statement a reader attaches unforgeability to. The verification functions
+are parameters of the rule with no implementation, so the theorems hold for
+the real schemes whatever they turn out to be.
+
+A premise such as `¬ Carries rule ctx d wit k.revocation.1` is the
+witness-content form of "the revocation key was not used". This package has
+no model of what a party knows, so it does not state "nobody can sign under
+this key before the secret is released". It states what follows for a
+witness that holds no such signature.
+
+### The adaptor interface and libp521
+
+`Adaptor schemes` has the types `Scalar`, `Point` and `PreSig`, the
+homomorphism `base` (`t ↦ t*G`), the functions `preVerify`, `adapt` and
+`extract`, the relation `Completes` (the signature carries the
+pre-signature's nonce), and three law fields. Nothing constructs a real
+instance. `PqChain.Props.Tests.degenerate` is a model in which a
+pre-signature is the scalar itself: it shows that the fields can hold
+together and nothing more.
+
+| Field | libp521, `lean/AdaptorGroup.lean` | Difference |
+|---|---|---|
+| `adapt_equation`: a pre-signature that pre-verifies under `t*G`, completed with `t`, verifies | `adapt_equation`: for `t < n`, `z*G - e*P = ±(R - t*G)` gives `((z ± t) mod n)*G - e*P = ±R` | libp521 proves an identity between group elements for a given challenge. The field is about the byte-level `preVerify` and `verifyP521`. The step between them is argued in prose in libp521 and not machine checked |
+| `extract_equation`: from a pre-signature that pre-verifies under `T` and a signature that verifies under the same key and message and carries its nonce, `extract` is a scalar of `T` | `extract_equation`: for `z < n`, the pre-verification equation and `Verify`'s equation for the same key, challenge and nonce point give `(±(s - z) mod n)*G = t*G` | The same. "Same key, message and nonce coordinate" gives "same challenge" only through the challenge hash, which the field assumes. Both conclude an equation between points, not between scalars |
+| `adapt_completes`: a completed signature carries the pre-signature's nonce | none: `Adapt` copies `X(R)` by definition | Stated as a field because the interface is abstract |
+
+libp521's `Adapt` and `Extract` are partial and `Extract` takes `T` and
+checks its result against it. The interface's functions are total and
+`extract` does not take `T`. The side conditions `t < n` and `z < n` are
+absorbed into the abstract types.
+
+### The checks on the toy channel
+
+`PqChain/Props/Tests.lean` evaluates the properties on the channel of
+`PqChain/Tx/Tests.lean`, through ECC leaves and through hybrid leaves, with
+toy signature schemes that anyone can sign under:
+
+- the remote node's success spend of the offered HTLC and the owner's
+  HTLC-success transaction have the preimage in the witness, and the
+  HTLC-timeout transaction does not;
+- the sweep of `to_local` satisfies the relative lock of 144 blocks, and
+  the revocation spend, which is accepted, does not;
+- the remote node's timeout spend of the received HTLC satisfies the
+  absolute lock, and the HTLC-timeout transaction has the lock time
+  `cltv_expiry`;
+- an HTLC-timeout transaction with a fee-paying input and a change output
+  added has the view of the one-input transaction, both inputs are
+  accepted, the remote node's signature items are byte for byte those of
+  the one-input transaction, and the owner's are not;
+- the owner's signature on the PTLC-claim transaction is the first witness
+  item, 133 bytes, with hash type `0x83`.
+
+Three theorems are about every built transaction, not the toy channel:
+`secondLevelTx_offeredHtlc_twoKey`, `ptlcClaimTx_reveals` and
+`toLocalSweep_delay`.
+
+### Axioms of this layer
+
+`PqChain/Props/Axioms.lean` fixes the axioms of the 83 theorems and
+definitions named above. Each list is a subset of Lean's three and the one
+`bv_decide` certificate inherited from btclean's CompactSize codec.
+`Adaptor.extract_adapt` depends on no axiom. This layer adds none.
+
+### What this layer does not do
+
+- **Knowledge.** There is no model of what a party knows or can compute.
+  Item 3 is stated in its witness-content form for that reason, and no
+  theorem says "only the holder of a key can spend".
+- **Key derivation.** Rules KY1 to KY13 are not modelled, so nothing
+  connects `revocation_pubkey` to a per-commitment secret, or says that two
+  keys of a tree differ. `receivedHtlc_preimage` takes "not the timeout
+  spend" as its premise for that reason.
+- **The chain.** `SequenceMet` and `LockTimeMet` are the script's
+  comparisons with the spending transaction. The consensus rules that keep
+  such a transaction out of a block until the lock has passed (BIP68 and
+  the lock-time rule) are modelled in btclean under `BtcLean.Consensus` and
+  are not connected here.
+- **A SHRINCS signature made in advance.** Item 5 is proved for the P-521
+  signature. With ECC leaves disabled the binding of a second-level
+  transaction rests on the SHRINCS signature having the same hash type,
+  which rule BL6 assumes and open point 1 keeps open.
+- **A real adaptor scheme.** The interface is a parameter. That libp521's
+  byte-level functions satisfy its law fields is not proved anywhere.
+- **Completion.** Nothing says that a node that knows the scalar can build
+  an accepted claim. `adapt_equation` gives the signature, and
+  `ptlcClaimTx_accepted` gives acceptance of a built transaction, but the
+  two are not joined.
+- **The funding output and the message flows.** No property of the funding
+  output, the closing transaction or the anchor is stated here, and nothing
+  is said about the order of messages.
+
+### What the properties showed about the specification
+
+- **The timeout of an offered HTLC or PTLC is not locked by its script.**
+  The two-key leaf has no `OP_CHECKLOCKTIMEVERIFY` (HT1), as in BOLT 3. The
+  expiry of that path is the lock time of the transaction the remote node
+  signs. Document 3 says the second-level transaction has that lock time
+  (HT4) and does not say that the path's expiry rests on the signature
+  alone. `TwoKey.lockTime_of_presigned` states the dependency.
+- **`to_self_delay` and the type `LockTime`.** The model's `LockTime` admits
+  any number below `2 ^ 31`, and `OP_CHECKSEQUENCEVERIFY` reads only the
+  low 16 bits and the type flag. A `to_self_delay` of `65536` would be met
+  by a sequence of zero in a version 2 transaction. The specification's
+  field is BOLT 2's two-byte `to_self_delay`, so the case does not arise
+  there, but the specification does not say so and the trees do not enforce
+  it. `toLocal_delay_blocks` takes the bound as a hypothesis. In the
+  other direction, the spend theorems show that a `to_self_delay` of zero
+  leaves the delay leaves with no accepted spend, and a `cltv_expiry` of
+  zero does the same to the timeout leaves of a received output, because
+  the operand is what the script leaves on the stack. The specification
+  does not exclude either value.
+- **The hybrid revocation leaf checks any preimage.** The script does not
+  check the length of `per_commitment_secret`, so the witness-content
+  statement is "a preimage of `per_commitment_hash`", of any length.
+- **A hybrid revocation spend publishes the per-commitment secret.** The
+  ECC revocation spend does not. What a third party can do with a published
+  secret of BOLT 3's shachain is not analysed here or in the specification.
+- **Nothing says the keys of a tree are distinct.** If `local_htlcpubkey`
+  and `remote_htlcpubkey` were equal, the claim and timeout leaves of an
+  offered PTLC would be one script (PT8 relies on their order), and "carries
+  the owner's signature" would not tell a success spend from a timeout
+  spend. The derivation of KY1 makes this a matter of probability, and the
+  specification does not state the requirement.
+- **Under hash type `0x83` the input's index is not signed.** A signature
+  for input 0 and output 0 of a second-level transaction verifies for input
+  `i` and output `i` of any transaction with the same version and lock
+  time. This is the intended behaviour (HT6) and `sigMessage_singleAcp_eq`
+  states it exactly.
