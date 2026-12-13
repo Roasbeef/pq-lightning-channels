@@ -13,11 +13,20 @@ covers, and how a node closes on chain. The keys are in
 [document 2](02-funding-and-messages.md#2-keys), and PTLC outputs in
 [document 4](04-ptlcs.md).
 
-**No formal model yet.** No code builds a transaction, a script or a tree, and
-the Lean package on btclean has reserved `PqChain.Script` and `PqChain.Tx` for
-this document but not started them ([its
-layout](../formal/chain/README.md#layout)). Every script, hash, witness and
-size here is derived by hand and has not been run.
+**Formal coverage.** The [Lean package on btclean](../formal/chain/README.md) states
+every output tree of this document as a term (`PqChain/Script/Trees.lean`)
+and every transaction as a function (`PqChain/Tx/Channel.lean`), against a
+model of the base layer whose assumptions are listed in btclean's
+`BtcLean/Script/Pq/README.md`. For each tree a theorem says exactly which
+spends the model's rule accepts (for example
+`CommitKeys.offeredHtlc_spend_iff`), under the hypothesis that the tree's
+hashes bind its leaves, and a second theorem says which remain with ECC
+leaves disabled. The script and proof lengths of this document are theorems
+there, with no difference. Theorems of the form `*_accepted` say that a
+witness the builders return passes the rule. Nothing there is a statement
+about security: unforgeability appears nowhere, an adaptor signature is an
+ordinary P-521 signature to the rule, and MuSig2 and key derivation are not
+modelled. No Go code builds a transaction, a script or a tree.
 
 ## 1. Overview
 
@@ -670,7 +679,8 @@ modes"](../design.md#signature-modes), says how each mode differs.
 
 ## 10. Rule map
 
-No rule of this document is implemented, and none has a formal model. The map
+No rule of this document is implemented in Go. The Lean package states the
+trees and transactions (see the top of this document). The map
 says where each group of rules comes from. "Rulings" means the owner's rulings
 of 2026-12-11.
 
