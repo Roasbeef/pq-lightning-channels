@@ -39,7 +39,8 @@ import PqChain.Script.Outputs
   * `SignedThrough`, `Carries`: the witness is a spend through a leaf and
     one of its items is accepted under a key.
   * `SequenceMet`, `LockTimeMet`: the two lock-time checks written out on
-    the spending transaction, with `sequenceOk_iff` and `lockTimeOk_iff`.
+    the spending transaction, with `checkSequence_iff` and
+    `checkLockTime_iff`.
 -/
 
 namespace PqChain.Props
@@ -223,11 +224,9 @@ def LockTimeMet (ctx : SpendContext) (n : Nat) : Prop :=
       (500000000 ≤ ctx.tx.body.lockTime.toNat ∧ 500000000 ≤ n)) ∧
     n ≤ ctx.tx.body.lockTime.toNat
 
-/-- The sequence check of a spend through any leaf is the check of the
-spending transaction, whatever the leaf. -/
-theorem sequenceOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
-    (Output.leafEnv rule ctx l).sequenceOk n = true ↔ SequenceMet ctx n := by
-  change ctx.checkSequence (n : Int) = true ↔ _
+/-- `SequenceMet` is btclean's `CheckSequence` on the spend. -/
+theorem checkSequence_iff (ctx : SpendContext) (n : Nat) :
+    ctx.checkSequence (n : Int) = true ↔ SequenceMet ctx n := by
   unfold SpendContext.checkSequence SequenceMet
   cases hin : ctx.input with
   | none => simp
@@ -236,11 +235,15 @@ theorem sequenceOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
       Bool.not_eq_true', Option.some.injEq, exists_eq_left']
     tauto
 
-/-- The lock-time check of a spend through any leaf is the check of the
+/-- The sequence check of a spend through any leaf is the check of the
 spending transaction, whatever the leaf. -/
-theorem lockTimeOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
-    (Output.leafEnv rule ctx l).lockTimeOk n = true ↔ LockTimeMet ctx n := by
-  change ctx.checkLockTime (n : Int) = true ↔ _
+theorem sequenceOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
+    (Output.leafEnv rule ctx l).sequenceOk n = true ↔ SequenceMet ctx n :=
+  checkSequence_iff ctx n
+
+/-- `LockTimeMet` is btclean's `CheckLockTime` on the spend. -/
+theorem checkLockTime_iff (ctx : SpendContext) (n : Nat) :
+    ctx.checkLockTime (n : Int) = true ↔ LockTimeMet ctx n := by
   unfold SpendContext.checkLockTime LockTimeMet SpendContext.lockTimeThreshold
   cases hin : ctx.input with
   | none => simp
@@ -252,6 +255,12 @@ theorem lockTimeOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
       exact ⟨hseq, by omega, by omega⟩
     · rintro ⟨hseq, hk, hle⟩
       exact ⟨⟨by omega, by omega⟩, hseq⟩
+
+/-- The lock-time check of a spend through any leaf is the check of the
+spending transaction, whatever the leaf. -/
+theorem lockTimeOk_iff (rule : Rule) (ctx : SpendContext) (l : Leaf) (n : Nat) :
+    (Output.leafEnv rule ctx l).lockTimeOk n = true ↔ LockTimeMet ctx n :=
+  checkLockTime_iff ctx n
 
 /-- A relative lock of fewer than `2 ^ 16` blocks, the form `to_self_delay`
 takes: the input's masked sequence is a height and is at least the lock. -/

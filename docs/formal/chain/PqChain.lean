@@ -31,3 +31,5 @@ import PqChain.Props.Htlc
 import PqChain.Props.Adaptor
 import PqChain.Props.Disabled
 import PqChain.Props.Sighash
+import PqChain.Props.Tests
+import PqChain.Props.Axioms

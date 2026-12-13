@@ -111,6 +111,7 @@ structure SingleAcpView where
   /-- The transaction's output at the input's index: its amount and its
   script. -/
   output : TxOut
+  deriving DecidableEq
 
 /-- The view of a spend, if the transaction has an input, a spent output
 and an output at the index under verification. -/
