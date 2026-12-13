@@ -30,3 +30,4 @@ import PqChain.Props.Revocation
 import PqChain.Props.Htlc
 import PqChain.Props.Adaptor
 import PqChain.Props.Disabled
+import PqChain.Props.Sighash
