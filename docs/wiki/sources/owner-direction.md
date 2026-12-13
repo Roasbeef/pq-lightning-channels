@@ -1,8 +1,8 @@
 ---
 title: "Source: owner direction of 2026-12-07 and rulings of 2026-12-11"
 type: source
-updated: 2026-12-11
-sources: [docs/raw/2026-12-07-owner-direction.md, docs/raw/2026-12-11-owner-rulings.md, docs/next.md, docs/stack-handoff.md, docs/design.md, docs/spec/channel.md]
+updated: 2026-12-12
+sources: [docs/raw/2026-12-07-owner-direction.md, docs/raw/2026-12-11-owner-rulings.md, docs/next.md, docs/stack-handoff.md, docs/design.md, docs/spec/README.md]
 ---
 
 # Source: owner direction of 2026-12-07 and rulings of 2026-12-11
@@ -24,7 +24,7 @@ evidence; the open owner decisions are on the
 
 ## Rulings of 2026-12-11
 
-After reading the first draft of the [channel spec](../../spec/channel.md) the
+After reading the first draft of the channel spec (now [the spec](../../spec/README.md)) the
 owner replaced two of the items above. The three-leaf funding tree became a
 two-leaf tree, and the three signature modes became two states of one channel.
 The rulings, as the [second raw record](../../raw/2026-12-11-owner-rulings.md)

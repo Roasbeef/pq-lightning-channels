@@ -1,7 +1,7 @@
 ---
 title: "Source: the lnd chanfsm stack"
 type: source
-updated: 2026-12-07
+updated: 2026-12-12
 sources: [docs/raw/2026-12-07-lnd-chanfsm-stack.md, docs/design.md, chanfsm/README.md]
 ---
 
@@ -17,6 +17,6 @@ It is the template, not the rulebook: this repository follows its layers (a
 [state machine with a transition table](../implementation/chanfsm.md), a
 simulation test, [P models](../implementation/pmodel.md) with one profile per
 mutant) and its technique of one check per property. The protocol differs, so
-every rule comes from the [spec](../../spec/turn-protocol.md). The
+every rule comes from the [turn protocol](../../spec/01-turn-protocol.md). The
 [verification layers page](../concepts/verification-layers.md) lays out what
 each layer checks and what is not built yet.

@@ -84,6 +84,26 @@ import PqChain.Wire.Tests
 #guard_msgs in
 #print axioms PqChain.Wire.instTlvValueSigs
 
+/-- info: 'PqChain.Wire.instTlvValueUnit' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms PqChain.Wire.instTlvValueUnit
+
+/-- info: 'PqChain.Wire.instTlvValueHybridCloserSig' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.instTlvValueHybridCloserSig
+
+/-- info: 'PqChain.Wire.instTlvValueHybridCloseeSig' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.instTlvValueHybridCloseeSig
+
+/-- info: 'PqChain.Wire.HybridCloserSig.encode_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.HybridCloserSig.encode_length
+
+/-- info: 'PqChain.Wire.HybridCloseeSig.encode_length' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.HybridCloseeSig.encode_length
+
 /-- info: 'PqChain.Wire.OpenChannelTlvs.schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.OpenChannelTlvs.schema
@@ -107,6 +127,18 @@ import PqChain.Wire.Tests
 /-- info: 'PqChain.Wire.ChannelReestablishTlvs.schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.ChannelReestablishTlvs.schema
+
+/-- info: 'PqChain.Wire.ShutdownTlvs.schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.ShutdownTlvs.schema
+
+/-- info: 'PqChain.Wire.ClosingCompleteTlvs.schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.ClosingCompleteTlvs.schema
+
+/-- info: 'PqChain.Wire.ClosingSigTlvs.schema' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChain.Wire.ClosingSigTlvs.schema
 
 /-- info: 'PqChain.Wire.CommitmentSigned.instWholeCodecCommitmentSigned' depends on axioms: [propext,
  Classical.choice,
@@ -134,10 +166,6 @@ import PqChain.Wire.Tests
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.csLen_htlcs
 
-/-- info: 'PqChain.Wire.CommitmentSigned.csLen_htlcs_855' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms PqChain.Wire.CommitmentSigned.csLen_htlcs_855
-
 /-- info: 'PqChain.Wire.CommitmentSigned.htlc_step' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.htlc_step
@@ -145,10 +173,6 @@ import PqChain.Wire.Tests
 /-- info: 'PqChain.Wire.CommitmentSigned.htlc_capacity' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.htlc_capacity
-
-/-- info: 'PqChain.Wire.CommitmentSigned.htlc_capacity_855' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms PqChain.Wire.CommitmentSigned.htlc_capacity_855
 
 /-- info: 'PqChain.Wire.CommitmentSigned.csLen_stateless' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

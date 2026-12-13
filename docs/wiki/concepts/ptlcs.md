@@ -2,7 +2,7 @@
 title: PTLCs
 type: concept
 updated: 2026-12-12
-sources: [docs/spec/channel.md, docs/design.md, docs/spec/turn-protocol.md]
+sources: [docs/spec/04-ptlcs.md, docs/spec/appendix-sizes.md, docs/design.md, docs/spec/01-turn-protocol.md]
 ---
 
 # PTLCs
@@ -10,7 +10,7 @@ sources: [docs/spec/channel.md, docs/design.md, docs/spec/turn-protocol.md]
 A PTLC is an HTLC whose lock is a point and not a hash. The channel may carry
 them beside HTLCs, by the owner's rulings of 2026-12-12 recorded on the
 [owner's direction](../sources/owner-direction.md) page. The
-[channel spec](../../spec/channel.md), section 19, is the normative text, and
+[PTLC document of the spec](../../spec/04-ptlcs.md) is the normative text, and
 the [design draft](../../design.md) has the reasoning. Nothing here is built:
 the repository has no script or transaction code. The adaptor signature on
 P-521 is in libp521 (its pull request 2, merged) as a draft with no security
@@ -126,7 +126,7 @@ input, and broadcasts. A reads its completed signature from the witness,
 subtracts the pre-signature it made, and has t1. If B's commitment confirms,
 B does the same with the PTLC-success transaction, which pays the
 second-level output. If B never learns t1, A takes the funds back after the
-expiry. The spec's section 19.9 has the steps.
+expiry. Section 7 of the [PTLC document](../../spec/04-ptlcs.md#7-a-forwarded-ptlc-step-by-step) has the steps.
 
 ## Why turn taking helps
 
@@ -137,19 +137,19 @@ when the holder signs, so each `commitment_signed` carries the sender's claim
 pre-signatures for its own commitment beside the signatures for the
 receiver's, and each node checks all of it before it revokes. BOLT 2's
 update protocol would need a later message for them. That comparison is
-argued in the spec's section 19.8 and was not checked against the earlier
+argued in the design draft's [PTLC section](../../design.md#ptlcs) and was not checked against the earlier
 PTLC proposals.
 
 ## Sizes
 
-All arithmetic from the spec's section 19.6 and 19.7.
+All arithmetic from the spec's [appendix A](../../spec/appendix-sizes.md#5-ptlcs), section 5.
 
 | Spend | ECC leaf | Hybrid leaf | The HTLC spend it replaces |
 |---|---:|---:|---|
 | Offered, claim by the remote | 502 | 1,103 | 373 and 974 |
-| Received, success by the owner | 502 | 1,818 | 574 and 1,892 |
+| Received, success by the owner | 502 | 1,896 | 574 and 1,970 |
 
-A PTLC adds 911 bytes to `commitment_signed`, as an HTLC does, and one the
+A PTLC adds 910 bytes to `commitment_signed`, as an HTLC does, and one the
 sender offered adds 268 more, since a pre-signature is 133 bytes. One
 message holds 54 to 70 PTLCs.
 

@@ -1,8 +1,8 @@
 ---
 title: The funding tree and the output trees
 type: concept
-updated: 2026-12-11
-sources: [docs/design.md, docs/spec/channel.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
+updated: 2026-12-12
+sources: [docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
 ---
 
 # The funding tree and the output trees
@@ -55,7 +55,7 @@ second-level outputs) follow the same pattern: ECC leaves, and hybrid leaves
 in which each key check is followed by the matching SHRINCS key check. The
 hybrid revocation leaf also checks the per-commitment secret against its hash,
 because SHRINCS keys cannot be derived by tweak. The
-[channel spec](../../spec/channel.md) lists each leaf, script, tree shape and
+[spec, document 3](../../spec/03-transactions-and-scripts.md) lists each leaf, script, tree shape and
 witness, and the design draft has the size of each spend. On each update the
 receiver verifies both sets of signatures before it revokes its previous
 commitment, so a state whose hybrid-leaf signatures are missing or invalid is

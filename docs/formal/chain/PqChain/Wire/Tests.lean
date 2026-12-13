@@ -27,12 +27,12 @@ def sig? (n : Nat) (b : UInt8) : Option ShrincsSig :=
     some ⟨List.replicate n b, by rw [List.length_replicate]; exact h⟩
   else none
 
-/-- A 645-byte SHRINCS signature, the spec's size for an HTLC signature. -/
-def htlcSig : ShrincsSig := ⟨List.replicate 645 0x5a, by
+/-- A 644-byte SHRINCS signature, the spec's size for an HTLC signature. -/
+def htlcSig : ShrincsSig := ⟨List.replicate 644 0x5a, by
   rw [List.length_replicate]; unfold ShrincsSig.ValidLen; decide⟩
 
-/-- An 853-byte SHRINCS signature, the spec's size for a commitment signature. -/
-def commitSig : ShrincsSig := ⟨List.replicate 853 0x6b, by
+/-- An 854-byte SHRINCS signature, the spec's size for a commitment signature. -/
+def commitSig : ShrincsSig := ⟨List.replicate 854 0x6b, by
   rw [List.length_replicate]; unfold ShrincsSig.ValidLen; decide⟩
 
 /-- A commitment with two outputs: an HTLC, and a PTLC the sender offered. -/
@@ -77,12 +77,12 @@ def bytes1 : List UInt8 := WholeCodec.encode example1
 
 -- Its size is the one `csLen` gives: one 132-byte entry, one 133-byte entry,
 -- one claim pre-signature in each claim list.
-#guard bytes1.length == CommitmentSigned.csLen 853 645 1 1 1
+#guard bytes1.length == CommitmentSigned.csLen 854 644 1 1 1
 
 -- That size, from the arithmetic: 100 bytes of fixed fields, then the
 -- records of types 2, 50, 52, 54, 56, 58, 64, 70 and 72.
 #guard bytes1.length ==
-  100 + 202 + (1 + 3 + 853) + 50 + (1 + 3 + 265) + (1 + 3 + 2 * 647) + 202 + (1 + 3 + 265) +
+  100 + 202 + (1 + 3 + 854) + 50 + (1 + 3 + 265) + (1 + 3 + 2 * 646) + 202 + (1 + 3 + 265) +
     (1 + 1 + 133) + (1 + 1 + 133)
 
 -- Without the claim lists the message is 270 bytes shorter: both records
@@ -191,6 +191,90 @@ def withExtra (t : UInt8) : List UInt8 := fcRecords.flatten ++ [t, 0x01, 0xee]
 -- left out.
 #guard WholeCodec.decode (α := CommitmentSigned shape)
   (bytes1 ++ [0x4a, 0x00]) == none
+
+/-! ## `channel_reestablish` and `turn_unfinished` -/
+
+/-- A `channel_reestablish` with empty nonce lists and the flag set or not. -/
+def reest (flag : Bool) : ChannelReestablishTlvs :=
+  ⟨⟨⟨[], by decide⟩⟩, ⟨⟨[], by decide⟩⟩, if flag then some ⟨()⟩ else none⟩
+
+-- Both round-trip, and the flag is the two bytes `4a 00` at the end.
+#guard WholeCodec.decode (α := ChannelReestablishTlvs) (WholeCodec.encode (reest true)) ==
+  some (reest true)
+#guard WholeCodec.decode (α := ChannelReestablishTlvs) (WholeCodec.encode (reest false)) ==
+  some (reest false)
+#guard WholeCodec.encode (reest true) == WholeCodec.encode (reest false) ++ [0x4a, 0x00]
+
+-- A `turn_unfinished` with a value is rejected, as a field and in the
+-- message.
+#guard (Codec.decode (α := TurnUnfinished) [0x4a, 0x01, 0x00]).isNone
+#guard (Codec.decode (α := TurnUnfinished) [0x4a, 0x00]).isSome
+#guard WholeCodec.decode (α := ChannelReestablishTlvs)
+  (WholeCodec.encode (reest false) ++ [0x4a, 0x01, 0x00]) == none
+
+/-! ## The closing messages -/
+
+/-- A `shutdown` with its two closee nonces. -/
+def shutdown : ShutdownTlvs := ⟨⟨fill 134 0x08⟩, ⟨fill 134 0x30⟩⟩
+
+-- It round-trips and is 2 * (1 + 1 + 134) bytes.
+#guard WholeCodec.decode (α := ShutdownTlvs) (WholeCodec.encode shutdown) == some shutdown
+#guard (WholeCodec.encode shutdown).length == 272
+
+-- A `shutdown` without its hybrid nonce is rejected.
+#guard WholeCodec.decode (α := ShutdownTlvs)
+  (Codec.encode shutdown.shutdownNonce.toRecord) == none
+
+/-- A `closing_complete` that signs the transaction with both outputs: the
+ECC-leaf partial signature with its nonce, and the hybrid set with an 854-byte
+SHRINCS signature. -/
+def closingComplete : ClosingCompleteTlvs where
+  closerNoClosee := none
+  noCloserClosee := none
+  closerAndClosee := some ⟨psig 0x07⟩
+  hybridCloserNoClosee := none
+  hybridNoCloserClosee := none
+  hybridCloserAndClosee := some ⟨(psig 0x2f, commitSig)⟩
+
+-- It round-trips. Its records are 202 bytes for type 7 and, for type 47, a
+-- type byte, a three-byte length and 200 + 854 bytes of value.
+#guard WholeCodec.decode (α := ClosingCompleteTlvs) (WholeCodec.encode closingComplete) ==
+  some closingComplete
+#guard (WholeCodec.encode closingComplete).length == 202 + (1 + 3 + 1054)
+
+-- A hybrid set whose SHRINCS signature is 547 bytes is rejected.
+#guard (Codec.decode (α := HybridCloserSigField 47)
+  (Codec.encode (raw 47 (200 + 547) (by decide)))).isNone
+#guard (Codec.decode (α := HybridCloserSigField 47)
+  (Codec.encode (raw 47 (200 + 548) (by decide)))).isSome
+
+/-- The `closing_sig` that answers it, with the closee's two next nonces. -/
+def closingSig : ClosingSigTlvs where
+  closerNoClosee := none
+  noCloserClosee := none
+  closerAndClosee := some ⟨fill 66 0x07⟩
+  nextCloseeNonce := ⟨fill 134 0x16⟩
+  hybridCloserNoClosee := none
+  hybridNoCloserClosee := none
+  hybridCloserAndClosee := some ⟨(fill 66 0x2f, commitSig)⟩
+  nextCloseeHybridNonce := ⟨fill 134 0x3e⟩
+
+-- It round-trips. Its records are 68 bytes for type 7, 136 for each nonce
+-- and, for type 47, four bytes and 66 + 854 bytes of value.
+#guard WholeCodec.decode (α := ClosingSigTlvs) (WholeCodec.encode closingSig) ==
+  some closingSig
+#guard (WholeCodec.encode closingSig).length == 68 + 136 + (1 + 3 + 920) + 136
+
+-- A `closing_sig` without `next_closee_hybrid_nonce` is rejected.
+#guard WholeCodec.decode (α := ClosingSigTlvs)
+  ((WholeCodec.encode closingSig).take (68 + 136 + 924)) == none
+
+-- Type 6 in `closing_complete` is a 200-byte value: a 66-byte one, which
+-- `closing_sig` carries under the same number, is rejected there.
+#guard WholeCodec.decode (α := ClosingCompleteTlvs)
+  (Codec.encode (raw 6 66 (by decide))) == none
+#guard (WholeCodec.decode (α := ClosingCompleteTlvs)
+  (Codec.encode (raw 6 200 (by decide)))).isSome
 
 /-! ## The fixed fields of `commitment_signed` -/
 

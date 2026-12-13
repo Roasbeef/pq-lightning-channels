@@ -266,7 +266,7 @@ version 3 script with each key check followed by the matching SHRINCS key
 check: the per-commitment `pq_htlc_key` of the same node in a two-key leaf,
 and the remote's `pq_payment_key` in a leaf the remote spends directly. The
 hybrid revocation leaf is the revocation script above. The spec lists every
-script ([channel spec](spec/channel.md), section 7).
+script ([spec, document 3](spec/03-transactions-and-scripts.md), section 4).
 
 One change applies to every HTLC leaf. Today's scripts check the payment
 preimage against a 160-bit hash. In this channel type the scripts check
@@ -302,18 +302,21 @@ an ECC leaf and the one for the hybrid leaf are separate signatures.
 |---|---|---|---:|---:|
 | MuSig2 partial signature and nonce | P-521 funding key | funding, ECC | 1 | 200 |
 | MuSig2 partial signature and nonce | P-521 funding key | funding, hybrid | 1 | 200 |
-| Commitment signature | `pq_funding_key` | funding, hybrid | 1 | about 855 stateful, 5,777 stateless |
+| Commitment signature | `pq_funding_key` | funding, hybrid | 1 | 854 stateful at depth 20, 5,777 stateless |
 | `pq_htlc_key` for this commitment | | | 1 | 48 |
 | HTLC signatures | P-521 HTLC key | HTLC, ECC | N | 132 |
 | HTLC signatures | P-521 HTLC key | HTLC, hybrid | N | 132 |
-| HTLC signatures | this commitment's `pq_htlc_key` | HTLC, hybrid | N | about 645 |
+| HTLC signatures | this commitment's `pq_htlc_key` | HTLC, hybrid | N | 644 at depth 7 |
 
 N is the number of untrimmed HTLCs. All sizes are arithmetic. The P-521
 sizes are the libp521 draft's: a 66-byte partial signature with a 134-byte
 nonce pair, and a 132-byte signature. The proposal has not fixed an
-encoding. The stateful SHRINCS sizes assume a balanced tree, about
-533 + 16d bytes at depth d, with d = 20 for the funding key and d = 7 for a
-per-commitment HTLC key.
+encoding. The stateful SHRINCS sizes assume a balanced tree,
+531 + ceil(d/8) + 16d bytes at depth d, with d = 20 for the funding key and
+d = 7 for a per-commitment HTLC key. The formula is the encoding `pqsig`
+tests and measures; the spec's README, under "Encodings", says how. Earlier
+editions of this draft used 533 + 16d, which is exact only from depth 9 to
+16, and so gave 853 and 645.
 
 The receiver verifies every signature of both sets before it revokes its
 previous commitment. A state for which the hybrid-leaf signatures are
@@ -340,7 +343,7 @@ already stops a node that is behind its peer from signing (spec rule E7).
 
 A tree does not have 2^48 leaves, the range of BOLT 2's commitment
 numbers. All of a tree's leaves are generated when the key is made. A
-balanced tree of depth 20 has about a million, at about 855 bytes a
+balanced tree of depth 20 has about a million, at 854 bytes a
 signature, and costs 547,649,022 compressions to generate (from the
 SHRINCS spec's table). Depth 16 has 65,536 and costs 34,502,142.
 
@@ -383,9 +386,9 @@ measured at 94 ms.
 ### Message size bounds the HTLC count
 
 A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521
-signatures of 132 bytes and a stateful SHRINCS signature of about 645, which
-with a two-byte length is 911 bytes, and the rest of the message is about
-1,423 bytes. One `commitment_signed` therefore holds 70 HTLCs (a theorem of
+signatures of 132 bytes and a stateful SHRINCS signature of 644, which
+with a two-byte length is 910 bytes, and the rest of the message is
+1,424 bytes. One `commitment_signed` therefore holds 70 HTLCs (a theorem of
 the [Lean package on btclean](formal/chain/README.md) about codecs of the
 spec's provisional fields). PR 1330 already lowers `max_accepted_htlcs` to 114 for the 10 kvB
 limit on version 3 transactions. So this channel type either lowers the
@@ -515,14 +518,14 @@ Two changes to PR 867 for this channel type:
    ignored signature would be a spent stateful leaf over a transaction
    that never existed. An out-of-turn node sends only `update_noop`, and
    sends updates and signs only after it receives `yield`. (Settled in
-   [the spec](spec/turn-protocol.md), section 9, point 2; this sentence
-   first allowed updates before `yield`.)
+   [the turn protocol](spec/01-turn-protocol.md), section 9, point 2; this
+   sentence first allowed updates before `yield`.)
 2. **No fee rule.** PR 867 requires `update_fee` to be alone in its
    commitment. Zero-fee commitments have no `update_fee`, so the rule and
    the cases it creates are gone.
 
-Writing the spec found that a third change is needed (spec section
-9, point 6). PR 867 decides whose turn is unfinished on reconnection from
+Writing the spec found that a third change is needed (turn protocol,
+section 9, point 6). PR 867 decides whose turn is unfinished on reconnection from
 BOLT 2's two `channel_reestablish` counters, but when the holder's
 `commitment_signed` was never received, the other node's counters are the
 same as at rest, and so are the holder's. `channel_reestablish` therefore
@@ -535,6 +538,76 @@ for this and its review never measured it. It should be measured here
 before the spec is fixed, since stateless signing, if a node is on that
 path, already adds time to every turn.
 
+### Points the turn protocol settles
+
+[The turn protocol](spec/01-turn-protocol.md), section 9, settles nine points
+that PR 867 or the brief for the first stage left open. The decisions and the
+rules that state them are there; the reasons are here. They were moved out of
+the spec on 2026-12-12.
+
+1. **What "has started its own turn" means.** The holder has sent at least
+   one update in this turn: phase Building, Signed or Revoked. Since a turn's
+   first message is always an update (rule C1), this is the same as "has sent
+   any message of its turn". It is the only point at which the other node can
+   have seen part of the turn.
+2. **Whether an out-of-turn node may send updates before `yield`.** No.
+   PR 867's optimistic updates need a rule for dropping them when the holder
+   starts its own turn, and a rule for which updates a later turn includes;
+   this rule needs neither. The cost is small: the requester's
+   `commitment_signed` cannot leave before the `yield` arrives in either
+   design, so the turn completes after the same number of round trips. What
+   is lost is only that the update messages themselves travel after the
+   `yield` instead of before it, which matters only when the updates are
+   large compared to the round trip. Not measured. Since no honest node
+   sends an update out of turn, a holder that receives one fails the channel
+   (rule U4). PR 867's two answers, ignore it or yield and process it, exist
+   only for the optimistic updates this rule removes.
+3. **A `yield` that crosses the holder's own updates.** It cannot happen. A
+   holder yields only in HoldIdle (rule N2), so it has sent no update in the
+   turn it yields, and after yielding it does not hold the turn and sends no
+   update (rule U1). The out-of-turn node sends no updates to be crossed
+   (point 2). The race that remains is `update_noop` against the start of
+   the holder's turn, and rule N3 settles it: the holder ignores the request
+   and the requester gets the turn when that turn ends. A `yield` that
+   arrives after an update of the same turn is a violation (rule N5), which
+   TLC checks no honest run produces.
+4. **Empty turns.** Not allowed (rules C1 and C8). An empty turn would spend
+   a leaf of each node's `pq_funding_key` to change nothing, and its only
+   use, handing the turn over, is what `yield` is for.
+5. **Handing the turn back when the holder has nothing to send.** The turn
+   stays with the holder until the other node asks (rule N4). An unsolicited
+   `yield` would need rule N5 to accept a `yield` with no request
+   outstanding, and so one more case in which the two nodes must agree. The
+   cost is that a node that does not hold the turn always pays one round trip
+   (`update_noop`, `yield`) before it can send. In a busy channel this rarely
+   applies, since each turn hands the turn to the other node. The latency
+   cost is open.
+6. **What `channel_reestablish` carries.** One TLV, `turn_unfinished` (rule
+   E2). BOLT 2's two counters cannot tell the other node that a turn is
+   unfinished when the holder's `commitment_signed` was never received. In
+   that state (holder persisted HolderSigned, the other node never wrote)
+   the other node's persisted state is exactly its state before the turn,
+   and the holder's two counters are the same as at rest. PR 867's test, that
+   a node's sent `next_commitment_number` exceeds its received
+   `next_revocation_number`, is true for both nodes at rest under BOLT 2's
+   definitions (*h* + 1 > *h*), so it cannot be used as written. Without the
+   field, if the holder is the greater node id, the lesser one takes the turn
+   by rule E6 while the holder replays: both hold the turn. Mutant
+   `MutNoTurnBit` removes the field and TLC finds exactly that.
+7. **An out-of-turn `commitment_signed`.** A protocol violation: the
+   receiver fails the channel (rule C6). PR 867 would have it ignored, but an
+   ignored signature is a spent leaf over a commitment the signer must then
+   never sign differently, and the receiver still holds a valid signature for
+   a commitment that the protocol has abandoned. Mutant `MutOutOfTurnSig`
+   restores PR 867's rule and TLC finds two commitments in flight at once.
+8. **`update_fail_malformed_htlc`.** Folded into `update_fail_htlc`. It
+   removes an HTLC under the same conditions and leaves the same state.
+9. **The resting turn after reconnection.** It goes to the lesser node id
+   (rule E6), as in PR 867. A turn transfer by `yield` is not persisted, so
+   this is the only rule both nodes can apply to the same facts. The greater
+   node may lose an idle turn on reconnection, which costs it one
+   `update_noop` round trip.
+
 ## PTLCs
 
 A channel may carry PTLCs beside HTLCs (an owner's ruling, 2026-12-12). A
@@ -542,8 +615,9 @@ PTLC's lock is a P-521 point T, and the node that claims it reveals the
 scalar t with T = t*G. No script holds the point. The lock is an adaptor
 signature: a pre-signature that verifies against T and becomes an ordinary
 P-521 signature when t is added, so that publishing the signature publishes
-t. The [channel spec](spec/channel.md), section 19, has the scripts, the
-transactions, the sizes and the message fields.
+t. The [PTLC document of the spec](spec/04-ptlcs.md) has the scripts, the
+transactions and the message fields, and [appendix A](spec/appendix-sizes.md)
+the sizes.
 
 **A PTLC is not post-quantum.** A SHRINCS signature cannot be an adaptor
 signature, and whoever can compute discrete logarithms on P-521 computes t
@@ -572,13 +646,18 @@ later, in `revoke_and_ack` or a new message. With turn taking both
 commitments at the next height are fixed when the holder signs, so each
 `commitment_signed` carries the sender's claim pre-signatures for its own
 commitment beside the signatures for the receiver's, and each node checks
-all of it before it revokes. Nothing is added to the turn. This is argued in
-prose, and the earlier PTLC proposals for BOLT 2 were not re-read.
+all of it before it revokes. Nothing is added to the turn. A reconnection
+replays the stored message, so a pre-signature is never made twice for one
+transaction with different nonces. The same property, that both commitments
+at the next height are fixed when the holder signs, is what lets the
+commitment number be the leaf index and what lets MuSig2 nonces for
+second-level transactions be exchanged in step (variants section). This is
+argued in prose, and the earlier PTLC proposals for BOLT 2 were not re-read.
 
 **Cost.** By arithmetic, the remote node's claim of an offered PTLC is 502
 witness bytes through the ECC leaf and 1,103 through the hybrid leaf,
 against 373 and 974 for an HTLC, and the owner's success spend of a received
-PTLC is 502 and 1,818 against 574 and 1,892. A PTLC adds 911 bytes to
+PTLC is 502 and 1,896 against 574 and 1,970. A PTLC adds 910 bytes to
 `commitment_signed`, as an HTLC does, and one the sender offered adds 268
 more, since a pre-signature is 133 bytes, so a message holds 54 to 70 PTLCs.
 
@@ -611,7 +690,7 @@ side can sign at any time. Here the resting states are "my turn, idle" and
 "their turn, idle", and a turn in progress is a short fixed sequence.
 
 The state list is now settled, in
-[docs/spec/turn-protocol.md](spec/turn-protocol.md): seven phases per node,
+[the turn protocol](spec/01-turn-protocol.md): seven phases per node,
 HoldIdle, Building, Signed and Revoked for the turn holder and WaitIdle,
 Following and Answered for the other node, plus reestablishing and failed.
 The PlusCal model in `tla/` and the Go package `ledger/` implement the same
@@ -668,9 +747,9 @@ tables below):
 
 | Spend | Witness |
 |---|---:|
-| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of about 855, a 168-byte script, a proof: about 2.0 KB |
+| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of 854, a 168-byte script, a proof: about 2.1 KB |
 | `to_local` after the delay | a P-521 signature of 132, a SHRINCS signature of 548 or a little more, script, proof: about 0.9 KB |
-| HTLC second level | two P-521 signatures, about 645 from the remote, about 565 local, script, proof: about 1.8 KB |
+| HTLC second level | two P-521 signatures, 644 from the remote, 644 local, script, proof: about 1.9 KB |
 
 To spend the funding output through the hybrid leaf a node needs its own
 SHRINCS signature on its own commitment, which no update gave it. It makes
@@ -684,7 +763,7 @@ stateless the funding spend is about 7.0 KB of witness, and with both about
 The tables below give every spend, through each kind of leaf. All of it is
 arithmetic on assumed scripts and encodings; no transaction has been built.
 They were computed on 2026-12-11 by a script that is not in the repository,
-and replace the tables of the earlier edition, which had rows for leaves
+recomputed on 2026-12-12 with the SHRINCS sizes below, and replace the tables of the earlier edition, which had rows for leaves
 spent by SHRINCS alone and assumed a 67-byte key. Sizes are in bytes. The
 witness total is the signatures, any other stack items, the script and the
 Merkle proof, with their length prefixes and the item count. The last column
@@ -693,10 +772,10 @@ bytes of the input that are not witness.
 
 The assumptions are these. A P-521 signature is 132 bytes, with no sighash
 byte counted, and a key is 66 bytes, the libp521 draft's x-only form. A
-SHRINCS key is 48 bytes and a stateful signature is 533 + 16d: 853 for the
-funding key at depth 20 and 645 for a per-commitment HTLC key at depth 7.
-The owner's own SHRINCS signature on a second-level transaction is taken as
-565, and a fixed key that signs rarely as 548, its smallest signature. A
+SHRINCS key is 48 bytes and a stateful signature is 531 + ceil(d/8) + 16d:
+854 for the funding key at depth 20 and 644 for a per-commitment HTLC key at
+depth 7, the remote node's and the owner's alike. A fixed key that signs
+rarely is taken as 548, its smallest signature. A
 stateless signature is 5,777. The proof is one byte of leaf version and 32
 bytes for each level, with no internal key. The tree shapes are the spec's:
 both funding leaves and both `to_remote` leaves at depth 1, the four-leaf
@@ -704,15 +783,16 @@ trees at depth 2, and in the six-leaf HTLC trees the timeout and success
 leaves at depth 3 and the revocation leaves at depth 2. The HTLC scripts are
 PR 1330's version 3 scripts, read from its diff on 2026-12-11, with the full
 SHA-256 check in place of the 160-bit one, and the hybrid scripts are those
-of the [channel spec](spec/channel.md).
+of the [spec](spec/03-transactions-and-scripts.md). The spec's [appendix
+A](spec/appendix-sizes.md) holds the same tables.
 
 Funding output:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | ECC leaf (MuSig2) | 132 | 68 | 33 | 237 | 60 |
-| Hybrid leaf, stateful | 1,838 | 168 | 33 | 2,049 | 513 |
-| Hybrid leaf, one node stateless | 6,762 | 168 | 33 | 6,973 | 1,744 |
+| Hybrid leaf, stateful | 1,840 | 168 | 33 | 2,051 | 513 |
+| Hybrid leaf, one node stateless | 6,763 | 168 | 33 | 6,974 | 1,744 |
 | Hybrid leaf, both stateless | 11,686 | 168 | 33 | 11,897 | 2,975 |
 
 Balance outputs:
@@ -730,11 +810,11 @@ the total and not in the signature column:
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | Offered, timeout through the HTLC-timeout transaction, ECC | 264 | 136 | 97 | 502 | 126 |
-| Offered, timeout through the HTLC-timeout transaction, hybrid | 1,474 | 236 | 97 | 1,818 | 455 |
+| Offered, timeout through the HTLC-timeout transaction, hybrid | 1,552 | 236 | 97 | 1,896 | 474 |
 | Offered, success by the remote, ECC | 132 | 107 | 97 | 373 | 94 |
 | Offered, success by the remote, hybrid | 680 | 157 | 97 | 974 | 244 |
 | Received, success through the HTLC-success transaction, ECC | 264 | 175 | 97 | 574 | 144 |
-| Received, success through the HTLC-success transaction, hybrid | 1,474 | 275 | 97 | 1,892 | 473 |
+| Received, success through the HTLC-success transaction, hybrid | 1,552 | 275 | 97 | 1,970 | 493 |
 | Received, timeout by the remote, ECC | 132 | 73 | 97 | 306 | 77 |
 | Received, timeout by the remote, hybrid | 680 | 123 | 97 | 907 | 227 |
 | Second-level output after the delay, ECC | 132 | 72 | 65 | 273 | 69 |
@@ -773,9 +853,12 @@ for the version 3 commitment. This is the constraint of the fee bumping constrai
 second place.
 
 A fixed key that has lost its counter signs statelessly, and its 548 becomes
-5,777. The 565 for the owner's HTLC signature is kept from the earlier
-edition; by the 533 + 16d formula it is a tree of depth 2, and a tree deep
-enough for 114 HTLCs is depth 7, which is 645.
+5,777. Both per-commitment HTLC keys are taken at depth 7, a tree of 128
+leaves, which covers the 70 HTLCs that fit one `commitment_signed`; with 114
+HTLCs in each direction a commitment can hold 228, and both keys are then
+depth 8 and each signature 660 bytes. Until 2026-12-12 these tables took the
+owner's signature as 565, a figure kept from an earlier edition that no rule
+of the spec gives.
 
 **Fee bumping needs attention.** The commitment pays no fee; a child that
 spends the anchor pays it. That child also spends one of the node's own
@@ -916,7 +999,9 @@ separated, and every hop's CLTV delta would have to exceed its
 ## Open questions
 
 - What the new script actually offers: the opcodes, the sighash flags for
-  SHRINCS signatures, the witness program size, whether a signature can be
+  SHRINCS signatures (the spec assumes those of P-521 signatures, rule BL6,
+  because the remote's SHRINCS signature on a second-level transaction must
+  leave room for a fee input), the witness program size, whether a signature can be
   checked against data on the stack. A way to verify one signature over a
   Merkle root of several transactions would remove the per-HTLC
   signatures.
@@ -949,7 +1034,7 @@ separated, and every hop's CLTV delta would have to exceed its
   `shrincs` module's own runs with the node cache, and the latency of a turn
   with real signatures, which is unmeasured.
 - The latency cost of turn taking, measured. For now an idle node keeps
-  the turn until asked (spec section 9, point 5); whether it should hand
+  the turn until asked (turn protocol, section 9, point 5); whether it should hand
   the turn back early is open until the cost is measured.
 - Which `protofsm` API to build on. lnd PR 11229, which adds the typed
   outbox and the transition table that the `chanfsm` stack uses, is still
@@ -961,7 +1046,7 @@ separated, and every hop's CLTV delta would have to exceed its
 pq-lightning-channels/
   docs/
     design.md     This file.
-    spec/         The draft channel type, in BOLT form.
+    spec/         The draft channel type, in BOLT form: four documents and two appendices.
     SPEC.md       Requirements derived from the models.
   ledger/      The value model of the protocol state.
   chanfsm/     The protofsm state machine and its transition table.

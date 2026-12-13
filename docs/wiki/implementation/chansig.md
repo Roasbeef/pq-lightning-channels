@@ -1,7 +1,7 @@
 ---
 title: The chansig package
 type: implementation
-updated: 2026-12-11
+updated: 2026-12-12
 sources: [chansig/README.md, chansig/chansig.go, chansig/ecc.go, chansig/musig.go, chansig/pqc.go, chansig/hybrid.go]
 ---
 
@@ -67,7 +67,7 @@ the spec would state it.
 
 **Open points** (issue [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8)):
 which funding-tree leaf one partial signature serves, which the
-[channel spec](../../spec/channel.md) now answers with one partial signature for
+[spec](../../spec/02-funding-and-messages.md) now answers with one partial signature for
 each of the two leaves, since the aggregate key is in both and a signature for
 one is not valid in the other; whether the aggregate key is tweaked by a script root or left
 untweaked inside a script leaf; where the outgoing signature bytes are

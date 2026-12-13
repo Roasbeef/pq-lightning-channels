@@ -1,7 +1,7 @@
 # P model of the turn protocol
 
 This directory is a model of the turn-taking update protocol of
-[docs/spec/turn-protocol.md](../docs/spec/turn-protocol.md), written in
+[docs/spec/01-turn-protocol.md](../docs/spec/01-turn-protocol.md), written in
 [P](https://p-org.github.io/P/): two node machines, a world that drives
 them and delivers, cuts and crashes, and one monitor per property P1 to P8
 of the spec. The P checker runs the machines under many random schedules

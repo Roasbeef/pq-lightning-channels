@@ -24,8 +24,8 @@ one has had none.
 
 | Artifact | Path | State |
 |---|---|---|
-| Spec | [spec/turn-protocol.md](spec/turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
-| Channel spec | [spec/channel.md](spec/channel.md) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 26 provisional choices and 17 open points; nothing built, and `chansig` and `pqsig` have not followed |
+| Spec, turn protocol | [spec/01-turn-protocol.md](spec/01-turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
+| Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 26 provisional choices and 17 open points; nothing built, and `chansig` and `pqsig` have not followed |
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
@@ -136,13 +136,13 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
   point lock by P-521 adaptor signature in both kinds of leaf, only as
   strong as P-521, and no PTLC is offered once ECC leaves are disabled. The
   ledger and the models record each entry's lock kind in the digest, with
-  `HashLock` as the zero value. Channel spec section 19. Only pure ECC leaves are expected to be disabled, after which the
+  `HashLock` as the zero value. [Spec document 4](spec/04-ptlcs.md). Only pure ECC leaves are expected to be disabled, after which the
   channel keeps exchanging the hybrid ones. The top 1,024 leaves of each
   funding key (provisional) are a reserve for closing signatures and a node's
   own commitment at broadcast. Past the last usable leaf a channel may splice
   or sign statelessly, and a node that lost its counter signs statelessly at
   its own cost. (Owner, 2026-12-11; in [design.md](design.md) and
-  [spec/channel.md](spec/channel.md). Not applied to the code.)
+  [the spec](spec/README.md). Not applied to the code.)
 - Signature modes in `chansig`, which the rulings of 2026-12-11 overtook and
   the package has not followed: hybrid, ECC-only and PQC-only, matching the
   funding leaves of 2026-12-07. The mode is not signed, so each half of a
@@ -151,6 +151,16 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
   [design.md](design.md), "Signature modes".)
 
 ## Open points
+
+Seven contradictions in the spec were resolved on 2026-12-12 and await the
+owner's review: [appendix B, section
+4](spec/appendix-open.md#4-resolutions-of-2026-12-12) gives each resolution,
+its reasons, the alternatives and what undoing it takes. They are not
+rulings. They cover the leaf rule against stateless signing, the sighash
+flags of SHRINCS signatures, the fields of the closing messages, the size of
+a stateful signature (854 bytes at depth 20, 644 at depth 7), the depth of
+the owner's HTLC key, the type of `turn_unfinished` and a citation in rule
+U4.
 
 Every open question is on [wiki/open-questions.md](wiki/open-questions.md),
 with what it blocks and the issue that tracks it (issues 1 to 22, 24 and 26; issue 23

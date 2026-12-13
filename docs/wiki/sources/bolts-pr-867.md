@@ -1,8 +1,8 @@
 ---
 title: "Source: BOLTs pull request 867"
 type: source
-updated: 2026-12-07
-sources: [docs/raw/2026-12-07-bolts-pr-867-simplified-update.md, docs/spec/turn-protocol.md, docs/design.md]
+updated: 2026-12-12
+sources: [docs/raw/2026-12-07-bolts-pr-867-simplified-update.md, docs/spec/01-turn-protocol.md, docs/design.md]
 ---
 
 # Source: BOLTs pull request 867

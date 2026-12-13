@@ -535,3 +535,93 @@ and 19.7 now quote the computed figures. Open: the spec says the commitment
 signature is "about 855" bytes in places and uses 853 in the size tables.
 The package's README lists what the spec left unsaid about the wire format
 and what the model chose.
+
+## [2026-12-12] change | The spec split into four documents and two appendices
+
+`docs/spec/channel.md` (1,997 lines) and `docs/spec/turn-protocol.md` (609
+lines) were replaced by `docs/spec/README.md` and six documents:
+`01-turn-protocol.md` (the turn protocol, with its section numbers kept),
+`02-funding-and-messages.md` (feature bit, keys, the funding key's leaves,
+TLVs, establishment, `commitment_signed`, `revoke_and_ack`, reestablish,
+closing), `03-transactions-and-scripts.md` (base layer, trees, transactions,
+witnesses, what is signed, force close, ECC leaves enabled and disabled),
+`04-ptlcs.md` (section 19, restated as changes to the other three), and
+appendices `appendix-sizes.md` and `appendix-open.md`. The two old paths are
+stubs that map each old section to its new place, since Go, TLA+, P and Lean
+comments and the raw sources name them.
+
+Every rule identifier kept its text: a script extracted the 181 rule and
+property identifiers from both trees and found the same set, with 143 bodies
+identical after whitespace normalization and the rest differing only in
+cross-references (section numbers, and "open point 17.*n*", which is now
+"open point *n*") and in the new Lean column of the properties table.
+
+Each rule or section now names the formal artifact that covers it, with the
+name of the invariant, monitor or theorem, every name checked with `grep`:
+the TLA+ and P names and mutants for document 1, the Lean ledger and leaf
+theorems for P1 to P5, S2 and LF1 to LF2, and the Lean package on btclean's
+field codecs, schemas and size theorems for the TLVs and appendix A. Sections
+with nothing formal say "no formal model yet": all of document 3, the key
+derivations, the reserve, the funding flow and closing. The README states the
+standing of each kind of evidence.
+
+The reasons for the nine points the turn protocol settles moved to the design
+draft as "Points the turn protocol settles"; the PTLC replay argument was
+added to its PTLC section. The hash-beside-the-point variant, the leaf-reuse
+argument and the notes on `chansig`'s modes were cut from the spec, since the
+design draft already has them. Inbound links in the wiki, the index, the
+handoff, the design draft, the README, AGENTS.md and the package READMEs now
+point at the new files; anchors were checked by a script, since `make
+doc-check` does not check them. All 15 mermaid diagrams render with `mmdc`.
+The READMEs and comments under `docs/formal/` and in the code still cite old
+section numbers of `channel.md` and were not changed.
+
+## [2026-12-12] change | Seven contradictions in the spec resolved, pending review
+
+The owner asked that seven contradictions in the spec be resolved and the
+reasons written down for review. Each resolution is provisional and none is a
+ruling. [Appendix B, section 4](spec/appendix-open.md#4-resolutions-of-2026-12-12)
+has an entry for each: the contradiction, the resolution, the reasons, the
+alternatives, what changed and what undoing it takes.
+
+In short. Rules C4 and MC3 bind a stateful signature to leaf *n* and name
+rules LF7 and LF8 as the cases in which the signature is stateless. Rule BL6
+assumes a SHRINCS signature takes the sighash flags of a P-521 signature,
+which MC5 and HT6 rely on. The closing messages have their own TLV tables in
+document 2, section 4.1, with a hybrid set for each closing transaction in
+types 45 to 47 and the second session's nonces in types 48 and 62.
+`turn_unfinished` is type 74 of `channel_reestablish`, a flag with no value.
+Rule U4 cites the fragment of BOLTs pull request 867 it replaces, whose diff
+was fetched again with `gh pr diff 867 -R lightning/bolts`; pull request
+1330's diff was fetched the same way for the closing fields.
+
+Two resolutions changed sizes. A stateful SHRINCS signature of a balanced
+tree of depth d is 531 + ceil(d/8) + 16d bytes, where the design draft had
+533 + 16d: 854 at depth 20 and 644 at depth 7, where the documents had 853,
+"about 855" and 645. The formula is the one `TestSignatureSize` in `pqsig`
+checks, and one run on 2026-12-12 on an Apple M4 Max with Go 1.27.3, with a
+test that was not kept, measured 548, 564, 644, 660, 677, 789, 806 and 854
+bytes at depths 1, 2, 7, 8, 9, 16, 17 and 20. The witness tables take the
+owner's HTLC signature at depth 7, 644 bytes, where they had 565. The witness
+and transaction tables of appendix A and of the design draft were recomputed
+by a script that first reproduced every figure of the earlier tables from the
+earlier sizes; it is not in the repository. A second-level witness through
+the hybrid leaf is 1,896 bytes for HTLC-timeout and 1,970 for HTLC-success,
+and a funding spend through the hybrid leaf 2,051.
+
+The Lean package on btclean follows. Its size theorems are restated for 854
+and 644: a `commitment_signed` is 1,424 + 910 n bytes from two HTLCs on and
+holds 70, 10 with stateless HTLC signatures, and 54 PTLCs the sender offered
+(`csLen_htlcs`, `htlc_capacity`, `stateless_capacity`,
+`sender_ptlc_capacity`). `csLen_htlcs_855` and `htlc_capacity_855` are
+removed. It gains a flag value, the two hybrid closing sets, the schemas
+`ShutdownTlvs`, `ClosingCompleteTlvs` and `ClosingSigTlvs`, and the flag in
+`ChannelReestablishTlvs`, with examples and audit entries. `make chain` exits
+0, with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
+`Quot.sound`.
+
+The rule identifiers are the same 181 as before, by the script of the spec
+split, which reports fifteen more bodies as changed than it did before (BL6,
+C4, CL1, CL2, CL3, E2, HT6, KY10, LF6, LF8, MC3, MC5, ME2, SG2, U4); LF7
+changed as well and was already counted for a cross-reference. No Go code and no TLA+, P or Lean
+ledger model changed. `make check` exits 0. No mermaid diagram changed.

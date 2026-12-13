@@ -46,7 +46,7 @@ chansig's hybrid signature:  ecc_len (2) | ecc | pqc_len (2) | pqc
 
 The funding tree has exactly two leaves (the owner's ruling of 2026-12-11,
 which replaced an earlier tree with a third, SHRINCS-only leaf), so its root
-follows from the four funding keys alone. [The channel spec](docs/spec/channel.md)
+follows from the four funding keys alone. [The spec](docs/spec/README.md)
 has every leaf, script and message field; none of it is built. The sources are recorded in [docs/raw/](docs/raw/), and
 [design.md](docs/design.md) says how much of each was read.
 
@@ -72,7 +72,7 @@ are no empty turns, an idle holder keeps the turn until asked, and
 `channel_reestablish` carries a `turn_unfinished` field. The last is there
 because BOLT 2's counters cannot tell a node that its peer's turn is
 unfinished; both models refute the mutant that ignores the field. The rules
-are in [the spec](docs/spec/turn-protocol.md).
+are in [the turn protocol](docs/spec/01-turn-protocol.md).
 
 ## The commitment number is the leaf index
 
@@ -233,9 +233,11 @@ repository.
   repositories.
 - [Design draft](docs/design.md): the outputs, the keys, the signature modes,
   the update protocol and the verification plan.
-- [Turn protocol spec](docs/spec/turn-protocol.md): the rules, the
-  reconnection table and the properties, with a map from each rule to the
-  model and the ledger.
+- [The spec](docs/spec/README.md): four BOLT-style documents (the turn
+  protocol; funding and messages; transactions and scripts; PTLCs) and two
+  appendices, with a table from each formal artifact to the rules it covers.
+  [The turn protocol](docs/spec/01-turn-protocol.md) maps each rule to the
+  TLA+ model, the P model and the ledger.
 - [Wiki overview](docs/wiki/overview.md) and the [index](docs/index.md) of
   every document, and the [log](docs/log.md) of changes.
 
