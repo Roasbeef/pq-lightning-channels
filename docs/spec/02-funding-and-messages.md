@@ -435,8 +435,10 @@ The sender:
   ECC two-key leaf in `p521_htlc_signatures`, one P-521 signature by the same
   key for the hybrid two-key leaf in `hybrid_p521_htlc_signatures`, and one
   SHRINCS signature by this commitment's `pq_htlc_key` for the hybrid leaf in
-  `pq_htlc_signatures`. Each uses `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. The
-  *i*-th SHRINCS signature MUST use leaf *i*.
+  `pq_htlc_signatures`. Each uses `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`,
+  which for the SHRINCS signature rests on the assumption of rule BL6 that
+  the base layer gives it that flag. The *i*-th SHRINCS signature MUST use
+  leaf *i*.
 - **MC6.** MUST persist per rule S2 before it sends the message (turn
   protocol, rule C5).
 - **MC7.** MUST keep the message within 65,535 bytes. One message holds 70

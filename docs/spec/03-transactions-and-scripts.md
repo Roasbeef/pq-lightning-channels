@@ -94,8 +94,17 @@ specification.
   for one leaf is not valid in another, and the P-521 signature in an ECC leaf
   and the one in a hybrid leaf are over different messages, even for the same
   key and the same transaction. The sighash flags of PR 1330 are assumed to
-  exist for both leaf versions. The design draft lists the sighash flags for
-  SHRINCS signatures as unknown.
+  exist for both leaf versions and for both kinds of signature: a SHRINCS
+  signature is assumed to take a sighash flag as a P-521 signature does, with
+  the same meaning. Provisional. The base-layer proposal does not say which
+  flags a SHRINCS signature has (the design draft lists them as unknown), and
+  the channel needs `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY` on the SHRINCS
+  signature that the remote node makes on a second-level transaction (rules
+  HT6 and MC5): that transaction pays no fee, so its broadcaster adds an
+  input, which a signature over the whole transaction would forbid. If the
+  base layer gives SHRINCS signatures no such flag, a second-level
+  transaction spent through a hybrid leaf needs another way to pay its fee,
+  and none is specified (open point 1).
 - **BL7.** Only the ECC leaf version is expected to be disabled. A P-521
   signature checked inside a PQC leaf is assumed to stay valid after that (an
   owner's ruling, 2026-12-11, stated as an assumption about the base layer).
@@ -436,8 +445,9 @@ flowchart TD
   carries those two keys' P-521 signatures for the hybrid leaf and the two
   per-commitment SHRINCS signatures. The P-521 signatures in the hybrid leaf
   are plain signatures, not MuSig2 (an owner's ruling, 2026-12-11). The remote
-  node's signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY` (design draft,
-  from PR 1330).
+  node's signatures use `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`: the P-521 ones
+  as in PR 1330 (design draft), and the SHRINCS one under the assumption of
+  rule BL6.
 - **HT7.** All of those signatures are over the same transaction. A witness is
   not part of a transaction id, so a second-level transaction signed for a
   commitment is valid whichever leaf spent the funding output (design draft).

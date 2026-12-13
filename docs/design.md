@@ -993,7 +993,9 @@ separated, and every hop's CLTV delta would have to exceed its
 ## Open questions
 
 - What the new script actually offers: the opcodes, the sighash flags for
-  SHRINCS signatures, the witness program size, whether a signature can be
+  SHRINCS signatures (the spec assumes those of P-521 signatures, rule BL6,
+  because the remote's SHRINCS signature on a second-level transaction must
+  leave room for a fee input), the witness program size, whether a signature can be
   checked against data on the stack. A way to verify one signature over a
   Merkle root of several transactions would remove the per-HTLC
   signatures.

@@ -51,6 +51,7 @@ are documents 2, 3 and 4.
 | 29 | A PTLC travels in `update_add_htlc` and `update_fulfill_htlc` with TLV types 66 and 68, and its claim pre-signatures in types 70 and 72 of `commitment_signed` | row 9 | PT15, PT18 |
 | 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the libp521 adaptor draft, which has no security proof | libp521 pull request 2 | PT6 |
 | 31 | A stateful commitment signature for commitment *n* uses leaf *n* and no other, and a stateless one, in the cases of LF7 and LF8, uses no leaf (resolution 1 of section 4) | the rulings of 2026-12-07 and 2026-12-11, read together | C4, MC3 |
+| 32 | A SHRINCS signature takes the sighash flags of a P-521 signature, so the remote node's SHRINCS signature on a second-level transaction is `SIGHASH_SINGLE\|SIGHASH_ANYONECANPAY` (resolution 2 of section 4) | PR 1330's flags for its HTLC signatures | BL6, HT6, MC5 |
 
 ## 2. Open points
 
@@ -59,8 +60,9 @@ Each entry names the issue that tracks it in
 while writing or revising the specification and has not been filed.
 
 1. **The base layer has no BIP text.** Every form in document 3, section 2,
-   the opcodes, the sighash flags for SHRINCS signatures, whether the
-   signature message commits to the leaf (rule BL6), whether a P-521 check in
+   the opcodes, the sighash flags for SHRINCS signatures (rule BL6 assumes
+   they are those of P-521 signatures, and says what fails if they are not),
+   whether the signature message commits to the leaf (rule BL6), whether a P-521 check in
    a PQC leaf survives the disabling of ECC leaves (rule BL7), the witness
    program size, the dust limit, and whether a signature can be checked
    against data on the stack, which would remove the per-HTLC signatures.

@@ -122,7 +122,7 @@ Blocks: the cost of the per-commitment HTLC key. Discussed in: [design.md](../de
 
 **The base layer has no BIP text**
 
-Every script, leaf version, leaf hash, opcode and sighash flag in this repository is an assumption about a proposal with no BIP text. Two further assumptions came with the rulings of 2026-12-11: that a signature commits to the leaf it is in, as BIP 342's does, and that a P-521 check inside a PQC leaf stays valid after ECC leaves are disabled. It is also unknown whether a signature can be checked against data on the stack; a way to verify one signature over a Merkle root of several transactions would remove the per-HTLC signatures.
+Every script, leaf version, leaf hash, opcode and sighash flag in this repository is an assumption about a proposal with no BIP text. Two further assumptions came with the rulings of 2026-12-11: that a signature commits to the leaf it is in, as BIP 342's does, and that a P-521 check inside a PQC leaf stays valid after ECC leaves are disabled. Since 2026-12-12 the spec also assumes, in rule BL6, that a SHRINCS signature takes the sighash flags of a P-521 signature, which the remote node's SHRINCS signature on a zero-fee second-level transaction needs. It is also unknown whether a signature can be checked against data on the stack; a way to verify one signature over a Merkle root of several transactions would remove the per-HTLC signatures.
 
 Blocks: anything on chain: scripts, transactions, vectors. Discussed in: [design.md](../design.md); [Delving source](sources/delving-3338.md). Tracked in [#18](https://github.com/Roasbeef/pq-lightning-channels/issues/18).
 
