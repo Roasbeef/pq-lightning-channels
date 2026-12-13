@@ -56,6 +56,12 @@ import Mathlib.Algebra.Group.Basic
     the spend's message reveals, with any pre-signature for that key and
     message whose nonce it carries, the scalar of the pre-signature's
     adaptor point.
+  * `revealsScalar_iff`: `RevealsScalar` is equivalent to `VerifiesP521`,
+    for every interface. So what the theorems below add to the spend
+    theorems is which witness item verifies under which key, and the law
+    is carried along. They do not tie the item to hash type `0x83` or to
+    the PTLC's point. `VerifiesP521.reveals_presigned` in
+    `PqChain.Props.Sighash` does.
   * `claimEcc_reveals`, `claimHybrid_reveals`: in a spend through a claim
     leaf of an offered PTLC the item in question is `local_htlcsig`, the
     first witness item, under `local_htlcpubkey`.
@@ -202,6 +208,21 @@ theorem VerifiesP521.reveals (A : Adaptor rule.schemes)
     A.extract_equation key m.bytes T pre body hpre hv hc⟩
 
 /-! ## The leaves, with the position of the signature -/
+
+/-- **`RevealsScalar` is `VerifiesP521`, for every interface.** The
+quantified clause of `RevealsScalar` is the law `extract_equation` and
+holds of every verifying item, so it adds nothing that depends on the
+witness. What a "reveals" theorem below says of a spend is therefore the
+spend theorem with the position of the item in the witness and the key it
+verifies under. Nothing in `RevealsScalar` ties the item to hash type
+`0x83`, to a pre-signature the other node holds, or to the PTLC's point: an
+interface with no pre-signature at all satisfies the laws over any scheme.
+`VerifiesP521.reveals_presigned` in `PqChain.Props.Sighash` is the
+statement that names the hash type, the pre-signed transaction and the
+point. -/
+theorem revealsScalar_iff (A : Adaptor rule.schemes) :
+    RevealsScalar A ctx l item key ↔ VerifiesP521 rule ctx l item key :=
+  ⟨fun ⟨hashType, body, m, hi, hm, hv, _⟩ => ⟨hashType, body, m, hi, hm, hv⟩, fun h => h.reveals A⟩
 
 /-- **A claim of an offered PTLC through the ECC leaf reveals the scalar.**
 The witness items are `<local_htlcsig> <remote_htlcsig>`, and the first,
