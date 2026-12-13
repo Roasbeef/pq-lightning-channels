@@ -39,55 +39,6 @@ namespace CommitKeys
 
 variable (k : CommitKeys) (hash : Digest) (expiry : LockTime)
 
-/-- `<local_htlcpubkey> OP_CHECKSIGVERIFY <remote_htlcpubkey> OP_CHECKSIG` in
-an ECC leaf. -/
-def timeoutEcc : Pq.Leaf := ⟨.ecc, [k.localHtlc.verify], k.remoteHtlc.check⟩
-
-/-- The two HTLC keys, each followed by its per-commitment SHRINCS key, in a
-PQC leaf. -/
-def timeoutHybrid : Pq.Leaf :=
-  ⟨.pqc, [k.localHtlc.verify, k.localPqHtlc.verify, k.remoteHtlc.verify], k.remotePqHtlc.check⟩
-
-/-- `offered_success_ecc`. -/
-def offeredSuccessEcc : Pq.Leaf :=
-  ⟨.ecc, [k.remoteHtlc.verify], Tail.sizedHash hash.1 hash.2⟩
-
-/-- `offered_success_hybrid`. -/
-def offeredSuccessHybrid : Pq.Leaf :=
-  ⟨.pqc, [k.remoteHtlc.verify, k.remotePqPayment.verify], Tail.sizedHash hash.1 hash.2⟩
-
-/-- `received_timeout_ecc`. -/
-def receivedTimeoutEcc : Pq.Leaf :=
-  ⟨.ecc, [k.remoteHtlc.verify], Tail.lock false expiry.1 expiry.2⟩
-
-/-- `received_timeout_hybrid`. -/
-def receivedTimeoutHybrid : Pq.Leaf :=
-  ⟨.pqc, [k.remoteHtlc.verify, k.remotePqPayment.verify], Tail.lock false expiry.1 expiry.2⟩
-
-/-- `received_success_ecc`. -/
-def receivedSuccessEcc : Pq.Leaf :=
-  ⟨.ecc, [Frag.sizedHashVerify .sha256 hash.1 ((Nat.le_of_eq hash.2).trans (by decide)), k.localHtlc.verify],
-    k.remoteHtlc.check⟩
-
-/-- `received_success_hybrid`. -/
-def receivedSuccessHybrid : Pq.Leaf :=
-  ⟨.pqc, [Frag.sizedHashVerify .sha256 hash.1 ((Nat.le_of_eq hash.2).trans (by decide)), k.localHtlc.verify,
-      k.localPqHtlc.verify, k.remoteHtlc.verify],
-    k.remotePqHtlc.check⟩
-
-/-- `offered_ptlc_claim_ecc`: the two HTLC keys in the other order (PT8). -/
-def claimEcc : Pq.Leaf := ⟨.ecc, [k.remoteHtlc.verify], k.localHtlc.check⟩
-
-/-- `offered_ptlc_claim_hybrid` (PT9). -/
-def claimHybrid : Pq.Leaf :=
-  ⟨.pqc, [k.remoteHtlc.verify, k.remotePqPayment.verify], k.localHtlc.check⟩
-
-/-- `htlc_revoke_ecc`, the script of `to_local_revoke_ecc`. -/
-abbrev revokeEcc : Pq.Leaf := k.toLocal.revokeEcc
-
-/-- `htlc_revoke_hybrid`, the script of `to_local_revoke_hybrid`. -/
-abbrev revokeHybrid : Pq.Leaf := k.toLocal.revokeHybrid
-
 /-! ## Script lengths -/
 
 /-- The ECC two-key leaf is 136 bytes. -/

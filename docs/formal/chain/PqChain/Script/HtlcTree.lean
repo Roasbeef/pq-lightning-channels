@@ -46,11 +46,6 @@ def SpendsLeaf (rule : Rule) (ctx : SpendContext) (d : Output) (wit : List (List
 /-- Every stack the leaf accepts leaves room for the leaf to run. -/
 def Fits (l : Leaf) : Prop := ∀ env stack, l.Eval env stack → stack.length + l.peak ≤ 1000
 
-/-- The tree of rule HT1 over six leaves. -/
-def htlcTree (a b c d e f : Leaf) : Output :=
-  ⟨.branch (.branch (.branch (.leaf a) (.leaf b)) (.leaf c))
-    (.branch (.branch (.leaf d) (.leaf e)) (.leaf f))⟩
-
 /-- The tree of rule HT1 is within the proof depth of the base layer. -/
 theorem htlcTree_depth (a b c d e f : Leaf) : (htlcTree a b c d e f).tree.depth ≤ 128 := by
   simp [htlcTree, TapTree.depth]

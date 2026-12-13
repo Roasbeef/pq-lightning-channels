@@ -33,15 +33,6 @@ namespace PaymentKeys
 
 variable (p : PaymentKeys)
 
-/-- `to_remote_ecc`. -/
-def ecc : Pq.Leaf := ⟨.ecc, [], p.key.check⟩
-
-/-- `to_remote_hybrid`. -/
-def hybrid : Pq.Leaf := ⟨.pqc, [p.key.verify], p.pqKey.check⟩
-
-/-- The `to_remote` tree: the two leaves under one branch (CT7). -/
-def output : Pq.Output := ⟨.branch (.leaf p.ecc) (.leaf p.hybrid)⟩
-
 /-- `to_remote_ecc` is 68 bytes. -/
 theorem ecc_script_length : p.ecc.script.length = 68 := by
   simp [ecc, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,

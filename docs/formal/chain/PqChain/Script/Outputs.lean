@@ -66,18 +66,6 @@ namespace FundingKeys
 
 variable (f : FundingKeys)
 
-/-- `funding_ecc` (FO3). -/
-abbrev ecc : Leaf := LeanScript.Examples.fundingEcc f.pAgg.1 f.pAgg.2
-
-/-- `funding_hybrid` (FO3). -/
-abbrev hybrid : Leaf :=
-  LeanScript.Examples.fundingHybrid f.pAgg.1 f.pq1.1 f.pq2.1 f.pAgg.2 f.pq1.2 f.pq2.2
-
-/-- The funding output (FO5): btclean's `funding` over these keys. Its
-spend theorem is `LeanScript.Examples.funding_spend_iff`. -/
-abbrev output : Output :=
-  LeanScript.Examples.funding f.pAgg.1 f.pq1.1 f.pq2.1 f.pAgg.2 f.pq1.2 f.pq2.2
-
 /-- `funding_ecc` is 68 bytes and `funding_hybrid` is 168. -/
 theorem script_lengths : f.ecc.script.length = 68 ∧ f.hybrid.script.length = 168 :=
   ⟨LeanScript.Examples.fundingEcc_script_length,
@@ -117,15 +105,6 @@ namespace CommitKeys
 variable (k : CommitKeys) (hash : Digest) (expiry : LockTime)
 
 /-! ## `to_local` and the second-level output -/
-
-/-- The `to_local` output (CT6): btclean's `ToLocal.output` over these
-keys. Its spend theorem is `LeanScript.Examples.ToLocal.spend_iff`. -/
-abbrev toLocalOutput : Output := k.toLocal.output
-
-/-- The output of an HTLC-timeout, HTLC-success, PTLC-timeout or
-PTLC-success transaction (HT5, PT11): the four leaves and the shape of
-`to_local`. -/
-abbrev secondLevel : Output := k.toLocalOutput
 
 /-- The four `to_local` leaves each have a 65-byte proof. -/
 theorem toLocalOutput_proofs (rule : Rule) :
@@ -173,28 +152,6 @@ theorem toLocal_disabled_spend_iff (rule : Rule) (hdis : rule.eccDisabled = true
     · exact .inr ⟨proof, s0, x, s1, hmem, rfl, n0, k0, hx, n1, k1⟩
 
 /-! ## The HTLC and PTLC outputs -/
-
-/-- The offered HTLC output (section 4.4, HT1). -/
-def offeredHtlc : Output :=
-  htlcTree k.timeoutEcc (k.offeredSuccessEcc hash) k.revokeEcc k.timeoutHybrid
-    (k.offeredSuccessHybrid hash) k.revokeHybrid
-
-/-- The received HTLC output (section 4.5, HT2). -/
-def receivedHtlc : Output :=
-  htlcTree (k.receivedTimeoutEcc expiry) (k.receivedSuccessEcc hash) k.revokeEcc
-    (k.receivedTimeoutHybrid expiry) (k.receivedSuccessHybrid hash) k.revokeHybrid
-
-/-- The offered PTLC output (document 4, section 5.1, PT7): the offered HTLC
-tree with the claim leaves in place of the success leaves. -/
-def offeredPtlc : Output :=
-  htlcTree k.timeoutEcc k.claimEcc k.revokeEcc k.timeoutHybrid k.claimHybrid k.revokeHybrid
-
-/-- The received PTLC output (document 4, section 5.2, PT10): the received
-HTLC tree with no hash check in the success leaves, which are then the
-two-key leaves. -/
-def receivedPtlc : Output :=
-  htlcTree (k.receivedTimeoutEcc expiry) k.timeoutEcc k.revokeEcc
-    (k.receivedTimeoutHybrid expiry) k.timeoutHybrid k.revokeHybrid
 
 variable {k hash expiry}
 
