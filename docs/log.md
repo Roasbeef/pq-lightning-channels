@@ -648,3 +648,55 @@ version, lock time or sequence for the funding, closing and sweep
 transactions. Every theorem that mentions the base-layer rule inherits one
 `bv_decide` certificate axiom from btclean's `CompactSize`, which the audit
 lists.
+
+## [2026-12-12] change | The channel's on-chain properties in Lean
+
+The Lean package on btclean has a third layer, `PqChain.Props`, on top of
+the spend theorem of each output. It states whose signatures every accepted
+spend of each output carries, by role, the owner's delay, revocation, the preimage and the expiry of an HTLC,
+what a signature of hash type `0x83` fixes, that a PTLC claim reveals the
+adaptor scalar, and the forms with ECC leaves disabled. Every theorem says
+what an accepted witness contains. None says who can produce one, and
+nothing in it is about security: unforgeability, hash resistance and the
+hardness of discrete logarithms appear only as named hypotheses and in the
+README's column of what a reader must add.
+
+`make chain` exits 0 (2144 jobs). The audit module fixes the axioms of 83
+names: Lean's three and the one `bv_decide` certificate inherited from
+btclean. The adaptor signature scheme is an interface whose two laws are
+hypotheses, compared field by field with libp521's Lean theorems in the
+README. Not done: a model of knowledge, key derivation, the chain's
+enforcement of lock times, a SHRINCS signature made in advance, and a proof
+that libp521's byte-level functions satisfy the interface. The README lists
+six points the properties showed about the specification, among them that
+the timeout of an offered HTLC is locked only by the remote node's
+signature, and that the trees do not bound `to_self_delay` to 16 bits.
+
+## [2026-12-12] change | Review fixes to the channel's on-chain properties in Lean
+
+An independent review of the statements of `PqChain.Props` found one
+hypothesis that no real signature scheme satisfies, and three places where
+a statement or its wording claimed more than it proved. All are fixed.
+
+`OnlySigned`, the hypothesis of second-level binding, said that no
+signature at all verifies under the remote node's HTLC key on another
+message of the spend. A Schnorr signature exists for every message, so the
+hypothesis was false of the real scheme and the four theorems under it were
+vacuous. It is now a statement about the items of the witness at hand, and
+a `#guard` on the toy channel shows it holds of an HTLC-timeout transaction
+with a fee input added, with one item that does verify, and fails against a
+different transaction. The three theorems about built transactions
+concluded the output's whole list of paths, which holds of any accepted
+witness. They now conclude the one path the builder takes, from the leaf
+index it chose, through a new module `Props/Built.lean`. `RevealsScalar` is
+equivalent to `VerifiesP521` for every adaptor interface, which is now a
+theorem (`revealsScalar_iff`) and is said in the README, and a new theorem
+`VerifiesP521.reveals_presigned` names the hash type `0x83`, the pre-signed
+transaction and the point. Titles that said "who can take" an output or
+"waits for the expiry" now say what the theorems state. The README says
+that `Output.Binding` is strictly false of a 256-bit hash and stands for
+"no collision is found".
+
+`make chain` exits 0 and `make check` exits 0. The audit fixes the axioms of
+89 names: Lean's three and the one `bv_decide` certificate inherited from
+btclean.
