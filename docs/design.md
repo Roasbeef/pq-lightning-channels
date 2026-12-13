@@ -302,18 +302,21 @@ an ECC leaf and the one for the hybrid leaf are separate signatures.
 |---|---|---|---:|---:|
 | MuSig2 partial signature and nonce | P-521 funding key | funding, ECC | 1 | 200 |
 | MuSig2 partial signature and nonce | P-521 funding key | funding, hybrid | 1 | 200 |
-| Commitment signature | `pq_funding_key` | funding, hybrid | 1 | about 855 stateful, 5,777 stateless |
+| Commitment signature | `pq_funding_key` | funding, hybrid | 1 | 854 stateful at depth 20, 5,777 stateless |
 | `pq_htlc_key` for this commitment | | | 1 | 48 |
 | HTLC signatures | P-521 HTLC key | HTLC, ECC | N | 132 |
 | HTLC signatures | P-521 HTLC key | HTLC, hybrid | N | 132 |
-| HTLC signatures | this commitment's `pq_htlc_key` | HTLC, hybrid | N | about 645 |
+| HTLC signatures | this commitment's `pq_htlc_key` | HTLC, hybrid | N | 644 at depth 7 |
 
 N is the number of untrimmed HTLCs. All sizes are arithmetic. The P-521
 sizes are the libp521 draft's: a 66-byte partial signature with a 134-byte
 nonce pair, and a 132-byte signature. The proposal has not fixed an
-encoding. The stateful SHRINCS sizes assume a balanced tree, about
-533 + 16d bytes at depth d, with d = 20 for the funding key and d = 7 for a
-per-commitment HTLC key.
+encoding. The stateful SHRINCS sizes assume a balanced tree,
+531 + ceil(d/8) + 16d bytes at depth d, with d = 20 for the funding key and
+d = 7 for a per-commitment HTLC key. The formula is the encoding `pqsig`
+tests and measures; the spec's README, under "Encodings", says how. Earlier
+editions of this draft used 533 + 16d, which is exact only from depth 9 to
+16, and so gave 853 and 645.
 
 The receiver verifies every signature of both sets before it revokes its
 previous commitment. A state for which the hybrid-leaf signatures are
@@ -340,7 +343,7 @@ already stops a node that is behind its peer from signing (spec rule E7).
 
 A tree does not have 2^48 leaves, the range of BOLT 2's commitment
 numbers. All of a tree's leaves are generated when the key is made. A
-balanced tree of depth 20 has about a million, at about 855 bytes a
+balanced tree of depth 20 has about a million, at 854 bytes a
 signature, and costs 547,649,022 compressions to generate (from the
 SHRINCS spec's table). Depth 16 has 65,536 and costs 34,502,142.
 
@@ -383,9 +386,9 @@ measured at 94 ms.
 ### Message size bounds the HTLC count
 
 A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521
-signatures of 132 bytes and a stateful SHRINCS signature of about 645, which
-with a two-byte length is 911 bytes, and the rest of the message is about
-1,423 bytes. One `commitment_signed` therefore holds 70 HTLCs (a theorem of
+signatures of 132 bytes and a stateful SHRINCS signature of 644, which
+with a two-byte length is 910 bytes, and the rest of the message is
+1,424 bytes. One `commitment_signed` therefore holds 70 HTLCs (a theorem of
 the [Lean package on btclean](formal/chain/README.md) about codecs of the
 spec's provisional fields). PR 1330 already lowers `max_accepted_htlcs` to 114 for the 10 kvB
 limit on version 3 transactions. So this channel type either lowers the
@@ -654,7 +657,7 @@ argued in prose, and the earlier PTLC proposals for BOLT 2 were not re-read.
 **Cost.** By arithmetic, the remote node's claim of an offered PTLC is 502
 witness bytes through the ECC leaf and 1,103 through the hybrid leaf,
 against 373 and 974 for an HTLC, and the owner's success spend of a received
-PTLC is 502 and 1,818 against 574 and 1,892. A PTLC adds 911 bytes to
+PTLC is 502 and 1,896 against 574 and 1,970. A PTLC adds 910 bytes to
 `commitment_signed`, as an HTLC does, and one the sender offered adds 268
 more, since a pre-signature is 133 bytes, so a message holds 54 to 70 PTLCs.
 
@@ -744,9 +747,9 @@ tables below):
 
 | Spend | Witness |
 |---|---:|
-| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of about 855, a 168-byte script, a proof: about 2.0 KB |
+| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of 854, a 168-byte script, a proof: about 2.1 KB |
 | `to_local` after the delay | a P-521 signature of 132, a SHRINCS signature of 548 or a little more, script, proof: about 0.9 KB |
-| HTLC second level | two P-521 signatures, about 645 from the remote, about 565 local, script, proof: about 1.8 KB |
+| HTLC second level | two P-521 signatures, 644 from the remote, 644 local, script, proof: about 1.9 KB |
 
 To spend the funding output through the hybrid leaf a node needs its own
 SHRINCS signature on its own commitment, which no update gave it. It makes
@@ -760,7 +763,7 @@ stateless the funding spend is about 7.0 KB of witness, and with both about
 The tables below give every spend, through each kind of leaf. All of it is
 arithmetic on assumed scripts and encodings; no transaction has been built.
 They were computed on 2026-12-11 by a script that is not in the repository,
-and replace the tables of the earlier edition, which had rows for leaves
+recomputed on 2026-12-12 with the SHRINCS sizes below, and replace the tables of the earlier edition, which had rows for leaves
 spent by SHRINCS alone and assumed a 67-byte key. Sizes are in bytes. The
 witness total is the signatures, any other stack items, the script and the
 Merkle proof, with their length prefixes and the item count. The last column
@@ -769,10 +772,10 @@ bytes of the input that are not witness.
 
 The assumptions are these. A P-521 signature is 132 bytes, with no sighash
 byte counted, and a key is 66 bytes, the libp521 draft's x-only form. A
-SHRINCS key is 48 bytes and a stateful signature is 533 + 16d: 853 for the
-funding key at depth 20 and 645 for a per-commitment HTLC key at depth 7.
-The owner's own SHRINCS signature on a second-level transaction is taken as
-565, and a fixed key that signs rarely as 548, its smallest signature. A
+SHRINCS key is 48 bytes and a stateful signature is 531 + ceil(d/8) + 16d:
+854 for the funding key at depth 20 and 644 for a per-commitment HTLC key at
+depth 7, the remote node's and the owner's alike. A fixed key that signs
+rarely is taken as 548, its smallest signature. A
 stateless signature is 5,777. The proof is one byte of leaf version and 32
 bytes for each level, with no internal key. The tree shapes are the spec's:
 both funding leaves and both `to_remote` leaves at depth 1, the four-leaf
@@ -788,8 +791,8 @@ Funding output:
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | ECC leaf (MuSig2) | 132 | 68 | 33 | 237 | 60 |
-| Hybrid leaf, stateful | 1,838 | 168 | 33 | 2,049 | 513 |
-| Hybrid leaf, one node stateless | 6,762 | 168 | 33 | 6,973 | 1,744 |
+| Hybrid leaf, stateful | 1,840 | 168 | 33 | 2,051 | 513 |
+| Hybrid leaf, one node stateless | 6,763 | 168 | 33 | 6,974 | 1,744 |
 | Hybrid leaf, both stateless | 11,686 | 168 | 33 | 11,897 | 2,975 |
 
 Balance outputs:
@@ -807,11 +810,11 @@ the total and not in the signature column:
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | Offered, timeout through the HTLC-timeout transaction, ECC | 264 | 136 | 97 | 502 | 126 |
-| Offered, timeout through the HTLC-timeout transaction, hybrid | 1,474 | 236 | 97 | 1,818 | 455 |
+| Offered, timeout through the HTLC-timeout transaction, hybrid | 1,552 | 236 | 97 | 1,896 | 474 |
 | Offered, success by the remote, ECC | 132 | 107 | 97 | 373 | 94 |
 | Offered, success by the remote, hybrid | 680 | 157 | 97 | 974 | 244 |
 | Received, success through the HTLC-success transaction, ECC | 264 | 175 | 97 | 574 | 144 |
-| Received, success through the HTLC-success transaction, hybrid | 1,474 | 275 | 97 | 1,892 | 473 |
+| Received, success through the HTLC-success transaction, hybrid | 1,552 | 275 | 97 | 1,970 | 493 |
 | Received, timeout by the remote, ECC | 132 | 73 | 97 | 306 | 77 |
 | Received, timeout by the remote, hybrid | 680 | 123 | 97 | 907 | 227 |
 | Second-level output after the delay, ECC | 132 | 72 | 65 | 273 | 69 |
@@ -850,9 +853,12 @@ for the version 3 commitment. This is the constraint of the fee bumping constrai
 second place.
 
 A fixed key that has lost its counter signs statelessly, and its 548 becomes
-5,777. The 565 for the owner's HTLC signature is kept from the earlier
-edition; by the 533 + 16d formula it is a tree of depth 2, and a tree deep
-enough for 114 HTLCs is depth 7, which is 645.
+5,777. Both per-commitment HTLC keys are taken at depth 7, a tree of 128
+leaves, which covers the 70 HTLCs that fit one `commitment_signed`; with 114
+HTLCs in each direction a commitment can hold 228, and both keys are then
+depth 8 and each signature 660 bytes. Until 2026-12-12 these tables took the
+owner's signature as 565, a figure kept from an earlier edition that no rule
+of the spec gives.
 
 **Fee bumping needs attention.** The commitment pays no fee; a child that
 spends the anchor pays it. That child also spends one of the node's own

@@ -134,10 +134,6 @@ import PqChain.Wire.Tests
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.csLen_htlcs
 
-/-- info: 'PqChain.Wire.CommitmentSigned.csLen_htlcs_855' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms PqChain.Wire.CommitmentSigned.csLen_htlcs_855
-
 /-- info: 'PqChain.Wire.CommitmentSigned.htlc_step' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.htlc_step
@@ -145,10 +141,6 @@ import PqChain.Wire.Tests
 /-- info: 'PqChain.Wire.CommitmentSigned.htlc_capacity' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Wire.CommitmentSigned.htlc_capacity
-
-/-- info: 'PqChain.Wire.CommitmentSigned.htlc_capacity_855' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in
-#print axioms PqChain.Wire.CommitmentSigned.htlc_capacity_855
 
 /-- info: 'PqChain.Wire.CommitmentSigned.csLen_stateless' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in

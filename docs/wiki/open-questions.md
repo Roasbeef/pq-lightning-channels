@@ -134,7 +134,7 @@ Blocks: a channel that works once ECC leaves are disabled. Discussed in: [design
 
 **max_accepted_htlcs against message size**
 
-A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521 signatures of 132 bytes, one for each kind of leaf, and a stateful SHRINCS signature of about 645, so one `commitment_signed` holds 70 HTLCs, and 10 with stateless ones (arithmetic on the channel spec's provisional fields, 2026-12-11; before the rulings of that date the figures were roughly 80 and 11). The channel type either lowers `max_accepted_htlcs` from the 114 of pull request 1330 or splits the message.
+A Lightning message is at most 65,535 bytes. Each HTLC adds two P-521 signatures of 132 bytes, one for each kind of leaf, and a stateful SHRINCS signature of 644 at depth 7, so one `commitment_signed` holds 70 HTLCs, and 10 with stateless ones (arithmetic on the channel spec's provisional fields, 2026-12-11; before the rulings of that date the figures were roughly 80 and 11). The channel type either lowers `max_accepted_htlcs` from the 114 of pull request 1330 or splits the message.
 
 Blocks: the channel type's parameters. Discussed in: [design.md](../design.md); [stack handoff](../stack-handoff.md). Tracked in [#20](https://github.com/Roasbeef/pq-lightning-channels/issues/20).
 

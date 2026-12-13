@@ -122,31 +122,39 @@ result.
 | `CommitmentSigned.instWholeCodecCommitmentSigned` | The whole `commitment_signed` satisfies both laws. |
 | `CommitmentSigned.encode_length` | The exact size of any `commitment_signed`, from its fields. |
 | `CommitmentSigned.encode_length_eq_csLen` | That size, from the entry counts and the SHRINCS signature sizes, is `csLen`. |
-| `csLen_htlcs`, `htlc_step`, `htlc_capacity` | With an 853-byte commitment signature and 645-byte HTLC signatures, 2 to 101 HTLCs take 1,423 + 911 n bytes, and a message fits in 65,535 bytes exactly when n is at most 70. |
-| `csLen_htlcs_855`, `htlc_capacity_855` | With 855 for the commitment signature, 1,425 + 911 n, and still at most 70. |
-| `csLen_stateless`, `stateless_capacity` | With 5,777-byte HTLC signatures, 1,423 + 6,043 n, and at most 10. |
-| `sender_ptlc_step`, `claim_step`, `csLen_sender_ptlcs`, `sender_ptlc_capacity` | A PTLC the sender offered adds 913 bytes to the HTLC lists and 266 to the claim lists; b such PTLCs take 1,431 + 1,179 b bytes, and at most 54 fit. |
-| `csLen_zero`, `csLen_one` | With no HTLC the message is 1,417 bytes, and with one it is 2,330. |
+| `csLen_htlcs`, `htlc_step`, `htlc_capacity` | With an 854-byte commitment signature and 644-byte HTLC signatures, 2 to 101 HTLCs take 1,424 + 910 n bytes, and a message fits in 65,535 bytes exactly when n is at most 70. |
+| `csLen_htlcs_general`, `csLen_sender_general` | The same two forms for any size of commitment signature and of HTLC signature, while each list is 253 to 65,535 bytes. |
+| `csLen_stateless`, `stateless_capacity` | With 5,777-byte HTLC signatures, 1,424 + 6,043 n, and at most 10. |
+| `sender_ptlc_step`, `claim_step`, `csLen_sender_ptlcs`, `sender_ptlc_capacity` | A PTLC the sender offered adds 912 bytes to the HTLC lists and 266 to the claim lists; b such PTLCs take 1,432 + 1,178 b bytes, and at most 54 fit. |
+| `csLen_zero`, `csLen_one` | With no HTLC the message is 1,418 bytes, and with one it is 2,330. |
 
 A PTLC the receiver offered has entries of the same kind as an HTLC, so the
-HTLC theorems cover it and give the spec's 911 and 70.
+HTLC theorems cover it and give the spec's 910 and 70.
 
-## Where the sizes differ from the spec
+The SHRINCS sizes are inputs to these theorems, not results. 854 and 644 are
+531 + ceil(d/8) + 16 d at depths 20 and 7, the size the Go package `pqsig`
+tests against signatures it makes (`TestSignatureSize`, depths 1 to 12) and
+that a run on 2026-12-12 measured at depths 2, 7, 16, 17 and 20. Until
+2026-12-12 the theorems used 853 and 645, from the design draft's 533 + 16 d,
+and a pair of theorems carried 855 beside them; the spec now gives one figure
+and the pair is gone.
 
-The spec's figures in sections 11 and 19.7 are arithmetic done by hand. The
-model was not adjusted to match them. Every count the spec gives (70, 10, 54)
-is a theorem. Three things the spec does not say came out of it:
+## Where the sizes differed from the spec
 
-| Spec | Lean | Why |
+The spec's first figures for `commitment_signed` were arithmetic done by hand.
+The model was not adjusted to match them, and three things came out of it that
+the hand arithmetic did not say. The spec's appendix A now takes its figures
+from the theorems, so the two agree; the table records what the model found.
+Every count the spec gives (70, 10, 54) is a theorem.
+
+| Hand arithmetic | Lean | Why |
 |---|---|---|
-| Each HTLC adds 911 bytes, and the rest is 1,423. | True from the second HTLC on. The message is 1,417 bytes with no HTLC and 2,330 with one, so the first HTLC adds 913 and the second 915. | A TLV length below 253 takes one byte and from 253 to 65,535 three. An empty list of 132-byte signatures has a one-byte length, one entry (132 bytes) still has a one-byte length, and two (264 bytes) need three. The SHRINCS list's length goes to three bytes with its first entry. |
-| 54 PTLCs the sender offered fit beside 1,423 bytes of other fields. | The other fields are 1,431 bytes once the claim lists are present: 54 take 65,097 bytes and 55 take 66,276. | The two claim lists, types 70 and 72, each add a type byte and a three-byte length, 8 bytes the 1,423 leaves out. The count is unchanged. |
-| The stateful commitment signature is "about 855" (section 11). | 1,423 comes out with 853, the figure of section 9.4; with 855 the constant is 1,425, and 70 still fit (65,195 bytes). | Section 4.4 reports 854 measured at depth 20. The three figures differ, and the count does not depend on which is used. |
+| Each HTLC adds a fixed number of bytes to a fixed remainder. | True from the second HTLC on. With today's sizes the message is 1,418 bytes with no HTLC and 2,330 with one, so the first HTLC adds 912 and the second 914, and each later one 910. | A TLV length below 253 takes one byte and from 253 to 65,535 three. An empty list of 132-byte signatures has a one-byte length, one entry (132 bytes) still has a one-byte length, and two (264 bytes) need three. The SHRINCS list's length goes to three bytes with its first entry. |
+| PTLCs the sender offered fit beside the same remainder as HTLCs. | The other fields are 8 bytes more once the claim lists are present, 1,432 against 1,424: 54 take 65,044 bytes and 55 take 66,222. | The two claim lists, types 70 and 72, each add a type byte and a three-byte length. The count is unchanged. |
+| The stateful commitment signature was "about 855" in one place, 853 in another and 854 as measured. | The count of 70 does not depend on which is used: `csLen_htlcs_general` gives the size for any figure. | The three figures were one formula, an approximation of it and a rounding. The spec's README, "Encodings", now gives the formula, and 854. |
 
-The 1,423 includes the message's two-byte type. Without it, it would need an
-855-byte commitment signature, so the spec's arithmetic is consistent with
-either reading; the model counts the type, as the 65,535-byte transport limit
-does.
+The remainder includes the message's two-byte type, as the 65,535-byte
+transport limit does.
 
 ## Choices where the spec is silent or ambiguous
 

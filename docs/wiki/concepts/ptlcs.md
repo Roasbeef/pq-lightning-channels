@@ -147,9 +147,9 @@ All arithmetic from the spec's [appendix A](../../spec/appendix-sizes.md#5-ptlcs
 | Spend | ECC leaf | Hybrid leaf | The HTLC spend it replaces |
 |---|---:|---:|---|
 | Offered, claim by the remote | 502 | 1,103 | 373 and 974 |
-| Received, success by the owner | 502 | 1,818 | 574 and 1,892 |
+| Received, success by the owner | 502 | 1,896 | 574 and 1,970 |
 
-A PTLC adds 911 bytes to `commitment_signed`, as an HTLC does, and one the
+A PTLC adds 910 bytes to `commitment_signed`, as an HTLC does, and one the
 sender offered adds 268 more, since a pre-signature is 133 bytes. One
 message holds 54 to 70 PTLCs.
 

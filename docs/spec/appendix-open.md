@@ -52,6 +52,7 @@ are documents 2, 3 and 4.
 | 30 | The pre-signature, adaptor point and adaptor secret encodings are those of the libp521 adaptor draft, which has no security proof | libp521 pull request 2 | PT6 |
 | 31 | A stateful commitment signature for commitment *n* uses leaf *n* and no other, and a stateless one, in the cases of LF7 and LF8, uses no leaf (resolution 1 of section 4) | the rulings of 2026-12-07 and 2026-12-11, read together | C4, MC3 |
 | 32 | A SHRINCS signature takes the sighash flags of a P-521 signature, so the remote node's SHRINCS signature on a second-level transaction is `SIGHASH_SINGLE\|SIGHASH_ANYONECANPAY` (resolution 2 of section 4) | PR 1330's flags for its HTLC signatures | BL6, HT6, MC5 |
+| 33 | The size tables take both per-commitment HTLC keys at depth 7, 128 leaves and 644 bytes a signature (resolution 5 of section 4) | rule KY10, and the 70 HTLCs that fit one message | KY10, appendix A section 1 |
 
 ## 2. Open points
 

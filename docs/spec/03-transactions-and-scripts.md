@@ -523,16 +523,18 @@ receiver's new commitment:
 |---|---|---|---:|---:|---|
 | MuSig2 partial signature and nonce | P-521 funding key | `funding_ecc` | 1 | 200 | `partial_signature_with_nonce` |
 | MuSig2 partial signature and nonce | P-521 funding key | `funding_hybrid` | 1 | 200 | `hybrid_partial_signature_with_nonce` |
-| SHRINCS commitment signature | `pq_funding_key`, leaf *n* when stateful | `funding_hybrid` | 1 | about 855 stateful, 5,777 stateless | `pq_commitment_signature` |
+| SHRINCS commitment signature | `pq_funding_key`, leaf *n* when stateful | `funding_hybrid` | 1 | 854 stateful at depth 20, 5,777 stateless | `pq_commitment_signature` |
 | `pq_htlc_key` for this commitment | | | 1 | 48 | `pq_htlc_key` |
 | P-521 HTLC signatures | P-521 HTLC key | ECC two-key leaf | N | 132 | `p521_htlc_signatures` |
 | P-521 HTLC signatures | P-521 HTLC key | hybrid two-key leaf | N | 132 | `hybrid_p521_htlc_signatures` |
-| SHRINCS HTLC signatures | this commitment's `pq_htlc_key` | hybrid two-key leaf | N | about 645 | `pq_htlc_signatures` |
+| SHRINCS HTLC signatures | this commitment's `pq_htlc_key` | hybrid two-key leaf | N | 644 at depth 7 | `pq_htlc_signatures` |
 
 N is the number of untrimmed HTLCs. The 200 is the sum of the libp521 draft's
 66 and 134, the 132 is that draft's signature size, and the SHRINCS sizes are
-the design draft's arithmetic for a balanced tree, depth 20 for the funding key
-and depth 7 for an HTLC key. The size of the whole message, and the Lean
+those of a balanced tree by the formula of the [README](README.md#encodings),
+depth 20 for the funding key and depth 7 for an HTLC key. A funding key of
+another depth, or a commitment with more than 128 HTLC outputs, gives other
+sizes. The size of the whole message, and the Lean
 theorems that compute it, are in [appendix
 A](appendix-sizes.md#4-the-size-of-commitment_signed).
 
@@ -626,8 +628,8 @@ open (open point 3).
   hybrid leaf.
 
 What each of these spends costs is in [appendix A](appendix-sizes.md): a
-funding spend through the hybrid leaf, for example, is 2,049 bytes of witness
-with stateful signatures, 6,973 with one node stateless and 11,897 with both
+funding spend through the hybrid leaf, for example, is 2,051 bytes of witness
+with stateful signatures, 6,974 with one node stateless and 11,897 with both
 (arithmetic).
 
 ## 9. ECC leaves enabled and disabled

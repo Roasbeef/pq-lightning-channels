@@ -27,12 +27,12 @@ def sig? (n : Nat) (b : UInt8) : Option ShrincsSig :=
     some ⟨List.replicate n b, by rw [List.length_replicate]; exact h⟩
   else none
 
-/-- A 645-byte SHRINCS signature, the spec's size for an HTLC signature. -/
-def htlcSig : ShrincsSig := ⟨List.replicate 645 0x5a, by
+/-- A 644-byte SHRINCS signature, the spec's size for an HTLC signature. -/
+def htlcSig : ShrincsSig := ⟨List.replicate 644 0x5a, by
   rw [List.length_replicate]; unfold ShrincsSig.ValidLen; decide⟩
 
-/-- An 853-byte SHRINCS signature, the spec's size for a commitment signature. -/
-def commitSig : ShrincsSig := ⟨List.replicate 853 0x6b, by
+/-- An 854-byte SHRINCS signature, the spec's size for a commitment signature. -/
+def commitSig : ShrincsSig := ⟨List.replicate 854 0x6b, by
   rw [List.length_replicate]; unfold ShrincsSig.ValidLen; decide⟩
 
 /-- A commitment with two outputs: an HTLC, and a PTLC the sender offered. -/
@@ -77,12 +77,12 @@ def bytes1 : List UInt8 := WholeCodec.encode example1
 
 -- Its size is the one `csLen` gives: one 132-byte entry, one 133-byte entry,
 -- one claim pre-signature in each claim list.
-#guard bytes1.length == CommitmentSigned.csLen 853 645 1 1 1
+#guard bytes1.length == CommitmentSigned.csLen 854 644 1 1 1
 
 -- That size, from the arithmetic: 100 bytes of fixed fields, then the
 -- records of types 2, 50, 52, 54, 56, 58, 64, 70 and 72.
 #guard bytes1.length ==
-  100 + 202 + (1 + 3 + 853) + 50 + (1 + 3 + 265) + (1 + 3 + 2 * 647) + 202 + (1 + 3 + 265) +
+  100 + 202 + (1 + 3 + 854) + 50 + (1 + 3 + 265) + (1 + 3 + 2 * 646) + 202 + (1 + 3 + 265) +
     (1 + 1 + 133) + (1 + 1 + 133)
 
 -- Without the claim lists the message is 270 bytes shorter: both records

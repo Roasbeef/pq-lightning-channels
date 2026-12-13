@@ -128,7 +128,11 @@ keys appear only in hybrid leaves.
   signs the second-level transaction of the *i*-th HTLC output. Provisional.
   The owner sends the key before it knows the commitment's contents, so it
   derives the key from a seed and the commitment number alone, and chooses a
-  tree large enough for `max_accepted_htlcs` in each direction. That is safe
+  tree large enough for `max_accepted_htlcs` in each direction: its leaves
+  number at least the sum of the two nodes' limits, the most HTLC outputs its
+  commitment can hold. With both limits at 114 that is 228 leaves and depth
+  8, and with a sum of at most 128 it is depth 7, the depth the size tables
+  take ([appendix A](appendix-sizes.md#1-method-and-assumptions)). That is safe
   on the same argument as rule LF2: a node accepts one commitment for each of
   its own commitment numbers (turn protocol, rule C7).
 - **KY11.** **The remote node's direct spends** of an HTLC output, the success
@@ -190,8 +194,10 @@ yet.
   the stored signature. Which unused reserved leaf a node takes is its own
   choice. This needs a persisted record of the reserve, which is the one
   counter this design keeps.
-- **LF6.** A balanced tree of depth 20 has about a million leaves and a
-  signature of about 855 bytes, and depth 16 has 65,536 leaves (design draft).
+- **LF6.** A balanced tree of depth 20 has 1,048,576 leaves and a signature
+  of 854 bytes, and depth 16 has 65,536 leaves and a signature of 789 bytes
+  (the formula of the [README](README.md#encodings), measured at both
+  depths).
   BOLT 2's commitment numbers range to 2^48, which no tree covers.
 - **LF7.** Past the last usable leaf, which is commitment number 2^*d* - *R* -
   1 for commitments and the last reserved leaf for the reserve, a channel may

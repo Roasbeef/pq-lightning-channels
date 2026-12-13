@@ -106,9 +106,21 @@ canonical-decoding theorems; no key is checked to be a point and no signature
 is checked.
 
 **SHRINCS.** A public key is 48 bytes. A stateful signature needs a leaf index
-that never repeats. With a balanced tree of depth *d* its size is about
-533 + 16*d* bytes (design draft, arithmetic), and `pqsig` measured 854 bytes at
-depth 20. A stateless signature is 5,777 bytes and needs no state. A key cannot
+that never repeats. With a balanced tree of depth *d* its size is
+531 + ceil(*d*/8) + 16*d* bytes: a height byte, 16 bytes of randomness,
+ceil(*d*/8) bytes of leaf index, a 2-byte counter, 32 chains of 16 bytes and 16
+bytes for each level of the tree. That is 548 bytes at depth 1, 644 at depth 7
+and 854 at depth 20. The formula is the encoding of btcd pull request 2707.
+The test `TestSignatureSize` of `pqsig` checks it against signatures made at
+depths 1, 4, 8, 9, 10 and 12, and one run on 2026-12-12 (an Apple M4 Max, Go
+1.27.3, a test not kept in the repository) measured 564, 644, 789, 806 and 854
+bytes at depths 2, 7, 16, 17 and 20, each as the formula gives. At depth 255,
+where the implementation caps the index at 8 bytes, it gives 4,619, so its two
+ends are the range the SHRINCS specification states (arithmetic; the
+specification's own layout was not read). The design draft's earlier
+533 + 16*d* counted two index bytes at every depth, which is exact only from
+depth 9 to 16, and gave 853 and 645 where this gives 854 and 644. A stateless
+signature is 5,777 bytes and needs no state. A key cannot
 be tweaked and signatures do not aggregate. (Design draft, from the SHRINCS
 specification, of which the algorithms and the state-management section were
 not read.) The Lean codec accepts a signature of 548 to 4,619 bytes or of
