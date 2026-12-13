@@ -36,7 +36,7 @@ import BtcLean.Transaction.Txid
   |---|---|---|---|---|
   | `fund` | `unfunded` | `fundingTx` | `funded` | FO6, MF1 |
   | `update` | `funded` | none: both commitments are replaced off chain, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, C7, R1 to R3, MV1, MV3 |
-  | `close` | `funded` | `closingTx` | `closed` | CL1, CL3 |
+  | `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending | `closed` | CL1, CL3 |
   | `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
   | `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
   | `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay`: path `Delayed` | `published` | CT6, HT5 |
@@ -378,10 +378,13 @@ def updated (opener acceptor : Commitment) (openerSecret acceptorSecret : List U
 spends the funding output through `funding_ecc` (leaf 0) or
 `funding_hybrid` (leaf 1) to the outputs the nodes agreed on.
 
-Requires: the outputs do not exceed the funding amount. -/
+Requires: neither commitment has a pending HTLC or PTLC, which is BOLT
+2's condition for closing and one this specification does not restate,
+and the outputs do not exceed the funding amount. -/
 def closed (rule : Rule) (version lockTime sequence : UInt32) (leaf : Nat) (material : Mat)
     (outputs : List TxOut) : Option Move :=
-  if outSum outputs ≤ ch.value.toNat then
+  if ch.opener.entries.isEmpty ∧ ch.acceptor.entries.isEmpty ∧
+      outSum outputs ≤ ch.value.toNat then
     (closingTx rule version lockTime sequence ch.keys ch.funding ch.value leaf material
       outputs).map fun t => ⟨some t, [ch.slot], [], [], .closed⟩
   else none
