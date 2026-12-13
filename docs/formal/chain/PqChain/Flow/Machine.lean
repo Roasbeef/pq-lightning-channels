@@ -1,0 +1,611 @@
+import PqChain.Tx.Channel
+import BtcLean.Transaction.Txid
+
+/-!
+  # The channel as a state machine
+
+  **The base layer is a proposal with no BIP text**, and nothing here says
+  the channel is secure.
+
+  This file is the whole life of one channel: its states, and every step
+  with the transaction the step publishes and the rule of the
+  specification it implements. Read it top to bottom. The theorems about it
+  are in the other modules of `PqChain.Flow`.
+
+  ## The states
+
+  | State | What is on chain | What the nodes hold |
+  |---|---|---|
+  | `unfunded` | nothing | nothing |
+  | `funded ch` | the funding output, unspent | each node's current commitment, and for every revoked commitment the secret its owner handed over |
+  | `closed` | a closing transaction spent the funding output | nothing the channel still locks |
+  | `published unspent` | a commitment transaction spent the funding output | `unspent`, the outputs of that commitment and of its second-level and PTLC-claim transactions that no step has spent yet |
+
+  `published []` is the resolved channel: no output of the channel is left.
+
+  ## The steps
+
+  Each row is one constructor of `Action` and one line of `fire`. "From" and
+  "to" are states. A step that names an output takes its index in
+  `unspent`. The transaction is the function of `PqChain/Tx/Channel.lean`
+  that builds it, and the path is the spending path of
+  `PqChain/Props/Paths.lean` that the built witness takes
+  (`PqChain.Flow.fire_path`).
+
+  | Step | From | Transaction | To | Rule |
+  |---|---|---|---|---|
+  | `fund` | `unfunded` | `fundingTx` | `funded` | FO6, MF1 |
+  | `update` | `funded` | none: both commitments are replaced off chain, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, C7, R1 to R3, MV1, MV3 |
+  | `close` | `funded` | `closingTx` | `closed` | CL1, CL3 |
+  | `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
+  | `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
+  | `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay`: path `Delayed` | `published` | CT6, HT5 |
+  | `sweepRemote` | `published` | `toRemoteSweep` of a `to_remote` or PTLC-claim output, by the remote node: path `Payment` | `published` | CT7, PT12 |
+  | `secondLevel` | `published` | `secondLevelTx` of an HTLC or PTLC output, by the owner: path `TwoKey`, or `OwnerSuccess` for a received HTLC. Creates a second-level output | `published` | HT4 to HT6, PT11 |
+  | `remoteSuccess` | `published` | `spendTx` of an offered HTLC output with the preimage, by the remote node: path `RemoteSuccess` | `published` | HT1 |
+  | `remoteTimeout` | `published` | `spendTx` of a received HTLC or PTLC output after `cltv_expiry`, by the remote node: path `RemoteTimeout` | `published` | HT2, PT10 |
+  | `ptlcClaim` | `published` | `ptlcClaimTx` of an offered PTLC output, by the remote node: path `Claim`. Creates a PTLC-claim output | `published` | PT12, PT13 |
+  | `punish` | `published` | `spendTx` of a `to_local`, second-level, HTLC or PTLC output through a revocation leaf, by the remote node: path `Revocation` | `published` | FC6 |
+  | `bump` | `published` | `feeChild`, which spends the anchor and a wallet coin | `published` | FC3, CT9 |
+
+  ## What a step is, and is not
+
+  `fire rule s a` is `none` when action `a` is not a step from state `s`,
+  and otherwise a `Move`: the transaction, the channel outputs it spends,
+  the wallet coins it spends, the channel outputs it creates and the next
+  state. A step is refused when the output named is not of the kind the
+  step spends, when a guard fails, or when the transaction builder returns
+  no transaction, which happens when the material it is given does not
+  make a witness the base-layer rule accepts.
+
+  The machine is a model of what the specification has the two nodes do.
+  It is not a model of the chain, of the network or of what a node knows.
+
+  * **No knowledge and no forgery.** A step takes its signatures and
+    secrets as material. Nothing says who can produce them. The revocation
+    hand-off is data: `update` records the secret of each commitment it
+    revokes, checked against that commitment's `per_commitment_hash` (rule
+    MV3), and nothing says the other node cannot have it earlier.
+  * **One step is one whole turn.** `update` replaces both commitments and
+    revokes both old ones at once. The states inside a turn, in which a
+    node holds two commitments that are both unrevoked, are the turn
+    protocol's (`docs/spec/01-turn-protocol.md`) and are not states here.
+  * **No chain.** There are no blocks, confirmations or fees paid to
+    miners, and no rule about time: a step that needs a lock checks it
+    against the transaction's own fields, as the script does, and the
+    consensus rules that keep such a transaction out of a block until the
+    lock has passed are not connected. Two steps cannot spend one output,
+    because a step removes the output it spends, but nothing models a
+    reorganisation or a race between two transactions.
+  * **Where the specification is silent.** The version, lock time and
+    sequence of the funding transaction, the closing transaction and the
+    sweeps are fields of the action, as they are parameters of the
+    builders. A second-level or PTLC-claim transaction is the one-input,
+    one-output transaction the nodes sign, with no fee input.
+-/
+
+namespace PqChain.Script
+
+deriving instance DecidableEq for FundingKeys
+
+end PqChain.Script
+
+namespace PqChain.Flow
+
+open BtcLean BtcLean.Serialize BtcLean.Script BtcLean.Script.Pq LeanScript LeanScript.Pq
+open PqChain.Script PqChain.Tx
+
+/-! ## Channel outputs -/
+
+/-- What an unspent output of the channel is, with the keys of its tree and
+its amount. -/
+inductive Kind where
+  /-- The funding output (FO3 to FO6). -/
+  | funding (keys : FundingKeys) (value : UInt64)
+  /-- A `to_local` output (CT6) or a second-level output (HT5) of a
+  commitment with these keys: the owner's after `to_self_delay`, or the
+  remote node's by revocation. -/
+  | toLocal (keys : CommitKeys) (value : UInt64)
+  /-- A `to_remote` output (CT7) or a PTLC-claim output (PT12): the remote
+  node's. -/
+  | toRemote (keys : PaymentKeys) (value : UInt64)
+  /-- The output of an HTLC or a PTLC of a commitment with these keys (HT1,
+  HT2, PT7, PT10). Its amount is the entry's. -/
+  | entry (keys : CommitKeys) (e : Entry)
+  /-- The anchor (CT9). It is not a base-layer output and has no tree. -/
+  | anchor (value : UInt64)
+
+/-- The amount of an output. -/
+def Kind.value : Kind → UInt64
+  | .funding _ value => value
+  | .toLocal _ value => value
+  | .toRemote _ value => value
+  | .entry _ e => e.amount
+  | .anchor value => value
+
+/-- The tree of an output, and `none` for the anchor. -/
+def Kind.tree : Kind → Option Output
+  | .funding keys _ => some keys.output
+  | .toLocal keys _ => some keys.toLocalOutput
+  | .toRemote keys _ => some keys.output
+  | .entry keys e => some (e.tree keys)
+  | .anchor _ => none
+
+/-- The transaction output a channel output is on chain: its amount to its
+tree's output script (rule BL1), or the anchor. -/
+def Kind.txOut (rule : Rule) : Kind → TxOut
+  | .funding keys value => fundingOut rule keys value
+  | .toLocal keys value => Tx.txOut rule keys.toLocalOutput value
+  | .toRemote keys value => Tx.txOut rule keys.output value
+  | .entry keys e => Tx.txOut rule (e.tree keys) e.amount
+  | .anchor value => anchorOut value
+
+/-- An unspent output of the channel: where it is and what it is. -/
+structure Slot where
+  /-- The outpoint. -/
+  outpoint : OutPoint
+  /-- What the output is. -/
+  kind : Kind
+
+/-- The amount of an unspent output, as a number. -/
+def Slot.value (slot : Slot) : Nat := slot.kind.value.toNat
+
+/-- The total of some unspent outputs. -/
+def total (slots : List Slot) : Nat := (slots.map Slot.value).sum
+
+/-! ## The outputs a commitment creates -/
+
+/-- The sum of a commitment's two balances and its pending entries, in
+satoshis. -/
+def _root_.PqChain.Tx.Commitment.total (c : Commitment) : Nat :=
+  c.toLocal.toNat + c.toRemote.toNat + (c.entries.map (·.amount.toNat)).sum
+
+/-- What the output of a commitment with a role is. -/
+def _root_.PqChain.Tx.Commitment.kindOf (c : Commitment) : Role → Option Kind
+  | .toLocal => some (.toLocal c.keys c.toLocal)
+  | .toRemote => some (.toRemote c.keys.toRemote c.toRemote)
+  | .anchor => some (.anchor c.anchorValue)
+  | .entry index => c.entries[index]?.map (.entry c.keys)
+
+/-- The channel outputs a commitment transaction with a transaction id
+creates: one for each of its outputs, in the order of the transaction
+(CT3). -/
+def _root_.PqChain.Tx.Commitment.slots (rule : Rule) (c : Commitment) (txid : Hash256) :
+    List Slot :=
+  (c.ordered rule).zipIdx.filterMap fun p =>
+    (c.kindOf p.1.role).map fun kind => ⟨⟨txid, UInt32.ofNat p.2⟩, kind⟩
+
+/-! ## An open channel -/
+
+/-- One of the two nodes. -/
+inductive Node where
+  /-- The node that opened the channel. -/
+  | opener
+  /-- The node that accepted it. -/
+  | acceptor
+  deriving DecidableEq, Repr
+
+/-- A revoked commitment, with the per-commitment secret its owner handed
+to the other node when it revoked it (`revoke_and_ack`, rule MV1). -/
+structure Revoked where
+  /-- The commitment. -/
+  commitment : Commitment
+  /-- Its per-commitment secret. -/
+  secret : List UInt8
+
+/-- An open channel: the funding output, each node's current commitment
+and the revoked commitments. -/
+structure Channel where
+  /-- The funding outpoint. -/
+  funding : OutPoint
+  /-- The keys of the funding tree. -/
+  keys : FundingKeys
+  /-- The amount of the funding output. -/
+  value : UInt64
+  /-- The opener's current commitment. -/
+  opener : Commitment
+  /-- The acceptor's current commitment. -/
+  acceptor : Commitment
+  /-- Every revoked commitment of either node, the latest first. -/
+  revoked : List Revoked
+
+namespace Channel
+
+variable (ch : Channel)
+
+/-- The funding output of the channel. -/
+def slot : Slot := ⟨ch.funding, .funding ch.keys ch.value⟩
+
+/-- A node's current commitment. -/
+def current : Node → Commitment
+  | .opener => ch.opener
+  | .acceptor => ch.acceptor
+
+/-- **A commitment of this channel.** It spends the channel's funding
+output, and its balances and pending entries add up to the funding amount:
+a commitment pays no fee (CT1) and moves no value in or out of the
+channel. -/
+def Admits (c : Commitment) : Prop :=
+  c.funding = ch.funding ∧ c.fundingKeys = ch.keys ∧ c.fundingValue = ch.value ∧
+    c.total = ch.value.toNat
+
+instance (c : Commitment) : Decidable (ch.Admits c) := by
+  unfold Admits
+  infer_instance
+
+/-- **A revocation the other node can check** (rule MV3): the secret hashes
+to the `per_commitment_hash` of the commitment it revokes (KY6). -/
+def Reveals (c : Commitment) (secret : List UInt8) : Prop :=
+  Sha256.sha256 secret = c.keys.perCommitmentHash.1
+
+instance (c : Commitment) (secret : List UInt8) : Decidable (Reveals c secret) := by
+  unfold Reveals
+  infer_instance
+
+end Channel
+
+/-! ## States, actions and moves -/
+
+/-- The states of a channel. -/
+inductive State where
+  /-- Before the funding transaction. -/
+  | unfunded
+  /-- The funding output is unspent. -/
+  | funded (ch : Channel)
+  /-- A closing transaction spent the funding output. -/
+  | closed
+  /-- A commitment transaction spent the funding output, and these outputs
+  of it, and of the transactions that spent its outputs, are unspent. -/
+  | published (unspent : List Slot)
+
+/-- The unspent outputs of the channel in a state. -/
+def State.slots : State → List Slot
+  | .unfunded => []
+  | .funded ch => [ch.slot]
+  | .closed => []
+  | .published unspent => unspent
+
+/-- The value the channel's unspent outputs hold in a state. -/
+def State.value (s : State) : Nat := total s.slots
+
+/-- The channel is resolved: a commitment was published and none of its
+outputs is left. -/
+def State.Resolved (s : State) : Prop := s = .published []
+
+/-- The steps of a channel. Each is described where `fire` gives its
+transaction. -/
+inductive Action where
+  /-- Open the channel. -/
+  | fund (version lockTime : UInt32) (coins : List Tx.Coin) (keys : FundingKeys) (value : UInt64)
+      (change : List TxOut) (opener acceptor : Commitment)
+  /-- One whole turn of the turn protocol. -/
+  | update (opener acceptor : Commitment) (openerSecret acceptorSecret : List UInt8)
+  /-- Close cooperatively. -/
+  | close (version lockTime sequence : UInt32) (leaf : Nat) (material : Mat)
+      (outputs : List TxOut)
+  /-- A node publishes its current commitment. -/
+  | forceClose (who : Node) (leaf : Nat) (material : Mat)
+  /-- A revoked commitment is published. -/
+  | publishRevoked (index : Nat) (leaf : Nat) (material : Mat)
+  /-- The owner sweeps `to_local` or a second-level output after the
+  delay. -/
+  | sweepLocal (slot : Nat) (version lockTime : UInt32) (hybrid : Bool) (material : Mat)
+      (out : TxOut)
+  /-- The remote node sweeps `to_remote` or a PTLC-claim output. -/
+  | sweepRemote (slot : Nat) (version lockTime sequence : UInt32) (hybrid : Bool)
+      (material : Mat) (out : TxOut)
+  /-- The owner's HTLC-timeout, HTLC-success, PTLC-timeout or PTLC-success
+  transaction. -/
+  | secondLevel (slot : Nat) (hybrid : Bool) (material : Mat)
+  /-- The remote node takes an offered HTLC with the preimage. -/
+  | remoteSuccess (slot : Nat) (version lockTime sequence : UInt32) (hybrid : Bool)
+      (material : Mat) (out : TxOut)
+  /-- The remote node takes back a received HTLC or PTLC after its
+  expiry. -/
+  | remoteTimeout (slot : Nat) (version lockTime sequence : UInt32) (hybrid : Bool)
+      (material : Mat) (out : TxOut)
+  /-- The remote node's PTLC-claim transaction. -/
+  | ptlcClaim (slot : Nat) (hybrid : Bool) (material : Mat)
+  /-- The remote node takes an output of a revoked commitment. -/
+  | punish (slot : Nat) (version lockTime sequence : UInt32) (hybrid : Bool) (material : Mat)
+      (out : TxOut)
+  /-- A fee-paying child spends the anchor. -/
+  | bump (slot : Nat) (lockTime : UInt32) (coin : Tx.Coin) (out : TxOut)
+
+/-- What a step does: the transaction it publishes, if it publishes one,
+the channel outputs and the wallet coins that transaction spends, in the
+order of its inputs (channel outputs first), the channel outputs it
+creates, and the next state. -/
+structure Move where
+  /-- The transaction, and `none` for a step off chain. -/
+  tx : Option Tx
+  /-- The channel outputs the transaction spends. -/
+  spends : List Slot
+  /-- The wallet coins the transaction spends, after the channel outputs. -/
+  wallet : List Tx.Coin
+  /-- The channel outputs the transaction creates. -/
+  creates : List Slot
+  /-- The next state. -/
+  next : State
+
+/-- The amounts of some transaction outputs, added up. -/
+def outSum (outputs : List TxOut) : Nat := (outputs.map (·.value.toNat)).sum
+
+/-- The amounts of some wallet coins, added up. -/
+def coinSum (coins : List Tx.Coin) : Nat := (coins.map (·.value.toNat)).sum
+
+/-! ## The steps, one by one -/
+
+/-- **`fund`: open the channel** (FO6, MF1). The funding transaction spends
+wallet coins to the funding output, at index 0, and to change.
+
+Requires: both first commitments are commitments of this channel, which
+they can be because the funding transaction's id is known before it is
+signed, and the coins cover the funding amount and the change. -/
+def openChannel (rule : Rule) (version lockTime : UInt32) (coins : List Tx.Coin)
+    (keys : FundingKeys) (value : UInt64) (change : List TxOut) (opener acceptor : Commitment) :
+    Option Move :=
+  (fundingTx rule version lockTime coins keys value change).bind fun t =>
+    let ch : Channel := ⟨⟨t.txid, 0⟩, keys, value, opener, acceptor, []⟩
+    if ch.Admits opener ∧ ch.Admits acceptor ∧ value.toNat + outSum change ≤ coinSum coins then
+      some ⟨some t, [], coins, [ch.slot], .funded ch⟩
+    else none
+
+namespace Channel
+
+variable (ch : Channel)
+
+/-- **`update`: one whole turn** (turn protocol, C1, C2, C7 and R1 to R3).
+Each node's commitment is replaced by its next one, signed by the other
+node, and each node revokes its old commitment by handing over that
+commitment's per-commitment secret (MV1). No transaction is published.
+
+Requires: both new commitments are commitments of this channel, as the
+receiver of a `commitment_signed` checks by computing the commitment
+itself (C7), and each secret hashes to the `per_commitment_hash` of the
+commitment it revokes (MV3). -/
+def updated (opener acceptor : Commitment) (openerSecret acceptorSecret : List UInt8) :
+    Option Move :=
+  if ch.Admits opener ∧ ch.Admits acceptor ∧ Reveals ch.opener openerSecret ∧
+      Reveals ch.acceptor acceptorSecret then
+    some ⟨none, [], [], [], .funded { ch with
+      opener := opener
+      acceptor := acceptor
+      revoked := ⟨ch.opener, openerSecret⟩ :: ⟨ch.acceptor, acceptorSecret⟩ :: ch.revoked }⟩
+  else none
+
+/-- **`close`: the cooperative close** (CL1, CL3). The closing transaction
+spends the funding output through `funding_ecc` (leaf 0) or
+`funding_hybrid` (leaf 1) to the outputs the nodes agreed on.
+
+Requires: the outputs do not exceed the funding amount. -/
+def closed (rule : Rule) (version lockTime sequence : UInt32) (leaf : Nat) (material : Mat)
+    (outputs : List TxOut) : Option Move :=
+  if outSum outputs ≤ ch.value.toNat then
+    (closingTx rule version lockTime sequence ch.keys ch.funding ch.value leaf material
+      outputs).map fun t => ⟨some t, [ch.slot], [], [], .closed⟩
+  else none
+
+/-- **`forceClose` and `publishRevoked`: a commitment is published** (FC1,
+FC2). The commitment transaction spends the funding output through
+`funding_ecc` (leaf 0) or `funding_hybrid` (leaf 1) and creates the
+commitment's outputs (CT3).
+
+`forceClose who` publishes the current commitment of `who`.
+`publishRevoked n` publishes the `n`th revoked commitment, which the
+specification forbids and rule FC6 answers: the chain cannot tell the two
+apart, so both are steps. -/
+def publish (rule : Rule) (c : Commitment) (leaf : Nat) (material : Mat) : Option Move :=
+  (c.tx rule leaf material).map fun t =>
+    ⟨some t, [ch.slot], [], c.slots rule t.txid, .published (c.slots rule t.txid)⟩
+
+end Channel
+
+/-- The move of a transaction that spends one unspent output of a
+published commitment and creates the given channel outputs. -/
+def resolve (unspent : List Slot) (i : Nat) (slot : Slot) (creates : List Slot) (t : Tx) : Move :=
+  ⟨some t, [slot], [], creates, .published (unspent.eraseIdx i ++ creates)⟩
+
+/-- **`sweepLocal`: the owner's delayed spend** (CT6, HT5) of `to_local` or
+of a second-level output, through the delay leaf of either kind, with the
+input's sequence set to `to_self_delay`.
+
+Requires: the output is a `to_local` tree, and the sweep's output does not
+exceed it. -/
+def sweepLocal (rule : Rule) (unspent : List Slot) (i : Nat) (version lockTime : UInt32)
+    (hybrid : Bool) (material : Mat) (out : TxOut) : Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .toLocal k value⟩ =>
+    if out.value ≤ value then
+      (toLocalSweep rule version lockTime k prevout value hybrid material out).map
+        (resolve unspent i ⟨prevout, .toLocal k value⟩ [])
+    else none
+  | _ => none
+
+/-- **`sweepRemote`: the remote node's spend** (CT7, PT12) of `to_remote`
+or of a PTLC-claim output, through the leaf of either kind.
+
+Requires: the output is a `to_remote` tree, and the sweep's output does
+not exceed it. -/
+def sweepRemote (rule : Rule) (unspent : List Slot) (i : Nat) (version lockTime sequence : UInt32)
+    (hybrid : Bool) (material : Mat) (out : TxOut) : Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .toRemote p value⟩ =>
+    if out.value ≤ value then
+      (toRemoteSweep rule version lockTime sequence p prevout value hybrid material out).map
+        (resolve unspent i ⟨prevout, .toRemote p value⟩ [])
+    else none
+  | _ => none
+
+/-- **`secondLevel`: the owner's second-level transaction** (HT4 to HT6,
+PT11): HTLC-timeout or PTLC-timeout for an offered entry, with lock time
+`cltv_expiry`, and HTLC-success or PTLC-success for a received one. It
+spends the entry's output through its two-key leaf and creates a
+second-level output of the same amount, which is a `to_local` tree (HT5).
+
+Requires: the output is an HTLC or PTLC output. -/
+def secondLevel (rule : Rule) (unspent : List Slot) (i : Nat) (hybrid : Bool) (material : Mat) :
+    Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .entry k e⟩ =>
+    (secondLevelTx rule k e prevout hybrid material).map fun t =>
+      resolve unspent i ⟨prevout, .entry k e⟩ [⟨⟨t.txid, 0⟩, .toLocal k e.amount⟩] t
+  | _ => none
+
+/-- **`remoteSuccess`: the remote node takes an offered HTLC** (HT1)
+through the success leaf of either kind (leaf 2 or 5), with the payment
+preimage in the witness.
+
+Requires: the output is an offered HTLC output, and the spend's output
+does not exceed it. -/
+def remoteSuccess (rule : Rule) (unspent : List Slot) (i : Nat)
+    (version lockTime sequence : UInt32) (hybrid : Bool) (material : Mat) (out : TxOut) :
+    Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .entry k ⟨true, .hash h, amount, expiry⟩⟩ =>
+    if out.value ≤ amount then
+      (spendTx rule version lockTime
+        [⟨prevout, amount, k.offeredHtlc h, if hybrid then 5 else 2, sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .entry k ⟨true, .hash h, amount, expiry⟩⟩ [])
+    else none
+  | _ => none
+
+/-- **`remoteTimeout`: the remote node takes back a received HTLC or PTLC**
+(HT2, PT10) through the timeout leaf of either kind (leaf 1 or 4). The
+leaf's `OP_CHECKLOCKTIMEVERIFY` refuses a transaction whose lock time is
+before `cltv_expiry`.
+
+Requires: the output is a received HTLC or PTLC output, and the spend's
+output does not exceed it. -/
+def remoteTimeout (rule : Rule) (unspent : List Slot) (i : Nat)
+    (version lockTime sequence : UInt32) (hybrid : Bool) (material : Mat) (out : TxOut) :
+    Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .entry k ⟨false, lock, amount, expiry⟩⟩ =>
+    if out.value ≤ amount then
+      (spendTx rule version lockTime
+        [⟨prevout, amount, Entry.tree k ⟨false, lock, amount, expiry⟩, if hybrid then 4 else 1,
+          sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .entry k ⟨false, lock, amount, expiry⟩⟩ [])
+    else none
+  | _ => none
+
+/-- **`ptlcClaim`: the remote node's PTLC-claim transaction** (PT12, PT13).
+It spends an offered PTLC output through the claim leaf of either kind and
+creates a PTLC-claim output of the same amount, which is the remote node's
+`to_remote` tree.
+
+Requires: the output is an offered PTLC output. -/
+def ptlcClaim (rule : Rule) (unspent : List Slot) (i : Nat) (hybrid : Bool) (material : Mat) :
+    Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .entry k ⟨true, .point, amount, expiry⟩⟩ =>
+    (ptlcClaimTx rule k amount prevout hybrid material).map fun t =>
+      resolve unspent i ⟨prevout, .entry k ⟨true, .point, amount, expiry⟩⟩
+        [⟨⟨t.txid, 0⟩, .toRemote k.toRemote amount⟩] t
+  | _ => none
+
+/-- **`punish`: a revocation spend** (FC6) of `to_local`, of a second-level
+output, or of an HTLC or PTLC output, through the revocation leaf of
+either kind: leaf 1 or 3 of a `to_local` tree, and leaf 0 or 3 of an HTLC
+or PTLC tree.
+
+Requires: the output is one of those, and the spend's output does not
+exceed it. -/
+def punish (rule : Rule) (unspent : List Slot) (i : Nat) (version lockTime sequence : UInt32)
+    (hybrid : Bool) (material : Mat) (out : TxOut) : Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .toLocal k value⟩ =>
+    if out.value ≤ value then
+      (spendTx rule version lockTime
+        [⟨prevout, value, k.toLocalOutput, if hybrid then 3 else 1, sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .toLocal k value⟩ [])
+    else none
+  | some ⟨prevout, .entry k e⟩ =>
+    if out.value ≤ e.amount then
+      (spendTx rule version lockTime
+        [⟨prevout, e.amount, e.tree k, if hybrid then 3 else 0, sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .entry k e⟩ [])
+    else none
+  | _ => none
+
+/-- **`bump`: the fee-paying child** (FC3, CT9). It spends the anchor,
+which needs no witness, and one wallet coin.
+
+Requires: the output is the anchor, and the child's output does not exceed
+the anchor and the coin together. -/
+def bump (rule : Rule) (unspent : List Slot) (i : Nat) (lockTime : UInt32) (coin : Tx.Coin)
+    (out : TxOut) : Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .anchor value⟩ =>
+    if out.value.toNat ≤ value.toNat + coin.value.toNat then
+      (feeChild rule lockTime prevout value coin out).map fun t =>
+        ⟨some t, [⟨prevout, .anchor value⟩], [coin], [], .published (unspent.eraseIdx i)⟩
+    else none
+  | _ => none
+
+/-! ## The transition table -/
+
+/-- **The channel's transition table.** `fire rule s a` is the move of
+action `a` from state `s`, and `none` when `a` is not a step from `s`. -/
+def fire (rule : Rule) : State → Action → Option Move
+  | .unfunded, .fund version lockTime coins keys value change opener acceptor =>
+    openChannel rule version lockTime coins keys value change opener acceptor
+  | .funded ch, .update opener acceptor openerSecret acceptorSecret =>
+    ch.updated opener acceptor openerSecret acceptorSecret
+  | .funded ch, .close version lockTime sequence leaf material outputs =>
+    ch.closed rule version lockTime sequence leaf material outputs
+  | .funded ch, .forceClose who leaf material =>
+    ch.publish rule (ch.current who) leaf material
+  | .funded ch, .publishRevoked index leaf material =>
+    ch.revoked[index]?.bind fun r => ch.publish rule r.commitment leaf material
+  | .published unspent, .sweepLocal i version lockTime hybrid material out =>
+    sweepLocal rule unspent i version lockTime hybrid material out
+  | .published unspent, .sweepRemote i version lockTime sequence hybrid material out =>
+    sweepRemote rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .secondLevel i hybrid material =>
+    secondLevel rule unspent i hybrid material
+  | .published unspent, .remoteSuccess i version lockTime sequence hybrid material out =>
+    remoteSuccess rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .remoteTimeout i version lockTime sequence hybrid material out =>
+    remoteTimeout rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .ptlcClaim i hybrid material =>
+    ptlcClaim rule unspent i hybrid material
+  | .published unspent, .punish i version lockTime sequence hybrid material out =>
+    punish rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .bump i lockTime coin out =>
+    bump rule unspent i lockTime coin out
+  | _, _ => none
+
+/-- **A run**: a sequence of steps from one state to another, with the
+moves it makes. -/
+inductive Run (rule : Rule) : State → List Move → State → Prop where
+  /-- No step. -/
+  | nil (s : State) : Run rule s [] s
+  /-- A step, and then a run from the state it reaches. -/
+  | cons {s s' : State} {a : Action} {m : Move} {ms : List Move} :
+      fire rule s a = some m → Run rule m.next ms s' → Run rule s (m :: ms) s'
+
+/-- Runs the actions in order from a state. It is `none` when one of them
+is not a step. `runFrom_run` says its result is a run. -/
+def runFrom (rule : Rule) (s : State) : List Action → Option (List Move × State)
+  | [] => some ([], s)
+  | a :: as =>
+    (fire rule s a).bind fun m =>
+      (runFrom rule m.next as).map fun r => (m :: r.1, r.2)
+
+/-- What `runFrom` returns is a run. -/
+theorem runFrom_run {rule : Rule} {s s' : State} {as : List Action} {ms : List Move}
+    (h : runFrom rule s as = some (ms, s')) : Run rule s ms s' := by
+  induction as generalizing s ms with
+  | nil =>
+    simp only [runFrom, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact .nil s
+  | cons a as ih =>
+    simp only [runFrom, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨m, hm, r, hr, hmk⟩ := h
+    cases hmk
+    exact .cons hm (ih hr)
+
+end PqChain.Flow
