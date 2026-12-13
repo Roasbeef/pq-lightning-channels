@@ -1,7 +1,7 @@
 import PqChain.Props.Paths
 
 /-!
-  # Who can take each output, by role
+  # Whose signatures every accepted spend of each output carries
 
   **The base layer is a proposal with no BIP text**, and nothing here says
   the channel is secure.
@@ -25,9 +25,12 @@ import PqChain.Props.Paths
   | Offered PTLC | `offeredPtlc_roles` | the remote node's HTLC key, or the revocation key |
   | Received PTLC | `receivedPtlc_roles` | the remote node's HTLC key, or the revocation key |
 
-  So no spend of an HTLC or PTLC output of a commitment is accepted on the
-  owner's signatures alone: the owner's paths are the two-key leaves, which
-  need the remote node's signature on the same transaction.
+  So every accepted spend of an HTLC or PTLC output has a witness item that
+  verifies under `remote_htlcpubkey` or under `revocation_pubkey`: the
+  owner's paths are the two-key leaves, which check the remote node's key
+  on the same transaction. That is "not on the owner's signatures alone"
+  only if those two keys differ, as byte strings, from the owner's keys.
+  Nothing in a tree says they do, and no theorem here assumes it.
 
   The `_disabled` theorems are the hybrid form. With ECC leaves disabled,
   every accepted spend carries, beside the P-521 signature, a SHRINCS
@@ -44,8 +47,8 @@ import PqChain.Props.Paths
   key with the rule's verification parameter, on the message of the
   spending transaction for the leaf".
 
-  What a reader must add to read a row as "only that role can take the
-  output": unforgeability of P-521 Schnorr, and in the hybrid form of
+  No row says who can take an output. What a reader must add to read a row
+  as "only that role can take the output": unforgeability of P-521 Schnorr, and in the hybrid form of
   SHRINCS, under the keys named, at the messages of the spending
   transaction; and that the role's node signed nothing else. With ECC
   leaves enabled the rows hold with the P-521 signature alone, which is
@@ -197,8 +200,8 @@ theorem Payment.pq (hdis : rule.eccDisabled = true) (h : Payment p rule ctx d wi
 
 /-! ## Each output -/
 
-/-- **Who can take `to_local` or a second-level output.** Every accepted
-spend carries a signature under the owner's delayed key or under the
+/-- **The signatures on a spend of `to_local` or a second-level output.**
+Every accepted spend carries a signature under the owner's delayed key or under the
 revocation key.
 
 Hypotheses: the tree's binding hypothesis and `Active`. It does not say
@@ -228,7 +231,7 @@ theorem toLocal_roles_disabled (hdis : rule.eccDisabled = true)
   (toLocal_paths hbind hact h).imp (fun h => ⟨h.owner, h.pq hdis⟩)
     (fun h => ⟨h.revocationKey, h.pq hdis⟩)
 
-/-- **Who can take `to_remote`.** Every accepted spend carries a signature
+/-- **The signature on a spend of `to_remote`.** Every accepted spend carries a signature
 under the payment key, which for a commitment's `to_remote` output is the
 remote node's `remotepubkey`.
 
@@ -266,7 +269,7 @@ abbrev RemoteOrRevocationPq (k : CommitKeys) (rule : Rule) (ctx : SpendContext) 
       (Carries rule ctx d wit k.remotePqHtlc.1 ∨ Carries rule ctx d wit k.remotePqPayment.1)) ∨
     (Carries rule ctx d wit k.revocation.1 ∧ Carries rule ctx d wit k.remotePqRevocation.1)
 
-/-- **Who can take an offered HTLC output.** Every accepted spend carries a
+/-- **The signatures on a spend of an offered HTLC output.** Every accepted spend carries a
 signature under the remote node's HTLC key or under the revocation key.
 
 Hypotheses: the tree's binding hypothesis and `Active`. -/
@@ -293,7 +296,7 @@ theorem offeredHtlc_roles_disabled (hdis : rule.eccDisabled = true)
   · exact .inl ⟨h.remote, .inr (h.pq hdis)⟩
   · exact .inr ⟨h.revocationKey, h.pq hdis⟩
 
-/-- **Who can take a received HTLC output.** Every accepted spend carries a
+/-- **The signatures on a spend of a received HTLC output.** Every accepted spend carries a
 signature under the remote node's HTLC key or under the revocation key.
 
 Hypotheses: the tree's binding hypothesis and `Active`. -/
@@ -320,7 +323,7 @@ theorem receivedHtlc_roles_disabled (hdis : rule.eccDisabled = true)
   · exact .inl ⟨h.remote, .inl (h.pqRemote hdis)⟩
   · exact .inr ⟨h.revocationKey, h.pq hdis⟩
 
-/-- **Who can take an offered PTLC output.** Every accepted spend carries a
+/-- **The signatures on a spend of an offered PTLC output.** Every accepted spend carries a
 signature under the remote node's HTLC key or under the revocation key.
 
 Hypotheses: the tree's binding hypothesis and `Active`. -/
@@ -347,7 +350,7 @@ theorem offeredPtlc_roles_disabled (hdis : rule.eccDisabled = true)
   · exact .inl ⟨h.remote, .inr (h.pq hdis)⟩
   · exact .inr ⟨h.revocationKey, h.pq hdis⟩
 
-/-- **Who can take a received PTLC output.** Every accepted spend carries a
+/-- **The signatures on a spend of a received PTLC output.** Every accepted spend carries a
 signature under the remote node's HTLC key or under the revocation key.
 
 Hypotheses: the tree's binding hypothesis and `Active`. -/

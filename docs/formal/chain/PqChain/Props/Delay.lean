@@ -30,7 +30,7 @@ import PqChain.Props.Roles
   revocation spend can take it first": BIP68 as the chain enforces it,
   which btclean models under `BtcLean.Consensus` and this package does not
   connect to; unforgeability of the revocation key's signature, since a
-  spend that carries one waits for nothing; and that the remote node sees
+  spend that carries one satisfies no lock; and that the remote node sees
   the commitment and broadcasts within the delay.
 -/
 
