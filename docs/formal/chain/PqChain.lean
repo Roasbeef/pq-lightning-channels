@@ -22,3 +22,9 @@ import PqChain.Tx.Channel
 import PqChain.Tx.Sizes
 import PqChain.Tx.Tests
 import PqChain.Script.Axioms
+import PqChain.Props.Basic
+import PqChain.Props.Paths
+import PqChain.Props.Roles
+import PqChain.Props.Delay
+import PqChain.Props.Revocation
+import PqChain.Props.Htlc
