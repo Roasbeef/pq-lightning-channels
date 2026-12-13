@@ -830,9 +830,12 @@ text.
 The file to read is
 [`PqChain/Flow/Machine.lean`](PqChain/Flow/Machine.lean). It holds the
 states, every step with its transaction and the rule of the specification
-it implements, and nothing else. `fire rule s a` is the transition table: the
-move of action `a` from state `s`, or `none` when `a` is not a step from
-`s`.
+it implements, and nothing else. A state is a phase of the channel, drawn
+below, and the list of every outpoint a transaction of the run has spent
+so far. `step rule p a` is the transition table: the move of action `a`
+from phase `p`, or `none` when `a` is not a step from `p`. `fire rule s a`
+is that move when it spends no outpoint twice, and the next state is
+`s.after m`.
 
 ```mermaid
 stateDiagram-v2
@@ -849,9 +852,9 @@ stateDiagram-v2
 
 | Step | From | Transaction | To | Rule |
 |---|---|---|---|---|
-| `fund` | `unfunded` | `fundingTx` | `funded` | FO6, MF1 |
-| `update` | `funded` | none: both commitments are replaced off chain, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, C7, R1 to R3, MV1, MV3 |
-| `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending | `closed` | CL1, CL3 |
+| `fund` | `unfunded` | `fundingTx`. Both first commitments have number 0 and are the two sides of one state | `funded` | FO6, MF1 |
+| `update` | `funded` | none: both commitments are replaced off chain by the two sides of one new state, each with the next commitment number and a `per_commitment_hash` not used before, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, R1 to R3, MV1, MV3, KY6. C7 in part: what a commitment's content must be, beyond its total and its agreement with the other node's, is not checked |
+| `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending. The closing amounts are not tied to the balances | `closed` | CL1 and CL3 for the leaf spent. The amounts are not checked |
 | `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
 | `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
 | `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay` | `published` | CT6, HT5 |
@@ -863,21 +866,28 @@ stateDiagram-v2
 | `punish` | `published` | `spendTx` of a `to_local`, second-level, HTLC or PTLC output through a revocation leaf, by the remote node | `published` | FC6 |
 | `bump` | `published` | `feeChild`, which spends the anchor and a wallet coin | `published` | FC3, CT9 |
 
-A `funded` state holds the funding outpoint, keys and amount, each node's
-current commitment, and every revoked commitment with the secret its owner
-handed over. A `published` state holds the channel outputs no step has
-spent yet, each with its outpoint and what it is: the kind of tree, its
-keys and its amount. `published []` is the resolved channel.
+A `funded` phase holds the funding outpoint, keys and amount, the
+obscuring factor, each node's current commitment, and every revoked
+commitment with the secret its owner handed over. A `published` phase
+holds the channel outputs no step has spent yet, each with its outpoint
+and what it is: the kind of tree, its keys and its amount. `published []`
+is the resolved channel.
+
+Every step has one more guard, `Move.Fresh`, which is about the run and
+not the phase. A step is refused when two inputs of its transaction name
+one outpoint, when an input names an outpoint an earlier transaction of
+the run spent, or when a wallet coin names the outpoint of an unspent
+channel output.
 
 ### Files
 
 | File | What it holds |
 |---|---|
-| `PqChain/Flow/Machine.lean` | The states, the actions, each step as a function, the transition table `fire`, runs, and `runFrom`, which runs a list of actions. |
+| `PqChain/Flow/Machine.lean` | The phases, the actions, each step as a function, the transition table `step`, the state with its spent outpoints, `fire`, runs, and `runFrom`, which runs a list of actions. |
 | `PqChain/Flow/Commit.lean` | What the outputs of a commitment transaction are and what they add up to. |
 | `PqChain/Flow/Sound.lean` | The channel's invariant, and what every step satisfies (`Sound`), proved step by step. |
-| `PqChain/Flow/Run.lean` | The theorems about runs: acceptance, value and lineage. |
-| `PqChain/Flow/Resolution.lean` | The path each step takes, the paths of any accepted spend of a channel output, and the revocation hand-off. |
+| `PqChain/Flow/Run.lean` | The theorems about runs: acceptance, value, lineage, and no outpoint spent twice. |
+| `PqChain/Flow/Resolution.lean` | The path each step takes, the paths of any accepted spend of a channel output, the revocation hand-off, and that a current commitment is not a revoked one. |
 | `PqChain/Flow/Ledger.lean` | The commitment of a ledger state, and its theorems. |
 | `PqChain/Flow/Tests.lean` | Four runs on the toy channel, and steps the machine refuses. |
 | `PqChain/Flow/Axioms.lean` | The axiom audit of this layer. |
@@ -892,22 +902,27 @@ takes the hypotheses of `PqChain.Props`: the tree's binding hypothesis and
 
 The channel's invariant, `Channel.Wf`, says that both current commitments
 and every revoked one spend this channel's funding output and add up to its
-amount, and that each revoked commitment's secret hashes to its
-`per_commitment_hash`. `unfunded` satisfies it and every step keeps it
-(`fire_wf`), so no theorem about a run from `unfunded` takes it as a
-hypothesis.
+amount, that each revoked commitment's secret hashes to its
+`per_commitment_hash`, that the two current commitments are the two sides
+of one state and have the same commitment number, and that every revoked
+commitment has a lower number and a `per_commitment_hash` that is not a
+current one. The first state, `State.start`, satisfies it and every step
+keeps it (`fire_wf`), so no theorem about a run from the first state takes
+it as a hypothesis.
 
 | Statement | Theorem | Hypotheses | What a reader must add |
 |---|---|---|---|
-| **Acceptance, and the outputs line up.** In a run from `unfunded`, take a step with a transaction and a channel output it spends at input `i`. An earlier step's transaction created that output: input `i` names its txid and an index, and at that index it pays the output's amount to the output's tree. The base-layer rule accepts the witness of input `i` for that tree's root | `Run.accepted`, from `fire_sound_wf` | For the acceptance, `Active`, and that the tree of the wallet coin of a `bump` step is within the proof depth. The step must exist | That the step can be taken: someone holds the material. The acceptance is of the builder's witness. The consensus rule is btclean's `verifyScript`, which the runs evaluate and the theorem does not mention |
-| **No step creates value.** For every step, what it spends is what it creates, pays out and leaves as fee. Along a run, what the unspent outputs held at the start and what wallets added is what the unspent outputs hold at the end, what was paid out and what was left as fee | `Sound.value`, `Run.value` | The first state satisfies the invariant | Nothing: it is arithmetic on the amounts of the built transactions. It does not say which node is paid |
-| **A whole life creates no value.** In a run from `unfunded` to `closed` or to `published []`, what wallets put in is what was paid out and what was left as fee | `Run.whole` | none | The same |
+| **Acceptance, and the outputs line up.** In a run from the first state, take a step with a transaction and a channel output it spends at input `i`. An earlier step's transaction created that output: input `i` names its txid and an index, and at that index it pays the output's amount to the output's tree. The base-layer rule accepts the witness of input `i` for that tree's root | `Run.accepted`, from `fire_sound_wf` | For the acceptance, `Active`, and that the tree of the wallet coin of a `bump` step is within the proof depth. The step must exist | That the step can be taken: someone holds the material. The acceptance is of the builder's witness. The consensus rule is btclean's `verifyScript`, which the runs evaluate and the theorem does not mention |
+| **No outpoint is spent twice.** Along a run from the first state, the inputs of all the run's transactions, taken together, are pairwise distinct outpoints. So no transaction has two inputs that name one outpoint, and no two transactions spend one output, channel output or wallet coin. No wallet coin of a step names an unspent channel output | `Run.no_double_spend`, `fire_wallet` | none | That no transaction outside the run spends one of those outpoints: there is no chain here |
+| **No step creates value.** For every step, what it spends is what it creates, pays out and leaves as fee. Along a run, what the unspent outputs held at the start and what wallets added is what the unspent outputs hold at the end, what was paid out and what was left as fee | `Sound.value`, `Run.value` | The first state satisfies the invariant | It is arithmetic on the amounts of the built transactions and of the wallet coins the actions name. It does not say which node is paid, and it does not say a transaction created a wallet coin |
+| **A whole life creates no value.** In a run from the first state to `closed` or to `published []`, what wallets put in is what was paid out and what was left as fee | `Run.whole` | none | The same |
 | **The outputs of a commitment transaction** are `to_local` and `to_remote` when at or above the dust limit, one output for each entry at or above it, and the anchor. With the fee they add up to the two balances and the entries | `Commitment.mem_outputs_iff`, `Commitment.outSum_outputs` | none | Nothing. The fee is defined by this model: see the choices below |
-| **Lineage.** In every state a run from `unfunded` reaches, each unspent channel output is an output of a transaction of the run, at the outpoint the state names, with the amount and tree the state names | `Run.lineage` | none | That the transactions of the run are on chain and no other transaction spent the output: there is no chain here |
+| **Lineage.** In every state a run from the first state reaches, each unspent channel output is an output of a transaction of the run, at the outpoint the state names, with the amount and tree the state names | `Run.lineage` | none | That the transactions of the run are on chain and no other transaction spent the output: there is no chain here |
 | **What any accepted spend of a channel output contains.** A witness the rule accepts for a channel output's tree is on one of that output's paths: `Funding` for the funding output, and the paths of `PqChain.Props` for the rest | `Kind.paths`, `funding_paths` | binding, `Active` | What `PqChain.Props` says for the path at hand: see [the summary of the properties](#summary-of-the-properties). With `Run.lineage`, this is what a reader can conclude about any accepted transaction that spends an output of a run |
 | **Each resolution step takes the path it is for.** The witness of `sweepLocal` is `Delayed`, of `sweepRemote` is `Payment`, of `secondLevel` is `TwoKey` or, for a received HTLC, `OwnerSuccess`, of `remoteSuccess` is `RemoteSuccess`, of `remoteTimeout` is `RemoteTimeout`, of `ptlcClaim` is `Claim`, and of `punish` is `Revocation` | `fire_path` | The step exists | What a witness on the path must contain is `PqChain.Props`: `toLocal_delay`, `Revocation.p521`, `offeredHtlc_preimage`, `receivedHtlc_expiry`, `TwoKey.presigned`, `offeredPtlc_claim_reveals` and the rest. No theorem says a step exists for each output |
 | **The revocation hand-off, as data.** After `update` the channel holds, for each of the two commitments the step revoked, a secret that hashes to that commitment's `per_commitment_hash` | `update_hands_over` | The step exists | That the other node did not have the secret before and nobody else has it: there is no model of knowledge |
-| **A published revoked commitment is one whose secret the channel holds.** After `publishRevoked n`, every output with revocation leaves has the `per_commitment_hash` of the `n`th revoked commitment's secret | `publishRevoked_secret` | The channel's invariant, which every state of a run from `unfunded` has | The same |
+| **A published revoked commitment is one whose secret the channel holds.** After `publishRevoked n`, every output with revocation leaves has the `per_commitment_hash` of the `n`th revoked commitment's secret | `publishRevoked_secret` | The channel's invariant, which every state of a run from the first state has (`Run.funded_wf`) | The same |
+| **No secret the channel holds is a current commitment's.** In every funded state a run from the first state reaches, the two current commitments have one commitment number, every revoked commitment's number is below it, and no held secret hashes to a current `per_commitment_hash`. After `forceClose`, no held secret hashes to the `per_commitment_hash` of an output with revocation leaves | `Run.current_unrevoked`, `forceClose_unrevoked` | none for the first. The channel's invariant for the second | With `punish_needs`: a revocation spend of a current commitment through the hybrid leaf needs a preimage that no `update` handed over, and that nobody else has it is not modelled. Through the ECC leaf it needs only a signature under `revocation_pubkey`, which the machine does not connect to the secret (KY1) |
 | **What a revocation step's witness needs.** The witness of a `punish` step has an item that verifies under `revocation_pubkey`, and through the hybrid leaf a preimage of `per_commitment_hash` | `punish_needs`, by `Revocation.p521` | The step exists | The key derivation of rule KY1, which is not modelled: nothing here says the signature under `revocation_pubkey` can be made from the secret. The hybrid leaf checks the secret itself |
 
 ### The ledger
@@ -944,7 +959,9 @@ peer's from a ledger.
 | The outputs of the commitment transaction are `to_local` with the owner's ledger balance and `to_remote` with the other party's, each when at or above the dust limit, each live entry at or above it, and the anchor | `outputs_iff` | none | The same |
 | The commitment number read back from the built transaction's sequence and lock time is the ledger's height | `commitmentNumber_tx` | The height and the obscuring factor are below `2 ^ 48` | Nothing |
 | The balances and entries of the commitment add up to the funding amount, and so do the outputs of the transaction with its fee | `total_commitmentOf`, `outputs_conserved`, from the ledger model's `conservation` | `Solvent`: neither ledger balance is negative, and the opening balances add up to the funding amount | A reason no balance is negative. No ledger rule gives one: the ledger model proves a negative balance reachable (`negative_balance_reachable`). BOLT 2's reserve and balance checks would, and the turn protocol leaves amounts out |
-| The commitment passes the guard of the `fund` and `update` steps | `admits_commitmentOf` | `Solvent`, and the channel is the one the parameters describe | The same |
+| The commitment passes the `Admits` guard of the `fund` and `update` steps | `admits_commitmentOf` | `Solvent`, and the channel is the one the parameters describe | The same |
+| The commitment's number, as the channel reads it, is the ledger's height | `number_commitmentOf` | The channel's obscuring factor is the parameters' | That heights advance by one, which the Go ledger checks (`ErrWrongHeight`) |
+| The two parties' commitments over one ledger commitment are the two sides of one state, and so are the two commitments of a ledger between turns | `mirror_commitmentOf`, `mirror_ofLedger_idle` | For the second: the ledger model's invariant `WF`, which every reachable ledger has (`wf_reachable`), and the ledger is idle | That the peer's ledger holds the same commitments: this is one node's ledger |
 
 ### The runs on the toy channel
 
@@ -964,17 +981,35 @@ table the ledger model's own `Table.apply` produced.
 Each run is checked to end in `closed` or `published []`, and to be an
 instance of the theorems: every input of every transaction is accepted by
 `verifyScript` with every flag set, every spent output is an output of an
-earlier transaction of the run at the outpoint named, and the amounts
-balance. `Solvent` is proved at each table of the runs. Ten more checks
-are steps the machine refuses: a turn with the wrong secret, a turn to a
-commitment whose amounts are not the channel's, a close with an HTLC
-pending, a timeout before the expiry, a success spend with the wrong
-preimage, and a hybrid revocation spend without the published commitment's
-secret, among them.
+earlier transaction of the run at the outpoint named, the inputs of all
+the transactions are pairwise distinct outpoints, and the amounts balance.
 
-These checks show that the hypotheses of the theorems can be met and that
-the guards refuse something. They say nothing about a real signature
-scheme.
+Nineteen more checks are steps the machine refuses: a turn with the wrong
+secret, a turn to a commitment whose amounts are not the channel's, a turn
+that installs again the commitments it revokes, goes back or skips a
+commitment number, or uses a revoked `per_commitment_hash`, a turn after
+which the two commitments disagree, a close with an HTLC pending, a
+timeout before the expiry, a success spend with the wrong preimage, a
+hybrid revocation spend without the published commitment's secret, a
+fee-paying child whose wallet coin is the unspent `to_remote` output, the
+anchor's own outpoint or a coin the funding transaction spent, and a
+funding transaction that spends one coin twice, among them. One check
+records what is not refused: a closing transaction that pays the whole
+funding amount to one output.
+
+What the runs instantiate, and what they do not:
+
+| Hypothesis | Instantiated | How |
+|---|---|---|
+| `Active`, of `Run.accepted`, `Kind.paths` and `funding_paths` | Yes | `PqChain.Tx.Tests.active` proves it for the toy rule with every flag set, and `activeOff` with ECC leaves disabled. Before 2026-12-12 the toy SHRINCS scheme accepted the empty signature under the empty key, so `Active` was false of it; the scheme now refuses a signature under 49 bytes |
+| `Solvent` | Yes | Proved at each of the seven tables of the runs |
+| The channel's invariant | Yes | Every state of a run from the first state has it, and the runs are such runs (`runFrom_run`) |
+| The existence of each step | Yes, on the toy channel only | Each of the thirteen steps is taken in some run, with schemes anyone can sign under |
+| A tree's binding hypothesis, of `Kind.paths` and `funding_paths` | No | `Output.Binding` says no tagged-hash input of the tree has a second preimage. No concrete hash function meets it, since collisions exist. It is an idealisation, as in `PqChain.Props` |
+| The wallet-coin depth bound of `Run.accepted` | Yes | The toy wallet tree has two leaves |
+
+These checks show that the guards refuse something and that the listed
+hypotheses can be met. They say nothing about a real signature scheme.
 
 ### Choices where the spec is silent
 
@@ -989,15 +1024,17 @@ it settles none of these.
 | The fee of a second-level or PTLC-claim transaction | HT6, PT13: the broadcaster adds inputs | None: the one-input, one-output transaction the nodes sign, as in `PqChain.Tx` |
 | Closing with entries pending | Nothing: the closing rules do not restate BOLT 2 | `close` requires both commitments to have no entry |
 | What a turn is | The turn protocol has seven phases | `update` is one whole turn: both commitments replaced and both old ones revoked. The states inside a turn are not states here |
-| Which commitments a channel accepts | C7: the receiver computes the commitment itself | `Channel.Admits`: the commitment spends this channel's funding output and its balances and entries add up to the funding amount. Nothing else about its content is checked by the machine. `ofLedger` gives the content |
+| Which commitments a channel accepts | C7: the receiver computes the commitment itself | `Channel.Admits`: the commitment spends this channel's funding output and its balances and entries add up to the funding amount. `Mirror`: the two nodes' commitments have mirrored balances and the same entries, each offered in one and received in the other, before dust and trimming. The number advances by one and the `per_commitment_hash` is new. What the balances and entries are is not checked by the machine. `ofLedger` gives them |
+| The closing amounts | CL1 and CL3 name the leaf, and CL7 leaves the output scripts open | Not tied to the balances: `close` checks only that the outputs do not exceed the funding amount. A run can close with everything paid to one output |
+| The first commitment number | Nothing in these documents; the Go ledger starts both commitments at height 0 | 0 for both, and each `update` adds one to both |
 | The index of an output | CT3 orders the outputs | The outpoint of the output at position `i` is the transaction's id and `i` |
 | Who takes a step | The spec names the node | The step's name and documentation. The machine has no notion of a node acting, so "by the remote node" is not checked |
 
 ### Axioms of this layer
 
-`PqChain/Flow/Axioms.lean` fixes the axioms of 22 theorems: the ones the
-tables above name, and the ledger model's `conservation` as this toolchain
-checks it. Each list is a subset of Lean's three and the one `bv_decide`
+`PqChain/Flow/Axioms.lean` fixes the axioms of 31 theorems: the ones the
+tables above name, `Active` for the toy rule, and the ledger model's
+`conservation` as this toolchain checks it. Each list is a subset of Lean's three and the one `bv_decide`
 certificate inherited from btclean's CompactSize codec. This layer adds no
 axiom.
 
@@ -1013,20 +1050,38 @@ axiom.
   runs take each step on the toy channel.
 - **The chain and time.** There are no blocks and no confirmations. A step
   checks a lock against its own transaction's fields, as the script does.
-  Nothing says a revocation spend comes before the owner's delayed sweep,
-  that a timeout cannot be taken before a block height, or that two
-  transactions spending one output cannot both be published: the machine
-  spends each output once by construction.
+  Nothing says a revocation spend comes before the owner's delayed sweep
+  or that a timeout cannot be taken before a block height. No two
+  transactions of a run spend one outpoint (`Run.no_double_spend`), which
+  the machine enforces by recording every outpoint spent and refusing a
+  step that names one again. That is about the transactions of one run:
+  nothing models a conflicting transaction outside it, or which of two
+  conflicting transactions a chain would take.
+- **Wallet coins.** A wallet coin is an outpoint, an amount and a tree
+  that the action names. The machine checks that it is not spent twice
+  and is not an unspent channel output. It does not check that any
+  transaction created it, so "what wallets put in" is the sum of the
+  amounts the actions name.
 - **The network.** No message is sent, lost or reordered. The message
   flows of the funding, the turn and reconnection are not modelled here.
   The turn protocol's own models are in `docs/formal`.
 - **Both nodes' ledgers.** `ofLedger` reads one node's ledger. Nothing
   says the peer's ledger holds the same table.
-- **The current commitment is not marked.** `punish` is a step on an
-  output of any published commitment for which material makes a
-  revocation witness. For a commitment that was not revoked the statement
-  is `Unrevoked.not_revocation` of `PqChain.Props`, in its witness-content
+- **A revocation spend of a current commitment through the ECC leaf.**
+  `punish` is a step on an output of any published commitment for which
+  material makes a revocation witness. For a current commitment the
+  hybrid leaf needs a preimage of its `per_commitment_hash`, and no secret
+  the channel holds is one (`forceClose_unrevoked`). The ECC leaf needs
+  only a signature under `revocation_pubkey`, so there the machine refuses
+  the step only when the material makes no such signature. What keeps
+  that signature from being made is rule KY1 and the hardness of discrete
+  logarithms, neither modelled. `Unrevoked.not_revocation` of
+  `PqChain.Props` is the statement for that case, in its witness-content
   form.
+- **The two nodes' commitments beyond `Mirror`, and the closing amounts.**
+  The machine does not check what a commitment's balances and entries
+  are, only that the two nodes' agree and add up, and it does not tie the
+  closing transaction's outputs to the balances.
 - **Key derivation.** Rules KY1 to KY13 are not modelled. The secret of
   `update_hands_over` is tied to the hybrid revocation leaf, which checks
   it, and not to `revocation_pubkey`.

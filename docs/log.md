@@ -802,3 +802,46 @@ inside a turn, and the tie between the two nodes' ledgers, are not here.
 `PqChain/Flow/Axioms.lean` fixes 22 names. Each list is Lean's three, with
 the one `bv_decide` certificate inherited from btclean where the theorem
 mentions the rule. Nothing here says the channel is secure.
+
+## [2026-12-12] change | Review fixes to the channel's state machine in Lean
+
+An independent review of `PqChain.Flow` found four problems, fixed here.
+
+The machine could spend one outpoint twice. A fee-paying child could take
+an unspent channel output, or the anchor's own outpoint, as its wallet
+coin, and a funding transaction could spend one coin twice; the value
+identity then counted an amount twice. A state is now a phase and the
+list of outpoints spent so far, and a step is refused when two of its
+inputs name one outpoint, when an input was spent before, or when a
+wallet coin names an unspent channel output (`Move.Fresh`).
+`Run.no_double_spend` says the inputs of all the transactions of a run
+are pairwise distinct outpoints, with no hypothesis.
+
+An `update` could install again the commitments it revoked, or go back in
+commitment number, so a current commitment could be published and
+punished with a secret the channel held. `update` now requires each
+commitment number to advance by one, as the Go ledger does
+(`ErrWrongHeight`), and each new `per_commitment_hash` to be unused.
+`Run.current_unrevoked` and `forceClose_unrevoked` say no secret the
+channel holds hashes to a current commitment's `per_commitment_hash`.
+
+`Active` was false of the toy rule, because the toy SHRINCS scheme
+accepted the empty signature under the empty key. The scheme now refuses
+a signature under 49 bytes, `PqChain.Tx.Tests.active` proves `Active` for
+the toy rule with every flag set, and no earlier check changed. The
+README now lists which hypotheses the runs instantiate and says that a
+tree's binding hypothesis is not one of them.
+
+The two nodes' commitments could disagree. `fund` and `update` now
+require `Mirror`: mirrored balances and the same entries with the
+direction flipped, before dust and trimming. `mirror_ofLedger_idle`
+shows the two commitments of a ledger between turns satisfy it, from the
+ledger model's invariant. The closing amounts are still not tied to the
+balances, and the step table says so in the row, with the rule citation
+narrowed.
+
+The reviewer's counterexamples are refused steps in
+`PqChain/Flow/Tests.lean`, which now has nineteen. `make chain` exits 0
+(2208 jobs), `make check` exits 0 and `make lean` exits 0. The audit of
+`PqChain/Flow/Axioms.lean` fixes 31 names. Nothing here says the channel
+is secure.
