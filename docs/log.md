@@ -918,3 +918,28 @@ carries. No rule changed. The page adds one measurement, a run of
 15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
 is not in the repository. That the constant 15.5 ms is the stateless root is
 read from the library and was not checked against the SHRINCS specification.
+
+## [2026-12-13] change | Closing leaves near the root, as a proposal in pqsig
+
+Issue 37 proposes a layout of `pq_funding_key` in which a few closing leaves
+sit on a short chain under the root, so that a closing signature is smaller
+than a commitment signature. This change adds it to `pqsig` beside the
+balanced layout: `GenerateKeyWithClosing`, `SignClosing`, `VerifyWithClosing`,
+`VerifyClosing` and two size functions, in `pqsig/closing.go`, with tests.
+Nothing else in the repository uses it, and no rule of the spec changed:
+LF3 to LF5 still describe the reserve at the top of a balanced tree.
+
+`go.mod` now pins the SHRINCS library at `67a2cbcd1e93`, one commit above the
+head of btcd pull request 2707, which adds the typed tree layouts
+(Roasbeef/btcd pull request 40). `GenerateKey` moved to that API with no
+change in the keys it makes, which the package's existing tests check.
+
+New page `docs/wiki/concepts/closing-leaves.md`, with an entry in the index
+and in the open questions. Sizes on it are printed by the new size functions:
+at depth 20 with 8 closing leaves a commitment signature is 870 bytes and
+closing signatures run from 564 to 660, against 854 in the balanced tree. The
+saving on a cooperative close through the hybrid leaf, 145 virtual bytes, is
+arithmetic from those sizes and from appendix A's 651, and was not measured on
+a transaction. The benchmark tables in `pqsig/README.md` were taken at the
+earlier commit and were not repeated. Nothing here says a joined layout is
+secure: the SHRINCS specification prescribes only its two shapes.
