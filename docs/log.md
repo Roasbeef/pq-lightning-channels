@@ -575,3 +575,53 @@ point at the new files; anchors were checked by a script, since `make
 doc-check` does not check them. All 15 mermaid diagrams render with `mmdc`.
 The READMEs and comments under `docs/formal/` and in the code still cite old
 section numbers of `channel.md` and were not changed.
+
+## [2026-12-12] change | Seven contradictions in the spec resolved, pending review
+
+The owner asked that seven contradictions in the spec be resolved and the
+reasons written down for review. Each resolution is provisional and none is a
+ruling. [Appendix B, section 4](spec/appendix-open.md#4-resolutions-of-2026-12-12)
+has an entry for each: the contradiction, the resolution, the reasons, the
+alternatives, what changed and what undoing it takes.
+
+In short. Rules C4 and MC3 bind a stateful signature to leaf *n* and name
+rules LF7 and LF8 as the cases in which the signature is stateless. Rule BL6
+assumes a SHRINCS signature takes the sighash flags of a P-521 signature,
+which MC5 and HT6 rely on. The closing messages have their own TLV tables in
+document 2, section 4.1, with a hybrid set for each closing transaction in
+types 45 to 47 and the second session's nonces in types 48 and 62.
+`turn_unfinished` is type 74 of `channel_reestablish`, a flag with no value.
+Rule U4 cites the fragment of BOLTs pull request 867 it replaces, whose diff
+was fetched again with `gh pr diff 867 -R lightning/bolts`; pull request
+1330's diff was fetched the same way for the closing fields.
+
+Two resolutions changed sizes. A stateful SHRINCS signature of a balanced
+tree of depth d is 531 + ceil(d/8) + 16d bytes, where the design draft had
+533 + 16d: 854 at depth 20 and 644 at depth 7, where the documents had 853,
+"about 855" and 645. The formula is the one `TestSignatureSize` in `pqsig`
+checks, and one run on 2026-12-12 on an Apple M4 Max with Go 1.27.3, with a
+test that was not kept, measured 548, 564, 644, 660, 677, 789, 806 and 854
+bytes at depths 1, 2, 7, 8, 9, 16, 17 and 20. The witness tables take the
+owner's HTLC signature at depth 7, 644 bytes, where they had 565. The witness
+and transaction tables of appendix A and of the design draft were recomputed
+by a script that first reproduced every figure of the earlier tables from the
+earlier sizes; it is not in the repository. A second-level witness through
+the hybrid leaf is 1,896 bytes for HTLC-timeout and 1,970 for HTLC-success,
+and a funding spend through the hybrid leaf 2,051.
+
+The Lean package on btclean follows. Its size theorems are restated for 854
+and 644: a `commitment_signed` is 1,424 + 910 n bytes from two HTLCs on and
+holds 70, 10 with stateless HTLC signatures, and 54 PTLCs the sender offered
+(`csLen_htlcs`, `htlc_capacity`, `stateless_capacity`,
+`sender_ptlc_capacity`). `csLen_htlcs_855` and `htlc_capacity_855` are
+removed. It gains a flag value, the two hybrid closing sets, the schemas
+`ShutdownTlvs`, `ClosingCompleteTlvs` and `ClosingSigTlvs`, and the flag in
+`ChannelReestablishTlvs`, with examples and audit entries. `make chain` exits
+0, with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
+`Quot.sound`.
+
+The rule identifiers are the same 181 as before, by the script of the spec
+split, which reports fifteen more bodies as changed than it did before (BL6,
+C4, CL1, CL2, CL3, E2, HT6, KY10, LF6, LF8, MC3, MC5, ME2, SG2, U4); LF7
+changed as well and was already counted for a cross-reference. No Go code and no TLA+, P or Lean
+ledger model changed. `make check` exits 0. No mermaid diagram changed.

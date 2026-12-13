@@ -210,6 +210,15 @@ updated to match the tree.
   of the ECC half and the PQC half of `commitment_signed`, which spec
   document 2 maps to the ECC-leaf fields and the hybrid-leaf fields. The code
   was left as it is on purpose.
+- Seven contradictions inside the channel spec were resolved on 2026-12-12,
+  provisionally and pending the owner's review: [appendix B, section
+  4](../spec/appendix-open.md#4-resolutions-of-2026-12-12) of the spec records
+  each with its reasons. One of them leaves a question open: rule KY10 sizes
+  the owner's HTLC key for both nodes' `max_accepted_htlcs`, which at 114
+  each is 228 leaves and depth 8, while the size tables take depth 7, which
+  holds 128 and covers the 70 HTLCs that fit one message. Which the tables
+  should use follows the HTLC limit, tracked in
+  [#20](https://github.com/Roasbeef/pq-lightning-channels/issues/20).
 - The Delving topic is recorded as read "as of 2026-12-08 00:47 UTC" in a
   document dated 2026-12-07. Presumably a UTC time against a local date; the
   repository does not say.

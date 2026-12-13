@@ -152,6 +152,16 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 
 ## Open points
 
+Seven contradictions in the spec were resolved on 2026-12-12 and await the
+owner's review: [appendix B, section
+4](spec/appendix-open.md#4-resolutions-of-2026-12-12) gives each resolution,
+its reasons, the alternatives and what undoing it takes. They are not
+rulings. They cover the leaf rule against stateless signing, the sighash
+flags of SHRINCS signatures, the fields of the closing messages, the size of
+a stateful signature (854 bytes at depth 20, 644 at depth 7), the depth of
+the owner's HTLC key, the type of `turn_unfinished` and a citation in rule
+U4.
+
 Every open question is on [wiki/open-questions.md](wiki/open-questions.md),
 with what it blocks and the issue that tracks it (issues 1 to 22, 24 and 26; issue 23
 is closed and has no entry, and 25 is a pull request). The ones
