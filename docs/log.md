@@ -905,3 +905,16 @@ exits 0 with the three counts above for the good configurations and
 16,515,010 for `Safety`, and `make pmodel` exits 0 with 0 bugs in 2,000 schedules of each honest case
 and every mutant caught. Nothing here says the
 channel or the base layer is secure.
+
+## [2026-12-13] change | A wiki page on keys, their derivation and what is exchanged
+
+New page `docs/wiki/concepts/keys-per-state.md`, linked from the overview and
+the index. It gathers rules KY1 to KY13 and the message requirements of
+document 2 into one account: the fixed keys sent at open, the four values an
+owner sends for each of its commitments, the two per-commitment SHRINCS HTLC
+keys and why their derivations differ, and a table of what each message
+carries. No rule changed. The page adds one measurement, a run of
+`pqsig.GenerateKey` on 2026-12-13 on an Apple M4 Max with `GOMAXPROCS` 1:
+15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
+is not in the repository. That the constant 15.5 ms is the stateless root is
+read from the library and was not checked against the SHRINCS specification.
