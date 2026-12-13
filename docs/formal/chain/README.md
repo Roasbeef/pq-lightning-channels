@@ -358,8 +358,11 @@ it) and `htlcTree_mem_proofs_iff_spec` (each leaf has the same proof in
 both). The order of the leaves in the tree is the block's, so the index of
 a leaf moved: in each half the revocation leaf is first, then the timeout
 leaf, then the success or claim leaf. `secondLevelLeaf`, `ptlcClaimTx` and
-the tests name leaves by index and were changed to match, and
-`htlcTree_proofs` lists the proof lengths in the new order.
+the tests name leaves by index and were changed to match. `htlcTree_proofs`
+lists the proof lengths in the new order, and `offeredHtlc_leaf` and
+`offeredPtlc_leaf` of `Props/Built.lean` are stated at the new indices: the
+two-key leaves of an offered HTLC at 1 and 4, the claim leaves of an
+offered PTLC at 2 and 5.
 
 The key types are btclean's: `P521Key`, `ShrincsKey`, `Hash256` and
 `LockValue`. The package's `PqKey`, `Digest` and `LockTime` are now

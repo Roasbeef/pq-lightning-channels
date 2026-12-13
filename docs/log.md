@@ -700,3 +700,46 @@ that `Output.Binding` is strictly false of a 256-bit hash and stands for
 `make chain` exits 0 and `make check` exits 0. The audit fixes the axioms of
 89 names: Lean's three and the one `bv_decide` certificate inherited from
 btclean.
+
+## [2026-12-12] change | The output trees as merkleroot blocks
+
+The Lean package on btclean now writes every output tree in btclean's
+surface syntax for a base-layer output, the `merkleroot` command, which
+btclean merged in pull request 60. The pin moved to
+`bb31a2a2dfe7d7f73dbbe341cc937ac28e31d2cb`. `PqChain/Script/Trees.lean` is
+seven blocks: `funding`, `toLocal` and `offeredHtlc` are btclean's, used by
+import, and `toRemote`, `receivedHtlc`, `offeredPtlc` and `receivedPtlc`
+are the package's, with the specification's leaf names. The second-level
+output is the `toLocal` block and the PTLC-claim output the `toRemote`
+block. The scripts of each block's leaves are printed by `#script` and
+checked by `#guard_msgs`.
+
+The received success leaves use a hash check that btclean's `sha256` word
+does not produce when it is not last (btclean issue 61). The package's own
+fragment became a word of the vocabulary, `sha256EqualVerify`, so no tree
+was left in core form.
+
+The new module `PqChain/Script/Core.lean` applies the blocks to the key
+records and keeps every earlier name, each with a lemma by `rfl` that it is
+the term in core constructors the package had, so no script changed and
+every theorem of `Script`, `Tx` and `Props` is stated as before, with four
+exceptions that follow from one change. A six-leaf block builds
+`branch(revoke, branch(timeout, success))` in each half where the earlier
+term was `branch(branch(timeout, success), revoke)`. Two new theorems,
+`htlcTree_root_eq_spec` and `htlcTree_mem_proofs_iff_spec`, show the root
+and each leaf's proof are those of the earlier shape. The order of the
+leaves in the tree is the block's, so `htlcTree_proofs`, `offeredHtlc_leaf`
+and `offeredPtlc_leaf` are stated in the new order, and `secondLevelLeaf`,
+`ptlcClaimTx` and the tests name the leaves by their new indices.
+
+The key types are btclean's `P521Key`, `ShrincsKey`, `Hash256` and
+`LockValue`. `PqKey`, `Digest` and `LockTime` are abbreviations, used only
+in `PqChain.Props`.
+
+`make chain` exits 0 (2192 jobs) and `make check` exits 0. The audit of
+`PqChain/Script/Axioms.lean` fixes 135 names, 50 of them new: the four
+blocks, their generated theorems, the new word and the lemmas of
+`Core.lean`. Each list is Lean's three, with the one `bv_decide`
+certificate inherited from btclean where the theorem mentions the rule.
+The theorems the command generates for each block are not yet used by the
+package's own spend theorems. Nothing here says the channel is secure.

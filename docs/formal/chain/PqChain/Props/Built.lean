@@ -108,27 +108,27 @@ theorem assemble_spends {version lockTime : UInt32} {plans : List InputPlan}
 
 variable {k : CommitKeys} {hash : Digest} {rule : Rule} {l : Leaf} {proof : List UInt8}
 
-/-- The two-key leaves of an offered HTLC output are at indices 0 and 3 of
-its proofs. -/
+/-- The two-key leaves of an offered HTLC output are at indices 1 and 4 of
+its proofs: the revocation leaf of each half is first. -/
 theorem offeredHtlc_leaf {hybrid : Bool}
-    (h : ((k.offeredHtlc hash).proofs rule)[if hybrid then 3 else 0]? = some (l, proof)) :
+    (h : ((k.offeredHtlc hash).proofs rule)[if hybrid then 4 else 1]? = some (l, proof)) :
     l = if hybrid then k.timeoutHybrid else k.timeoutEcc := by
   cases hybrid <;>
-    simp [CommitKeys.offeredHtlc, htlcTree, Output.proofs, TapTree.paths] at h <;> simp [h.1]
+    simp [CommitKeys.offeredHtlc_eq_htlcTree, htlcTree, Output.proofs, TapTree.paths] at h <;> simp [h.1]
 
-/-- The claim leaves of an offered PTLC output are at indices 1 and 4 of
+/-- The claim leaves of an offered PTLC output are at indices 2 and 5 of
 its proofs. -/
 theorem offeredPtlc_leaf {hybrid : Bool}
-    (h : (k.offeredPtlc.proofs rule)[if hybrid then 4 else 1]? = some (l, proof)) :
+    (h : (k.offeredPtlc.proofs rule)[if hybrid then 5 else 2]? = some (l, proof)) :
     l = if hybrid then k.claimHybrid else k.claimEcc := by
   cases hybrid <;>
-    simp [CommitKeys.offeredPtlc, htlcTree, Output.proofs, TapTree.paths] at h <;> simp [h.1]
+    simp [CommitKeys.offeredPtlc_eq_htlcTree, htlcTree, Output.proofs, TapTree.paths] at h <;> simp [h.1]
 
 /-- The delay leaves of `to_local` are at indices 0 and 2 of its proofs. -/
 theorem toLocal_leaf {hybrid : Bool}
     (h : (k.toLocalOutput.proofs rule)[if hybrid then 2 else 0]? = some (l, proof)) :
     l = if hybrid then k.toLocal.delayHybrid else k.toLocal.delayEcc := by
   cases hybrid <;>
-    simp [LeanScript.Examples.ToLocal.output, Output.proofs, TapTree.paths] at h <;> simp [h.1]
+    simp [CommitKeys.toLocalOutput_eq_core, Output.proofs, TapTree.paths] at h <;> simp [h.1]
 
 end PqChain.Props
