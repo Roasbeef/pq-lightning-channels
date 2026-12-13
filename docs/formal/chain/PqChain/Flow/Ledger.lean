@@ -73,8 +73,8 @@ import PqChannels.Ledger.Amounts
     digest determines the transactions `commitmentOf` builds is not
     stated: the digest has no amounts either.
   * **A step of the ledger.** `PqChain/Flow/Tests.lean` advances a table
-    with the ledger model's own `Table.apply`, the function the Go
-    `Sign` and `receiveCommitSig` use. The ledger's turn phases are not
+    with the ledger model's own `Table.apply`, the model of the Go
+    ledger's `Table.apply`. The ledger's turn phases are not
     tied to the `update` step, which stands for one whole turn.
 -/
 

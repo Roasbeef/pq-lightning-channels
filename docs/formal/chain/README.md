@@ -13,7 +13,10 @@ sections before it are about `PqChain.Wire`.
 
 It is separate from the other Lean project, [`../lean`](../lean/README.md),
 which models the leaf-reuse rule and the ledger, has no dependency, and uses a
-different toolchain. Neither imports the other.
+different toolchain. That project imports nothing from this one. Since
+2026-12-12 this one builds the ledger model's modules from their sources in
+`../lean`, under its own toolchain, for `PqChain.Flow`: see [the channel as a
+state machine](#the-channel-as-a-state-machine).
 
 Nothing here is about the channel type's security, and nothing here proves it
 secure. The theorems are about encodings: that a decoder accepts exactly the
@@ -53,16 +56,17 @@ seconds of wall time.
 
 ## Layout
 
-The package is laid out for the work still to come. `PqChain.Wire`,
-`PqChain.Script` and `PqChain.Tx` exist; `PqChain.Flow` is reserved, and no
-file has been made for it.
+The package has five layers. `PqChain.Flow` was reserved for the message
+flows. It holds the channel's life as a state machine instead, and the
+message flows are still not modelled.
 
 | Namespace | What it holds | State |
 |---|---|---|
 | `PqChain.Wire` | Message fields as codecs, and the size of `commitment_signed`. | This change. |
 | `PqChain.Script` | The output trees of the channel spec, sections 6, 7, 8 and 19, in LeanScript. | Stated, with spend theorems and sizes. See [the section below](#the-output-trees-and-the-transactions). |
 | `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Stated as functions, with acceptance theorems and sizes. See the section below. |
-| `PqChain.Flow` | The message flows of the funding, the turn and reconnection. | Not started. |
+| `PqChain.Props` | What every accepted spend of each output contains. | Stated. See [the channel's on-chain properties](#the-channels-on-chain-properties). |
+| `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
 
 | File | What it holds |
 |---|---|
@@ -547,7 +551,7 @@ it. No proof in this package uses `bv_decide`, and the package adds no axiom.
 
 ### What is not done
 
-The message flows (`PqChain.Flow`). The point lock of a PTLC and the adaptor
+The message flows. The point lock of a PTLC and the adaptor
 signature scheme. MuSig2: the aggregate key is one P-521 key. The fee and
 relay rules of version 3 transactions, including the 1,000 virtual byte limit
 on the child. The inputs a broadcaster adds to a second-level or PTLC-claim
@@ -763,8 +767,9 @@ definitions of this layer. Each list is a subset of Lean's three and the one
   `ptlcClaimTx_accepted` gives acceptance of a built transaction, but the
   two are not joined.
 - **The funding output and the message flows.** No property of the funding
-  output, the closing transaction or the anchor is stated here, and nothing
-  is said about the order of messages.
+  output, the closing transaction or the anchor is stated in this layer, and
+  nothing is said about the order of messages. `PqChain.Flow` adds the
+  paths of the funding output (`funding_paths`).
 
 ### What the properties showed about the specification
 
@@ -804,3 +809,227 @@ definitions of this layer. Each list is a subset of Lean's three and the one
   `i` and output `i` of any transaction with the same version and lock
   time. This is the intended behaviour (HT6) and `sigMessage_singleAcp_eq`
   states it exactly.
+
+## The channel as a state machine
+
+Added on 2026-12-12. `PqChain.Flow` is the layer above the transactions and
+the properties. It gives the channel's life as one state machine: a channel
+is opened, updated, and then closed cooperatively or by one node publishing
+a commitment, whose outputs are then spent one by one. Every step that puts
+a transaction on chain is labelled by the function of `PqChain.Tx` that
+builds it. The commitments the machine holds can be derived from the ledger
+model of [`../lean`](../lean/README.md), which this layer imports.
+
+**Nothing here says the channel is secure.** The machine is a model of what
+the specification has the two nodes do. It has no model of what a party
+knows, no assumption that a signature cannot be forged, and no network or
+timing adversary. A step takes its signatures and secrets as material, and
+nothing says who can produce them. The base layer is a proposal with no BIP
+text.
+
+The file to read is
+[`PqChain/Flow/Machine.lean`](PqChain/Flow/Machine.lean). It holds the
+states, every step with its transaction and the rule of the specification
+it implements, and nothing else. `fire rule s a` is the transition table: the
+move of action `a` from state `s`, or `none` when `a` is not a step from
+`s`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> unfunded
+    unfunded --> funded: fund
+    funded --> funded: update
+    funded --> closed: close
+    funded --> published: forceClose
+    funded --> published: publishRevoked
+    published --> published: sweepLocal, sweepRemote, secondLevel, remoteSuccess, remoteTimeout, ptlcClaim, punish, bump
+    closed --> [*]
+    published --> [*]: no output left
+```
+
+| Step | From | Transaction | To | Rule |
+|---|---|---|---|---|
+| `fund` | `unfunded` | `fundingTx` | `funded` | FO6, MF1 |
+| `update` | `funded` | none: both commitments are replaced off chain, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, C7, R1 to R3, MV1, MV3 |
+| `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending | `closed` | CL1, CL3 |
+| `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
+| `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
+| `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay` | `published` | CT6, HT5 |
+| `sweepRemote` | `published` | `toRemoteSweep` of a `to_remote` or PTLC-claim output, by the remote node | `published` | CT7, PT12 |
+| `secondLevel` | `published` | `secondLevelTx` of an HTLC or PTLC output, by the owner. Creates a second-level output | `published` | HT4 to HT6, PT11 |
+| `remoteSuccess` | `published` | `spendTx` of an offered HTLC output with the preimage, by the remote node | `published` | HT1 |
+| `remoteTimeout` | `published` | `spendTx` of a received HTLC or PTLC output after `cltv_expiry`, by the remote node | `published` | HT2, PT10 |
+| `ptlcClaim` | `published` | `ptlcClaimTx` of an offered PTLC output, by the remote node. Creates a PTLC-claim output | `published` | PT12, PT13 |
+| `punish` | `published` | `spendTx` of a `to_local`, second-level, HTLC or PTLC output through a revocation leaf, by the remote node | `published` | FC6 |
+| `bump` | `published` | `feeChild`, which spends the anchor and a wallet coin | `published` | FC3, CT9 |
+
+A `funded` state holds the funding outpoint, keys and amount, each node's
+current commitment, and every revoked commitment with the secret its owner
+handed over. A `published` state holds the channel outputs no step has
+spent yet, each with its outpoint and what it is: the kind of tree, its
+keys and its amount. `published []` is the resolved channel.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Flow/Machine.lean` | The states, the actions, each step as a function, the transition table `fire`, runs, and `runFrom`, which runs a list of actions. |
+| `PqChain/Flow/Commit.lean` | What the outputs of a commitment transaction are and what they add up to. |
+| `PqChain/Flow/Sound.lean` | The channel's invariant, and what every step satisfies (`Sound`), proved step by step. |
+| `PqChain/Flow/Run.lean` | The theorems about runs: acceptance, value and lineage. |
+| `PqChain/Flow/Resolution.lean` | The path each step takes, the paths of any accepted spend of a channel output, and the revocation hand-off. |
+| `PqChain/Flow/Ledger.lean` | The commitment of a ledger state, and its theorems. |
+| `PqChain/Flow/Tests.lean` | Four runs on the toy channel, and steps the machine refuses. |
+| `PqChain/Flow/Axioms.lean` | The axiom audit of this layer. |
+
+### The theorems
+
+Two kinds of statement are kept apart. A statement about a step is about
+the witness the builder made, and its only hypothesis is that the step
+exists. A statement about any witness holds whoever built the witness, and
+takes the hypotheses of `PqChain.Props`: the tree's binding hypothesis and
+`Active`.
+
+The channel's invariant, `Channel.Wf`, says that both current commitments
+and every revoked one spend this channel's funding output and add up to its
+amount, and that each revoked commitment's secret hashes to its
+`per_commitment_hash`. `unfunded` satisfies it and every step keeps it
+(`fire_wf`), so no theorem about a run from `unfunded` takes it as a
+hypothesis.
+
+| Statement | Theorem | Hypotheses | What a reader must add |
+|---|---|---|---|
+| **Acceptance, and the outputs line up.** In a run from `unfunded`, take a step with a transaction and a channel output it spends at input `i`. An earlier step's transaction created that output: input `i` names its txid and an index, and at that index it pays the output's amount to the output's tree. The base-layer rule accepts the witness of input `i` for that tree's root | `Run.accepted`, from `fire_sound_wf` | For the acceptance, `Active`, and that the tree of the wallet coin of a `bump` step is within the proof depth. The step must exist | That the step can be taken: someone holds the material. The acceptance is of the builder's witness. The consensus rule is btclean's `verifyScript`, which the runs evaluate and the theorem does not mention |
+| **No step creates value.** For every step, what it spends is what it creates, pays out and leaves as fee. Along a run, what the unspent outputs held at the start and what wallets added is what the unspent outputs hold at the end, what was paid out and what was left as fee | `Sound.value`, `Run.value` | The first state satisfies the invariant | Nothing: it is arithmetic on the amounts of the built transactions. It does not say which node is paid |
+| **A whole life creates no value.** In a run from `unfunded` to `closed` or to `published []`, what wallets put in is what was paid out and what was left as fee | `Run.whole` | none | The same |
+| **The outputs of a commitment transaction** are `to_local` and `to_remote` when at or above the dust limit, one output for each entry at or above it, and the anchor. With the fee they add up to the two balances and the entries | `Commitment.mem_outputs_iff`, `Commitment.outSum_outputs` | none | Nothing. The fee is defined by this model: see the choices below |
+| **Lineage.** In every state a run from `unfunded` reaches, each unspent channel output is an output of a transaction of the run, at the outpoint the state names, with the amount and tree the state names | `Run.lineage` | none | That the transactions of the run are on chain and no other transaction spent the output: there is no chain here |
+| **What any accepted spend of a channel output contains.** A witness the rule accepts for a channel output's tree is on one of that output's paths: `Funding` for the funding output, and the paths of `PqChain.Props` for the rest | `Kind.paths`, `funding_paths` | binding, `Active` | What `PqChain.Props` says for the path at hand: see [the summary of the properties](#summary-of-the-properties). With `Run.lineage`, this is what a reader can conclude about any accepted transaction that spends an output of a run |
+| **Each resolution step takes the path it is for.** The witness of `sweepLocal` is `Delayed`, of `sweepRemote` is `Payment`, of `secondLevel` is `TwoKey` or, for a received HTLC, `OwnerSuccess`, of `remoteSuccess` is `RemoteSuccess`, of `remoteTimeout` is `RemoteTimeout`, of `ptlcClaim` is `Claim`, and of `punish` is `Revocation` | `fire_path` | The step exists | What a witness on the path must contain is `PqChain.Props`: `toLocal_delay`, `Revocation.p521`, `offeredHtlc_preimage`, `receivedHtlc_expiry`, `TwoKey.presigned`, `offeredPtlc_claim_reveals` and the rest. No theorem says a step exists for each output |
+| **The revocation hand-off, as data.** After `update` the channel holds, for each of the two commitments the step revoked, a secret that hashes to that commitment's `per_commitment_hash` | `update_hands_over` | The step exists | That the other node did not have the secret before and nobody else has it: there is no model of knowledge |
+| **A published revoked commitment is one whose secret the channel holds.** After `publishRevoked n`, every output with revocation leaves has the `per_commitment_hash` of the `n`th revoked commitment's secret | `publishRevoked_secret` | The channel's invariant, which every state of a run from `unfunded` has | The same |
+| **What a revocation step's witness needs.** The witness of a `punish` step has an item that verifies under `revocation_pubkey`, and through the hybrid leaf a preimage of `per_commitment_hash` | `punish_needs`, by `Revocation.p521` | The step exists | The key derivation of rule KY1, which is not modelled: nothing here says the signature under `revocation_pubkey` can be made from the secret. The hybrid leaf checks the secret itself |
+
+### The ledger
+
+The turn protocol's state is the ledger of
+[`../lean`](../lean/README.md), a model of the Go package `ledger` checked
+against calls recorded from the Go code. `PqChain/Flow/Ledger.lean` imports
+`PqChannels.Ledger.Amounts` and copies nothing.
+
+**How it is imported.** The two packages pin different toolchains: this one
+Lean 4.34.1, which btclean pins, and `../lean` Lean 4.36.0. The ledger
+model has no dependency and its modules compile unchanged under 4.34.1, so
+this package's `lakefile.toml` declares a second library, `PqChannels`,
+whose sources are in `../lean`. Its build products go to this package's
+`.lake` directory. Nothing under `../lean` changed, `make lean` builds that
+package as before under its own toolchain, and the Go vectors are checked
+there, not here. If a later change to the ledger model uses something Lean
+4.34.1 does not have, `make chain` fails, and the fix is to move btclean's
+pin.
+
+**What the ledger does not hold.** A ledger commitment is a height and a
+table of entries with a status and a lock kind. The Go ledger holds no
+amounts, payment hashes or expiries. The Lean model's `Funding` adds
+amounts and proves conservation for them. So `commitmentOf` takes, beside
+the ledger commitment, `Terms` (the model's `Funding` in satoshis, and each
+entry's payment hash and `cltv_expiry`), `Params` (the funding outpoint,
+keys and amount, the dust limits and the obscuring factor) and the
+commitment's keys. `ofLedger` picks the node's own commitment or its
+peer's from a ledger.
+
+| Statement | Theorem | Hypotheses | What a reader must add |
+|---|---|---|---|
+| The commitment's entries are exactly the table's live entries, each with the model's amount, the ledger's lock kind, its expiry, and offered exactly when its offerer is the owner | `mem_entries_iff`, `entryOf` | none | That the terms are the ones the two nodes agreed on: the ledger does not hold them |
+| The outputs of the commitment transaction are `to_local` with the owner's ledger balance and `to_remote` with the other party's, each when at or above the dust limit, each live entry at or above it, and the anchor | `outputs_iff` | none | The same |
+| The commitment number read back from the built transaction's sequence and lock time is the ledger's height | `commitmentNumber_tx` | The height and the obscuring factor are below `2 ^ 48` | Nothing |
+| The balances and entries of the commitment add up to the funding amount, and so do the outputs of the transaction with its fee | `total_commitmentOf`, `outputs_conserved`, from the ledger model's `conservation` | `Solvent`: neither ledger balance is negative, and the opening balances add up to the funding amount | A reason no balance is negative. No ledger rule gives one: the ledger model proves a negative balance reachable (`negative_balance_reachable`). BOLT 2's reserve and balance checks would, and the turn protocol leaves amounts out |
+| The commitment passes the guard of the `fund` and `update` steps | `admits_commitmentOf` | `Solvent`, and the channel is the one the parameters describe | The same |
+
+### The runs on the toy channel
+
+`PqChain/Flow/Tests.lean` runs the machine with the toy schemes of
+`PqChain/Tx/Tests.lean`, under which anyone can sign. Each run is taken
+through ECC leaves and through hybrid leaves with stateful SHRINCS
+signatures. Every commitment of the runs is `ofLedger` of a ledger whose
+table the ledger model's own `Table.apply` produced.
+
+| Run | Steps | Transactions |
+|---|---|---|
+| A cooperative life | `fund`, an `update` that adds an HTLC, one that adds a PTLC, one that fulfils both, `close` | 2 |
+| The opener closes unilaterally | `fund`, four `update`s to five pending entries, `forceClose`, then `bump`, `remoteTimeout`, `secondLevel`, `ptlcClaim`, `remoteSuccess`, `sweepRemote`, `sweepLocal`, and the sweeps of the second-level and PTLC-claim outputs | 11 |
+| The acceptor closes unilaterally | The same entries seen from the other side: `secondLevel` as HTLC-timeout and as HTLC-success, `ptlcClaim`, `remoteTimeout` of a PTLC, and five sweeps | 12 |
+| A revoked commitment is published | One more `update`, `publishRevoked`, then `bump`, `sweepRemote` and five `punish` steps, one of them on the output of the owner's second-level transaction | 10 |
+
+Each run is checked to end in `closed` or `published []`, and to be an
+instance of the theorems: every input of every transaction is accepted by
+`verifyScript` with every flag set, every spent output is an output of an
+earlier transaction of the run at the outpoint named, and the amounts
+balance. `Solvent` is proved at each table of the runs. Ten more checks
+are steps the machine refuses: a turn with the wrong secret, a turn to a
+commitment whose amounts are not the channel's, a close with an HTLC
+pending, a timeout before the expiry, a success spend with the wrong
+preimage, and a hybrid revocation spend without the published commitment's
+secret, among them.
+
+These checks show that the hypotheses of the theorems can be met and that
+the guards refuse something. They say nothing about a real signature
+scheme.
+
+### Choices where the spec is silent
+
+The Go code of this repository builds no transaction (`docs/next.md`), so
+it settles none of these.
+
+| Where | What the spec says | What is modelled |
+|---|---|---|
+| Version, lock time and sequence of the funding, closing and sweep transactions | Nothing | Fields of the action, as they are parameters of the builders. The runs use version 2, lock time 0 and sequence `0xfffffffd`, and for a timeout the lock time `cltv_expiry` with sequence 0 |
+| The fee of a commitment transaction | CT1: it "pays zero fee" | `Commitment.fee`: a balance below the dust limit, which has no output, and the trimmed amounts beyond the anchor's cap of 240. It is zero when no balance is dust and at most 240 satoshis are trimmed |
+| The fee of every other transaction | Nothing | What the transaction's inputs hold beyond its outputs. A step's guard only refuses outputs that exceed the inputs |
+| The fee of a second-level or PTLC-claim transaction | HT6, PT13: the broadcaster adds inputs | None: the one-input, one-output transaction the nodes sign, as in `PqChain.Tx` |
+| Closing with entries pending | Nothing: the closing rules do not restate BOLT 2 | `close` requires both commitments to have no entry |
+| What a turn is | The turn protocol has seven phases | `update` is one whole turn: both commitments replaced and both old ones revoked. The states inside a turn are not states here |
+| Which commitments a channel accepts | C7: the receiver computes the commitment itself | `Channel.Admits`: the commitment spends this channel's funding output and its balances and entries add up to the funding amount. Nothing else about its content is checked by the machine. `ofLedger` gives the content |
+| The index of an output | CT3 orders the outputs | The outpoint of the output at position `i` is the transaction's id and `i` |
+| Who takes a step | The spec names the node | The step's name and documentation. The machine has no notion of a node acting, so "by the remote node" is not checked |
+
+### Axioms of this layer
+
+`PqChain/Flow/Axioms.lean` fixes the axioms of 22 theorems: the ones the
+tables above name, and the ledger model's `conservation` as this toolchain
+checks it. Each list is a subset of Lean's three and the one `bv_decide`
+certificate inherited from btclean's CompactSize codec. This layer adds no
+axiom.
+
+### What this layer does not do
+
+- **Knowledge and forgery.** There is no model of what a party knows, and
+  no assumption that a signature cannot be forged. No theorem says "only
+  this node can take this step".
+- **Existence of a step.** No theorem says that from a published
+  commitment each output has a step that spends it. A step exists when
+  material makes a witness the rule accepts, and who has that material is
+  not modelled. `fire_path` says what a step is when it exists, and the
+  runs take each step on the toy channel.
+- **The chain and time.** There are no blocks and no confirmations. A step
+  checks a lock against its own transaction's fields, as the script does.
+  Nothing says a revocation spend comes before the owner's delayed sweep,
+  that a timeout cannot be taken before a block height, or that two
+  transactions spending one output cannot both be published: the machine
+  spends each output once by construction.
+- **The network.** No message is sent, lost or reordered. The message
+  flows of the funding, the turn and reconnection are not modelled here.
+  The turn protocol's own models are in `docs/formal`.
+- **Both nodes' ledgers.** `ofLedger` reads one node's ledger. Nothing
+  says the peer's ledger holds the same table.
+- **The current commitment is not marked.** `punish` is a step on an
+  output of any published commitment for which material makes a
+  revocation witness. For a commitment that was not revoked the statement
+  is `Unrevoked.not_revocation` of `PqChain.Props`, in its witness-content
+  form.
+- **Key derivation.** Rules KY1 to KY13 are not modelled. The secret of
+  `update_hands_over` is tied to the hybrid revocation leaf, which checks
+  it, and not to `revocation_pubkey`.
+- **Millisatoshis, reserves and fee rates.** Amounts are whole satoshis,
+  and there is no channel reserve, no `feerate_per_kw` and no fee
+  negotiation.

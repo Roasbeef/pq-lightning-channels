@@ -743,3 +743,62 @@ blocks, their generated theorems, the new word and the lemmas of
 certificate inherited from btclean where the theorem mentions the rule.
 The theorems the command generates for each block are not yet used by the
 package's own spend theorems. Nothing here says the channel is secure.
+
+## [2026-12-12] change | The channel as a state machine in Lean
+
+The Lean package on btclean has a fifth layer, `PqChain.Flow`: the
+channel's life as a state machine. Its states are `unfunded`, `funded`,
+`closed` and `published`, and its thirteen steps are `fund`, `update`,
+`close`, `forceClose`, `publishRevoked`, `sweepLocal`, `sweepRemote`,
+`secondLevel`, `remoteSuccess`, `remoteTimeout`, `ptlcClaim`, `punish` and
+`bump`. Every step that publishes a transaction is labelled by the function
+of `PqChain.Tx` that builds it. `PqChain/Flow/Machine.lean` is the file to
+read.
+
+Proved, for every run from `unfunded`: each transaction's inputs name
+outputs that an earlier transaction of the run created, with the same tree
+and amount, and the base-layer rule accepts the built witness
+(`Run.accepted`); no step creates value, and a whole life from funding to
+a closed or resolved channel balances (`Run.value`, `Run.whole`); every
+unspent output is an output of a transaction of the run (`Run.lineage`).
+Each resolution step's witness takes the path of `PqChain.Props` the step
+is for (`fire_path`), and any accepted spend of a channel output is on one
+of that output's paths (`Kind.paths`, with `funding_paths` for the funding
+output, which `PqChain.Props` did not cover). The revocation hand-off is
+stated as data (`update_hands_over`, `publishRevoked_secret`,
+`punish_needs`).
+
+The layer imports the ledger model of `docs/formal/lean`. That package
+pins Lean 4.36.0 and this one Lean 4.34.1, btclean's pin, so
+`docs/formal/chain/lakefile.toml` declares a second library whose sources
+are the ledger model's, which compile unchanged under 4.34.1. Nothing
+under `docs/formal/lean` changed. `ofLedger` gives each party's commitment
+from a ledger, with the amounts, payment hashes and expiries the Go ledger
+does not hold taken as terms. The outputs of the commitment transaction
+are the ledger's balances and live entries (`outputs_iff`), the commitment
+number in the transaction is the ledger's height (`commitmentNumber_tx`),
+and the outputs and the fee add up to the funding amount
+(`outputs_conserved`) under the hypothesis that no balance is negative,
+which no ledger rule gives.
+
+Four runs on the toy channel are `#guard`s, through ECC leaves and through
+hybrid leaves: a cooperative life, a unilateral close by each node with
+every output resolved, and a revoked commitment published and punished.
+Ten more checks are steps the machine refuses.
+
+Choices where the specification is silent, recorded in the README: the
+version, lock time and sequence of the funding, closing and sweep
+transactions stay fields of the action, since the Go code builds no
+transaction; the fee of a commitment transaction is a dust balance and the
+trimmed amounts beyond the anchor's cap; `close` requires that no entry is
+pending; `update` is one whole turn.
+
+Not done: no model of what a party knows, no unforgeability, no chain, no
+time and no network. No theorem says a step exists for each output of a
+published commitment. The message flows are not modelled. The states
+inside a turn, and the tie between the two nodes' ledgers, are not here.
+
+`make chain` exits 0 (2208 jobs) and `make check` exits 0. The audit of
+`PqChain/Flow/Axioms.lean` fixes 22 names. Each list is Lean's three, with
+the one `bv_decide` certificate inherited from btclean where the theorem
+mentions the rule. Nothing here says the channel is secure.
