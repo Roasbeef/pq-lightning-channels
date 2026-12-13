@@ -10,3 +10,11 @@ rev = "bb31a2a2dfe7d7f73dbbe341cc937ac28e31d2cb"
 
 [[lean_lib]]
 name = "PqChain"
+
+# The ledger model of ../lean, built here under this package's toolchain so
+# that PqChain.Flow can import it. Its sources stay in ../lean and its build
+# products go to this package's .lake directory. See README.md, "The channel
+# as a state machine".
+[[lean_lib]]
+name = "PqChannels"
+srcDir = "../lean"

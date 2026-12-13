@@ -52,9 +52,13 @@ def shrincsLen : List UInt8 → Nat
 /-- A toy SHRINCS signature. -/
 def toyShrincs (key msg : List UInt8) : List UInt8 := stream key msg (shrincsLen key)
 
-/-- The toy verification parameters. -/
+/-- The toy verification parameters. A SHRINCS signature under 49 bytes is
+refused, as every real one is longer, so that the rule satisfies the
+spend theorems' standing hypothesis (`active`). A toy signature under a
+48-byte key is at least 548 bytes, so the check refuses none of them. -/
 def schemes : SigSchemes :=
-  ⟨fun key msg sig => sig == toy521 key msg, fun key msg sig => sig == toyShrincs key msg⟩
+  ⟨fun key msg sig => sig == toy521 key msg,
+    fun key msg sig => decide (49 ≤ sig.length) && sig == toyShrincs key msg⟩
 
 /-- A rule with witness version 2 and two arbitrary leaf versions. -/
 def rule : Rule where
@@ -69,6 +73,20 @@ def rule : Rule where
 
 /-- The same rule with ECC leaves disabled. -/
 def ruleOff : Rule := rule.disableEcc
+
+/-- **The standing hypothesis of the spend theorems holds of the toy
+rule** with every flag set: both lock-time opcodes are active, and every
+SHRINCS signature the toy scheme accepts is at least 49 bytes. -/
+theorem active : Active rule Flags.all :=
+  ⟨rfl, rfl, fun _ _ _ h => by
+    simp only [rule, schemes, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.1⟩
+
+/-- The same, with ECC leaves disabled. -/
+theorem activeOff : Active ruleOff Flags.all :=
+  ⟨rfl, rfl, fun _ _ _ h => by
+    simp only [ruleOff, Rule.disableEcc, rule, schemes, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.1⟩
 
 /-- `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. -/
 def singleAcp : UInt8 := 0x83
