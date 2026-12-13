@@ -84,7 +84,7 @@ theorem ecc_leaf_rejected (hdis : rule.eccDisabled = true) (hdepth : d.tree.dept
 
 /-- The `to_local` tree is within the proof depth. -/
 theorem toLocalOutput_depth (k : CommitKeys) : k.toLocalOutput.tree.depth ≤ 128 := by
-  simp [LeanScript.Examples.ToLocal.output, TapTree.depth]
+  exact (Output.depth_ofBranches_le _ _ _).trans (by decide)
 
 /-- **No ECC spend of `to_local` or of a second-level output** once ECC
 leaves are disabled. -/

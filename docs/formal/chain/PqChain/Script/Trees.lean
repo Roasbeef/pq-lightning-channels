@@ -40,16 +40,16 @@ namespace FundingKeys
 variable (f : FundingKeys)
 
 /-- `funding_ecc` (FO3). -/
-abbrev ecc : Leaf := LeanScript.Examples.fundingEcc f.pAgg.1 f.pAgg.2
+abbrev ecc : Leaf := LeanScript.Examples.fundingEcc f.pAgg f.pq1 f.pq2
 
 /-- `funding_hybrid` (FO3). -/
 abbrev hybrid : Leaf :=
-  LeanScript.Examples.fundingHybrid f.pAgg.1 f.pq1.1 f.pq2.1 f.pAgg.2 f.pq1.2 f.pq2.2
+  LeanScript.Examples.fundingHybrid f.pAgg f.pq1 f.pq2
 
 /-- The funding output (FO5): btclean's `funding` over these keys. Its
 spend theorem is `LeanScript.Examples.funding_spend_iff`. -/
 abbrev output : Output :=
-  LeanScript.Examples.funding f.pAgg.1 f.pq1.1 f.pq2.1 f.pAgg.2 f.pq1.2 f.pq2.2
+  LeanScript.Examples.funding f.pAgg f.pq1 f.pq2
 
 end FundingKeys
 

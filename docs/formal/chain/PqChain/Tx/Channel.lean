@@ -301,7 +301,7 @@ theorem tx_accepted {rule : Rule} {c : Commitment} {leaf : Nat} {material : Mat}
     (h : c.tx rule leaf material = some t) {flags : Flags} (hact : Active rule flags) :
     verifyOutput rule flags ⟨[fundingOut rule c.fundingKeys c.fundingValue], 0, t⟩
       (t.inputWitness 0) (c.fundingKeys.output.root rule) = .ok () :=
-  assemble_accepted h (by simp [LeanScript.Examples.funding, TapTree.depth]) hact (i := 0)
+  assemble_accepted h ((Output.depth_ofBranches_le _ _ _).trans (by decide)) hact (i := 0)
     (by simp) rfl
 
 /-- The fields of a commitment transaction: version 3 (CT1), the lock time
@@ -414,7 +414,7 @@ theorem closingTx_accepted {rule : Rule} {version lockTime sequence : UInt32} {f
       some t) {flags : Flags} (hact : Active rule flags) :
     verifyOutput rule flags ⟨[fundingOut rule f value], 0, t⟩ (t.inputWitness 0)
       (f.output.root rule) = .ok () :=
-  assemble_accepted h (by simp [LeanScript.Examples.funding, TapTree.depth]) hact (i := 0)
+  assemble_accepted h ((Output.depth_ofBranches_le _ _ _).trans (by decide)) hact (i := 0)
     (by simp) rfl
 
 /-- **The sweep of `to_local` or of a second-level output after the delay**

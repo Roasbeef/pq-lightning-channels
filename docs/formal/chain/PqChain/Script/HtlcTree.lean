@@ -105,7 +105,8 @@ variable {k : CommitKeys} {hash : Digest} {expiry : LockTime} {rule : Rule} {ctx
 local macro "leaf_peak" : tactic =>
   `(tactic| simp [Pq.Leaf.peak, bodyPeak, timeoutEcc, timeoutHybrid, offeredSuccessEcc,
     offeredSuccessHybrid, receivedTimeoutEcc, receivedTimeoutHybrid, receivedSuccessEcc,
-    receivedSuccessHybrid, claimEcc, claimHybrid, LeanScript.Examples.ToLocal.revokeEcc,
+    receivedSuccessHybrid, claimEcc, claimHybrid, LeanScript.Examples.toLocal.branch,
+    LeanScript.Examples.ToLocal.revokeEcc,
     LeanScript.Examples.ToLocal.revokeHybrid, Tail.p521, Tail.shrincs, Tail.sig, Tail.lock,
     Tail.sizedHash, Tail.ofCond, Cond.peak, Prim.spec, Prim.peak, Frag.p521, Frag.shrincs,
     Frag.sigVerify, Frag.hashVerify, Frag.sizedHashVerify])

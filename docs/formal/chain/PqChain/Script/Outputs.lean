@@ -68,8 +68,8 @@ variable (f : FundingKeys)
 
 /-- `funding_ecc` is 68 bytes and `funding_hybrid` is 168. -/
 theorem script_lengths : f.ecc.script.length = 68 ∧ f.hybrid.script.length = 168 :=
-  ⟨LeanScript.Examples.fundingEcc_script_length,
-    LeanScript.Examples.fundingHybrid_script_length⟩
+  ⟨LeanScript.Examples.fundingEcc_script_length _ _ _,
+    LeanScript.Examples.fundingHybrid_script_length _ _ _⟩
 
 /-- Both funding leaves have a 33-byte proof. -/
 theorem output_proofs (rule : Rule) :
