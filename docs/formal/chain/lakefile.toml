@@ -30,7 +30,7 @@ name = "PqChain"
 name = "PqChannels"
 srcDir = "../lean"
 
-# Replays the SHRINCS vectors of vectors/shrincs.csv, made by btcd, through
+# Replays the SHRINCS vectors of data/shrincs.csv, made by btcd, through
 # btclean's model of btcd's layouts. See README.md, "SHRINCS".
 [[lean_exe]]
 name = "pqchain-shrincs"

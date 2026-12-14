@@ -50,7 +50,7 @@ to be a point.
 
 `make chain` from the repository root runs `lake exe cache get` and then
 `lake build` in this directory, and fails if a proof uses `sorry` or if the
-axiom audit changes. It then checks that `vectors/shrincs.csv` is what
+axiom audit changes. It then checks that `data/shrincs.csv` is what
 `gen/shrincs` prints and runs `lake exe pqchain-shrincs` (see
 [SHRINCS](#shrincs)). It is not part of `make check`. By hand:
 
@@ -58,7 +58,7 @@ axiom audit changes. It then checks that `vectors/shrincs.csv` is what
 cd docs/formal/chain
 lake exe cache get   # fetch mathlib's build cache; without it mathlib builds from source
 lake build
-lake exe pqchain-shrincs vectors/shrincs.csv
+lake exe pqchain-shrincs data/shrincs.csv
 ```
 
 | Pin | Value |
@@ -1183,11 +1183,11 @@ can make them.
 | `PqChain/Shrincs/Schemes.lean` | `shrincsSchemes`: the rule's verification parameters with btclean's `shrincsVerify` as the SHRINCS check, under a context string given as an argument. `shrincsItemSize`: such a rule meets the spend theorems' standing hypothesis that every accepted SHRINCS signature is at least 49 bytes. |
 | `PqChain/Shrincs/Closing.lean` | The closing-leaf layout of `pqsig/closing.go` (pull request 38), `pqsig`'s `checkLeaf`, `VerifyWithClosing` and `VerifyClosing`, and the facts the proposal rests on. |
 | `PqChain/Shrincs/Sizes.lean` | The SHRINCS sizes the size theorems take as arguments, proved of the signatures the signer makes. |
-| `PqChain/Shrincs/Vectors.lean` | The parser and the check of one row of `vectors/shrincs.csv`. |
+| `PqChain/Shrincs/Vectors.lean` | The parser and the check of one row of `data/shrincs.csv`. |
 | `PqChain/Shrincs/Run.lean` | The channel's transactions built and checked with real SHRINCS signatures. |
 | `PqChain/Shrincs/Axioms.lean` | The axiom audit. |
 | `ShrincsMain.lean` | `lake exe pqchain-shrincs`: replays the vectors, then runs the channel. |
-| `gen/shrincs/main.go` | The generator of `vectors/shrincs.csv`, on the btcd module `go.mod` pins. |
+| `gen/shrincs/main.go` | The generator of `data/shrincs.csv`, on the btcd module `go.mod` pins. |
 
 ### The theorems
 
@@ -1263,7 +1263,7 @@ not a state counter, so each key signs at one fixed leaf and reuses it
 across transactions. That breaks the one-time use the stateful path needs,
 and the run does not check it.
 
-`lake exe pqchain-shrincs vectors/shrincs.csv` on 2026-12-14, on arm64 macOS,
+`lake exe pqchain-shrincs data/shrincs.csv` on 2026-12-14, on arm64 macOS,
 printed `43 vectors from btcd, 0 failures, 70685 ms` and
 `27 channel checks with real SHRINCS signatures, 0 failures, 10879 ms`, in
 89 seconds of wall time with a peak resident size of 53 MB.

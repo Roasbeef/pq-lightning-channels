@@ -2,7 +2,7 @@ import BtcLean.Crypto.Shrincs.Layout.Correct
 /-!
   # Replaying btcd's SHRINCS vectors through the Lean signer
 
-  `vectors/shrincs.csv` holds keys and signatures made by the btcd
+  `data/shrincs.csv` holds keys and signatures made by the btcd
   `shrincs` module that this repository's `go.mod` pins, written by
   `gen/shrincs` (`make chain-vectors`). Each row names a seed, a layout in
   btcd's encoding, a mode, a message, a context, a state counter (or `-` for
@@ -56,7 +56,7 @@ def modeOf? : String → Option Mode
   | "stateless-only" => some .statelessOnly
   | _ => none
 
-/-- One row of `vectors/shrincs.csv`. -/
+/-- One row of `data/shrincs.csv`. -/
 structure Row where
   /-- What the row covers. -/
   name : String

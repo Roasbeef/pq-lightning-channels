@@ -3,12 +3,12 @@ import PqChain.Shrincs.Run
 /-!
   # `lake exe pqchain-shrincs`
 
-  Replays `vectors/shrincs.csv` through the Lean signer (see
+  Replays `data/shrincs.csv` through the Lean signer (see
   `PqChain/Shrincs/Vectors.lean`) and prints one line per row and the time
   each took, then runs the channel with real SHRINCS signatures
   (`PqChain/Shrincs/Run.lean`) and prints one line per check. Exits with
   status 1 if any check fails. The path of the file may
-  be given as the first argument; it defaults to `vectors/shrincs.csv`, which
+  be given as the first argument; it defaults to `data/shrincs.csv`, which
   is where `make chain` runs it from.
 -/
 
@@ -59,7 +59,7 @@ def runChannel : IO Nat := do
     return failures
 
 def main (args : List String) : IO UInt32 := do
-  let path := args.headD "vectors/shrincs.csv"
+  let path := args.headD "data/shrincs.csv"
   let text ← IO.FS.readFile path
   match parseFile text with
   | .error e =>

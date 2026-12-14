@@ -70,10 +70,10 @@ chain:
 	@if grep -q "declaration uses .sorry." docs/formal/chain/.lake/chain-build.log; then \
 		echo "a proof in docs/formal/chain uses sorry"; exit 1; fi
 	go run ./docs/formal/chain/gen/shrincs > docs/formal/chain/.lake/shrincs.csv.new
-	@diff -q docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/vectors/shrincs.csv \
-		>/dev/null || (echo "docs/formal/chain/vectors/shrincs.csv is stale: run make chain-vectors" \
+	@diff -q docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/data/shrincs.csv \
+		>/dev/null || (echo "docs/formal/chain/data/shrincs.csv is stale: run make chain-vectors" \
 		&& exit 1)
-	cd docs/formal/chain && lake exe pqchain-shrincs vectors/shrincs.csv
+	cd docs/formal/chain && lake exe pqchain-shrincs data/shrincs.csv
 	@$(MAKE) --no-print-directory vectors-check
 
 # Rewrite the SHRINCS vectors from btcd's Go, at the btcd revision go.mod
@@ -81,7 +81,7 @@ chain:
 # make chain pass. The file is replaced only if the generator succeeds.
 chain-vectors:
 	go run ./docs/formal/chain/gen/shrincs > docs/formal/chain/.lake/shrincs.csv.new
-	mv docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/vectors/shrincs.csv
+	mv docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/data/shrincs.csv
 
 # The vectors that packages pqwire, pqscript and pqtx are tested against,
 # computed by the Lean package on btclean (docs/formal/chain/Vectors). The

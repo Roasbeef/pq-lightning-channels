@@ -1164,3 +1164,15 @@ half is P-521 MuSig2; the PTLC page no longer says no Go code builds a
 script; and the comment of `PqChain/Ecc/Verify.lean` no longer says no layer
 models SHRINCS. The `make vectors-check` and `make vectors` rows, which
 pull request 43 had put in the layer table, are in the table of gates.
+
+## [2026-12-14] change | Move the SHRINCS vectors to `docs/formal/chain/data`
+
+Pull request 48 put `vectors/shrincs.csv` in the Lean package, and pull
+request 41 put the Lean modules `Vectors/*.lean` there. The two directories
+differ only in case, so on a case-insensitive file system they are one
+directory, and after the merge Lake could not find the `Vectors` modules:
+`make vectors-check`, the last step of `make chain`, failed with a missing
+object file for `Vectors.Wire`. The SHRINCS file is now
+`docs/formal/chain/data/shrincs.csv`, its contents unchanged, and the
+Makefile, `ShrincsMain.lean`, the module comments and the READMEs name the
+new path.
