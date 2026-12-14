@@ -1,7 +1,8 @@
 # Gates for this repository. AGENTS.md says when to run which, and
 # docs/formal/README.md says what each one checks.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain
+.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain vectors \
+	vectors-check
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -55,8 +56,9 @@ lean-vectors:
 # commitment_signed size theorems, the output trees with their spend theorems,
 # the transactions, the witness-content properties, the channel's state
 # machine, the examples and the axiom audits. Fails if a proof uses sorry or
-# if an audited theorem's axioms change. Needs elan; the
-# first run fetches btclean, mathlib and mathlib's build cache. See
+# if an audited theorem's axioms change, and, through vectors-check, if the
+# committed vectors of the Go packages are stale. Needs elan; the first run
+# fetches btclean, mathlib and mathlib's build cache. See
 # docs/formal/chain/README.md. Not part of check.
 chain:
 	cd docs/formal/chain && lake exe cache get
@@ -64,3 +66,24 @@ chain:
 		cat .lake/chain-build.log; test $$status -eq 0; }
 	@if grep -q "declaration uses .sorry." docs/formal/chain/.lake/chain-build.log; then \
 		echo "a proof in docs/formal/chain uses sorry"; exit 1; fi
+	@$(MAKE) --no-print-directory vectors-check
+
+# The vectors that packages pqwire, pqscript and pqtx are tested against,
+# computed by the Lean package on btclean (docs/formal/chain/Vectors). The
+# check writes a fresh copy under .lake, which each run overwrites.
+VECTORS_DIR = testdata/vectors
+VECTORS_FRESH = docs/formal/chain/.lake/vectors-fresh
+VECTORS_RUN = cd docs/formal/chain && lake build Vectors >/dev/null && \
+	lake env lean --run Vectors/Main.lean
+
+# Rewrite the committed vectors. Run on purpose, when a Lean definition or the
+# emitter changes, and never to make a test pass.
+vectors:
+	$(VECTORS_RUN) $(CURDIR)/$(VECTORS_DIR)
+
+# Fail if the committed vectors differ from what the Lean package computes.
+vectors-check:
+	@rm -f $(VECTORS_FRESH)/*.json
+	$(VECTORS_RUN) $(CURDIR)/$(VECTORS_FRESH)
+	@diff -rq $(VECTORS_FRESH) $(VECTORS_DIR) >/dev/null || \
+		{ echo "$(VECTORS_DIR) is stale: run make vectors"; exit 1; }

@@ -19,3 +19,10 @@ name = "PqChain"
 [[lean_lib]]
 name = "PqChannels"
 srcDir = "../lean"
+
+# The vector emitter: JSON test vectors for the Go packages pqwire, pqscript
+# and pqtx, computed by this package's definitions. It is not a default
+# target; `make vectors` at the repository root runs it. See Vectors/Main.lean.
+[[lean_lib]]
+name = "Vectors"
+roots = ["Vectors.Main"]
