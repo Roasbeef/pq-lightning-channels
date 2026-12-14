@@ -55,11 +55,11 @@ the items found blocking while writing it.
 | [OP6](#op6-max_accepted_htlcs-against-the-message-size) | The channel's parameters: `max_accepted_htlcs`, the HTLC key depth (R5), the commitment's size limit (FC5) | Lower the limit so one message carries the worst case; do not split the message |
 | [OP14](#op14-fee-bumping-once-ecc-leaves-are-disabled) | Fees and version 3 relay once ECC leaves are disabled | Make stateful wallet outputs a requirement of the node, and ask the base layer about the relay limit |
 | [R2 / PC32](#r2-sighash-flags-for-shrincs-signatures) | Fees of second-level transactions spent through a hybrid leaf | Accept; count the sighash byte in appendix A |
-| [OP11](#op11-the-cap-on-closing-signatures-and-who-pays-for-a-stateless-closee) | The cooperative close once ECC leaves are disabled; who pays which fee | A cap of 64 closing signatures per close; a closee that must sign statelessly becomes the closer |
+| [OP11](#op11-the-cap-on-closing-signatures-and-who-pays-for-a-stateless-closee) | The cooperative close once ECC leaves are disabled; who pays which fee | A cap of 64 closing signatures over the channel's life; a closee that must sign statelessly becomes the closer when its balance allows |
 | [Section 6.1](#61-amounts-fees-dust-the-channel-reserve-and-max_accepted_htlcs) | Amounts, the channel reserve in satoshis, dust: the Go ledger has no amounts, and the Lean ledger shows a negative balance reachable | BOLT 2's `channel_reserve_satoshis` and its bounds on offers, unchanged, with the dust limit left to OP1 |
 | [OP4](#op4-past-the-last-usable-leaf-and-the-leaf-index-after-a-splice) | The end of the tree: the stall `TestSimulationLastLeaf` pins | Stateless signing as the fallback with no negotiation; splice as the SHOULD; an offset for the leaf index after a splice |
 | [OP7](#op7-a-lost-write-before-an-unreceived-commitment_signed) | Issue 26, step 0 of the handoff | Keep the storage assumption in the spec; in Go, make signing take a record that only a completed write returns |
-| [OP9](#op9-the-feature-bit-migration-and-agreeing-that-ecc-leaves-are-disabled) | Reshaping `chansig` to two states; the moment of MD3 and PT3 | Two states in `chansig`; the moment is the soft fork's activation height buried by a fixed depth, with no message |
+| [OP9](#op9-the-feature-bit-migration-and-agreeing-that-ecc-leaves-are-disabled) | Reshaping `chansig` to two states; the moment of MD3 and PT3 | Two states in `chansig`; the moment is the soft fork's activation height, accepted from the height and acted on from the height buried by a fixed depth, with no message |
 | [OP12](#op12-how-a-stateful-pq_funding_key-signs-a-channel-announcement), [OP13](#op13-pq-lightning-gossips-funding-key-proof) | pq-lightning-gossip | One reserved leaf per announcement; restate the proof for two leaves |
 
 ## 2. Every item at a glance
@@ -77,9 +77,9 @@ the resolution of 2026-12-12 as written.
 | OP6 | `max_accepted_htlcs` against the message size | Lower the limit; do not split | yes |
 | OP7 | A lost write before an unreceived `commitment_signed` | Keep the assumption; enforce persist-before-sign by type in Go | yes |
 | OP8 | Data loss recovery and forwarding | BOLT 2's recovery fields in TLVs; forwarding rules in the ledger first | no |
-| OP9 | Feature bit, migration, agreeing that ECC leaves are disabled | Own bit; splice to migrate; buried activation height | yes |
+| OP9 | Feature bit, migration, agreeing that ECC leaves are disabled | Own bit; splice to migrate; activation height with two thresholds | yes |
 | OP10 | TLVs or new messages | TLVs | no |
-| OP11 | Cap on closing signatures; who pays for a stateless closee | 64 per close; the stateless closee becomes closer | yes |
+| OP11 | Cap on closing signatures; who pays for a stateless closee | 64 per channel; the stateless closee becomes closer when it can pay | yes |
 | OP12 | A stateful funding key signing an announcement | One reserved leaf | yes, gossip |
 | OP13 | The gossip funding-key proof for two leaves | Restate it in pq-lightning-gossip | yes, gossip |
 | OP14 | Fee bumping once ECC leaves are disabled | Stateful wallet outputs as a requirement; ask the base layer | yes |
@@ -250,10 +250,14 @@ KY13 a SHOULD, since storing is also correct. If ruled otherwise: KY13 and
 whole outgoing `commitment_signed` is made before the write of rule S2,
 written in it, and released after it, so a retransmission sends the stored
 bytes (MC8); (ii) re-sign on retransmission, as the simple taproot channels
-BOLT does. Recommendation: (i). A stateful SHRINCS leaf must never sign two
-messages (LF2), and a signature made again with fresh randomness is a second
-message under the same leaf, so the SHRINCS half must be stored or derived
-bit for bit; storing all of it is simpler than storing part. This is the
+BOLT does. Recommendation: (i). Rules C4 and P5 require a retransmission to be
+the bytes sent before. The SHRINCS half can be made again to the same bytes,
+since `pqsig.Sign` draws no randomness on the stateful path
+([`pqsig/README.md`](../../pqsig/README.md)), but the MuSig2 half cannot: its
+signing nonce must be fresh (KY13), so a partial signature made again
+differs from the first. Storing the message is then the one way to resend
+the same bytes, and it creates no nonce reuse, since the stored partial
+signature is sent again and not made again. This is the
 flow on the [chansig page](../wiki/implementation/chansig.md) and the reason
 for PC12. If ruled otherwise: MC8, PT20 and ME1; `chanfsm.Seal`'s order and
 the ledger's in-flight record; the TLA+ and P models' replay property P5,
@@ -314,7 +318,12 @@ its last commitment leaf, and MUST sign statelessly if it reaches it. Note
 what stateless costs a turn: with a stateless funding signature one
 `commitment_signed` holds 65 HTLCs rather than 70 (arithmetic from appendix
 A's 910 bytes per HTLC and 1,424 for the rest, with 5,777 in place of 854;
-the HTLC signatures stay stateful because each HTLC key is fresh). The
+and with the HTLC signatures stateful, which is a reading of LF8 this
+sheet proposes as a sub-ruling: LF8's "its own keys" does not include the
+per-commitment HTLC keys, which are fresh and derived from the commitment's
+contents (KY9), so they have no counter to lose. If LF8 is read to include
+them, the HTLC signatures are stateless too and one message holds 10,
+`stateless_capacity`). The
 offset (d) is one number recorded at the splice; (e) is not available,
 since commitment numbers continue across a splice in BOLT 2 (recalled, not
 re-read, as issue 2 says). Depth 11 is the floor LF4 gives with *R* =
@@ -388,7 +397,8 @@ for that; splitting it reopens rules S2, E3, E4 and the replay of P5. The
 limit is on the sum of both directions, since the message has one entry per
 untrimmed HTLC of the receiver's commitment. The value should be the largest
 sum for which the worst case fits: a stateless funding signature (65 HTLCs,
-arithmetic above) or sender-offered PTLCs (54, `sender_ptlc_capacity`),
+arithmetic above, or 10 if OP4's reading of LF8 is not ruled) or
+sender-offered PTLCs (54, `sender_ptlc_capacity`),
 stated as a Lean theorem beside `htlc_capacity`. That worst case together
 was not computed for this sheet. Any sum at or below 128 also keeps both
 HTLC keys at depth 7, which is R5. For FC5, recompute the commitment's
@@ -461,7 +471,7 @@ section 8 gains two TLVs, the Lean chain's `ChannelReestablishTlvs` two
 fields, and `ledger`'s restore path a recovery plan. Under (c), `ledger`,
 the TLA+ and P models and the Lean ledger model gain P9.
 
-**Depends on it.** Section 6.2; P9.
+**Depends on it.** Section 6.3; P9.
 
 ### OP9. The feature bit, migration, and agreeing that ECC leaves are disabled
 
@@ -475,9 +485,10 @@ disabled, and `chansig`'s three modes. Issues
 `option_channel_type`, `option_simple_close` and the turn protocol, and not
 on bits 82 and 83; (b) depend on 82 and 83. For migration: (c) a splice that
 changes the channel type (PR 1340). For the moment: (d) the soft fork's
-activation height buried by a fixed number of blocks, with no message:
-before it MD1 holds, from it a sender omits the ECC-leaf fields and a
-receiver that has seen the same height accepts their absence; (e) a message
+activation height, with no message, and two thresholds: from the
+activation height itself a receiver accepts the ECC-leaf fields' absence,
+and only from that height buried by a fixed number of blocks does a sender
+omit them; (e) a message
 or TLV by which the nodes agree. For the code: (f) reshape `chansig` to the
 two states; (g) keep three modes.
 
@@ -485,8 +496,11 @@ two states; (g) keep three modes.
 channels over secp256k1 outputs, and this channel type has none; the number
 itself is for the BOLT issue. (d) adds nothing to the turn protocol: MD2
 already makes the state unsigned, so the only difference between the states
-is which fields travel, and a burial depth makes two honest nodes see the
-same height. (f) drops the PQC-only mode, which matches no leaf of the
+is which fields travel. One threshold would not do: a node whose view of
+the chain lags by a block would still require both sets under MD1 and fail
+an honest peer that had passed the height. With two, a sender acts only once
+the height is buried, by which time a receiver that is less than the burial
+depth behind already accepts. (f) drops the PQC-only mode, which matches no leaf of the
 design.
 
 **If ruled otherwise.** (b) changes FB1 and the bit's table. (e) adds a
@@ -522,20 +536,25 @@ ruling that a cap is needed); its value and what happens at the cap are
 open, as is who pays for the larger witness of a closee that signs
 statelessly (CL5). No issue.
 
-**Options.** For the cap: (a) a fixed number per close, after which the
-node refuses further closing signatures and force closes; (b) a number
+**Options.** For the cap: (a) a fixed number per channel, counted across
+every close and every reconnection, after which the node refuses further
+closing signatures and force closes; (b) a number
 negotiated in `shutdown`. For the stateless closee: (c) the closee that must
 sign statelessly does not sign as closee, and sends its own
 `closing_complete` as closer, paying its own fee; (d) the closer pays, as in
 PR 1330; (e) a new rule debiting the closee's output.
 
-**Recommendation.** (a) with 64, and (c). With *R* = 1,024 a cap of 64 lets
-16 closes run to the cap before the reserve is spent (arithmetic); the
-number is a proposal, not derived from any measurement. The cap must leave
-at least one reserved leaf, which FC2 needs to force close through
-`funding_hybrid`. (c) follows the owner's ruling that the node that lost
-state bears the cost, using the simple close's own two roles rather than a
-new rule.
+**Recommendation.** (a) with 64, and (c), falling back to (d) when the
+closee's own output cannot pay a closer's fee. The cap counts closing
+signatures over the life of the channel and not per close: a close starts
+again after a reconnection, so a cap per close would let a peer that
+reconnects drain the reserve 64 leaves at a time. 64 of 1,024 leaves the
+rest of the reserve for the node's own commitment at broadcast (FC2) and an
+announcement (OP12); the number is a proposal, not derived from any
+measurement. (c) follows the owner's ruling that the node that lost state
+bears the cost, using the simple close's own two roles rather than a new
+rule. The fallback is for a node whose balance is too small to act as
+closer: without it the only way out for that node is a force close.
 
 **If ruled otherwise.** (b) adds a TLV to `shutdown` and its schema. (d)
 changes CL5's sentence only. (e) changes how closing outputs are computed,
@@ -662,7 +681,7 @@ is made; (b) revise point 5 now.
 (OP3) and a turn can be timed with real signatures.
 
 **If ruled otherwise.** Point 5, rules N4 and N5, the models' `yield`
-handling and the mutant `MutNoYield`.
+handling; the mutant `MutNoYield` removes N2 and need not change.
 
 **Depends on it.** OP3, OP15.
 
@@ -679,8 +698,11 @@ is not reopened here.
 
 **Options and recommendation, part by part.** The unproven draft: accept it
 as a stated condition of the option, as PC30 does. A PTLC offered after the
-moment: once the moment is fixed by OP9 (d), an offer after it breaks PT3,
-and the receiver fails the channel, as it does for any other violation of
+moment: once the moment is fixed by OP9 (d), with the same two thresholds
+(a node stops offering PTLCs from the buried height, and a receiver fails
+the channel on an offer only from that height too, so that a lagging
+offerer is not punished), an offer after it breaks PT3, and the receiver
+fails the channel, as it does for any other violation of
 the holder's rules (G4); the alternative, failing the PTLC back, needs a new
 update path. Pending PTLCs: do not require resolution, as PT3 already says
 they keep their outputs. The onion: out of this specification (document 4,
@@ -830,7 +852,10 @@ so; nothing in the behaviour changed.
 ## 5. Provisional choices
 
 Each choice is in appendix B's table with the rule it sits in. Choices 31 to
-34 are the resolutions of section 4 and are given there.
+34 are the resolutions of section 4 and are given there. An entry with no
+"Depends on it" line has nothing that depends on it, and an entry that
+points to another item takes that item's options, consequences and
+dependencies.
 
 ### PC1. BIP 341's forms without an internal key
 
@@ -1059,7 +1084,8 @@ no numbered item covers it. The brief for this sheet names it as a blocker.
 
 **Options.** (a) Adopt BOLT 2's and PR 1330's amount rules unchanged: the
 channel reserve, the bounds on what a node may offer, and trimming (CT4),
-with the dust limit left to OP1; (b) write amount rules of this channel
+with the dust limit left to OP1 and the parts that act on `update_fee`
+dropped, since G3 removes it; (b) write amount rules of this channel
 type's own.
 
 **Recommendation.** (a). Nothing in this channel type changes how value
@@ -1076,7 +1102,31 @@ and P models gain whatever of it they abstract, and the Lean ledger model's
 
 **Depends on it.** OP1 (the dust limit), OP6, OP14.
 
-### 6.2 Two reconnection gaps
+### 6.2 Shutdown, splicing and the quiescence they need
+
+**Statement.** Appendix B, section 3, lists shutdown, splicing and the
+quiescence they need as outside the turn protocol. Cooperative close is
+specified in document 2, section 9; splicing is not specified anywhere here,
+though OP4 and OP9 lean on it.
+
+**Options.** (a) Take quiescence from the turn itself: a node may start
+shutdown or a splice only as the holder of the turn in a resting phase, so
+nothing is in flight; (b) adopt BOLT 2's quiescence protocol (`stfu`,
+recalled, not re-read) beside the turn.
+
+**Recommendation.** (a). Under the turn protocol one node proposes at a
+time, and a holder at rest already has what quiescence gives: no update and
+no signature in flight. A second mechanism for the same state would need
+its own rules for how it interacts with `yield` and reconnection (argued,
+not checked).
+
+**If ruled otherwise.** (b) adds messages and rules to document 1 and a
+state to the TLA+ and P models, the ledger and `chanfsm`.
+
+**Depends on it.** OP4 (a splice past the last leaf), OP9 (migration by
+splice), OP11 (shutdown).
+
+### 6.3 Two reconnection gaps
 
 **Statement.** What a node does with a command from its owner after it
 reconnects and before the peer's `channel_reestablish`, and what it does if
@@ -1087,8 +1137,10 @@ the peer's first message is not `channel_reestablish`. Issues
 **Options.** For the first: (a) refuse the command; (b) queue it. For the
 second: (c) fail the channel; (d) ignore the message.
 
-**Recommendation.** (a) and (c), which `chanfsm` and the P model already do
-(`ErrReestablishFirst`). A restored ledger has nothing to apply a command to
+**Recommendation.** (a) and (c), which `chanfsm` and the P model already do:
+`chanfsm` refuses the command in its transition table ("No ledger until
+reestablished.") and fails the channel on any other first message with
+`ErrReestablishFirst`. A restored ledger has nothing to apply a command to
 until the peer's message arrives, and BOLT 2 requires `channel_reestablish`
 first. Ruling this way is spec text only.
 
@@ -1114,4 +1166,4 @@ twice:
    reserve and what spends them.
 6. OP9, then OP18 and OP14: the two states and what changes at the moment.
 7. Everything else: R3, R4, R6, R7, the remaining provisional choices, OP8,
-   OP10, OP13, OP15 to OP17 and section 6.2.
+   OP10, OP13, OP15 to OP17 and sections 6.2 and 6.3.

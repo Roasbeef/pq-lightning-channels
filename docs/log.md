@@ -929,7 +929,8 @@ reason and the rule, code or Lean module it touches, what changes if the
 owner rules the other way, and what depends on it. Open point 3 is split
 into six sub-rulings. A section on the items of appendix B, section 3, that
 carry no number covers amounts and the channel reserve in satoshis, which no
-numbered item covers, and the two reconnection gaps.
+numbered item covers, shutdown and splicing with the quiescence they need,
+and the two reconnection gaps.
 
 The sheet lists first the items that block other workstreams: the hash to a
 521-bit scalar and the rest of open point 3, provisional choices 12, 13, 18
