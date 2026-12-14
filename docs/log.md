@@ -918,3 +918,51 @@ carries. No rule changed. The page adds one measurement, a run of
 15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
 is not in the repository. That the constant 15.5 ms is the stateless root is
 read from the library and was not checked against the SHRINCS specification.
+
+## [2026-12-14] ingest | BIP 431 and BIP 433
+
+Read BIP 431 (TRUC transactions, Draft) and BIP 433 (pay to anchor,
+Deployed) at commit `c1adae92e056679a24d0849d46a9909e5f3cbf93` of
+bitcoin/bips. New pointer `docs/raw/2026-12-14-bip-431-433-truc-p2a.md` and
+source page `docs/wiki/sources/bip-431-433.md`, both in the index. The open
+question on fee bumping said the 1,000 virtual byte child limit was
+recalled and not re-read; rule 5 of BIP 431 gives 1,000 at this revision,
+and the page now cites it. No claim of the repository contradicted either
+text.
+
+## [2026-12-14] change | The channel on a chain: blocks, timing and relay
+
+New layer `PqChain.Chain` in `docs/formal/chain`, which closes most of the
+row "The chain and time" of `docs/formal/README.md`. It connects the
+channel's transactions to btclean's consensus model at the pinned commit;
+no change to btclean was needed.
+
+- `Block.lean`: the base-layer rule as a soft fork on `BlockConnects`
+  (`PqBlockConnects`, `PqValidChain`, the checker `checkPqValidChain` and
+  `checkPqValidChain_iff`), what one block says (BIP68, `IsFinalTx`, the
+  base-layer rule, and `coin_height_le`), and `ValidChain.spend_unique`.
+- `Timing.lean`: `toLocal_confirms_after_delay`, `revocation_first`, the
+  HTLC windows (`receivedHtlc_timeout_after_expiry`,
+  `htlcTimeoutTx_after_expiry`, `htlcSuccessTx_final`) and
+  `funding_spent_once`. Miner inclusion and which coin a spend reads are
+  the named hypotheses `IncludedWithin` and `ToLocalAt`.
+- `Policy.lean`: fees and BIP 431's rules 3 to 6, and
+  `stateless_input_over_child_limit`, the 1,444 virtual bytes of a
+  stateless SHRINCS signature against the 1,000 virtual byte child limit.
+- `Life.lean`: run 4 of the state machine on a chain of 112 blocks after
+  genesis that the checker accepts, with the delayed sweep refused by BIP68
+  1 and 143 blocks after the commitment and accepted at 144, a conflicting
+  commitment refused, and a bad base-layer witness that Core's rules accept
+  and the soft fork refuses.
+- `Axioms.lean`: the audit of 27 theorems. The theorems about blocks carry a
+  second `bv_decide` certificate of btclean's CompactSize codec,
+  `encode_head`, through btclean's transaction codec. btclean's audit
+  admits it, and this package adds no axiom.
+
+Pages changed: `docs/formal/README.md` (the layers, the diagram, the
+headline results, the row of what is not covered and the axiom sentence),
+`docs/formal/chain/README.md` (a new section and the bullets that said
+there were no blocks), the overview, the verification layers page, the open
+questions and the index. Run on arm64 macOS on 2026-12-14: `make chain`
+exits 0 with 2301 jobs. Nothing here says the channel or the base layer is
+secure.

@@ -1,7 +1,7 @@
 ---
 title: Verification layers
 type: concept
-updated: 2026-12-12
+updated: 2026-12-14
 sources: [docs/formal/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md, docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
 ---
 
@@ -21,7 +21,7 @@ random runs, except the Lean models, whose theorems are machine checked but are 
 | Deterministic simulation test | both state machines with real signatures under a seeded scheduler, a crash before a write, between a write and its send and mid-send, two byzantine events | the ledger's invariants through the machine | done, in `make check` |
 | Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | done, in `make check` |
 | [Lean models](../../formal/lean/README.md) | machine-checked theorems over every trace of two models of the leaf-reuse rule and over every state one node's ledger model reaches, and a check of that model against 1738 recorded calls of the Go ledger | the invariants for one node without a bound on the length of a run; that the transcription matches the Go code on the recorded calls | done, rerun by `make lean`, not in `make check` |
-| [Lean package on btclean](../../formal/chain/README.md) | machine-checked theorems about the message codecs, the output trees, the transactions, what an accepted spend contains and a state machine of the channel's life, against a model of the base-layer proposal | what a decoder accepts, which witnesses the model's rule accepts and what they contain, with no model of knowledge, forgery, the chain or the network | done, rerun by `make chain`, not in `make check` |
+| [Lean package on btclean](../../formal/chain/README.md) | machine-checked theorems about the message codecs, the output trees, the transactions, what an accepted spend contains and a state machine of the channel's life, against a model of the base-layer proposal; and, since 2026-12-14, the channel's transactions in blocks that btclean's model of Bitcoin Core's consensus accepts, with the base-layer rule as a soft fork, and the version 3 relay rules | what a decoder accepts, which witnesses the model's rule accepts and what they contain, and when a spend can confirm given named hypotheses about miner inclusion and which coin a spend reads; with no model of knowledge, forgery, reorganisations or the network | done, rerun by `make chain`, not in `make check` |
 
 The layers differ in kind. TLC explores all interleavings of at most two HTLC
 ids per node, which suits the turn and yield rules, where the bugs are races.

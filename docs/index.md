@@ -51,7 +51,7 @@ describe them.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.
 - [The P model](wiki/implementation/pmodel.md): the P model, its monitors and mutant profiles.
 - [The Lean models](formal/lean/README.md): two models of the leaf-reuse rule with trace theorems and mutants, a hand-written model of the ledger with one-node invariants, and a check of that model against recorded calls of the Go ledger.
-- [The Lean package on btclean](formal/chain/README.md): the message fields as codecs with round-trip and canonicality laws, BOLT 1's TLV stream, and theorems about the size of `commitment_signed`; the output trees, the transactions and what every accepted spend contains; and the channel's life as a state machine over those transactions and the ledger model.
+- [The Lean package on btclean](formal/chain/README.md): the message fields as codecs with round-trip and canonicality laws, BOLT 1's TLV stream, and theorems about the size of `commitment_signed`; the output trees, the transactions and what every accepted spend contains; and the channel's life as a state machine over those transactions and the ledger model; and the channel on a chain of blocks that btclean's consensus model accepts, with the timing theorems and the version 3 relay rules.
 
 ## Sources
 
@@ -63,6 +63,7 @@ describe them.
 - [btcd pull request 2707](wiki/sources/btcd-pr-2707.md): the SHRINCS implementation the Go code uses. (2026-12-07)
 - [The lnd chanfsm stack](wiki/sources/lnd-chanfsm-stack.md): the template for the state machine and its checks. (2026-12-07)
 - [Owner direction](wiki/sources/owner-direction.md): the rulings and the signature-mode direction of 2026-12-07, and the rulings of 2026-12-11 that replace two of them. (2026-12-11)
+- [BIP 431 and BIP 433](wiki/sources/bip-431-433.md): the version 3 relay rules and the pay-to-anchor output. (2026-12-14)
 
 ## Raw sources
 
@@ -77,3 +78,4 @@ Files in `docs/raw/` are pointers and are never edited once placed.
 - [lnd chanfsm stack](raw/2026-12-07-lnd-chanfsm-stack.md): pull requests 11269 to 11274 and 11229, and what was read.
 - [Owner direction](raw/2026-12-07-owner-direction.md): where each ruling is recorded; not verbatim.
 - [Owner rulings of 2026-12-11](raw/2026-12-11-owner-rulings.md): no pure SHRINCS leaf, the two-leaf funding tree, the reserve; not verbatim.
+- [BIP 431 and BIP 433](raw/2026-12-14-bip-431-433-truc-p2a.md): the rules of both, read at a pinned commit of bitcoin/bips.

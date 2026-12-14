@@ -36,6 +36,7 @@ that a build compares, shared names, or nothing but a person reading both.
 | Transactions | [`chain/PqChain/Tx`](chain/README.md#transactions) | Each transaction is a function that returns btclean's `Tx`. If the function returns a transaction, the rule accepts its witness. Every size of appendix A is reproduced | To the trees by theorem (`*_accepted`). To appendix A by `#guard`, with the differences from the model's extra bytes stated row by row | `make chain` |
 | Witness-content properties | [`chain/PqChain/Props`](chain/README.md#the-channels-on-chain-properties) | What every accepted spend of each output contains: whose signatures, which lock, which preimage, and what a signature made in advance fixes | To the trees by theorem: each property is proved from the spend theorems | `make chain` |
 | State machine | [`chain/PqChain/Flow`](chain/README.md#the-channel-as-a-state-machine), with the table in [`Machine.lean`](chain/PqChain/Flow/Machine.lean) | The channel's life as phases and thirteen steps. Along any run from the first state: every input that spends a channel output spends one an earlier step created, and under `Active` the rule accepts it. No outpoint is spent twice, and no value is created | To the transactions by construction, since each step calls a builder, and by theorem (`Run.accepted`). To the properties by theorem (`fire_path`, `Kind.paths`). To the ledger model by import and theorem (`commitmentOf`, `mirror_ofLedger_idle`) | `make chain` |
+| Chain and relay policy | [`chain/PqChain/Chain`](chain/README.md#the-channel-on-a-chain) | The base-layer rule as a soft fork on btclean's `BlockConnects`. When a spend can confirm: the delay of `to_local`, the revocation race, the HTLC windows and the conflict on the funding output, under named hypotheses about miner inclusion and which coin a spend reads. BIP 431's rules 3 to 6 as a policy layer, and the stateless SHRINCS input over the child limit. A run of the state machine on a chain of 112 blocks that the checker accepts | To btclean's consensus model by import and theorem (`ValidChain.spend_unique`, `BlockConnects.relativeLock`). To the properties by theorem (`toLocal_confirms_after_delay` from `toLocal_delay`). To the state machine and the builders by construction: the chain's transactions are a run's | `make chain` |
 | Ledger model, with vectors replayed from Go | [`lean`](lean/README.md) | Two models of the leaf-reuse rule with a theorem over every trace. A model of the Go package `ledger` with invariants for every state one node can reach | To the Go ledger by generated vectors: 1738 recorded calls, which the build replays, and `make lean` fails if the recorded file is stale. To the spec by hand. To the state machine by import | `make lean` |
 | TLA+ model | [`tla`](../../tla/README.md) | The turn protocol's properties P1 to P8 in every behaviour of a small bounded instance. Six mutants, each removing one rule, and a witness, are each refuted | To the spec by hand, through the rule map of [document 1](../spec/01-turn-protocol.md#12-rule-map). To the P model and the ledger's test harness by shared property names | `make tla` |
 | P model | [`pmodel`](../../pmodel/README.md) | The same properties as monitors over random schedules of a larger instance, with a mutant case for each TLA+ mutant | To the TLA+ model by hand and by shared names. To the Go state machine by generated traces: the recorded traces are replayed into `chanfsm` by the test `TestPModelBridge` | `make pmodel`. The replay runs in `make check` |
@@ -53,6 +54,7 @@ flowchart TD
     tx["Transactions<br/>PqChain.Tx"]
     props["Witness-content properties<br/>PqChain.Props"]
     flow["State machine<br/>PqChain.Flow"]
+    chain["Chain and relay policy<br/>PqChain.Chain"]
     ledger["Ledger model<br/>docs/formal/lean"]
     tla["TLA+ model<br/>tla"]
     pm["P model<br/>pmodel"]
@@ -71,6 +73,9 @@ flowchart TD
     tx -- "each step calls a builder" --> flow
     props -- "path theorems" --> flow
     ledger -- "import, theorems" --> flow
+    base -- "import, consensus model" --> chain
+    props -- "theorems" --> chain
+    flow -- "a run's transactions" --> chain
     go -- "recorded calls, replayed" --> ledger
     tla -. "shared property names" .-> pm
     pm -- "recorded traces, replayed" --> go
@@ -222,6 +227,11 @@ where each number comes from.
 | In a run from the first state, every input that spends a channel output names an output an earlier step created, with that amount and tree, and the rule accepts its witness | `Active`, and the wallet coin's tree within the proof depth. The step must exist | `Run.accepted` | Lean theorem |
 | Along a run from the first state, no outpoint is spent twice | none | `Run.no_double_spend` | Lean theorem |
 | No step creates value, and a whole life from funding to `closed` or to a resolved channel creates none | none for a run from the first state | `Run.value`, `Run.whole` | Lean theorem |
+| A spend of a revoked commitment's `to_local` that miners include within `d` blocks of a broadcast at `t`, with `t + d` below the coin's height plus `to_self_delay`, takes the coin: every spend of it on the chain carries the revocation key's signature, so the owner's delayed sweep never confirms there | `IncludedWithin` (miner inclusion), `ToLocalAt` (which coin the spends read), `Fresh`, binding, `Active`, CSV active | `revocation_first` | Lean theorem |
+| A spend of `to_local` without the revocation key's signature confirms at least `to_self_delay` blocks above the coin, and a timeout of a received HTLC or an HTLC-timeout transaction only above `cltv_expiry` | the block connects under the soft fork, binding, `Active`; a height `cltv_expiry` | `toLocal_confirms_after_delay`, `receivedHtlc_timeout_after_expiry`, `htlcTimeoutTx_after_expiry` | Lean theorem |
+| On a valid chain no outpoint is spent twice, so a transaction outside a run that spends the funding output is not on a chain that holds the run's | `Fresh` | `ValidChain.spend_unique`, `funding_spent_once` | Lean theorem |
+| A transaction with an input holding a stateless SHRINCS signature, 5,777 bytes, is over BIP 431's 1,000 virtual byte child limit | none. The sizes are by the method of appendix A | `stateless_input_over_child_limit` | Lean theorem |
+| Run 4 on a chain of 112 blocks after genesis connects under the soft fork; the owner's delayed sweep is refused 1 and 143 blocks after the commitment and accepted at 144; a conflicting commitment is refused; a bad base-layer witness passes Core's rules and fails the soft fork | none | `PqChain/Chain/Life.lean` | Lean `#guard` on the toy channel |
 | Any witness the rule accepts for a channel output is on one of that output's paths | binding, `Active` | `Kind.paths`, `funding_paths` | Lean theorem |
 | Four whole runs (a cooperative life, a unilateral close by each node, a revoked commitment published and punished) end in `closed` or resolved with 2, 11, 12 and 10 transactions, and nineteen bad steps are refused | none | `PqChain/Flow/Tests.lean` | Lean `#guard` on the toy channel |
 | In the record model of one node's signer, no commitment number is signed with two different digests, in any order of prepare, persist, release, revoke and crash | a completed write is never lost | `no_leaf_reuse_record` | Lean theorem |
@@ -251,7 +261,12 @@ page reported 0 bugs in 2,000 schedules for each honest case. The replay
 figures are copied from the output of
 `go test ./chanfsm/ -run TestPModelBridge -v` run for this page, and equal
 those in [`pmodel/README.md`](../../pmodel/README.md). The thirteen steps of
-the state machine are counted from the table in `Machine.lean`. The 2208
+the state machine are counted from the table in `Machine.lean`. The 112
+blocks, the 143 and 144 blocks of the delayed sweep, and the 1,000 virtual
+bytes of BIP 431 are from [`chain/README.md`](chain/README.md#the-channel-on-a-chain),
+where they are `#guard`s of `Life.lean` and `Policy.lean`; 144 is the toy
+channel's `to_self_delay`. The 5,777 bytes are `shrincsStateless` of
+`Script/Sizes.lean`. The 2208
 jobs and every time marked "made for this page" in the last table are from
 this page's own runs, which [the handoff](../next.md) records.
 
@@ -266,7 +281,7 @@ limit is stated in full.
 | Key derivation | Rules KY1 to KY13 are not modelled. Nothing connects `revocation_pubkey` to a per-commitment secret, and nothing says two keys of a tree differ. The hash to a 521-bit scalar that the derivation needs is not specified | [Props](chain/README.md#what-this-layer-does-not-do), [open point 3](../spec/appendix-open.md#2-open-points) |
 | MuSig2 | The aggregate funding key is one P-521 key in every Lean model. The nonce flow is argued in prose from lnd's code and is not model checked. The Go form in `chansig/musig.go` is not wired into the signer or verifier | [Script and Tx](chain/README.md#what-is-not-done), [the handoff](../next.md) |
 | The message flows | The funding flow, the closing flow and reconnection are not modelled over the wire codecs. In the state machine `update` is one whole turn, so the states inside a turn are not states there. The TLA+ and P models cover the turn and reconnection over abstract messages, and nothing ties those messages to the codecs | [Flow](chain/README.md#what-this-layer-does-not-do-1), [`tla/README.md`](../../tla/README.md#not-modelled) |
-| The chain and time | There are no blocks and no confirmations. A step checks a lock against its own transaction's fields, as the script does. Nothing says a revocation spend comes before the owner's delayed sweep, and nothing models a conflicting transaction outside a run. btclean's consensus model is not connected. Fees, fee rates and the relay rules of version 3 transactions are not modelled | [Flow](chain/README.md#what-this-layer-does-not-do-1), [Script and Tx](chain/README.md#what-is-not-done) |
+| The chain and time | Since 2026-12-14 the channel's transactions are put in blocks that btclean's consensus model accepts, and the timing results are theorems. What is left: miner inclusion and which coin a spend reads are hypotheses (`IncludedWithin`, `ToLocalAt`), nothing models reorganisations or which chain a node follows, the theorems take height locks only, and the base-layer soft fork has no activation schedule. Relay is modelled for BIP 431's rules 3 to 6 only, without sigop adjustment, sibling eviction or ephemeral dust | [the channel on a chain](chain/README.md#what-this-layer-does-not-do-2) |
 | The `Binding` hypothesis | `Output.Binding` says no tagged-hash input of a tree has a second preimage. Of a real hash that is false, since collisions exist, so it stands for "none is found" and every theorem under it is to be read that way. The runs on the toy channel do not instantiate it | [the summary of the properties](chain/README.md#summary-of-the-properties), [the runs](chain/README.md#the-runs-on-the-toy-channel) |
 | SHRINCS itself | No layer models SHRINCS. Its verification function is a parameter of the rule with no implementation, its signature sizes are inputs to the size theorems, and the toy scheme accepts anyone's signature. The Go package `pqsig` calls an implementation that is an unmerged pull request | [Wire](chain/README.md#what-is-proved), [`lean/README.md`](lean/README.md), [the handoff](../next.md) |
 | The base layer | It is a model of a proposal with no BIP text. Its forms are assumptions: rules BL1 to BL8 of the spec, and choices made in btclean with no source, among them that there is no annex, that a SHRINCS item always ends in a hash-type byte, and that the 520-byte element limit is dropped | btclean's `BtcLean/Script/Pq/README.md`, [open point 1](../spec/appendix-open.md#2-open-points) |
@@ -286,7 +301,7 @@ and are not part of it.
 | Command | Checks | Needs | Time |
 |---|---|---|---|
 | `make check` | `gofmt`, `go vet`, the Go tests under the race detector with coverage, and the documentation check | Go 1.27 | 122 seconds on the run made for this page, and 99 seconds on a run of 2026-12-09, as [the handoff](../next.md) records |
-| `make chain` | The Lean package on btclean: the wire codecs, trees, transactions, properties, state machine, examples and axiom audits. Fails on any `sorry` | [elan](https://github.com/leanprover/elan). The first run fetches btclean, mathlib and mathlib's build cache | 1 minute 53 seconds from a fresh clone with mathlib's cache files already on the machine, and 13 seconds after a change to one module, as [`chain/README.md`](chain/README.md#building-it) records. The download of the cache was not timed. The run made for this page built 2208 jobs |
+| `make chain` | The Lean package on btclean: the wire codecs, trees, transactions, properties, state machine, examples and axiom audits. Fails on any `sorry` | [elan](https://github.com/leanprover/elan). The first run fetches btclean, mathlib and mathlib's build cache | 1 minute 53 seconds from a fresh clone with mathlib's cache files already on the machine, and 13 seconds after a change to one module, as [`chain/README.md`](chain/README.md#building-it) records. The download of the cache was not timed. The run made for this page built 2208 jobs, and a run of 2026-12-14 with the chain layer built 2301 |
 | `make lean` | The leaf-reuse models, the ledger model, its axiom audit and the replay of the calls recorded from Go. Fails if the recorded file is stale | elan, Go | 19 seconds on the run made for this page, from an empty build directory with the toolchain installed |
 | `make tla` | Re-translates the PlusCal, then runs TLC on ten configurations: three must hold, and the witness and six mutants must be refuted | Java 11 or newer and `tla2tools.jar` (TLC 2.19) at `~/.local/share/tlaplus/tla2tools.jar`, or `JAVA` and `TLA2TOOLS` set | 493 seconds on the run [`tla/README.md`](../../tla/README.md) quotes, which shared the machine with a P run, and 199 seconds on the run made for this page, which shared it with the Lean builds |
 | `make pmodel` | Compiles the P model, runs three honest cases and six mutant cases, and records the honest traces twice and compares them | P 3.0.4 and a .NET SDK, with `$HOME/.dotnet` and `$HOME/.dotnet/tools` on `PATH` and `DOTNET_ROOT=$HOME/.dotnet` when .NET is installed there | 9 minutes 30 seconds alone and 41 minutes 9 seconds sharing the machine with TLC, as [`pmodel/README.md`](../../pmodel/README.md) records, and 372 seconds on the run made for this page |
@@ -310,7 +325,10 @@ decoder checks removed one at a time in
 Each Lean package has an axiom audit that fails the build if a theorem's
 axioms change. Every audited theorem depends only on Lean's three axioms
 and, where it mentions the base-layer rule, on one `bv_decide` certificate
-inherited from btclean's CompactSize codec.
+inherited from btclean's CompactSize codec. The theorems about blocks carry
+a second certificate from the same codec, which enters through btclean's
+transaction codec. btclean's own audit admits both, and no proof in this
+repository uses `bv_decide`.
 
 ## Where to go next
 
