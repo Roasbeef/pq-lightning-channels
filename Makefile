@@ -1,7 +1,8 @@
 # Gates for this repository. AGENTS.md says when to run which, and
 # docs/formal/README.md says what each one checks.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain chain-vectors
+.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain chain-vectors \
+	vectors vectors-check
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -57,8 +58,10 @@ lean-vectors:
 # machine, the examples and the axiom audits, then replays the SHRINCS vectors
 # and runs the channel with real SHRINCS signatures (lake exe pqchain-shrincs).
 # Fails if a proof uses sorry, if an audited theorem's axioms change, if the
-# vectors are stale or if a replayed check fails. Needs elan and Go; the
-# first run fetches btclean, mathlib and mathlib's build cache. See
+# SHRINCS vectors are stale or a replayed check fails, and, through
+# vectors-check, if the committed vectors of the Go packages are stale. Needs
+# elan and Go; the first run fetches btclean, libp521, mathlib and mathlib's
+# build cache. See
 # docs/formal/chain/README.md. Not part of check.
 chain:
 	cd docs/formal/chain && lake exe cache get
@@ -71,6 +74,7 @@ chain:
 		>/dev/null || (echo "docs/formal/chain/vectors/shrincs.csv is stale: run make chain-vectors" \
 		&& exit 1)
 	cd docs/formal/chain && lake exe pqchain-shrincs vectors/shrincs.csv
+	@$(MAKE) --no-print-directory vectors-check
 
 # Rewrite the SHRINCS vectors from btcd's Go, at the btcd revision go.mod
 # pins. Run on purpose, when that pin or the generator changed, never to make
@@ -78,3 +82,23 @@ chain:
 chain-vectors:
 	go run ./docs/formal/chain/gen/shrincs > docs/formal/chain/.lake/shrincs.csv.new
 	mv docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/vectors/shrincs.csv
+
+# The vectors that packages pqwire, pqscript and pqtx are tested against,
+# computed by the Lean package on btclean (docs/formal/chain/Vectors). The
+# check writes a fresh copy under .lake, which each run overwrites.
+VECTORS_DIR = testdata/vectors
+VECTORS_FRESH = docs/formal/chain/.lake/vectors-fresh
+VECTORS_RUN = cd docs/formal/chain && lake build Vectors >/dev/null && \
+	lake env lean --run Vectors/Main.lean
+
+# Rewrite the committed vectors. Run on purpose, when a Lean definition or the
+# emitter changes, and never to make a test pass.
+vectors:
+	$(VECTORS_RUN) $(CURDIR)/$(VECTORS_DIR)
+
+# Fail if the committed vectors differ from what the Lean package computes.
+vectors-check:
+	@rm -f $(VECTORS_FRESH)/*.json
+	$(VECTORS_RUN) $(CURDIR)/$(VECTORS_FRESH)
+	@diff -rq $(VECTORS_FRESH) $(VECTORS_DIR) >/dev/null || \
+		{ echo "$(VECTORS_DIR) is stale: run make vectors"; exit 1; }
