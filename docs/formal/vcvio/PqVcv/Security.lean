@@ -1,0 +1,37 @@
+import PqVcv.P521
+import PqVcv.Shrincs.Stateful
+import PqVcv.Shrincs.Ledger
+
+/-!
+# The axiom audit
+
+Every theorem the documentation cites is checked here to depend on no axiom
+beyond Lean's three standard ones (`propext`, `Classical.choice`,
+`Quot.sound`). A `sorry` anywhere beneath one of them, in this package or in
+VCVio or libp521, shows up as `sorryAx` and fails the build, and so does a
+`native_decide`, whose compiled evaluation is an axiom of its own.
+-/
+
+open Lean Elab Command in
+run_cmd do
+  for name in [
+      ``PqVcv.P521.channel_euf_cma,
+      ``PqVcv.P521.loss_le,
+      ``PqVcv.P521.two_pow_520_le_n,
+      ``PqVcv.Shrincs.fxmss_bound,
+      ``PqVcv.Shrincs.wotsC_bound,
+      ``PqVcv.Shrincs.wotsC_coefficients,
+      ``PqVcv.Shrincs.encoding_noMaximumOutput,
+      ``PqVcv.Shrincs.epochToTweak_injective,
+      ``PqVcv.Shrincs.chainTweak_injective,
+      ``PqVcv.Shrincs.treeTweak_injective,
+      ``PqVcv.Shrincs.chain_ne_tree,
+      ``PqVcv.Shrincs.Ledger.history_of_noReuse,
+      ``PqVcv.Shrincs.Ledger.replay_apply,
+      ``PqVcv.Shrincs.Ledger.firstAt_of_noReuse,
+      ``PqVcv.Shrincs.Ledger.noReuse_reverse,
+      ``PqVcv.Shrincs.Ledger.replay_reuse] do
+    let deps ← liftCoreM (collectAxioms name)
+    let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
+    unless extra.isEmpty do
+      throwError "{name} uses unexpected axioms: {extra}"
