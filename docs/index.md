@@ -50,8 +50,9 @@ describe them.
 - [The chansig package](wiki/implementation/chansig.md): the commitment signature, still in the three modes of the earlier design.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.
 - [The P model](wiki/implementation/pmodel.md): the P model, its monitors and mutant profiles.
+- [P-521 in the Lean package](wiki/implementation/p521-lean.md): libp521's verifier, adaptor scheme and MuSig2 in the Lean package, the P-521 key derivations, and one channel checked with real P-521 signatures.
 - [The Lean models](formal/lean/README.md): two models of the leaf-reuse rule with trace theorems and mutants, a hand-written model of the ledger with one-node invariants, and a check of that model against recorded calls of the Go ledger.
-- [The Lean package on btclean](formal/chain/README.md): the message fields as codecs with round-trip and canonicality laws, BOLT 1's TLV stream, and theorems about the size of `commitment_signed`; the output trees, the transactions and what every accepted spend contains; and the channel's life as a state machine over those transactions and the ledger model.
+- [The Lean package on btclean](formal/chain/README.md): the message fields as codecs with round-trip and canonicality laws, BOLT 1's TLV stream, and theorems about the size of `commitment_signed`; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model; and P-521 from libp521.
 
 ## Sources
 

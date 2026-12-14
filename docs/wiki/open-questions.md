@@ -1,8 +1,8 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-12
-sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
+updated: 2026-12-14
+sources: [docs/formal/chain/README.md, docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
 ---
 
 # Open questions
@@ -98,7 +98,7 @@ Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in:
 
 **The ECC half as a MuSig2 partial signature, and MuSig2 on P-521**
 
-The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves (the channel spec now has one for each of the two funding leaves, each with its own nonces), whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11) and nothing in this repository uses it; the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
+The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves (the channel spec now has one for each of the two funding leaves, each with its own nonces), whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11). No Go code uses it; the Lean package builds the funding key with its key aggregation and states the nonce flow over its session functions for one node, with the nonce seed derivation as a parameter ([P-521 in the Lean package](implementation/p521-lean.md)); the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
 
 Blocks: the real ECC half; the P-521 swap changes `chansig/ecc.go` and `chansig/musig.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
 

@@ -687,7 +687,7 @@ of 2026-12-11.
 | Rules | Design draft section, or rulings | Turn protocol | Code today |
 |---|---|---|---|
 | BL1 to BL8 | "What the base layer gives us", "Witness sizes for each spend" (the proof), rulings for BL5 to BL7 | none | none |
-| FO1 to FO6 | "The funding output", rulings | none | none; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree |
+| FO1 to FO6 | "The funding output", rulings | none | none; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree. FO1 and FO2 are built in Lean by `PqChain.Ecc.fundingKeys` |
 | CT1 to CT9 | "Starting point: PR 1330", "Commitment outputs", rulings | G3 for CT5 | none |
 | HT1 to HT7 | "Commitment outputs", "What is signed on each update", rulings | none | none |
 | SG1 to SG4 | "What is signed on each update", rulings | C1, C2, C6, C7, C8, R1, R2, S2, E8, P3 | `chansig.Verifier`, `pqsig.Verify` |

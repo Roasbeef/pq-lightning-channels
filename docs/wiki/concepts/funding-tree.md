@@ -1,8 +1,8 @@
 ---
 title: The funding tree and the output trees
 type: concept
-updated: 2026-12-12
-sources: [docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
+updated: 2026-12-14
+sources: [docs/formal/chain/README.md, docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
 ---
 
 # The funding tree and the output trees
@@ -63,6 +63,11 @@ not a state (rule C7 and property P3). The nodes expect to publish only the
 ECC-leaf signatures. When ECC leaves are disabled, the channel stops
 exchanging them and carries on with the hybrid ones, so P-521 and MuSig2 stay
 for the life of the channel ([the two states](signature-modes.md)).
+
+In the Lean package the aggregate key is libp521's MuSig2 key aggregation of
+the two funding keys, and a funding spend is checked with a signature two
+MuSig2 sessions make ([P-521 in the Lean
+package](../implementation/p521-lean.md)).
 
 Open: whether a PQC leaf can check both kinds of key, MuSig2 on P-521, and the
 fee-bumping limit once ECC leaves are disabled. See

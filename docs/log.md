@@ -918,3 +918,38 @@ carries. No rule changed. The page adds one measurement, a run of
 15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
 is not in the repository. That the constant 15.5 ms is the stateless root is
 read from the library and was not checked against the SHRINCS specification.
+
+## [2026-12-14] change | P-521 from libp521 in the Lean package: verification, adaptor laws, MuSig2 and keys
+
+Added libp521's Lean package as a Lake dependency of `docs/formal/chain`,
+pinned to commit `b14f9b7194f038236ec570092e85e9f7ea1f81bc` of its `main`.
+Its toolchain (`v4.34.1`) and mathlib commit equal the package's, so no
+toolchain change and no fork of either project was needed; the sync rule is
+in the chain README. Added the layer `PqChain.Ecc`:
+
+- `Verify`: libp521's verifier as the rule's `verifyP521`.
+- `Points`, `Adaptor`, `Ptlc`: libp521's adaptor scheme as an instance of
+  `PqChain.Props.Adaptor` with its three laws proved, which checks the step
+  from libp521's group identities to its byte-level `preVerify` and
+  `verify` that libp521 argues in prose, and the PTLC claim and success
+  theorems for it.
+- `Derive`: KY1 to KY3 with the hash to a scalar as the parameter
+  `HashToScalar`, the revocation private key from both secrets, conditions
+  under which two keys of a tree differ, `commitKeys`, and BOLT 3's
+  shachain with `generate_derive`.
+- `MuSig`: the funding key as libp521's MuSig2 aggregate (FO1, FO2) and the
+  nonce flow of KY12 and KY13 over libp521's session functions, for one
+  node, with the nonce seed derivation as a parameter. Not model checked.
+- `Tests`: 27 `#guard` checks, among them BOLT 3's five shachain vectors
+  (read from lightning/bolts at `191462825ae341f0a27098765c075f01ca9bc6c2`)
+  and one channel with derived keys and real P-521 signatures, with
+  refusals of changed witnesses.
+- `Axioms`: the audit of 39 theorems and definitions; no new axiom.
+
+`make chain` passed with 3227 jobs and `make check` passed. Updated
+`docs/formal/README.md`, `docs/formal/chain/README.md`, the rule maps of
+spec documents 2 and 3 and the spec README's table of formal artifacts, the
+wiki pages on PTLCs, keys, the funding tree, open questions and the
+overview, and added the implementation page
+`docs/wiki/implementation/p521-lean.md`. Nothing here says the channel is
+secure: libp521's constructions are drafts with no security proof.
