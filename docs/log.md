@@ -1165,14 +1165,18 @@ script; and the comment of `PqChain/Ecc/Verify.lean` no longer says no layer
 models SHRINCS. The `make vectors-check` and `make vectors` rows, which
 pull request 43 had put in the layer table, are in the table of gates.
 
-## [2026-12-14] change | Move the SHRINCS vectors to `docs/formal/chain/data`
+## [2026-12-14] change | Build the Vectors emitter from a clean tree, and move the SHRINCS vectors
 
-Pull request 48 put `vectors/shrincs.csv` in the Lean package, and pull
-request 41 put the Lean modules `Vectors/*.lean` there. The two directories
-differ only in case, so on a case-insensitive file system they are one
-directory, and after the merge Lake could not find the `Vectors` modules:
-`make vectors-check`, the last step of `make chain`, failed with a missing
-object file for `Vectors.Wire`. The SHRINCS file is now
-`docs/formal/chain/data/shrincs.csv`, its contents unchanged, and the
-Makefile, `ShrincsMain.lean`, the module comments and the READMEs name the
-new path.
+After the wave-1 merge, `make vectors-check`, the last step of `make chain`,
+failed in a fresh worktree with a missing object file for `Vectors.Wire`.
+The `Vectors` library named only `Vectors.Main` as a root, and Lake builds
+only the modules a library claims, so the modules it imports were never
+built; the worktree pull request 41 was tested in still had their object
+files from an earlier build. The library now has `globs = ["Vectors.+"]`.
+
+Separately, pull request 48 put `vectors/shrincs.csv` in the Lean package and
+pull request 41 put the modules `Vectors/*.lean` there: two directories that
+differ only in case, which a case-insensitive file system holds as one. The
+SHRINCS file is now `docs/formal/chain/data/shrincs.csv`, its contents
+unchanged, and the Makefile, `ShrincsMain.lean`, the module comments and the
+READMEs name the new path.

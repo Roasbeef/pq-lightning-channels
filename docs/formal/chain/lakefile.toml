@@ -42,3 +42,6 @@ root = "ShrincsMain"
 [[lean_lib]]
 name = "Vectors"
 roots = ["Vectors.Main"]
+# The emitter's other modules, which Lake builds only if a library claims
+# them. Without this a clean build has no object files for them.
+globs = ["Vectors.+"]
