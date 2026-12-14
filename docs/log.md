@@ -918,3 +918,40 @@ carries. No rule changed. The page adds one measurement, a run of
 15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
 is not in the repository. That the constant 15.5 ms is the stateless root is
 read from the library and was not checked against the SHRINCS specification.
+
+## [2026-12-14] change | A ruling sheet for appendix B
+
+New page `docs/spec/rulings.md`, linked from the spec README, the formal
+README and the index. It takes every open item of appendix B: the 18 open
+points, the 34 provisional choices and the 7 resolutions of 2026-12-12. For
+each it gives a one-line statement, the options, one recommendation with its
+reason and the rule, code or Lean module it touches, what changes if the
+owner rules the other way, and what depends on it. Open point 3 is split
+into six sub-rulings. A section on the items of appendix B, section 3, that
+carry no number covers amounts and the channel reserve in satoshis, which no
+numbered item covers, shutdown and splicing with the quiescence they need,
+and the two reconnection gaps.
+
+The sheet lists first the items that block other workstreams: the hash to a
+521-bit scalar and the rest of open point 3, provisional choices 12, 13, 18
+and 20 (MuSig2 and key derivation), open points 1 and 2 (the base layer),
+open point 6 with resolution 5 (the HTLC limit and the HTLC key depth), open
+points 11 and 14 and resolution 2 (fees and version 3 relay), amounts and
+the channel reserve, open points 4, 7 and 9, and open points 12 and 13
+(pq-lightning-gossip).
+
+No ruling was applied and no rule, model or code changed. The
+recommendations are argued in prose and checked by nothing. Two figures are
+new arithmetic, marked as such in the sheet: with a stateless funding
+signature one `commitment_signed` holds 65 HTLCs, from appendix A's 910
+bytes per HTLC and 1,424 for the rest with 5,777 in place of 854, and 9
+if the HTLC signatures are stateless too, with 6,043 bytes per HTLC.
+
+One independent review read the sheet against the spec, the Go code and the
+Lean files before the pull request. It found the reason first given for
+storing the outgoing `commitment_signed` wrong (`pqsig` signs
+deterministically; the MuSig2 half is what cannot be made again), a single
+threshold for the moment ECC leaves are disabled that would fail an honest
+node whose view of the chain lags, a cap on closing signatures that a
+reconnection would reset, a missing item, and four smaller errors. Each was
+checked against the code and corrected in the sheet.

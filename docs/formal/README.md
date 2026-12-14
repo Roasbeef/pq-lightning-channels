@@ -275,7 +275,7 @@ limit is stated in full.
 | The Go code | Nothing is proved about the Go code. The Lean ledger model is tied to it by a differential check on recorded calls, which is evidence that the model was transcribed correctly. No Go code builds a message, a script, a tree or a transaction, the ECC half of `chansig` is secp256k1 standing in for P-521, and `chansig` still has the three modes of the earlier design | [`lean/README.md`](lean/README.md), [the handoff](../next.md) |
 | Amounts | The Go ledger holds no amounts. Conservation is a theorem about an accounting the Lean model adds, and the same model proves a negative balance reachable, since no ledger rule bounds what a node offers. The state machine has whole satoshis and no reserve. Its closing amounts are not tied to the balances | [`lean/README.md`](lean/README.md#amounts), [Flow](chain/README.md#what-this-layer-does-not-do-1) |
 | That a step exists | No theorem says that each output of a published commitment has a step that spends it. A step exists when material makes a witness the rule accepts, and who holds that material is not modelled | [Flow](chain/README.md#what-this-layer-does-not-do-1) |
-| The open points of the spec | Appendix B lists 34 provisional choices and 18 open points, and seven resolutions of 2026-12-12 that await the owner's review. The Lean package records its own choices where the spec is silent | [appendix B](../spec/appendix-open.md), [choices in Script and Tx](chain/README.md#choices-where-the-spec-is-silent-or-ambiguous-1), [choices in Flow](chain/README.md#choices-where-the-spec-is-silent) |
+| The open points of the spec | Appendix B lists 34 provisional choices and 18 open points, and seven resolutions of 2026-12-12 that await the owner's review. The [ruling sheet](../spec/rulings.md) gives one recommendation for each, for the owner to rule on, and names the items that block other work. The Lean package records its own choices where the spec is silent | [appendix B](../spec/appendix-open.md), [the ruling sheet](../spec/rulings.md), [choices in Script and Tx](chain/README.md#choices-where-the-spec-is-silent-or-ambiguous-1), [choices in Flow](chain/README.md#choices-where-the-spec-is-silent) |
 
 ## Check it yourself
 
@@ -321,5 +321,5 @@ inherited from btclean's CompactSize codec.
 | The leaf-reuse models and the ledger model | [`lean/README.md`](lean/README.md) |
 | The turn protocol's models | [`tla/README.md`](../../tla/README.md), [`pmodel/README.md`](../../pmodel/README.md) |
 | How the checks of the turn protocol relate | [Verification layers](../wiki/concepts/verification-layers.md) |
-| What is undecided | [Open questions](../wiki/open-questions.md), [appendix B](../spec/appendix-open.md) |
+| What is undecided | [Open questions](../wiki/open-questions.md), [appendix B](../spec/appendix-open.md), [the ruling sheet](../spec/rulings.md) |
 | Where the work stands | [The handoff](../next.md) |

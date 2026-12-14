@@ -28,6 +28,7 @@ describe them.
 - [Spec 4, PTLCs](spec/04-ptlcs.md): PTLCs written as changes to specs 1 to 3, then the PTLC-claim transaction and a forwarding walk-through.
 - [Spec appendix A, sizes](spec/appendix-sizes.md): every witness, transaction and `commitment_signed` size, with its method and the Lean theorems.
 - [Spec appendix B, open](spec/appendix-open.md): the provisional choices, the open points, and what the turn protocol leaves out.
+- [Ruling sheet for appendix B](spec/rulings.md): for each open point, provisional choice and resolution of 2026-12-12, the options, one recommendation, what changes the other way and what depends on it; the items that block other workstreams first. Nothing in it is a ruling.
 - [Turn protocol, old path](spec/turn-protocol.md) and [channel spec, old path](spec/channel.md): stubs kept so that old links resolve, each mapping old sections to new ones.
 
 ## Concepts
