@@ -444,4 +444,4 @@ P-521 points.
 
 | Rules | Design draft section, or rulings | Turn protocol | Code today | Formal |
 |---|---|---|---|---|
-| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger.LockKind` on each entry and in the digest, carried by `chanfsm.AddHTLC`; nothing else of this document | PT16: the lock kind in TLA+, P and the Lean ledger model; PT6, PT15, PT18: codecs and sizes in the Lean package on btclean; PT7, PT10 to PT12: trees and transactions there, without the point lock; the rest: none |
+| PT1 to PT21 | "PTLCs", the rulings of 2026-12-12 | every rule that names an HTLC, C7, S2, E3, E4 | `ledger.LockKind` on each entry and in the digest, carried by `chanfsm.AddHTLC`; `pqscript` and `pqtx` for the PTLC trees and the claim transaction, without the point lock | PT16: the lock kind in TLA+, P and the Lean ledger model; PT6, PT15, PT18: codecs and sizes in the Lean package on btclean; PT7, PT10 to PT12: trees and transactions there, without the point lock; the rest: none |

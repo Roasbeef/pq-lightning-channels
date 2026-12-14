@@ -48,6 +48,10 @@ describe them.
 - [The chanfsm package](wiki/implementation/chanfsm.md): the state machine over the ledger, its transition table, its signature seam, the simulation and the replay bridge.
 - [The pqsig package](wiki/implementation/pqsig.md): the SHRINCS half of `commitment_signed`.
 - [The chansig package](wiki/implementation/chansig.md): the commitment signature on P-521 MuSig2: two partial signatures, one for each funding leaf, and a SHRINCS signature.
+- [The pqwire package](wiki/implementation/pqwire.md): the TLV codecs of the nine messages, tested against the Lean decoders.
+- [The pqscript package](wiki/implementation/pqscript.md): the output trees, their leaf scripts, proofs and roots.
+- [The pqtx package](wiki/implementation/pqtx.md): the channel's transactions, the signature hash and the satisfier.
+- [The chain vectors](wiki/implementation/chain-vectors.md): the vectors the Lean package computes for the three packages above, and `make vectors`.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.
 - [The P model](wiki/implementation/pmodel.md): the P model, its monitors and mutant profiles.
 - [The Lean models](formal/lean/README.md): two models of the leaf-reuse rule with trace theorems and mutants, a hand-written model of the ledger with one-node invariants, and a check of that model against recorded calls of the Go ledger.

@@ -1,0 +1,44 @@
+---
+title: The pqtx package
+type: implementation
+updated: 2026-12-14
+sources: [pqtx/doc.go, pqtx/tx.go, pqtx/sighash.go, pqtx/witness.go, pqtx/channel.go, pqtx/vectors_test.go, docs/formal/chain/PqChain/Tx/Channel.lean, docs/formal/chain/PqChain/Tx/Build.lean, testdata/vectors/tx.json]
+---
+
+# The pqtx package
+
+`pqtx` builds the channel's transactions: the funding transaction, the
+commitment, the HTLC and PTLC second-level transactions, the PTLC claim,
+the cooperative close, the sweeps and the fee-paying child. Each builder
+transcribes the Lean builder of the same name in `PqChain/Tx/Channel.lean`
+and cites the rule it cites: the commitment's version, lock time and
+sequence (CT1, CT2), its output order, trimming and anchor (CT3, CT4, CT9),
+the second-level transactions (HT4 to HT6, PT11) and the claim (PT12).
+
+Underneath are btclean's pieces, transcribed too: the BIP 144
+serialization, the txid and the BIP 141 weight, the BIP 341 signature hash
+with BIP 342's extension that the base layer signs, the satisfier that
+turns a leaf of [package pqscript](pqscript.md) and some material into
+witness items, and the assembler. Signing is behind a `Signer` interface,
+Lean's keyring: one oracle per scheme and a hash type per key.
+
+Two checks of the Lean satisfier are not made here, and `pqtx/doc.go` says
+why. The satisfier does not verify the signatures the signer returns, and it
+does not check the stack bound of 1,000 items, which no leaf of the
+channel's trees comes near.
+
+`TestTxVectors` runs 161 builder calls over nine channels, the toy
+channel's three setups and six drawn from a seed, and compares each with
+Lean: the same 38 refusals (a wrong preimage, a timeout one block early, a
+final sequence, a delay not served, a zero delay), and for the 123
+transactions built, the serialization byte for byte, the txid, the weight,
+the virtual size and the signature hashes of 141 inputs under
+`SIGHASH_DEFAULT` and `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. Signatures are
+the toy schemes of `PqChain/Tx/Tests.lean`, so a matching witness means
+every signature hash in it matched. See
+[the chain vectors page](chain-vectors.md).
+Unit tests cover what the vectors do not reach: the satisfier's signature,
+preimage and lock rules, the assembler's refusals, the hash types BIP 341
+leaves undefined, a balance equal to the dust limit, two entries ordered by
+expiry, and the obscuring factor against BOLT 3's test vector. The other five
+hash types are compared with nothing; the vectors carry only the two above.

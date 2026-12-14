@@ -26,7 +26,9 @@ there, with no difference. Theorems of the form `*_accepted` say that a
 witness the builders return passes the rule. Nothing there is a statement
 about security: unforgeability appears nowhere, an adaptor signature is an
 ordinary P-521 signature to the rule, and MuSig2 and key derivation are not
-modelled. No Go code builds a transaction, a script or a tree.
+modelled. The Go packages `pqscript` and `pqtx` build the same trees and
+transactions and are tested against vectors the Lean package computes
+(`testdata/vectors`).
 
 ## 1. Overview
 
@@ -681,17 +683,19 @@ earlier design.
 
 ## 10. Rule map
 
-No rule of this document is implemented in Go. The Lean package states the
+The Go packages `pqscript` (trees and scripts) and `pqtx` (transactions,
+signature hash and witnesses) implement the rules the map names, tested
+against vectors from the Lean package, which states the
 trees and transactions (see the top of this document). The map
 says where each group of rules comes from. "Rulings" means the owner's rulings
 of 2026-12-11.
 
 | Rules | Design draft section, or rulings | Turn protocol | Code today |
 |---|---|---|---|
-| BL1 to BL8 | "What the base layer gives us", "Witness sizes for each spend" (the proof), rulings for BL5 to BL7 | none | none |
-| FO1 to FO6 | "The funding output", rulings | none | none; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree |
-| CT1 to CT9 | "Starting point: PR 1330", "Commitment outputs", rulings | G3 for CT5 | none |
-| HT1 to HT7 | "Commitment outputs", "What is signed on each update", rulings | none | none |
+| BL1 to BL8 | "What the base layer gives us", "Witness sizes for each spend" (the proof), rulings for BL5 to BL7 | none | `pqscript` for the leaf scripts and proofs, `pqtx` for the signature hash and witnesses |
+| FO1 to FO6 | "The funding output", rulings | none | `pqscript.FundingKeys.Tree`, `pqtx.FundingTx`; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree |
+| CT1 to CT9 | "Starting point: PR 1330", "Commitment outputs", rulings | G3 for CT5 | `pqscript` for the output trees, `pqtx.Commitment` for the transaction |
+| HT1 to HT7 | "Commitment outputs", "What is signed on each update", rulings | none | `pqscript` for the HTLC trees, `pqtx.SecondLevelTx` |
 | SG1 to SG4 | "What is signed on each update", rulings | C1, C2, C6, C7, C8, R1, R2, S2, E8, P3 | `chansig.Node.Verify`, `pqsig.Verify` |
-| FC1 to FC6 | "Force close", rulings | none | none |
+| FC1 to FC6 | "Force close", rulings | none | `pqtx.AnchorPlan`, `pqtx.FeeChild` and the sweeps |
 | MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, ECC leaves enabled only |

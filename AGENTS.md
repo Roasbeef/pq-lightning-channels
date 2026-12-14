@@ -29,6 +29,11 @@ chanfsm/           Package chanfsm: the state machine over the ledger.
 pqsig/             Package pqsig: the SHRINCS half of commitment_signed.
 chansig/           Package chansig: the funding-output signatures of
                    commitment_signed, on P-521 MuSig2 and SHRINCS.
+pqwire/            Package pqwire: the TLV codecs of the nine messages.
+pqscript/          Package pqscript: the output trees, scripts, proofs and roots.
+pqtx/              Package pqtx: the channel's transactions and signature hash.
+testdata/vectors/  The vectors pqwire, pqscript and pqtx are tested against,
+                   computed by docs/formal/chain/Vectors. make vectors.
 tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
                    configurations and tla/check.sh.
 pmodel/            The P model of the turn protocol, its check.sh and traces.
@@ -158,7 +163,9 @@ before any change to the protocol's rules is called done, and so does
 `make pmodel` once the rule is in the P model. A change to package `ledger`
 runs `make lean`, which fails if the recorded calls in the Lean model are
 stale; `make lean-vectors` rewrites them and is run on purpose, never to make
-`make lean` pass. The Lean theorems are about models of one node and prove
+`make lean` pass. In the same way `make chain` fails if `testdata/vectors`
+is stale (`make vectors-check`), and `make vectors`, which rewrites it from
+the Lean package on btclean, is run on purpose, never to make a test pass. The Lean theorems are about models of one node and prove
 nothing about the channel type's security.
 
 When a change alters a fact a document states (a state count, a coverage
