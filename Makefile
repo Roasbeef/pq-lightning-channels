@@ -2,7 +2,7 @@
 # docs/formal/README.md says what each one checks.
 
 .PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain chain-vectors \
-	vectors vectors-check
+	vectors vectors-check vcvio
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -102,3 +102,15 @@ vectors-check:
 	$(VECTORS_RUN) $(CURDIR)/$(VECTORS_FRESH)
 	@diff -rq $(VECTORS_FRESH) $(VECTORS_DIR) >/dev/null || \
 		{ echo "$(VECTORS_DIR) is stale: run make vectors"; exit 1; }
+
+# Build the Lean package on VCVio: the reductions for the channel's
+# signatures, their reference vectors and the axiom audit. Fails if a proof
+# uses sorry or if an audited theorem's axioms change. Needs elan; the first
+# run fetches VCVio, libp521, mathlib and mathlib's build cache, and builds
+# VCVio's HashSig library. See docs/formal/vcvio/README.md. Not part of check.
+vcvio:
+	cd docs/formal/vcvio && lake exe cache get
+	cd docs/formal/vcvio && { lake build > .lake/vcvio-build.log 2>&1; status=$$?; \
+		cat .lake/vcvio-build.log; test $$status -eq 0; }
+	@if grep -q "declaration uses .sorry." docs/formal/vcvio/.lake/vcvio-build.log; then \
+		echo "a proof in docs/formal/vcvio uses sorry"; exit 1; fi

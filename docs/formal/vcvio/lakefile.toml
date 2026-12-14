@@ -1,0 +1,23 @@
+name = "pqvcv"
+defaultTargets = ["PqVcv"]
+
+# The channel's unforgeability results as reductions in VCVio. VCVio is
+# pinned to the commit libp521's lean-vcv workspace uses, since that
+# workspace is a dependency and the two must agree. See README.md.
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCVio"
+rev = "a67dc14a18c8fb0327b8d23d7207652d5f318c29"
+
+# The EUF-CMA reduction of P-521 Schnorr to discrete log, used as a
+# dependency and not copied. Its lean-vcv workspace compiles libp521's
+# ../lean sources under the same toolchain.
+[[require]]
+name = "p521security"
+git = "https://github.com/Roasbeef/libp521"
+rev = "b14f9b7194f038236ec570092e85e9f7ea1f81bc"
+subDir = "lean-vcv"
+
+[[lean_lib]]
+name = "PqVcv"
+leanOptions = { autoImplicit = false }

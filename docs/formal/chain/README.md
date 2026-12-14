@@ -106,7 +106,6 @@ until `make vectors` is run and the Go tests pass on the new files. The
 emitter only builds inputs and calls the definitions; it changes nothing in
 `PqChain`. See [the chain vectors page](../../wiki/implementation/chain-vectors.md).
 
-
 ## Layout
 
 The package has seven layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
