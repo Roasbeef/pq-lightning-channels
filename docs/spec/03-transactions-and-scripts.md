@@ -596,12 +596,13 @@ whose index is the commitment number. Whether that is a rule of this
 specification is open, as is how a stateless signature, which names no leaf,
 is tied to its height (turn protocol, section 11, and open point 5).
 
-The digest the ledger and `chansig` sign is a stand-in for the transactions of
-rule SG1. `chansig` signs a tagged hash of a half number, the height and a
-32-byte digest, with a placeholder tag, and has one P-521 stand-in signature
-where this section has two partial signatures. On chain each signature must be
-over the base layer's signature hash (rule BL6). How the two are reconciled is
-open (open point 3).
+`chansig` makes the signatures of this section: a MuSig2 partial signature
+with its nonce for each funding leaf, and a SHRINCS signature over the
+`funding_hybrid` message. It signs the two messages its caller passes and
+assumes they are the leaves' signature hashes (rule BL6). The state machine
+does not pass those: `chanfsm.DigestMessages` derives one tagged hash per leaf
+from the ledger's digest, a stand-in for the transactions of rule SG1. How the
+two are reconciled is open (open point 3).
 
 ## 8. Force close and fee bumping
 
@@ -672,10 +673,11 @@ three modes of the direction of 2026-12-07).
   leaf does not prevent that. It is inherent in having an ECC leaf (design
   draft).
 
-The reference code has not followed: the Go package `chansig` still has the
-three modes of the earlier three-leaf design, and its encoding is not the wire
-format of document 2. The design draft, ["Signature
-modes"](../design.md#signature-modes), says how each mode differs.
+The Go package `chansig` signs both leaves on every update and has no way yet
+to leave out the `funding_ecc` signature, so it implements the enabled state
+only. The design draft, ["Signature
+modes"](../design.md#signature-modes), describes the three modes of the
+earlier design.
 
 ## 10. Rule map
 
@@ -690,6 +692,6 @@ of 2026-12-11.
 | FO1 to FO6 | "The funding output", rulings | none | none; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree |
 | CT1 to CT9 | "Starting point: PR 1330", "Commitment outputs", rulings | G3 for CT5 | none |
 | HT1 to HT7 | "Commitment outputs", "What is signed on each update", rulings | none | none |
-| SG1 to SG4 | "What is signed on each update", rulings | C1, C2, C6, C7, C8, R1, R2, S2, E8, P3 | `chansig.Verifier`, `pqsig.Verify` |
+| SG1 to SG4 | "What is signed on each update", rulings | C1, C2, C6, C7, C8, R1, R2, S2, E8, P3 | `chansig.Node.Verify`, `pqsig.Verify` |
 | FC1 to FC6 | "Force close", rulings | none | none |
-| MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, three modes |
+| MD1 to MD4 | "Signature modes", "When ECC leaves are disabled", rulings | C7, P3 | `chansig`, ECC leaves enabled only |
