@@ -151,14 +151,21 @@ plain string, and which errors if one height is ever signed with two digests
 (property P4).
 
 `sigadapter.go` closes the seam with package `chansig`. `SignerOf` and
-`VerifierOf` turn a `chansig.Signer` or `chansig.Verifier` into a `Signer` or
-`Verifier`, and `DigestHash` is the one conversion between the two packages,
-because the ledger names a commitment by a `Digest` string and `chansig` signs
-32 bytes: the SHA-256 of the string, which stands in for the sighash of a
-commitment transaction this repository does not build. The adapter holds no
-key, picks no mode and keeps no state. The simulation below runs through it
-in all three modes with real keys, and `TestSigAdapter` checks a signature made
-through it in each mode.
+`VerifierOf` turn a `chansig.Node` into a `Signer` or `Verifier`, and
+`DigestMessages` is the one conversion between the two packages, because the
+ledger names a commitment by a `Digest` string and `chansig` signs the two
+signature hashes of a commitment transaction, one for each leaf of the funding
+tree (`funding_ecc` and `funding_hybrid`). It returns two tagged SHA-256 hashes
+of the string, one per leaf, which stand in for those signature hashes of a
+transaction this repository does not build. The signature crosses the seam in
+`chansig`'s flat encoding, the two 200-byte MuSig2 partial signatures with
+nonces and then the SHRINCS signature, which `VerifierOf` parses before it
+verifies. `SignerOf` also takes a function that returns the peer's MuSig2
+verification nonces for a height. The nonce exchange is not in the ledger's
+messages, so the driver supplies them from outside the machine; the
+simulation reads them from the peer's `chansig.Node`. The adapter holds no key
+and keeps no state. The simulation below runs through it with real keys, and
+`TestSigAdapter` checks a signature made through it.
 
 The wire form `Wire` carries the digest next to the signature, as the
 ledger's message does. A real `commitment_signed` carries only the
@@ -344,29 +351,46 @@ the connection, since a machine in `Disconnected` must send
 `TurnExclusive`, `Agreement`, `OneInFlight` and `BothHalves` under the names of
 the ledger harness, `NoLeafReuse` and `ExactReplay` as events happen, and after
 the run, with faults off, turn liveness: a node that asks for the turn gets it.
-A failing run prints its seed and transcript, and `CHANFSM_DST_SEED` with
-`CHANFSM_DST_MODE` replays one. `TestSimulationDeterminism` checks that a seed
+A failing run prints its seed and transcript, and `CHANFSM_DST_SEED` replays
+one. `TestSimulationDeterminism` checks that a seed
 gives the same transcript twice.
 
 Two byzantine events can happen once per run, chosen by the seed: a flipped bit
 in a signature in flight, and a validly signed `commitment_signed` the peer
 sends out of turn. Each must fail the channel.
 
-One run of `go test ./chanfsm -run 'TestSimulation$' -v` (100 seeds of 200 to
-800 steps in each of the three modes), copied from its log, for the PQC mode:
+One run of `go test ./chanfsm -run 'TestSimulation$' -v` on 2026-12-14 (100
+seeds of 200 to 800 steps), copied from its log:
 
 ```text
-pqc: 100 runs, 42140 steps, 715 turns; crashes: 520 idle, 100 before a write, 66 between a write and its send, 379 before a send, 433 mid-send; 88 failed writes; 79 cuts, 1448 reconnections; 223 commitment_signed resent, 327 re-signed byte-identical; failed on 13 corrupted and 24 injected messages; 11 reached the last leaf; 52 liveness checks passed; 76 of 126 table entries taken
+100 runs, 42438 steps, 697 turns; crashes: 528 idle, 110 before a write, 59 between a write and its send, 354 before a send, 438 mid-send; 95 failed writes; 91 cuts, 1455 reconnections; 260 commitment_signed resent, 378 re-signed byte-identical; failed on 9 corrupted and 26 injected messages; 11 reached the last leaf; 54 liveness checks passed; 76 of 126 table entries taken
 ```
 
-The ECC and Hybrid runs also took 76 of 126 table entries. The test requires
-each kind of crash, a failed write, resends, byte-identical re-signing, both
-failures and a liveness check to occur at least once, and, in the stateful
-modes, a run that reaches the last leaf.
+The test requires each kind of crash, a failed write, resends,
+byte-identical re-signing, both failures, a liveness check and a run that
+reaches the last leaf to occur at least once.
+
+Every signature is made and checked with P-521 MuSig2 and SHRINCS, and a
+MuSig2 check costs tens of milliseconds (see
+[../chansig/README.md](../chansig/README.md)). So `TestSimulation` spreads its
+seeds over 16 parallel subtests, each with its own keys, and runs 32 seeds
+instead of 100 under the race detector (`dst_race_test.go`). The simulation
+runs on one goroutine, so the race detector has nothing to find in it, and it
+slows the P-521 arithmetic about tenfold. The 32 seeds still meet every
+requirement above: one run under `-race` logged 4 corrupted and 10 injected
+messages failed and 2 runs that reached the last leaf. On an Apple M4 Max,
+`go test -count=1 ./chanfsm/` took 1.6 s in one run with the secp256k1
+stand-in and three modes, and 8.1 s and 3.6 s in two runs with P-521; `go
+test -race -count=1 ./chanfsm/` took 31.4 s in one run before, and 43.7 s and
+25.9 s in two runs after. The spread between the two runs after is larger
+than the change, so these say only that the package did not get much
+slower.
 
 The failed-write step was checked against a driver that keeps its machine
 after a failed write, which the driver contract allowed until the
-failed-write rule was added to the `Persist` row. On a scratch copy, that variant failed every mode at the step after
+failed-write rule was added to the `Persist` row. This check was made when
+`chansig` had three signature modes, and was not rerun after it moved to
+P-521 MuSig2. On a scratch copy, that variant failed every mode at the step after
 its first failed write with "PersistDiscipline: B in Signed differs from its
 disk", the check of a quiet node's machine against its disk in `check`. With
 that check also turned off, 200 seeds in each of the ECC and PQC modes found
