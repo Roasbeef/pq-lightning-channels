@@ -943,3 +943,14 @@ arithmetic from those sizes and from appendix A's 651, and was not measured on
 a transaction. The benchmark tables in `pqsig/README.md` were taken at the
 earlier commit and were not repeated. Nothing here says a joined layout is
 secure: the SHRINCS specification prescribes only its two shapes.
+
+## [2026-12-13] change | Pin SHRINCS at the head of btcd pull request 2707
+
+Roasbeef/btcd pull requests 40, 41 and 42 merged into the branch of btcd pull
+request 2707, whose head is now `9cb41d9b5878`. `go.mod` pins the library
+there, which brings in the optimization pass and the keys with one path
+disabled. Nothing in this repository uses either yet, and no code here
+changed. `pqsig/README.md` and the source page for pull request 2707 now name
+the new commit. The benchmark tables in `pqsig/README.md` and the keygen cost
+on the cost-of-signing page were taken before the optimization pass and were
+not repeated, so they overstate the cost now.

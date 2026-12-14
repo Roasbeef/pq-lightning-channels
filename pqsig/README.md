@@ -6,13 +6,14 @@ number n and there is no separate counter. The package comment in `pqsig.go`
 is the contract; this page records what was measured.
 
 The SHRINCS implementation is btcd pull request 2707 (module
-`github.com/btcsuite/btcd/shrincs`), with two commits on top of its head
-`8434cb598be7`, ending at `b089adf4ddc2`, which are pull request 40 against that
-branch in the author's fork and add typed tree layouts. Neither commit
-resolves through the base repository, so `go.mod` replaces the module with
-the fork, `github.com/Roasbeef/btcd/shrincs`, at `b089adf4ddc2`. Drop the
-`replace` once the pull requests merge. The measurements below were taken at
-`8434cb598be7` and were not repeated.
+`github.com/btcsuite/btcd/shrincs`) at its head `9cb41d9b5878`, which includes
+the typed tree layouts, the optimization pass and the keys with one path
+disabled (pull requests 40, 41 and 42 in the author's fork, merged into the
+pull request's branch). The commit does not resolve through the base
+repository, so `go.mod` replaces the module with the fork,
+`github.com/Roasbeef/btcd/shrincs`, at `9cb41d9b5878`. Drop the `replace` once
+pull request 2707 merges. The measurements below were taken at `8434cb598be7`,
+before the optimization pass, and were not repeated.
 
 ## How a height selects a leaf
 
