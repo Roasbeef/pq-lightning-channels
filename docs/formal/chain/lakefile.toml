@@ -7,7 +7,7 @@ defaultTargets = ["PqChain"]
 [[require]]
 name = "btclean"
 git = "https://github.com/Roasbeef/btclean.git"
-rev = "bb31a2a2dfe7d7f73dbbe341cc937ac28e31d2cb"
+rev = "79d6c2a6864491799cf9309040c455bb70215169"
 
 [[lean_lib]]
 name = "PqChain"
@@ -19,3 +19,9 @@ name = "PqChain"
 [[lean_lib]]
 name = "PqChannels"
 srcDir = "../lean"
+
+# Replays the SHRINCS vectors of vectors/shrincs.csv, made by btcd, through
+# btclean's model of btcd's layouts. See README.md, "SHRINCS".
+[[lean_exe]]
+name = "pqchain-shrincs"
+root = "ShrincsMain"
