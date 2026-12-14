@@ -3,17 +3,20 @@
 This directory is a Lean 4 package, `pqchain`, whose library `PqChain` holds
 the specification of this repository's channel type on top of
 [btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin with
-verified serialization and a script language, LeanScript. It has five layers,
-all present since 2026-12-12, and since 2026-12-14 a sixth, `PqChain.Ecc`,
-which takes P-521 from [libp521](https://github.com/Roasbeef/libp521): [see
-its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). `PqChain.Wire` is the fields of the channel's
+verified serialization and a script language, LeanScript. It has seven layers:
+five present since 2026-12-12, and since 2026-12-14 `PqChain.Ecc`, which takes
+P-521 from [libp521](https://github.com/Roasbeef/libp521) ([see its
+section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys)),
+and `PqChain.Chain`. `PqChain.Wire` is the fields of the channel's
 messages as codecs with round-trip and canonicality laws, and theorems about
 the size of `commitment_signed`. `PqChain.Script` and `PqChain.Tx` are the
 output trees and the transactions, which have [their own
 section](#the-output-trees-and-the-transactions). `PqChain.Props` is [what
 every accepted spend of each output
-contains](#the-channels-on-chain-properties), and `PqChain.Flow` is [the
-channel's life as a state machine](#the-channel-as-a-state-machine). The
+contains](#the-channels-on-chain-properties), `PqChain.Flow` is [the
+channel's life as a state machine](#the-channel-as-a-state-machine), and
+`PqChain.Chain` is [the channel on a chain](#the-channel-on-a-chain) of
+blocks that btclean's consensus model accepts. The
 sections before the one on the output trees are about `PqChain.Wire`.
 [`PqChain.Shrincs`](#shrincs), since 2026-12-14, puts btclean's SHRINCS
 signer and verifier under the others: the sizes they take as arguments, the
@@ -83,9 +86,16 @@ On 2026-12-14, with libp521 added and its dependencies already fetched,
 successfully (3227 jobs).` Most of the new jobs are the mathlib modules
 libp521 imports, which come from mathlib's cache.
 
+
+On 2026-12-14, with the chain layer, one run of `make chain` on arm64
+macOS, with the dependencies and most of the package already built in that
+worktree, exited 0 after 80 seconds of wall time, and the build's last line
+was `Build completed successfully (2301 jobs).`
+
+
 ## Layout
 
-The package has six layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
+The package has seven layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
 flows. It holds the channel's life as a state machine instead, and the
 message flows are still not modelled.
 
@@ -98,6 +108,7 @@ message flows are still not modelled.
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
 | `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd and a channel run with real SHRINCS signatures. | Stated, with size and closing-leaf theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
 | `PqChain.Ecc` | P-521 from libp521: the verifier, the adaptor scheme, MuSig2 key aggregation and nonces, and the key derivations of KY1 to KY3. | Stated, with theorems over libp521's functions and checks of one channel with real P-521 signatures. See [its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). |
+| `PqChain.Chain` | The channel's transactions in blocks that btclean's consensus model accepts, with the base-layer rule as a soft fork; when a spend can confirm; and the version 3 relay rules as a separate policy layer. | Stated, with timing theorems under named hypotheses and a chain built from a run. See [the channel on a chain](#the-channel-on-a-chain). |
 
 | File | What it holds |
 |---|---|
@@ -589,9 +600,8 @@ it. No proof in this package uses `bv_decide`, and the package adds no axiom.
 The message flows. The point lock of a PTLC, the adaptor signature scheme
 and MuSig2 are not in this layer: the trees take one P-521 key, and
 `PqChain.Ecc` builds `P_agg` as a MuSig2 aggregate and instantiates the
-adaptor scheme. The fee and
-relay rules of version 3 transactions, including the 1,000 virtual byte limit
-on the child. The inputs a broadcaster adds to a second-level or PTLC-claim
+adaptor scheme. The fee and relay rules of version 3 transactions are in
+[the channel on a chain](#the-channel-on-a-chain), not here. The inputs a broadcaster adds to a second-level or PTLC-claim
 transaction to pay its fee: `secondLevelTx` and `ptlcClaimTx` return the
 one-input, one-output transaction that the nodes sign. The key records hold
 the derived keys; `PqChain.Ecc.commitKeys` derives the P-521 ones from the
@@ -1094,15 +1104,16 @@ axiom.
   material makes a witness the rule accepts, and who has that material is
   not modelled. `fire_path` says what a step is when it exists, and the
   runs take each step on the toy channel.
-- **The chain and time.** There are no blocks and no confirmations. A step
+- **The chain and time.** There are no blocks in this layer. A step
   checks a lock against its own transaction's fields, as the script does.
-  Nothing says a revocation spend comes before the owner's delayed sweep
-  or that a timeout cannot be taken before a block height. No two
+  The blocks, the confirmation of those locks and the revocation race are
+  in [the channel on a chain](#the-channel-on-a-chain). No two
   transactions of a run spend one outpoint (`Run.no_double_spend`), which
   the machine enforces by recording every outpoint spent and refusing a
   step that names one again. That is about the transactions of one run:
-  nothing models a conflicting transaction outside it, or which of two
-  conflicting transactions a chain would take.
+  `funding_spent_once` of `PqChain.Chain` is the statement for a
+  conflicting transaction on a chain; which of two conflicting chains a
+  node would follow is not modelled.
 - **Wallet coins.** A wallet coin is an outpoint, an amount and a tree
   that the action names. The machine checks that it is not spent twice
   and is not an unspent channel output. It does not check that any
@@ -1371,6 +1382,7 @@ nonce sent ahead and a signing nonce sent with the partial signature.
 | `seeds_differ` | two sessions get different seeds, when the seed derivation separates them | KY12 with KY13 |
 | `signOnce_twice` | a session's state gives one partial signature: a second `attempt` for it gives none, whatever the message (libp521's `consumed`) | KY12 |
 | `runSign_once` | in any sequence of signing requests, the sessions for which a partial signature was made are pairwise distinct | KY12 |
+| `combine_verifies` | a signature `combine` returns verifies under the aggregate key | FO1 |
 
 `signOnce_twice` and `runSign_once` are about a node that takes a session's
 state only from its store, where `attempt` leaves `none`. They follow from
@@ -1379,7 +1391,6 @@ verification nonce again, which KY13 recommends: such a node gets a fresh
 state that signs any message, and relies on MC8 (sending the same partial
 signature after a reconnection and not signing again), which is not
 modelled.
-| `combine_verifies` | a signature `combine` returns verifies under the aggregate key | FO1 |
 
 `NonceSeed`, the derivation of a verification nonce's seed, is a parameter
 (open point 3), and `NonceSeed.Separates` is the property KY12 needs of it,
@@ -1484,3 +1495,159 @@ btclean's CompactSize codec as well. libp521 adds no axiom to any of them.
 - **The state machine.** `PqChain.Flow` still runs on the toy channel. Its
   theorems hold for any rule, so they hold for one built from
   `Ecc.schemes`, but no run of it uses real signatures.
+
+## The channel on a chain
+
+`PqChain.Chain` puts the channel's transactions in blocks. It connects the
+layers above to btclean's consensus model: `BlockConnects`, every rule
+Bitcoin Core v28.0 enforces when it connects a block, and `ValidChain`, its
+fold from a genesis block. The lock times of the scripts are checked there
+against block heights and the median time past, and the coins a block
+spends carry the height Core recorded when it created them. Every
+assumption about confirmation is a hypothesis with a name, and none is
+proved.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Chain/Block.lean` | The base-layer rule as a soft fork on `BlockConnects`, its checker, and what one block that connects says: the base-layer rule accepted each input, BIP68 held, `IsFinalTx` held, and no coin is above the block. On a valid chain, no outpoint is spent twice. |
+| `PqChain/Chain/Timing.lean` | The timing theorems: the delay of `to_local` on chain, the revocation race, the HTLC windows and the conflict. |
+| `PqChain/Chain/Policy.lean` | Fees and BIP 431's rules 3 to 6 as a policy layer apart from consensus, the stateless SHRINCS theorem, and the sizes of the toy channel's commitment, child and second-level transactions. |
+| `PqChain/Chain/Life.lean` | Run 4 of the state machine (a revoked commitment, published and punished) on a chain of 112 blocks after genesis that the checker accepts, and the mutations it refuses. |
+| `PqChain/Chain/Axioms.lean` | The axiom audit of this layer. |
+
+### The soft fork
+
+An output of the proposed type has a witness version from 2 to 16. Core's
+consensus leaves such an output unencumbered, so `BlockConnects` does not
+run `verifyOutput`, and btclean's `Script/Pq/README.md` lists no
+block-level rule for the type. `PqBlockConnects` is `BlockConnects` and
+`PqBlock`: every input of every transaction that is not a coinbase, if it
+spends a coin whose script is a base-layer program (rule BL1), is accepted
+by `verifyOutput` with the spent outputs and the witness Core's script check
+reads. The coin lists are the ones of Core's running view,
+`UtxoSet.blockSpentCoinsCore?`, so both halves read the same coins.
+`PqValidChain` is the fold, and `checkPqValidChain` the checker, tied to it
+by `checkPqValidChain_iff`. The soft fork runs under one set of script
+flags at every height: the proposal gives no activation schedule.
+
+`Life.lean` shows that the soft fork is not empty: a spend of a wallet coin
+whose witness is one byte connects under Core's rules and is refused under
+the soft fork with `"pq-scripts"`.
+
+### The theorems
+
+`Active` and binding are the standing hypotheses of `PqChain.Props`.
+`Fresh` is btclean's freshness hypotheses over a valid chain, named once:
+no txid collision among the chain's transactions, the parameters' BIP34
+limit at most `2 ^ 31`, repeated coinbases from before BIP34 recreating
+only unspent outpoints, and a chain below the height where BIP30 is
+enforced again.
+
+| Theorem | What it says | Hypotheses |
+|---|---|---|
+| `ValidChain.spend_unique` | On a valid chain, two transactions that are not coinbases and spend one outpoint are the same transaction of the same block | `Fresh` |
+| `coin_height_le` | A coin a block spends was recorded at a height of at most the block's | the state holds no coin above its height, which `heightsBelow_before` proves for every state after blocks from genesis |
+| `BlockConnects.relativeLock`, `BlockConnects.lockTime_lt` | BIP68 and `IsFinalTx` read from one block that connects | CSV active for the first; a nonzero height lock and a non-final input for the second |
+| `toLocal_confirms_after_delay`, `secondLevel_confirms_after_delay` | A spend of a `to_local` or second-level coin without the revocation key's signature, in a block that connects under the soft fork, is at least `to_self_delay` blocks above the coin | binding, `Active`, a delay below `2 ^ 16`, CSV active |
+| `revocation_first` | On a valid chain under the soft fork, if a spend of a revoked commitment's `to_local` is broadcast when the next block has height `t` and is included within `d` blocks, and `t + d` is below the coin's height plus `to_self_delay`, then the coin is spent by a block at height at most `t + d`, and every spend of it carries the revocation key's signature. The owner's delayed sweep never confirms on that chain | `Fresh`, `IncludedWithin`, `ToLocalAt`, binding, `Active`, a delay below `2 ^ 16`, CSV active from the coin's height |
+| `receivedHtlc_timeout_after_expiry`, `receivedPtlc_timeout_after_expiry` | A spend of a received HTLC or PTLC coin that carries neither the owner's HTLC signature nor the revocation key's is in a block above `cltv_expiry` | binding, `Active`, `cltv_expiry` below 500,000,000 |
+| `htlcTimeoutTx_after_expiry` | An HTLC-timeout or PTLC-timeout transaction the builder returns is in a block above `cltv_expiry` | the builder returned it, a nonzero `cltv_expiry` below 500,000,000 |
+| `htlcSuccessTx_final` | An HTLC-success or PTLC-success transaction the builder returns meets the finality rule at every height and time, and its input's sequence is 0 | the builder returned it |
+| `funding_spent_once` | If the transaction a run publishes to spend the funding output is on the chain, no other transaction of the chain spends it | `Fresh` |
+| `stateless_input_over_child_limit` | A transaction with an input whose witness is at least a stateless SHRINCS signature, 5,777 bytes, is over 1,000 virtual bytes by the method of appendix A | none |
+| `TrucPackage.childPays` | In a version 3 package whose parent pays no fee, the child pays the minimum rate on both sizes | the package |
+
+Together the HTLC theorems give the windows of HT2 and HT4 on chain: the
+remote node's timeout of a received HTLC, and the owner's HTLC-timeout
+transaction of an offered one, confirm only above `cltv_expiry`, and the
+success paths carry no lock. That the offered output's timeout is only the
+transaction the remote node signed is `TwoKey.lockTime_of_presigned` of
+`PqChain.Props`, under `OnlySigned`.
+
+### The named hypotheses
+
+| Hypothesis | What it stands for |
+|---|---|
+| `IncludedWithin blocks tx o t d` | Miner inclusion. `tx` spends `o`, and it or a conflicting spend of `o` is in a block at height at most `t + d`. Whether miners include a transaction depends on its fee and the relay policy, which nothing in the consensus model decides |
+| `ToLocalAt rule params blocks o k h₀` | Every spend of `o` on the chain reads a `to_local` coin of the keys `k` that consensus recorded at height `h₀`: "the commitment confirmed at `h₀`", stated as what the spends read. That the coin is the one the commitment created is not derived from the commitment's place in the chain |
+| `Fresh params blocks` | btclean's freshness hypotheses, above |
+
+### The chain on the toy channel
+
+`Life.lean` builds a chain with the parameters of btclean's synthetic test
+chain: every soft fork active from block 1 or 2, a proof-of-work limit of
+`2 ^ 256 - 1` with no retargeting, and a halving every 150 blocks. Blocks 1
+to 101 hold only a coinbase. Block 102 spends block 1's coinbase output to
+three wallet coins of the new type. From block 103, one block holds each of
+the ten transactions of run 4 of `PqChain.Flow.Tests`, with its wallet coins
+moved to block 102's outputs. Blocks that carry witness data commit to it
+(BIP141). Block times start at 1,700,000,000 seconds, because the
+commitment's lock time is a time lock that the finality rule checks against
+the median time past.
+
+| Check | Result |
+|---|---|
+| The chain under the soft fork and under Core's rules alone | both accept it |
+| The owner's delayed sweep of the revoked commitment's `to_local`, made by the machine's `sweepLocal` with sequence 144, in a block 1 and 143 blocks after the commitment's | refused, `"bad-txns-nonfinal (BIP68)"` |
+| The same sweep 144 blocks after the commitment's | accepted |
+| The opener's current commitment, which spends the funding output, in the block after the revoked one | refused, `"inputs"` |
+| The current commitment in place of the revoked one | accepted |
+| A spend of a wallet coin with a one-byte witness | accepted by Core's rules, refused by the soft fork with `"pq-scripts"` |
+
+The toy schemes accept anyone's signature, so these checks show that the
+definitions evaluate as stated and that each rule refuses what it should.
+They say nothing about any signature scheme.
+
+### Fees and relay
+
+`Policy.lean` is apart from the consensus modules because none of it is
+consensus. It states rules 3 to 6 of BIP 431, read at a pinned commit of
+bitcoin/bips (see [the source page](../../wiki/sources/bip-431-433.md)), as
+`TrucPackage`, a parent and its one child. The sizes are not sigop-adjusted,
+because btclean's model has no signature-operation count for the new type.
+Under btclean's serialization, for the toy channel's commitment with seven
+outputs:
+
+| Leaves | Commitment (vB) | Fee-paying child (vB) | A package with the commitment |
+|---|---|---|---|
+| ECC | 382 | 195 | yes, at 1 sat/vB |
+| Hybrid, stateful | 836 | 346 | yes, at 1 sat/vB |
+| Hybrid, stateless | 3298 | 1653 | no: the child is over 1,000 |
+
+The three child sizes, 195, 346 and 1,653, equal the child column of
+appendix A, section 3, as `Tx/Sizes.lean` reproduces it. Every second-level transaction is version 3
+within rule 4, and through stateless leaves each is over the child limit as
+well. `shrincsStateless_vbytes` says the signature alone is 1,444 virtual
+bytes, rounded down.
+
+### Axioms of this layer
+
+`PqChain/Chain/Axioms.lean` fixes the axioms of 27 theorems. Each list is a
+subset of Lean's three, the `bv_decide` certificate of btclean's
+`CompactSize.decode_encode` that the other layers inherit, and a second one
+of `CompactSize.encode_head`, which enters through btclean's transaction
+codec and so reaches every theorem about blocks. btclean's own audit admits
+both. This layer uses no `bv_decide` and adds no axiom.
+
+### What this layer does not do
+
+- **Knowledge and forgery.** `revocation_first` says every spend of the
+  coin carries the revocation key's signature. It does not say who made
+  it.
+- **Reorganisations.** Every theorem is about one valid chain. Nothing says
+  which of two chains a node follows, or what survives a reorganisation.
+- **Miner behaviour and fees.** Inclusion is the hypothesis
+  `IncludedWithin`. No theorem says a fee is enough for a miner to include
+  a transaction.
+- **Which coin a spend reads.** `ToLocalAt` is a hypothesis. That the coin
+  at the commitment's outpoint is the one the commitment created, and stays
+  so until spent, is not derived here.
+- **Time locks in seconds.** The theorems take heights. The commitment's
+  own time lock is checked only by the chain of `Life.lean`.
+- **Activation.** The soft fork runs under one set of flags at every height.
+- **Relay beyond rules 3 to 6.** Sigop adjustment, sibling eviction,
+  replacement and the ephemeral dust rule are not modelled.
+- **Stateful and stateless runs on the chain.** `Life.lean` runs the ECC
+  setup only.

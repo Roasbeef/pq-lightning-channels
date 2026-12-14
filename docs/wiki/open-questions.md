@@ -128,7 +128,7 @@ Blocks: anything on chain: scripts, transactions, vectors. Discussed in: [design
 
 **Fee bumping once ECC leaves are disabled**
 
-The commitment pays no fee; a child that spends the anchor does, and version 3 rules limit it to 1,000 virtual bytes (recalled, not re-read). A wallet input signed with a stateless SHRINCS signature is 5,777 witness bytes, about 1,444 virtual bytes, so a node cannot bump with one. It needs wallet outputs spendable with stateful signatures, unless the relay limit or the witness discount changes. The owner is to raise it with the authors of the base-layer proposal.
+The commitment pays no fee; a child that spends the anchor does, and version 3 rules limit it to 1,000 virtual bytes ([BIP 431](sources/bip-431-433.md), rule 5, read 2026-12-14). A wallet input signed with a stateless SHRINCS signature is 5,777 witness bytes, about 1,444 virtual bytes, so a node cannot bump with one. Since 2026-12-14 this is a Lean theorem, `stateless_input_over_child_limit`, in the [chain layer](../formal/chain/README.md#the-channel-on-a-chain), and the fee-paying child the builder returns for a stateless wallet input is 1,653 virtual bytes there. It needs wallet outputs spendable with stateful signatures, unless the relay limit or the witness discount changes. The owner is to raise it with the authors of the base-layer proposal.
 
 Blocks: a channel that works once ECC leaves are disabled. Discussed in: [design.md](../design.md) (force close); [stack handoff](../stack-handoff.md). Tracked in [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 
