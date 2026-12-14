@@ -642,7 +642,9 @@ sets are Lean schemas (`ShutdownTlvs`, `ClosingCompleteTlvs`,
 
 ## 10. Rule map
 
-Few rules of this document are implemented: the repository has no message code.
+Few rules of this document are implemented. The Go package `pqwire` encodes
+and decodes the TLVs of the nine messages, tested against vectors from the
+Lean decoders; no Go code sends or receives a message.
 The map says where each group of rules comes from and which turn-protocol rules
 and packages it touches. "Rulings" means the owner's rulings of 2026-12-11.
 

@@ -92,6 +92,20 @@ macOS, with the dependencies and most of the package already built in that
 worktree, exited 0 after 80 seconds of wall time, and the build's last line
 was `Build completed successfully (2301 jobs).`
 
+## Vectors for the Go packages
+
+`Vectors/` is a library of this package that is not a default target, so
+`lake build` does not build it. `Vectors/Main.lean` computes test vectors
+for the Go packages `pqwire`, `pqscript` and `pqtx` from this package's own
+decoders, trees and transaction builders, from fixed seeds, and writes them
+under `testdata/vectors` at the repository root. `make vectors` runs it
+with `lake env lean --run`, under the interpreter, and `make vectors-check`,
+which `make chain` runs last, fails if the committed files are stale. A
+change to a definition the vectors depend on therefore fails `make chain`
+until `make vectors` is run and the Go tests pass on the new files. The
+emitter only builds inputs and calls the definitions; it changes nothing in
+`PqChain`. See [the chain vectors page](../../wiki/implementation/chain-vectors.md).
+
 
 ## Layout
 

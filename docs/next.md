@@ -45,7 +45,7 @@ stage one has had none.
 | Artifact | Path | State |
 |---|---|---|
 | Spec, turn protocol | [spec/01-turn-protocol.md](spec/01-turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
-| Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 34 provisional choices and 18 open points (the counts the spec README gives); nothing built in Go, and `chansig` and `pqsig` have not followed; the codecs, trees and transactions are stated in Lean |
+| Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 34 provisional choices and 18 open points (the counts the spec README gives); the codecs, trees and transactions are stated in Lean and built in Go by `pqwire`, `pqscript` and `pqtx`, which nothing drives yet; `chansig` follows the two-leaf funding tree |
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted; each entry carries a lock kind, and `Safety.cfg` keeps hash locks only |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
@@ -53,6 +53,10 @@ stage one has had none.
 | Replay bridge | `chanfsm/pmodel_bridge_test.go` | the P model's recorded traces replayed into the machine, no divergence |
 | SHRINCS signing | `pqsig/` | leaf n signs commitment n; signs through the SHRINCS node cache; `MaxDepth` is 30 |
 | Commitment signature | `chansig/` | P-521 MuSig2 on libp521 for the two funding leaves, `funding_ecc` and `funding_hybrid`, and a SHRINCS signature over the hybrid leaf's message; derived nonces; wired into `chanfsm`'s `Signer` and `Verifier` |
+| Message codecs | `pqwire/` | TLV encode and decode of the nine messages, strict and lenient, checked against the Lean decoders on 636 inputs |
+| Output trees | `pqscript/` | every output tree's leaf scripts, proofs and root, checked against 117 trees from Lean |
+| Transactions | `pqtx/` | every transaction `PqChain.Tx` builds, the BIP 341 signature hash and the satisfier, checked against 161 builder calls from Lean; does not verify signatures or the stack bound |
+| Vectors | `testdata/vectors/`, `docs/formal/chain/Vectors/` | computed by a Lean executable; `make vectors` rewrites them and `make chain` fails if they are stale |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
@@ -228,6 +232,13 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
 
 ## Open points
 
+The `chansig` verification nonce for a height is derived from the seed, the
+height and the leaf, with no funding txid, so one `Node` used across two
+funding transactions at one height would reuse it. Nothing does that today;
+it matters once splicing is specified. Under the race detector the
+simulation runs 32 seeds, and the 100-seed run with `-race` is in no gate (an
+independent review ran it once on 2026-12-14 and it passed in 184 s).
+
 Seven contradictions in the spec were resolved on 2026-12-12 and await the
 owner's review: [appendix B, section
 4](spec/appendix-open.md#4-resolutions-of-2026-12-12) gives each resolution,
@@ -283,16 +294,21 @@ import (issue 22).
    the tree, and the details are in the chanfsm README). The issue is closed
    on GitHub. An independent review of `ledger/` and `pmodel/`, which
    the stage two review did not cover, is still owed.
-2. **Wire the MuSig2 half.** Needs the rulings on issue 8 first. Then the spec
-   (rules for the stored signature and the owner's one-signature-per-height
-   invariant), `ledger`'s in-flight record, `chanfsm.Seal`, the models, and
-   `Signer` and `Verifier`. Exit: the models catch a mutant that re-signs on
-   retransmission, and the simulation runs the MuSig2 half in ECC and Hybrid
-   modes.
-3. **A rule for the end of the tree (issue 3).** Splice, sign statelessly, or
+2. **Finish the MuSig2 half.** `chansig` signs both leaves with P-521
+   MuSig2 and `chanfsm` uses it. Still owed: a ruling on the derived signing
+   nonce against KY13 and MC2 (issue 8), the nonce exchange in the ledger's
+   messages, the owner's one-signature-per-height invariant in the spec and
+   the models, and a way to leave out the `funding_ecc` signature. Exit: the
+   models catch a mutant that releases two completed signatures at one
+   height.
+3. **Drive the Go builders from the state machine.** `chanfsm` signs
+   `DigestMessages`, a stand-in. Exit: `chanfsm` signs `pqtx.SigHash` of the
+   `pqtx.Commitment` its ledger state gives, and messages go through
+   `pqwire`.
+4. **A rule for the end of the tree (issue 3).** Splice, sign statelessly, or
    fail the channel, and who decides. Exit: the spec states it, the machine does
    it, and `TestSimulationLastLeaf` changes to match.
-4. **Forwarding (P9)** in the ledger, then in the models.
+5. **Forwarding (P9)** in the ledger, then in the models.
 
 ## Hazards
 

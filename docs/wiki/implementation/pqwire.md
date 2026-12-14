@@ -1,0 +1,41 @@
+---
+title: The pqwire package
+type: implementation
+updated: 2026-12-14
+sources: [pqwire/doc.go, pqwire/tlv.go, pqwire/values.go, pqwire/messages.go, pqwire/commitment_signed.go, pqwire/vectors_test.go, docs/formal/chain/PqChain/Wire/Messages.lean, testdata/vectors/wire.json]
+---
+
+# The pqwire package
+
+`pqwire` encodes and decodes the TLV sets of the nine messages the Lean
+package covers (`open_channel` and `accept_channel`, `funding_created` and
+`funding_signed`, `channel_ready`, `commitment_signed`, `revoke_and_ack`,
+`channel_reestablish`, `shutdown`, `closing_complete` and `closing_sig`),
+and the whole `commitment_signed` with its fixed fields. It is a
+transcription of `PqChain/Wire` in the [Lean package on btclean](../../formal/chain/README.md):
+one struct per TLV set with a field per record, in type order, and the same
+choices where the spec is silent, which `Messages.lean` lists.
+
+Each set has a strict decoder and a lenient one, as Lean does. The strict
+decoder reads the stream, decodes the records it knows, encodes the result
+and accepts only if that gives back the input, so it rejects any record of a
+type the message does not know and any form that is not the one canonical
+encoding (Lean's `Schema.decode_canonical`). The lenient decoder rejects an
+unknown even type, drops unknown odd records and then decodes strictly. The
+receiver's shape, which says for each HTLC signature entry whether it is a
+plain signature or a pre-signature, is an argument of the
+`commitment_signed` codecs, as in Lean.
+
+What ties it to Lean is a set of vectors the Lean decoders compute: 616
+TLV-set inputs over the nine schemas and 20 whole `commitment_signed`
+messages, valid streams and mutations of them that break one rule each
+(truncation, unknown types, order, duplicates, lengths, non-minimal
+BigSize, invalid SHRINCS lengths, empty claim lists, a non-empty
+`turn_unfinished`). `TestWireVectors` checks that the Go decoders accept
+exactly what the Lean decoders accept, strict and lenient, and that what
+they accept encodes back to the bytes Lean gives. How the vectors are made
+and kept current is on [the chain vectors page](chain-vectors.md).
+
+The package does no I/O and starts no goroutines. It encodes the TLV
+sets, not BOLT 2's own fields of these messages beyond the fixed fields of
+`commitment_signed`, which the Lean package does not model either.

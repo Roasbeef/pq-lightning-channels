@@ -1096,3 +1096,34 @@ handoff's table and rulings, the rule maps of documents 2 and 3, the paragraph
 after SG4, appendix B's point 9 and the formal README. From `make check` on
 the branch, on an Apple M4 Max under outside load: `chansig` 98.3% coverage
 (95.7% before) and `chanfsm` 97.8% (97.6% before), exit 0.
+
+## [2026-12-14] change | Go builders for the wire, the trees and the transactions, with vectors from Lean
+
+Three new Go packages follow the Lean package on btclean. `pqwire` encodes
+and decodes the TLVs of the nine messages `PqChain.Wire` covers, with a strict
+decoder that accepts one canonical form and a lenient one that drops unknown
+odd types. `pqscript` builds every output tree's leaf scripts, control-block
+proofs and Merkle root. `pqtx` builds every transaction `PqChain.Tx` builds,
+computes the BIP 341 signature hash with the leaf extension, and assembles
+witnesses with a satisfier that follows btclean's. Unlike Lean's, the
+satisfier does not verify the signatures its signer returns and does not
+check the 1,000-item stack bound; `pqtx/doc.go` says so.
+
+A Lean executable, `docs/formal/chain/Vectors`, writes the vectors the Go
+tests read: `wire.json` (616 TLV inputs, of which 57 the strict decoder and
+95 the lenient one accept, and 20 whole `commitment_signed` messages, 4
+accepted), `script.json` (13 cases, 117 trees, 494 leaves) and `tx.json` (9
+scenarios, 161 builder calls, 123 built and 38 refused). The toy channel of
+the Lean tests is one case of each; the rest come from fixed seeds. The Go
+tests reproduce every vector byte for byte and refuse exactly the inputs and
+builder calls Lean refuses. `make vectors` rewrites the files, and
+`make vectors-check`, which `make chain` now runs last, fails if they are
+stale. A run with one vector edited exited 2, and 0 after it was restored.
+No Lean definition changed.
+
+Every rejecting check in the three packages was replaced in turn by a false
+condition and a test failed, except checks that only pass on an error from a
+call; unit tests were added for the checks the vectors did not reach. New
+wiki pages cover the three packages and the vectors, and the formal README,
+the rule maps of documents 2, 3 and 4 and the handoff name them. Nothing ties
+the builders to the state machine yet.
