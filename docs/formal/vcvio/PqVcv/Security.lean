@@ -1,6 +1,8 @@
 import PqVcv.P521
 import PqVcv.Shrincs.Stateful
 import PqVcv.Shrincs.Ledger
+import PqVcv.Shrincs.Stateless
+import PqVcv.Shrincs.Binding
 
 /-!
 # The axiom audit
@@ -30,7 +32,17 @@ run_cmd do
       ``PqVcv.Shrincs.Ledger.replay_apply,
       ``PqVcv.Shrincs.Ledger.firstAt_of_noReuse,
       ``PqVcv.Shrincs.Ledger.noReuse_reverse,
-      ``PqVcv.Shrincs.Ledger.replay_reuse] do
+      ``PqVcv.Shrincs.Ledger.replay_reuse,
+      ``PqVcv.Shrincs.Stateless.stateless_bound,
+      ``PqVcv.Shrincs.Stateless.rawParams_valid,
+      ``PqVcv.Shrincs.Stateless.addressBounds,
+      ``PqVcv.Shrincs.Stateless.len_eq,
+      ``PqVcv.Shrincs.Binding.verify_cases,
+      ``PqVcv.Shrincs.Binding.statelessMsg_injective,
+      ``PqVcv.Shrincs.Binding.statefulMsg_injective,
+      ``PqVcv.Shrincs.Binding.contextPrefix_append_injective,
+      ``PqVcv.Shrincs.Binding.stateless_fresh_of_root_ne,
+      ``PqVcv.Shrincs.Binding.stateful_fresh_of_root_ne] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do
