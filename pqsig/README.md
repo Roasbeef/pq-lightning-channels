@@ -6,15 +6,19 @@ number n and there is no separate counter. The package comment in `pqsig.go`
 is the contract; this page records what was measured.
 
 The SHRINCS implementation is btcd pull request 2707 (module
-`github.com/btcsuite/btcd/shrincs`, head commit `8434cb598be7`). The commit
-does not resolve through the base repository, so `go.mod` replaces the module
-with the author's fork, `github.com/Roasbeef/btcd/shrincs`, at the same
-commit. Drop the `replace` once the pull request merges.
+`github.com/btcsuite/btcd/shrincs`) at its head `9cb41d9b5878`, which includes
+the typed tree layouts, the optimization pass and the keys with one path
+disabled (pull requests 40, 41 and 42 in the author's fork, merged into the
+pull request's branch). The commit does not resolve through the base
+repository, so `go.mod` replaces the module with the fork,
+`github.com/Roasbeef/btcd/shrincs`, at `9cb41d9b5878`. Drop the `replace` once
+pull request 2707 merges. The measurements below were taken at `8434cb598be7`,
+before the optimization pass, and were not repeated.
 
 ## How a height selects a leaf
 
 In a balanced tree of depth d the library maps state counter c to leaf index
-c at height 255 - d (`Structure.leafSelect`), so passing the height as the
+c at height 255 - d (`Tree.Leaf`), so passing the height as the
 counter makes leaf n sign commitment n. A stateful signature spells out its
 leaf: a height byte (255 - d), a 16-byte R, then ceil(d/8) index bytes in
 big-endian. `Verify` reads those two fields and requires depth and index to
@@ -32,6 +36,22 @@ package never does. A retransmission can therefore be re-signed to the same
 bytes, which the tests check. With the node cache a re-signature is cheap
 unless it is the first in its bottom subtree; whether to store the signature
 instead is left to the caller.
+
+## Closing leaves
+
+`closing.go` adds a second layout, which the spec has not adopted (issue 37):
+the commitment leaves as a balanced tree of depth d under the root's left
+child, and a few closing leaves on an unbalanced chain under its right child.
+`GenerateKeyWithClosing` makes such a key, `SignClosing` signs with closing
+leaf i, and `VerifyWithClosing` and `VerifyClosing` check a commitment and a
+closing signature against the exact leaf the layout gives each. `Sign` is
+unchanged, since the commitment leaves come first in the state counter order.
+At depth 20 with 8 closing leaves a commitment signature is 870 bytes and the
+first closing signature 564, against 854 for both in the balanced tree
+(`TestClosingSizes`). The record of which closing leaf signed which message
+is the caller's, as for every leaf. The
+[closing leaves page](../docs/wiki/concepts/closing-leaves.md) has the sizes
+and what is undecided.
 
 ## Measurements
 

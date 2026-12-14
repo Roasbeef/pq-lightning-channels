@@ -1,7 +1,7 @@
 ---
 title: The commitment number is the leaf index
 type: concept
-updated: 2026-12-12
+updated: 2026-12-13
 sources: [docs/design.md, docs/spec/01-turn-protocol.md, docs/spec/02-funding-and-messages.md, pqsig/README.md, chanfsm/README.md]
 ---
 
@@ -39,7 +39,8 @@ tree are a reserve for them, R provisional at 1,024, and commitment numbers
 stop at 2^d - R. A reserved leaf is used under the same persist-before-release
 rule, which needs a small persisted record of the reserve
 ([spec document 2](../../spec/02-funding-and-messages.md), section 3). `pqsig` knows no reserve
-yet. A channel announcement still has no leaf.
+yet. A proposal to give those signatures their own short leaves near the root
+is on the [closing leaves page](closing-leaves.md). A channel announcement still has no leaf.
 
 The rulings also change what a reused leaf costs, as an argument and not a
 proof. No leaf is spent by SHRINCS signatures alone any more, so a reused

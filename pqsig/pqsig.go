@@ -81,6 +81,10 @@ var (
 type Signer struct {
 	sk    *shrincs.PrivateKey
 	depth uint8
+
+	// closing is the number of closing leaves the key has beside its
+	// commitment leaves, which is zero for a key from GenerateKey.
+	closing uint8
 }
 
 // GenerateKey derives a key from a SeedSize-byte seed, which must come from a
@@ -94,15 +98,28 @@ func GenerateKey(seed []byte, depth uint8) (*Signer, error) {
 		return nil, ErrBadDepth
 	}
 
-	sk, err := shrincs.GenerateKey(seed, shrincs.Structure{
-		Shape: shrincs.ShapeBalanced,
-		Depth: depth,
-	}, shrincs.WithNodeCache())
+	// The depth is within MaxDepth, which is below the library's limit
+	// for a balanced tree, so this cannot fail.
+	tree, err := shrincs.Balanced(depth)
+	if err != nil {
+		return nil, fmt.Errorf("pqsig: balanced tree: %w", err)
+	}
+
+	return generate(seed, tree, depth, 0)
+}
+
+// generate makes the key for a layout whose commitment leaves are a
+// balanced tree of the given depth, reached by the first 2**depth state
+// counters, and which has the given number of closing leaves after them.
+func generate(seed []byte, tree shrincs.Tree, depth,
+	closing uint8) (*Signer, error) {
+
+	sk, err := shrincs.GenerateKey(seed, tree, shrincs.WithNodeCache())
 	if err != nil {
 		return nil, fmt.Errorf("pqsig: generate key: %w", err)
 	}
 
-	return &Signer{sk: sk, depth: depth}, nil
+	return &Signer{sk: sk, depth: depth, closing: closing}, nil
 }
 
 // PublicKey returns the serialized public key. The verifier must also know
@@ -129,8 +146,10 @@ func maxHeight(depth uint8) uint64 {
 // digest.
 //
 // In a balanced tree the library maps state counter c to leaf index c at
-// depth d (shrincs.Structure.leafSelect), so the counter passed here is the
-// height itself and leaf n signs commitment number n. The signature is a
+// depth d (shrincs.Tree.Leaf), so the counter passed here is the height
+// itself and leaf n signs commitment number n. A key with closing leaves
+// keeps that mapping, since the commitment leaves come first in its counter
+// order. The signature is a
 // pure function of (key, height, digest), as the stateful path draws on no
 // randomness. Sign reads the authentication path from the key's node cache,
 // and rebuilds one 1,024-leaf subtree when the height moves into a new one.
@@ -212,8 +231,9 @@ func Verify(pub [PublicKeySize]byte, depth uint8, height uint64,
 	return verifyLib(pk, digest, sig)
 }
 
-// checkLeaf checks that the leaf a stateful signature names is leaf height of
-// a tree of the given depth.
+// checkLeaf checks that the leaf a stateful signature names is the one at
+// the given depth whose index is height. For a balanced tree that is leaf
+// height of a tree of that depth.
 func checkLeaf(depth uint8, height uint64, sig []byte) error {
 	idxSize := (int(depth) + 7) / 8
 	if len(sig) < 1+16+idxSize {

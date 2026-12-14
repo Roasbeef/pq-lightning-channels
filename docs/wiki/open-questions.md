@@ -1,8 +1,8 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-12
-sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md]
+updated: 2026-12-13
+sources: [docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pqsig/closing.go, pmodel/README.md]
 ---
 
 # Open questions
@@ -167,6 +167,12 @@ Blocks: nothing today, since there is no driver. Discussed in: [Lean README](../
 The ledger holds HTLC statuses and no values, and the spec leaves amounts out ([appendix B, section 3](../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). The Lean file `Amounts.lean` adds an accounting to the model: `conservation` holds for every table, and `negative_balance_reachable` shows a reachable state with a negative balance, since no rule bounds what a node offers. Both are theorems about the model's extension and not about the Go code. Non-negative balances will need a rule the ledger does not have.
 
 Blocks: forwarding (P9) and any statement about funds. Discussed in: [Lean README](../../docs/formal/lean/README.md). Tracked in [#26](https://github.com/Roasbeef/pq-lightning-channels/issues/26), which covers both findings from the Lean work.
+
+**Closing signatures are as large as commitment signatures**
+
+Rule LF3 takes closing signatures from the top of a balanced tree, so each is 854 bytes at depth 20. A layout that puts a few closing leaves on a short chain under the root would make the first one 564 bytes, at a cost of 16 bytes on each commitment signature. `pqsig` can generate and verify such a key, and nothing else uses it. Open: whether to adopt it, how many closing leaves, whether the node's own signature on a hybrid force close takes one, and how the peer learns the number. The SHRINCS specification prescribes only its two shapes. See [closing leaves](concepts/closing-leaves.md).
+
+Blocks: nothing. Discussed in: [closing leaves](concepts/closing-leaves.md). Tracked in [#37](https://github.com/Roasbeef/pq-lightning-channels/issues/37).
 
 ## Not yet filed as issues
 

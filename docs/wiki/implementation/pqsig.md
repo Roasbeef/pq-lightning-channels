@@ -1,8 +1,8 @@
 ---
 title: The pqsig package
 type: implementation
-updated: 2026-12-09
-sources: [pqsig/README.md, pqsig/pqsig.go, docs/formal/lean/README.md, go.mod]
+updated: 2026-12-13
+sources: [pqsig/README.md, pqsig/pqsig.go, pqsig/closing.go, docs/formal/lean/README.md, go.mod]
 ---
 
 # The pqsig package
@@ -32,3 +32,9 @@ grew about fourfold per two levels; the measurements before and after, and the
 depth-20 figures, are on the
 [cost of signing page](../concepts/cost-of-signing.md). The package README is
 [here](../../../pqsig/README.md).
+
+The package also has a second layout, not used by the rest of the code: a key
+with a few closing leaves on a short chain under the root, so that a closing
+signature is smaller than a commitment signature. It is a proposal the spec
+has not adopted, described on the
+[closing leaves page](../concepts/closing-leaves.md).
