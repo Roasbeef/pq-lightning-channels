@@ -941,7 +941,17 @@ the channel reserve, open points 4, 7 and 9, and open points 12 and 13
 (pq-lightning-gossip).
 
 No ruling was applied and no rule, model or code changed. The
-recommendations are argued in prose and checked by nothing. One figure is
+recommendations are argued in prose and checked by nothing. Two figures are
 new arithmetic, marked as such in the sheet: with a stateless funding
 signature one `commitment_signed` holds 65 HTLCs, from appendix A's 910
-bytes per HTLC and 1,424 for the rest with 5,777 in place of 854.
+bytes per HTLC and 1,424 for the rest with 5,777 in place of 854, and 9
+if the HTLC signatures are stateless too, with 6,043 bytes per HTLC.
+
+One independent review read the sheet against the spec, the Go code and the
+Lean files before the pull request. It found the reason first given for
+storing the outgoing `commitment_signed` wrong (`pqsig` signs
+deterministically; the MuSig2 half is what cannot be made again), a single
+threshold for the moment ECC leaves are disabled that would fail an honest
+node whose view of the chain lags, a cap on closing signatures that a
+reconnection would reset, a missing item, and four smaller errors. Each was
+checked against the code and corrected in the sheet.

@@ -250,7 +250,7 @@ KY13 a SHOULD, since storing is also correct. If ruled otherwise: KY13 and
 whole outgoing `commitment_signed` is made before the write of rule S2,
 written in it, and released after it, so a retransmission sends the stored
 bytes (MC8); (ii) re-sign on retransmission, as the simple taproot channels
-BOLT does. Recommendation: (i). Rules C4 and P5 require a retransmission to be
+BOLT does. Recommendation: (i). Rules C4 and MC8 (property P5) require a retransmission to be
 the bytes sent before. The SHRINCS half can be made again to the same bytes,
 since `pqsig.Sign` draws no randomness on the stateful path
 ([`pqsig/README.md`](../../pqsig/README.md)), but the MuSig2 half cannot: its
@@ -322,8 +322,10 @@ and with the HTLC signatures stateful, which is a reading of LF8 this
 sheet proposes as a sub-ruling: LF8's "its own keys" does not include the
 per-commitment HTLC keys, which are fresh and derived from the commitment's
 contents (KY9), so they have no counter to lose. If LF8 is read to include
-them, the HTLC signatures are stateless too and one message holds 10,
-`stateless_capacity`). The
+them, the HTLC signatures are stateless too, and with the funding
+signature also stateless one message holds 9, by the same arithmetic with
+6,043 bytes per HTLC; `stateless_capacity`'s 10 assumes a stateful funding
+signature). The
 offset (d) is one number recorded at the splice; (e) is not available,
 since commitment numbers continue across a splice in BOLT 2 (recalled, not
 re-read, as issue 2 says). Depth 11 is the floor LF4 gives with *R* =
@@ -397,7 +399,7 @@ for that; splitting it reopens rules S2, E3, E4 and the replay of P5. The
 limit is on the sum of both directions, since the message has one entry per
 untrimmed HTLC of the receiver's commitment. The value should be the largest
 sum for which the worst case fits: a stateless funding signature (65 HTLCs,
-arithmetic above, or 10 if OP4's reading of LF8 is not ruled) or
+arithmetic above, or 9 if OP4's reading of LF8 is not ruled) or
 sender-offered PTLCs (54, `sender_ptlc_capacity`),
 stated as a Lean theorem beside `htlc_capacity`. That worst case together
 was not computed for this sheet. Any sum at or below 128 also keeps both
@@ -699,9 +701,10 @@ is not reopened here.
 **Options and recommendation, part by part.** The unproven draft: accept it
 as a stated condition of the option, as PC30 does. A PTLC offered after the
 moment: once the moment is fixed by OP9 (d), with the same two thresholds
-(a node stops offering PTLCs from the buried height, and a receiver fails
-the channel on an offer only from that height too, so that a lagging
-offerer is not punished), an offer after it breaks PT3, and the receiver
+(the thresholds run the other way from OP9's: a node stops offering PTLCs
+from the activation height itself, and a receiver fails the channel on an
+offer only from that height buried, so that an offerer less than the burial
+depth behind is not punished), an offer after it breaks PT3, and the receiver
 fails the channel, as it does for any other violation of
 the holder's rules (G4); the alternative, failing the PTLC back, needs a new
 update path. Pending PTLCs: do not require resolution, as PT3 already says
