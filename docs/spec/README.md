@@ -34,6 +34,7 @@ README](../formal/README.md).
 | [4. PTLCs](04-ptlcs.md) | PTLCs, as changes to documents 1 to 3 | PT | the lock kind only | the lock kind in the turn protocol's models; Lean codecs and sizes; the PTLC trees and transactions in Lean, without the point lock |
 | [Appendix A. Sizes](appendix-sizes.md) | Every witness, transaction and message size, with its method | none | no | Lean theorems for `commitment_signed` and the script lengths; the witness and transaction figures reproduced in Lean by `#guard` |
 | [Appendix B. Open](appendix-open.md) | The provisional choices, the open points and the resolutions of 2026-12-12 | none | | |
+| [Ruling sheet](rulings.md) | One recommendation for each item of appendix B, for the owner to rule from, and the items that block other work | none | | |
 
 Every document is a draft. Documents 2 to 4 have not been built, run or tested
 in any part: no code in the repository builds a transaction, a script, a tree
@@ -82,7 +83,9 @@ split on 2026-12-12, and the two older paths, `channel.md` and
 | PT | PTLCs | 4 |
 
 Open points are numbered 1 to 18 and provisional choices 1 to 34, both in
-appendix B, whose last section records the resolutions of 2026-12-12.
+appendix B, whose last section records the resolutions of 2026-12-12. The
+[ruling sheet](rulings.md) gives the options and one recommendation for each
+of them; none of its recommendations is a ruling or has been applied.
 
 ## Conventions
 
