@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/roasbeef/libp521"
 	"github.com/roasbeef/pq-lightning-channels/chansig"
 	"github.com/roasbeef/pq-lightning-channels/ledger"
 	"github.com/roasbeef/pq-lightning-channels/pqsig"
@@ -22,57 +23,73 @@ import (
 // can both stay fast and reach the end of the tree.
 const simDepth = 4
 
-// simModes are the three signature modes the simulation runs in.
-var simModes = []chansig.Mode{
-	chansig.ModeECC, chansig.ModePQC, chansig.ModeHybrid,
-}
-
-// simKeys holds both nodes' keys for one mode. Node 0 is A, the lesser node
-// id. The keys come from fixed seeds, so every run signs the same bytes for
-// the same height and digest. One simKeys is used by one goroutine at a
-// time, as pqsig requires.
+// simKeys holds both nodes' keys. Node 0 is A, the lesser node id. The keys
+// come from fixed seeds, and chansig signs deterministically, so every run
+// signs the same bytes for the same height and digest. One simKeys is used by
+// one goroutine at a time, as pqsig requires.
 type simKeys struct {
-	mode chansig.Mode
+	// nodes[i] is node i's chansig.Node: its own secrets and its peer's
+	// public keys.
+	nodes [2]*chansig.Node
 
-	// signers[i] holds node i's own keys.
-	signers [2]chansig.Signer
+	// signers[i] is node i's Signer through the adapter.
+	signers [2]Signer
 
-	// verifiers[i] holds node i's verifier of its peer's signatures.
-	verifiers [2]chansig.Verifier
+	// verifiers[i] is node i's Verifier of its peer's signatures.
+	verifiers [2]Verifier
 }
 
-// newSimKeys builds both nodes' keys for a mode.
-func newSimKeys(t testing.TB, mode chansig.Mode) *simKeys {
+// newSimKeys builds both nodes' keys. A node's signer takes the peer's
+// verification nonces straight from the peer's chansig.Node, since the nonce
+// exchange is not in the ledger's messages; a real driver reads them from
+// revoke_and_ack, channel_ready and channel_reestablish.
+func newSimKeys(t testing.TB) *simKeys {
 	t.Helper()
 
-	k := &simKeys{mode: mode}
+	var (
+		k    simKeys
+		pqs  [2]*pqsig.Signer
+		ecc  [2][chansig.PrivateKeySize]byte
+		pubs [2][chansig.FundingKeySize]byte
+	)
 	for i := range 2 {
-		var pq *pqsig.Signer
-		if mode != chansig.ModeECC {
-			var err error
-			pq, err = pqsig.GenerateKey(bytes.Repeat(
-				[]byte{byte(0x11 * (i + 1))}, pqsig.SeedSize,
-			), simDepth)
-			require.NoError(t, err)
-		}
-
-		ecc := sha256.Sum256(fmt.Appendf(nil, "chanfsm dst node %d", i))
-		s, err := chansig.NewSigner(mode, chansig.SignerKeys{
-			ECC: ecc, PQC: pq,
-		})
+		var err error
+		pqs[i], err = pqsig.GenerateKey(bytes.Repeat(
+			[]byte{byte(0x11 * (i + 1))}, pqsig.SeedSize,
+		), simDepth)
 		require.NoError(t, err)
-		k.signers[i] = s
+
+		// A 66-byte scalar below the P-521 group order: the top
+		// byte is zero.
+		h := sha256.Sum256(fmt.Appendf(nil, "chanfsm dst node %d", i))
+		copy(ecc[i][chansig.PrivateKeySize-32:], h[:])
+		key, err := p521.ParsePrivateKey(ecc[i][:])
+		require.NoError(t, err)
+		pubs[i] = [chansig.FundingKeySize]byte(
+			key.PubKey().SerializeCompressed(),
+		)
 	}
 	for i := range 2 {
-		v, err := chansig.NewVerifier(mode, chansig.VerifierKeys{
-			PublicKey: k.signers[1-i].PublicKey(),
-			Depth:     simDepth,
+		n, err := chansig.New(chansig.NodeKeys{
+			FundingKey:   ecc[i],
+			NonceSeed:    sha256.Sum256(fmt.Appendf(nil, "seed %d", i)),
+			PQFundingKey: pqs[i],
+		}, chansig.PeerKeys{
+			FundingKey:   pubs[1-i],
+			PQFundingKey: pqs[1-i].PublicKey(),
+			Depth:        simDepth,
 		})
 		require.NoError(t, err)
-		k.verifiers[i] = v
+		k.nodes[i] = n
+	}
+	for i := range 2 {
+		k.signers[i] = SignerOf(
+			k.nodes[i], k.nodes[1-i].VerificationNonces,
+		)
+		k.verifiers[i] = VerifierOf(k.nodes[i])
 	}
 
-	return k
+	return &k
 }
 
 // simSigner is a node's Signer in the simulation: the real chansig signer
@@ -142,41 +159,39 @@ func simPending(r ledger.Restored) (ledger.InFlight, bool) {
 	}
 }
 
-// TestSigAdapter checks the adapter in every mode: a signature made through
-// SignerOf verifies through VerifierOf for its height and digest and for no
-// other, a flipped bit fails, and the hash is SHA-256 of the digest.
+// TestSigAdapter checks the adapter: a signature made through SignerOf
+// verifies through VerifierOf for its height and digest and for no other, a
+// flipped bit fails, a node's own verifier rejects it, the messages are the
+// tagged hashes of the digest, and the end of the tree is pqsig's error.
 func TestSigAdapter(t *testing.T) {
 	t.Parallel()
 
 	d := ledger.Digest("owner=first h=3 {}")
-	require.Equal(t, sha256.Sum256([]byte(d)), DigestHash(d))
+	m := DigestMessages(d)
+	require.NotEqual(t, m.FundingECC, m.FundingHybrid)
+	require.Equal(t, m, DigestMessages(d))
+	require.NotEqual(t, m, DigestMessages(d+"x"))
 
-	for _, mode := range simModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			t.Parallel()
+	k := newSimKeys(t)
+	s, v := k.signers[0], k.verifiers[1]
 
-			k := newSimKeys(t, mode)
-			s, v := SignerOf(k.signers[0]), VerifierOf(k.verifiers[1])
+	sig, err := s.SignCommitment(3, d)
+	require.NoError(t, err)
+	require.True(t, v.VerifyCommitment(3, d, sig))
+	require.False(t, v.VerifyCommitment(4, d, sig))
+	require.False(t, v.VerifyCommitment(3, d+"x", sig))
 
-			sig, err := s.SignCommitment(3, d)
-			require.NoError(t, err)
-			require.True(t, v.VerifyCommitment(3, d, sig))
-			require.False(t, v.VerifyCommitment(4, d, sig))
-			require.False(t, v.VerifyCommitment(3, d+"x", sig))
-
-			bad := bytes.Clone(sig)
-			bad[len(bad)-1] ^= 1
-			require.False(t, v.VerifyCommitment(3, d, bad))
-
-			// Node 0's own verifier checks node 1's key.
-			own := VerifierOf(k.verifiers[0])
-			require.False(t, own.VerifyCommitment(3, d, sig))
-
-			if mode == chansig.ModeECC {
-				return
-			}
-			_, err = s.SignCommitment(1<<simDepth, d)
-			require.ErrorIs(t, err, pqsig.ErrHeightOutOfRange)
-		})
+	// A flipped bit in each of the three parts.
+	for _, i := range []int{65, 265, len(sig) - 1} {
+		bad := bytes.Clone(sig)
+		bad[i] ^= 1
+		require.False(t, v.VerifyCommitment(3, d, bad), "byte %d", i)
 	}
+	require.False(t, v.VerifyCommitment(3, d, sig[:len(sig)-1]))
+
+	// Node 0's own verifier checks node 1's key.
+	require.False(t, k.verifiers[0].VerifyCommitment(3, d, sig))
+
+	_, err = s.SignCommitment(1<<simDepth, d)
+	require.ErrorIs(t, err, pqsig.ErrHeightOutOfRange)
 }

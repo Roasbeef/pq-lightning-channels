@@ -642,21 +642,21 @@ sets are Lean schemas (`ShutdownTlvs`, `ClosingCompleteTlvs`,
 
 ## 10. Rule map
 
-No rule of this document is implemented: the repository has no message code.
+Few rules of this document are implemented: the repository has no message code.
 The map says where each group of rules comes from and which turn-protocol rules
 and packages it touches. "Rulings" means the owner's rulings of 2026-12-11.
 
 | Rules | Design draft section, or rulings | Turn protocol | Code today | Formal |
 |---|---|---|---|---|
-| FB1, FB2 | "Moving existing channels", "Signature modes", rulings | none | `chansig.Mode` has three modes that no longer match | none |
+| FB1, FB2 | "Moving existing channels", "Signature modes", rulings | none | `chansig` has no modes and signs both leaves on every update | none |
 | KY1, KY2 | "Keys", P-521 column | none | none | Lean `PqChain.Ecc`, with the hash to a scalar as a parameter: `derivePriv_spec`, `revocation_of_secret`, `revocation_signs`, `generate_derive`, BOLT 3's shachain vectors |
 | KY3 to KY7 | "Keys", SHRINCS column and "The revocation hash", rulings | C4 for KY4 | `pqsig` for KY4 | as LF1 for KY4; Lean `commitKeys_fixed` for KY3 |
 | KY8 to KY11 | "Keys", "The HTLC keys are fresh for each commitment", rulings | section 11 lists it as not specified | none | none |
-| KY12, KY13 | "The update protocol" (nonces), variants section | C4, E3, E4 | `chansig/musig.go`, one session, not wired in | Lean `PqChain.Ecc.MuSig` over libp521's session functions, one node, not model checked: `signOnce_twice`, `runSign_once`, `verificationState_message`, `verification_pair_stable`; the seed derivation is a parameter |
+| KY12, KY13 | "The update protocol" (nonces), variants section | C4, E3, E4 | `chansig`: verification nonces derived from a seed, the height and the leaf; signing nonces derived as BIP 327's deterministic signing, which departs from KY13 as worded | Lean `PqChain.Ecc.MuSig` over libp521's session functions, one node, not model checked: `signOnce_twice`, `runSign_once`, `verificationState_message`, `verification_pair_stable`; the seed derivation is a parameter |
 | LF1 to LF10 | "The funding key's budget", rulings | section 2, C4, S2, E7, P4, P5 | `pqsig`, which has no reserve | LF1, LF2: TLA+ and P `NoLeafReuse`, Lean `no_leaf_reuse_record`, `ledger_no_leaf_reuse` |
 | MO1 to MO10, MR1, MR2 | "Keys", "Message size bounds the HTLC count" | G1 | none | field lengths: `OpenChannelTlvs`, `ChannelReadyTlvs` |
 | MF1 to MF7 | "The funding output" | S2, and leaf 0 of section 2 | `chansig`, `pqsig` sign a digest | field lengths: `FundingCreatedTlvs` |
-| MC1 to MC10 | "What is signed on each update" | C1 to C8, S2, E3, E4 | `chansig`, `pqsig`, `chanfsm.Seal` | encoding and size: `CommitmentSigned.encode_length`, `htlc_capacity`; order: the turn protocol's models |
+| MC1 to MC10 | "What is signed on each update" | C1 to C8, S2, E3, E4 | `chansig` (two partial signatures and a SHRINCS signature over messages the caller supplies), `pqsig`, `chanfsm.Seal` | encoding and size: `CommitmentSigned.encode_length`, `htlc_capacity`; order: the turn protocol's models |
 | MV1 to MV4 | "Keys", "The revocation hash" | R1 to R3 | none | field lengths: `RevokeAndAckTlvs` |
 | ME1 to ME3 | "The update protocol" | E2 to E8 | `ledger`, `chanfsm` for the counters and `turn_unfinished` | counters and the flag: the turn protocol's models; nonce lists and the flag's bytes: `ChannelReestablishTlvs` |
 | CL1 to CL7 | "When ECC leaves are disabled", rulings | section 11 lists shutdown as not specified | none | field lengths: `ShutdownTlvs`, `ClosingCompleteTlvs`, `ClosingSigTlvs` |

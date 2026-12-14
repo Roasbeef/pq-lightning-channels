@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/lightningnetwork/lnd/protofsm"
-	"github.com/roasbeef/pq-lightning-channels/chansig"
 	"github.com/roasbeef/pq-lightning-channels/ledger"
 	"github.com/roasbeef/pq-lightning-channels/pqsig"
 	"github.com/stretchr/testify/require"
@@ -39,7 +39,7 @@ import (
 // After every step the simulation checks the invariants of the ledger
 // harness (ledger/harness_test.go) under the same names, and after the run,
 // with faults off, turn liveness. A run that fails prints its seed and its
-// transcript; CHANFSM_DST_SEED and CHANFSM_DST_MODE replay one run.
+// transcript; CHANFSM_DST_SEED replays one run.
 
 // simTaint says what is wrong with a message in flight: nothing, a flipped
 // bit in its signature, or that it was injected out of turn.
@@ -211,10 +211,10 @@ func newSimWorld(t testing.TB, keys *simKeys, seed uint64,
 			lesser:   lesser,
 			state:    New(lesser),
 			disk:     l.Restore(),
-			verifier: VerifierOf(keys.verifiers[i]),
+			verifier: keys.verifiers[i],
 		}
 		n.signer = &simSigner{
-			w: w, i: i, inner: SignerOf(keys.signers[i]),
+			w: w, i: i, inner: keys.signers[i],
 			digests: make(map[uint64]ledger.Digest),
 			sigs:    make(map[uint64][]byte),
 		}
@@ -226,8 +226,8 @@ func newSimWorld(t testing.TB, keys *simKeys, seed uint64,
 		hk := [2]uint64{uint64(1 - i), 0}
 		w.byHeight[hk] = simDigest(l.Remote(), ledger.Remote, lesser)
 	}
-	w.logf("seed %d mode %v crash %d cut %d fail %d byzantine %d", seed,
-		keys.mode, w.crashW, w.cutW, w.failW, w.byzantine)
+	w.logf("seed %d crash %d cut %d fail %d byzantine %d", seed,
+		w.crashW, w.cutW, w.failW, w.byzantine)
 
 	return w
 }
@@ -250,10 +250,10 @@ func (w *simWorld) report() {
 	if !w.t.Failed() {
 		return
 	}
-	w.t.Logf("simulation failed: mode %v seed %d; replay with "+
-		"CHANFSM_DST_MODE=%v CHANFSM_DST_SEED=%d go test ./chanfsm "+
-		"-run TestSimulation -v\n%s", w.keys.mode, w.seed,
-		w.keys.mode, w.seed, strings.Join(w.transcript, "\n"))
+	w.t.Logf("simulation failed: seed %d; replay with "+
+		"CHANFSM_DST_SEED=%d go test ./chanfsm "+
+		"-run TestSimulation -v\n%s", w.seed, w.seed,
+		strings.Join(w.transcript, "\n"))
 }
 
 // simNodeName mirrors the ledger's node-id-order name of a party.
@@ -532,8 +532,7 @@ func (w *simWorld) failWrite(i int) {
 // out, and the run stops.
 func (w *simWorld) sealFailed(i int, send Send, err error) {
 	n := w.nodes[i]
-	if w.keys.mode == chansig.ModeECC ||
-		!errors.Is(err, pqsig.ErrHeightOutOfRange) {
+	if !errors.Is(err, pqsig.ErrHeightOutOfRange) {
 
 		w.fatalf("%s: seal: %v", n.name, err)
 	}
@@ -704,7 +703,7 @@ func (w *simWorld) inject(i int) {
 		Height: l.Local().Height + 1, Table: l.Local().Table,
 	}
 	d := simDigest(c, ledger.Local, n.lesser)
-	sig, err := SignerOf(w.keys.signers[1-i]).SignCommitment(c.Height, d)
+	sig, err := w.keys.signers[1-i].SignCommitment(c.Height, d)
 	if err != nil {
 		w.logf("inject to %s: %v", n.name, err)
 		return
@@ -1079,58 +1078,74 @@ func simEnvInt(t testing.TB, name string, def int) int {
 	return n
 }
 
-// TestSimulation runs the simulation in each signature mode: by default 100
-// seeds of 200 to 800 steps per mode. CHANFSM_DST_RUNS sets the number of
-// seeds for a longer soak, and CHANFSM_DST_SEED with CHANFSM_DST_MODE
-// replays one run and logs its transcript.
+// simShards is the number of parallel subtests TestSimulation spreads its
+// seeds over. Each has its own keys, since a key must not be used from two
+// goroutines at once, and runs every simShards-th seed, so the set of seeds
+// run is the same as with one shard.
+const simShards = 16
+
+// TestSimulation runs the simulation: by default simDefaultRuns seeds of 200
+// to 800 steps, spread over simShards parallel subtests. CHANFSM_DST_RUNS
+// sets the number of seeds for a longer soak, and CHANFSM_DST_SEED replays
+// one run and logs its transcript.
 func TestSimulation(t *testing.T) {
 	t.Parallel()
 
-	runs := simEnvInt(t, "CHANFSM_DST_RUNS", 100)
-	only := os.Getenv("CHANFSM_DST_MODE")
-	seed, replay := os.LookupEnv("CHANFSM_DST_SEED")
+	runs := simEnvInt(t, "CHANFSM_DST_RUNS", simDefaultRuns)
+	if seed, replay := os.LookupEnv("CHANFSM_DST_SEED"); replay {
+		s, err := strconv.ParseUint(seed, 10, 64)
+		require.NoError(t, err)
+		w := simRun(t, newSimKeys(t), s, simSteps(s), nil)
+		t.Logf("%s", strings.Join(w.transcript, "\n"))
 
-	for _, mode := range simModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			if only != "" && only != mode.String() {
-				return
-			}
-			t.Parallel()
-
-			keys := newSimKeys(t, mode)
-			if replay {
-				s, err := strconv.ParseUint(seed, 10, 64)
-				require.NoError(t, err)
-				w := simRun(t, keys, s, simSteps(s), nil)
-				t.Logf("%s", strings.Join(w.transcript, "\n"))
-
-				return
-			}
-
-			cov := make(coverage)
-			var total simStats
-			for r := range runs {
-				w := simRun(t, keys, uint64(r), simSteps(uint64(r)), cov)
-				total.add(&w.stats)
-			}
-			t.Logf("%v: %v; %d of %d table entries taken", mode,
-				&total, len(cov), len(tableKeys()))
-
-			// The runs must reach what they are meant to test.
-			require.Positive(t, total.crashBeforeWrite)
-			require.Positive(t, total.crashAfterWrite)
-			require.Positive(t, total.crashMidSend)
-			require.Positive(t, total.failedWrites)
-			require.Positive(t, total.resent)
-			require.Positive(t, total.identical)
-			require.Positive(t, total.corruptFails)
-			require.Positive(t, total.injectFails)
-			require.Positive(t, total.live)
-			if mode != chansig.ModeECC {
-				require.Positive(t, total.exhausted)
-			}
-		})
+		return
 	}
+
+	var (
+		mu    sync.Mutex
+		cov   = make(coverage)
+		total simStats
+	)
+	t.Run("seeds", func(t *testing.T) {
+		for shard := range simShards {
+			t.Run(strconv.Itoa(shard), func(t *testing.T) {
+				t.Parallel()
+
+				keys := newSimKeys(t)
+				local := make(coverage)
+				var sub simStats
+				for r := shard; r < runs; r += simShards {
+					w := simRun(t, keys, uint64(r),
+						simSteps(uint64(r)), local)
+					sub.add(&w.stats)
+				}
+
+				mu.Lock()
+				defer mu.Unlock()
+				total.add(&sub)
+				for k, n := range local {
+					cov[k] += n
+				}
+			})
+		}
+	})
+	if t.Failed() {
+		return
+	}
+	t.Logf("%v; %d of %d table entries taken", &total, len(cov),
+		len(tableKeys()))
+
+	// The runs must reach what they are meant to test.
+	require.Positive(t, total.crashBeforeWrite)
+	require.Positive(t, total.crashAfterWrite)
+	require.Positive(t, total.crashMidSend)
+	require.Positive(t, total.failedWrites)
+	require.Positive(t, total.resent)
+	require.Positive(t, total.identical)
+	require.Positive(t, total.corruptFails)
+	require.Positive(t, total.injectFails)
+	require.Positive(t, total.live)
+	require.Positive(t, total.exhausted)
 }
 
 // TestSimulationDeterminism checks that a seed gives the same transcript,
@@ -1139,78 +1154,63 @@ func TestSimulation(t *testing.T) {
 func TestSimulationDeterminism(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range simModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			t.Parallel()
-
-			keys := newSimKeys(t, mode)
-			text := func(seed uint64) string {
-				w := simRun(t, keys, seed, simSteps(seed), nil)
-				return strings.Join(w.transcript, "\n")
-			}
-			for _, seed := range []uint64{3, 1000} {
-				one, two := text(seed), text(seed)
-				require.Equal(t, one, two, "seed %d", seed)
-				require.NotEqual(t, one, text(seed+1))
-			}
-		})
+	keys := newSimKeys(t)
+	text := func(seed uint64) string {
+		w := simRun(t, keys, seed, simSteps(seed), nil)
+		return strings.Join(w.transcript, "\n")
+	}
+	for _, seed := range []uint64{3, 1000} {
+		one, two := text(seed), text(seed)
+		require.Equal(t, one, two, "seed %d", seed)
+		require.NotEqual(t, one, text(seed+1))
 	}
 }
 
-// TestSimulationLastLeaf runs honest turns in the stateful modes until the
-// holder must sign past the last leaf of its tree. Leaf 15 signs; at height
-// 16 Seal returns the signer's error and nothing of that Send goes out. The
-// machine has already persisted the turn, so it stays in Signed, and after a
-// reconnection it replays the turn and fails to sign again: the channel
-// neither moves nor fails. What should happen instead is open (issue 3 of
-// the repository); the test records what the code does.
+// TestSimulationLastLeaf runs honest turns until the holder must sign past
+// the last leaf of its tree. Leaf 15 signs; at height 16 Seal returns the
+// signer's error and nothing of that Send goes out. The machine has already
+// persisted the turn, so it stays in Signed, and after a reconnection it
+// replays the turn and fails to sign again: the channel neither moves nor
+// fails. What should happen instead is open (issue 3 of the repository); the
+// test records what the code does.
 func TestSimulationLastLeaf(t *testing.T) {
 	t.Parallel()
 
-	for _, mode := range []chansig.Mode{chansig.ModePQC,
-		chansig.ModeHybrid} {
+	w := newSimWorld(t, newSimKeys(t), 0, nil)
+	defer w.report()
 
-		t.Run(mode.String(), func(t *testing.T) {
-			t.Parallel()
-
-			w := newSimWorld(t, newSimKeys(t, mode), 0, nil)
-			defer w.report()
-
-			var holder int
-			for turn := 1; !w.exhausted; turn++ {
-				require.LessOrEqual(t, turn, 1<<simDepth)
-				holder = 1
-				a, ok := simLedger(w.nodes[0].state)
-				require.True(t, ok)
-				if a.HoldsTurn() {
-					holder = 0
-				}
-				w.apply(holder, AddHTLC{}, simHonest)
-				w.settle()
-			}
-
-			h := w.nodes[holder]
-			require.IsType(t, &Signed{}, h.state)
-			p, ok := simPending(h.disk)
-			require.True(t, ok)
-			require.EqualValues(t, 1<<simDepth, p.Commitment.Height)
-			require.Contains(t, h.signer.sigs, uint64(1<<simDepth-1))
-			require.NotContains(t, h.signer.sigs,
-				uint64(1<<simDepth))
-			require.Empty(t, w.queue[1-holder])
-			peer := w.nodes[1-holder]
-			require.IsType(t, &Following{}, peer.state)
-
-			// A reconnection replays the turn, and the signer
-			// fails again before anything is sent.
-			w.exhausted = false
-			w.dropConn()
-			w.settle()
-			require.True(t, w.exhausted)
-			require.IsType(t, &Signed{}, h.state)
-			require.IsType(t, &WaitIdle{}, peer.state)
-			require.Empty(t, w.queue[1-holder])
-			require.Equal(t, 2, w.stats.exhausted)
-		})
+	var holder int
+	for turn := 1; !w.exhausted; turn++ {
+		require.LessOrEqual(t, turn, 1<<simDepth)
+		holder = 1
+		a, ok := simLedger(w.nodes[0].state)
+		require.True(t, ok)
+		if a.HoldsTurn() {
+			holder = 0
+		}
+		w.apply(holder, AddHTLC{}, simHonest)
+		w.settle()
 	}
+
+	h := w.nodes[holder]
+	require.IsType(t, &Signed{}, h.state)
+	p, ok := simPending(h.disk)
+	require.True(t, ok)
+	require.EqualValues(t, 1<<simDepth, p.Commitment.Height)
+	require.Contains(t, h.signer.sigs, uint64(1<<simDepth-1))
+	require.NotContains(t, h.signer.sigs, uint64(1<<simDepth))
+	require.Empty(t, w.queue[1-holder])
+	peer := w.nodes[1-holder]
+	require.IsType(t, &Following{}, peer.state)
+
+	// A reconnection replays the turn, and the signer fails again
+	// before anything is sent.
+	w.exhausted = false
+	w.dropConn()
+	w.settle()
+	require.True(t, w.exhausted)
+	require.IsType(t, &Signed{}, h.state)
+	require.IsType(t, &WaitIdle{}, peer.state)
+	require.Empty(t, w.queue[1-holder])
+	require.Equal(t, 2, w.stats.exhausted)
 }

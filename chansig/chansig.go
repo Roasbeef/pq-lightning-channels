@@ -1,266 +1,392 @@
-// Package chansig signs and verifies the signature in commitment_signed in
-// one of three modes, so that a channel type can choose how its commitment
-// signature is made by naming one Mode byte.
+// Package chansig makes and checks the signatures commitment_signed carries
+// for the funding output, so that the state machine's driver can sign and
+// verify a commitment without knowing about MuSig2, P-521 or SHRINCS.
 //
-// The three modes match the three leaves of the funding tree in
-// docs/design.md. ModeECC is the ECC leaf: one elliptic-curve signature.
-// ModePQC is the PQC leaf: one SHRINCS signature from the sender's
-// pq_funding_key, made by package pqsig. ModeHybrid is the combined leaf: both,
-// and a verifier accepts the signature only when both halves verify, which is
-// the "both halves or neither" property P3 of docs/spec/01-turn-protocol.md
-// as seen by one signature.
+// The funding output has two leaves (docs/spec/03-transactions-and-scripts.md,
+// section 3). The ECC leaf funding_ecc is <P_agg> OP_CHECKSIG, and the hybrid
+// leaf funding_hybrid is <P_agg> OP_CHECKSIGVERIFY <pq_funding_1>
+// OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG, where P_agg is the untweaked
+// two-of-two MuSig2 aggregate of the two nodes' P-521 funding keys, sorted.
+// For the receiver's commitment, commitment_signed carries three signatures
+// (section 7 of the same document): a MuSig2 partial signature with the
+// signer's public nonce for funding_ecc, the same for funding_hybrid, and a
+// SHRINCS signature by the signer's pq_funding_key over the funding_hybrid
+// signature hash, made with leaf n for commitment number n. The two leaves
+// have different signature hashes, because a BIP 341 script-path signature
+// hash commits to the leaf, so the caller passes two messages (Messages).
 //
-// The ECC half is a stand-in. The design calls for P-521, and the ECC leaf is
-// a two-of-two MuSig2 key, so the real ECC half of commitment_signed is a
-// MuSig2 partial signature with a nonce exchange. Neither P-521 Schnorr for
-// channels nor MuSig2 on P-521 exists in a library or a spec. This package
-// uses a single-signer BIP 340 Schnorr signature on secp256k1 by the sender's
-// funding key in its place, behind the same Signer and Verifier interfaces, so
-// that the P-521 half can replace it without touching callers. The MuSig2 form
-// of the half is in musig.go but is not wired into Signer or Verifier, because
-// it needs a nonce exchange that commitment_signed does not yet carry; see
-// chansig/README.md.
+// All of the P-521 arithmetic is libp521's (github.com/roasbeef/libp521):
+// key aggregation, nonces, partial signatures and their combination. This
+// package arranges the inputs, derives the nonce randomness, and checks the
+// encoding.
 //
-// What the caller supplies. The 32-byte digest comes from the caller, and this
-// package assumes it commits to the commitment transaction, and through it to
-// the channel and the commitment number. This package does not check that.
+// Nonces. Each MuSig2 session of a commitment has two nonces. The owner of
+// commitment k, the node that will broadcast it, has a verification nonce
+// for k and each leaf, which it sends to the peer ahead of time
+// (VerificationNonces). The peer signs commitment k with a signing nonce and
+// sends the public half with its partial signature. Both are derived, never
+// drawn at random:
 //
-// Domain separation. Neither half signs the caller's digest directly. Each
-// half signs a BIP 340 style tagged hash of a byte naming the half, the height
-// as eight big-endian bytes, and the digest (see message). Binding the height
-// gives the ECC half, which has no leaf index, the same tie to the commitment
-// number that the PQC half's leaf gives it, and it ties a stateless SHRINCS
-// signature, which has no leaf either, to its height. The tag is a placeholder
-// until the spec chooses one.
+//   - The owner's verification nonce for k and a leaf comes from 32 bytes
+//     that are a tagged SHA-256 of its secret nonce seed, k and the leaf, as
+//     rule KY13 recommends. The node stores no secret nonce and sends the same
+//     nonce for k after a reconnection.
+//   - The signer's signing nonce comes from 32 bytes that are a tagged SHA-256
+//     of its secret funding key, its nonce seed, k, the leaf, the message and
+//     the owner's verification nonce, and the message is also bound into the
+//     nonce by libp521. This is the pattern of BIP 327's deterministic signing
+//     for the last signer to contribute a nonce: any change to the message or
+//     to the other nonce changes the signing nonce, so one secret nonce never
+//     signs two sessions. It makes Sign deterministic, so a retransmission
+//     re-signs to the same bytes (rule MC8). Rule KY13 says a signing nonce
+//     MUST NOT be derived from a secret, k and the leaf; this derivation also
+//     takes the message and the peer's nonce, which is the reason that rule
+//     gives, and chansig/README.md records it as a choice.
 //
-// The mode is not signed, because each half of a hybrid signature must stand
-// alone: the ECC leaf and the PQC leaf of the funding tree are each spent
-// with one half, and falling back to the SHRINCS half is the point of
-// ModeHybrid. So a half verifies in every mode that has it, and leaf n of a
-// pq_funding_key signs the same message in ModePQC and ModeHybrid, which means
-// a change of mode never makes a leaf sign two messages. Downgrade protection
-// lies in the verifier's configured mode instead: a ModeHybrid verifier
-// requires both halves, and a ModeECC or ModePQC verifier rejects a
-// hybrid-encoded signature as bytes rather than reading one half out of it.
+// Checking a partial signature. libp521 exports no check of one partial
+// signature on its own. So the owner checks the peer's by rebuilding its own
+// session from its verification nonce for that height and leaf, registering
+// the peer's nonce, making its own partial signature, and combining the two,
+// which checks each share and the final signature (Verify and Complete). Its
+// own share is never returned.
 //
-// Determinism. A retransmission of commitment_signed must be byte for byte the
-// original (spec rule C4). The PQC half is a pure function of (key, height,
-// digest), as pqsig documents. The ECC half uses btcec's default nonce, which
-// is derived by RFC 6979 from the private key and the signed hash, and never
-// passes auxiliary randomness, so it is also a pure function of (key, height,
-// digest). The cost is that the nonce does not get the extra protection BIP
-// 340's auxiliary randomness gives against fault and side-channel attacks.
-// The hybrid signature is deterministic because both halves are.
+// Hazard: the completed signature reveals the owner's share. The combined
+// 132-byte signature is the sum of the two shares, so the peer, who knows its
+// own share, learns the owner's from it. The owner's verification nonce for a
+// height is fixed, so every completed signature the owner releases at one
+// height for a different challenge gives the peer another share made with
+// the same secret nonce. The challenge changes with the message and also with
+// the peer's signing nonce, so a retransmission of the same commitment with a
+// fresh peer nonce is a second challenge. A MuSig2 nonce has two secret
+// scalars, so three such shares let the peer compute the owner's funding key.
+// A node may therefore complete and publish only the first peer partial
+// signature and nonce it persisted at that height (rule KY12), and a share
+// computed to check a signature that it rejects is discarded, never released.
+// This package keeps no state and cannot enforce that; the turn protocol's
+// rules S2 and C7 mean an honest node accepts and persists one commitment per
+// height.
+//
+// What the caller supplies. The two messages come from the caller, and this
+// package assumes they are the BIP 341 signature hashes of the commitment
+// transaction for the two leaves, which commit to the commitment number.
+// Nothing here checks that. The SHRINCS signature signs Messages.FundingHybrid
+// as is, so a stateless SHRINCS signature, which names no leaf, is tied to its
+// height only through that hash.
 package chansig
 
 import (
-	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"fmt"
 
+	"github.com/roasbeef/libp521"
+	"github.com/roasbeef/libp521/schnorr"
+	"github.com/roasbeef/libp521/schnorr/musig2"
 	"github.com/roasbeef/pq-lightning-channels/pqsig"
 )
 
-// Mode selects how a commitment signature is made. Its value is the one byte a
-// channel type uses to name its mode. The zero value is not a mode.
-type Mode uint8
-
 const (
-	// ModeECC makes one elliptic-curve signature. In the design this is
-	// P-521; here it is secp256k1 BIP 340 Schnorr standing in for it.
-	ModeECC Mode = 1
+	// PrivateKeySize is the size of a P-521 funding private key.
+	PrivateKeySize = p521.PrivKeyBytesLen
 
-	// ModePQC makes one SHRINCS signature with the sender's
-	// pq_funding_key.
-	ModePQC Mode = 2
+	// FundingKeySize is the size of a P-521 funding public key as the
+	// nodes exchange it: a parity byte then the x coordinate. Key
+	// aggregation takes the full point.
+	FundingKeySize = p521.PubKeyBytesLenCompressed
 
-	// ModeHybrid makes both and requires both to verify.
-	ModeHybrid Mode = 3
+	// AggregateKeySize is the size of P_agg as the funding tree's scripts
+	// hold it: the x-only aggregate key.
+	AggregateKeySize = schnorr.PubKeyBytesLen
+
+	// NonceSeedSize is the size of a node's secret nonce seed.
+	NonceSeedSize = 32
+
+	// NonceSize is the size of a public MuSig2 nonce: two compressed
+	// P-521 points.
+	NonceSize = musig2.PubNonceSize
+
+	// PartialSigSize is the size of a MuSig2 partial signature: one
+	// scalar.
+	PartialSigSize = 66
+
+	// PartialSigWithNonceSize is the size of the wire field
+	// partial_signature_with_nonce: the partial signature, then the
+	// signer's public nonce.
+	PartialSigWithNonceSize = PartialSigSize + NonceSize
+
+	// CompletedSigSize is the size of a completed signature under P_agg.
+	CompletedSigSize = schnorr.SignatureSize
 )
 
-// String returns the name of the mode.
-func (m Mode) String() string {
-	switch m {
-	case ModeECC:
-		return "ecc"
-	case ModePQC:
-		return "pqc"
-	case ModeHybrid:
-		return "hybrid"
-	default:
-		return fmt.Sprintf("unknown(%d)", uint8(m))
-	}
-}
-
-// Tag is the tag of the hash each half signs. It is a placeholder: the spec has
-// not yet chosen a value.
-const Tag = "pq-lightning-channels/chansig/v0"
-
 var (
-	// ErrUnknownMode is returned by NewSigner and NewVerifier for a mode
-	// byte that names no mode.
-	ErrUnknownMode = errors.New("chansig: unknown mode")
-
-	// ErrBadKey is returned at construction for a private key or public
-	// key that cannot be used.
+	// ErrBadKey is returned by New for a key or seed that cannot be used.
 	ErrBadKey = errors.New("chansig: bad key")
 
-	// ErrMalformed is returned by a hybrid verifier for a signature whose
-	// encoding does not parse into exactly two halves.
-	ErrMalformed = errors.New("chansig: malformed hybrid signature")
+	// ErrMalformed is returned for a signature whose encoding does not
+	// parse: a short input, a partial signature scalar out of range, a
+	// nonce that is not two valid points, or a SHRINCS part of a length
+	// SHRINCS cannot have.
+	ErrMalformed = errors.New("chansig: malformed signature")
 
-	// ErrInvalidSignature is returned when the ECC half does not verify.
-	// A PQC half that does not verify returns the error from pqsig.
+	// ErrBadNonce is returned by Sign for a peer verification nonce that
+	// is not two valid points or that equals the signer's own nonce.
+	ErrBadNonce = errors.New("chansig: bad musig2 nonce")
+
+	// ErrInvalidSignature is returned when a partial signature does not
+	// verify. A SHRINCS signature that does not verify returns the error
+	// from pqsig, wrapped.
 	ErrInvalidSignature = errors.New("chansig: invalid signature")
 )
 
-// Signer makes the commitment signature of one node: its signature on the
-// peer's commitment number height, whose transaction the caller has hashed to
-// digest. It holds the node's own private keys.
-type Signer interface {
-	// Mode returns the mode the signer signs in.
-	Mode() Mode
+// Messages are the two signature hashes of one commitment transaction, one
+// for each leaf of the funding tree.
+type Messages struct {
+	// FundingECC is the signature hash for a spend through funding_ecc.
+	FundingECC [32]byte
 
-	// PublicKey returns the public key bytes a peer passes to NewVerifier
-	// in the same mode.
-	PublicKey() []byte
-
-	// Sign returns the signature of commitment number height over digest.
-	// It is deterministic in every mode.
-	Sign(height uint64, digest [32]byte) ([]byte, error)
+	// FundingHybrid is the signature hash for a spend through
+	// funding_hybrid. The SHRINCS signature signs it too.
+	FundingHybrid [32]byte
 }
 
-// Verifier checks the peer's commitment signatures. It holds the peer's public
-// keys. This is the seam the state machine calls with height, digest and
-// signature bytes.
-type Verifier interface {
-	// Mode returns the mode the verifier accepts.
-	Mode() Mode
+// Nonces are a node's two public verification nonces for one of its own
+// commitments, one for each leaf's MuSig2 session.
+type Nonces struct {
+	// ECC is the nonce of the funding_ecc session.
+	ECC [NonceSize]byte
 
-	// Verify returns nil if sig is a valid signature of commitment number
-	// height over digest in the verifier's mode, and an error otherwise.
-	Verify(height uint64, digest [32]byte, sig []byte) error
+	// Hybrid is the nonce of the funding_hybrid session.
+	Hybrid [NonceSize]byte
 }
 
-// SignerKeys are a node's own keys. A mode reads only the keys its halves use.
-type SignerKeys struct {
-	// ECC is the private scalar of the funding key, used by ModeECC and
-	// ModeHybrid. It must be in 1 to n-1 for the secp256k1 order n.
-	ECC [32]byte
+// PartialSigWithNonce is the wire field partial_signature_with_nonce: a
+// 66-byte partial signature, then the signer's 134-byte public nonce.
+type PartialSigWithNonce [PartialSigWithNonceSize]byte
 
-	// PQC is the pq_funding_key, used by ModePQC and ModeHybrid.
-	PQC *pqsig.Signer
+// Signature is what commitment_signed carries for the funding output.
+type Signature struct {
+	// ECC is partial_signature_with_nonce, for funding_ecc.
+	ECC PartialSigWithNonce
 
-	// AllowStateless lets the PQC half sign statelessly at a height past
-	// the last leaf of PQC's tree. Without it, signing there is an error.
+	// Hybrid is hybrid_partial_signature_with_nonce, for funding_hybrid.
+	Hybrid PartialSigWithNonce
+
+	// PQ is pq_commitment_signature: the SHRINCS signature of the
+	// signer's pq_funding_key over Messages.FundingHybrid.
+	PQ []byte
+}
+
+// Completed holds the two completed signatures of the owner's commitment, one
+// for each leaf, each a 132-byte signature under P_agg. A node may release
+// them only for the one commitment it persisted at their height; see the
+// package comment.
+type Completed struct {
+	// ECC is the signature for a spend through funding_ecc.
+	ECC [CompletedSigSize]byte
+
+	// Hybrid is the signature for a spend through funding_hybrid.
+	Hybrid [CompletedSigSize]byte
+}
+
+// NodeKeys are a node's own secrets for one channel.
+type NodeKeys struct {
+	// FundingKey is the private scalar of the node's P-521 funding key.
+	FundingKey [PrivateKeySize]byte
+
+	// NonceSeed is the per-channel secret the node's nonces are derived
+	// from. It must be secret, must not be all zero, and must never be
+	// shared between channels.
+	NonceSeed [NonceSeedSize]byte
+
+	// PQFundingKey is the node's pq_funding_key.
+	PQFundingKey *pqsig.Signer
+
+	// AllowStateless lets Sign make a stateless SHRINCS signature at a
+	// height past the last leaf. Without it, signing there is an error.
 	AllowStateless bool
 }
 
-// VerifierKeys are the peer's public keys and the channel parameters needed to
-// check its signatures.
-type VerifierKeys struct {
-	// PublicKey is the peer's Signer.PublicKey for the same mode: 32
-	// bytes for ModeECC, pqsig.PublicKeySize bytes for ModePQC, and the
-	// two concatenated, ECC first, for ModeHybrid.
-	PublicKey []byte
+// PeerKeys are the peer's public keys and the parameters needed to check its
+// signatures.
+type PeerKeys struct {
+	// FundingKey is the peer's P-521 funding public key, compressed.
+	FundingKey [FundingKeySize]byte
 
-	// Depth is the depth of the peer's pq_funding_key tree, read by
-	// ModePQC and ModeHybrid.
+	// PQFundingKey is the peer's pq_funding_key.
+	PQFundingKey [pqsig.PublicKeySize]byte
+
+	// Depth is the depth of the peer's pq_funding_key tree.
 	Depth uint8
 
-	// AllowStateless lets the PQC half be a stateless signature, read by
-	// ModePQC and ModeHybrid.
+	// AllowStateless lets the peer's SHRINCS signature be stateless.
 	AllowStateless bool
 }
 
-// NewSigner returns the signer for mode over keys. An unknown mode or a key
-// the mode needs but cannot use is an error here, never at signing.
-func NewSigner(mode Mode, keys SignerKeys) (Signer, error) {
-	switch mode {
-	case ModeECC:
-		return newECCSigner(mode, keys.ECC)
+// Node signs the peer's commitments and checks the peer's signatures on the
+// node's own commitments, for one channel. It keeps no per-height state: a
+// nonce is recomputed whenever it is needed, so a restart loses nothing. A
+// Node must not be used from two goroutines at once, as pqsig requires of its
+// key.
+type Node struct {
+	key       *p521.PrivateKey
+	ctx       *musig2.Context
+	agg       [AggregateKeySize]byte
+	own       [FundingKeySize]byte
+	seed      [NonceSeedSize]byte
+	pq        *pqsig.Signer
+	stateless bool
+	peer      PeerKeys
+}
 
-	case ModePQC:
-		return newPQCSigner(mode, keys.PQC, keys.AllowStateless)
+// New returns the Node for own and peer. Every key is checked here, never at
+// signing: a funding private key out of range, a peer funding key that is not
+// a point or equals the node's own, an all-zero nonce seed, a missing
+// pq_funding_key, and a peer tree depth outside pqsig's range are ErrBadKey.
+func New(own NodeKeys, peer PeerKeys) (*Node, error) {
+	key, err := p521.ParsePrivateKey(own.FundingKey[:])
+	if err != nil {
+		return nil, fmt.Errorf("%w: funding key: %v", ErrBadKey, err)
+	}
+	peerKey, err := p521.ParsePubKey(peer.FundingKey[:])
+	if err != nil {
+		return nil, fmt.Errorf("%w: peer funding key: %v", ErrBadKey,
+			err)
+	}
+	if own.NonceSeed == ([NonceSeedSize]byte{}) {
+		return nil, fmt.Errorf("%w: nonce seed is zero", ErrBadKey)
+	}
+	if own.PQFundingKey == nil {
+		return nil, fmt.Errorf("%w: no pq_funding_key", ErrBadKey)
+	}
+	if peer.Depth < 1 || peer.Depth > pqsig.MaxDepth {
+		return nil, fmt.Errorf("%w: %w", ErrBadKey, pqsig.ErrBadDepth)
+	}
 
-	case ModeHybrid:
-		ecc, err := newECCSigner(mode, keys.ECC)
-		if err != nil {
-			return nil, err
-		}
-		pqc, err := newPQCSigner(mode, keys.PQC, keys.AllowStateless)
-		if err != nil {
-			return nil, err
-		}
+	// Both nodes sort the roster, so they agree on P_agg without
+	// agreeing on an order (rule FO1). libp521 refuses a roster with the
+	// same key twice.
+	ctx, err := musig2.NewContext(key, true, musig2.WithKnownSigners(
+		[]*p521.PublicKey{key.PubKey(), peerKey},
+	))
+	if err != nil {
+		return nil, fmt.Errorf("%w: musig2 context: %v", ErrBadKey, err)
+	}
 
-		return &hybridSigner{ecc: ecc, pqc: pqc}, nil
+	// CombinedKey fails only for a context with no roster, which
+	// NewContext never returns.
+	combined, _ := ctx.CombinedKey()
 
-	default:
-		return nil, fmt.Errorf("%w: %d", ErrUnknownMode, uint8(mode))
+	return &Node{
+		key:       key,
+		ctx:       ctx,
+		agg:       [AggregateKeySize]byte(schnorr.SerializePubKey(combined)),
+		own:       [FundingKeySize]byte(key.PubKey().SerializeCompressed()),
+		seed:      own.NonceSeed,
+		pq:        own.PQFundingKey,
+		stateless: own.AllowStateless,
+		peer:      peer,
+	}, nil
+}
+
+// AggregateKey returns P_agg, the x-only aggregate of the two funding keys
+// that both leaves of the funding tree hold. Both nodes compute the same key.
+// A completed signature verifies under it.
+func (n *Node) AggregateKey() [AggregateKeySize]byte {
+	return n.agg
+}
+
+// FundingKey returns the node's own P-521 funding public key, compressed:
+// what the peer passes as PeerKeys.FundingKey.
+func (n *Node) FundingKey() [FundingKeySize]byte {
+	return n.own
+}
+
+// VerificationNonces returns the node's public verification nonces for its
+// own commitment number height, which it sends to the peer ahead of time so
+// the peer can sign that commitment. They depend only on the node's keys, its
+// nonce seed and the height, so they are the same after a restart.
+func (n *Node) VerificationNonces(height uint64) Nonces {
+	return Nonces{
+		ECC:    n.verificationSession(height, leafECC).PublicNonce(),
+		Hybrid: n.verificationSession(height, leafHybrid).PublicNonce(),
 	}
 }
 
-// NewVerifier returns the verifier for mode over keys. An unknown mode or a
-// key the mode cannot use is an error here, never at verification.
-func NewVerifier(mode Mode, keys VerifierKeys) (Verifier, error) {
-	switch mode {
-	case ModeECC:
-		return newECCVerifier(mode, keys.PublicKey)
+// Sign signs the peer's commitment number height, whose signature hashes are
+// msgs, given the peer's verification nonces for that height. It returns the
+// two partial signatures with their signing nonces and the SHRINCS signature
+// of leaf height over msgs.FundingHybrid.
+//
+// Past the last leaf of the pq_funding_key it returns an error wrapping
+// pqsig.ErrHeightOutOfRange, unless the node allows stateless signatures, in
+// which case the SHRINCS signature is stateless. Sign is deterministic: the
+// same height, messages and peer nonces give the same bytes, so a
+// retransmission may sign again. The caller must still never ask for one
+// height with two different messages (rule LF2).
+func (n *Node) Sign(height uint64, msgs Messages,
+	peer Nonces) (Signature, error) {
 
-	case ModePQC:
-		return newPQCVerifier(
-			mode, keys.PublicKey, keys.Depth, keys.AllowStateless,
-		)
-
-	case ModeHybrid:
-		if len(keys.PublicKey) != eccPubKeySize+pqsig.PublicKeySize {
-			return nil, fmt.Errorf("%w: hybrid public key is %d "+
-				"bytes", ErrBadKey, len(keys.PublicKey))
-		}
-		ecc, err := newECCVerifier(
-			mode, keys.PublicKey[:eccPubKeySize],
-		)
+	var (
+		sig Signature
+		err error
+	)
+	if height > n.pq.MaxHeight() && n.stateless {
+		sig.PQ = n.pq.SignStateless(msgs.FundingHybrid)
+	} else {
+		sig.PQ, err = n.pq.Sign(height, msgs.FundingHybrid)
 		if err != nil {
-			return nil, err
+			return Signature{}, fmt.Errorf("chansig: %w", err)
 		}
-		pqc, err := newPQCVerifier(
-			mode, keys.PublicKey[eccPubKeySize:], keys.Depth,
-			keys.AllowStateless,
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		return &hybridVerifier{ecc: ecc, pqc: pqc}, nil
-
-	default:
-		return nil, fmt.Errorf("%w: %d", ErrUnknownMode, uint8(mode))
 	}
+
+	sig.ECC, err = n.signLeaf(height, leafECC, msgs.FundingECC, peer.ECC)
+	if err != nil {
+		return Signature{}, err
+	}
+	sig.Hybrid, err = n.signLeaf(
+		height, leafHybrid, msgs.FundingHybrid, peer.Hybrid,
+	)
+	if err != nil {
+		return Signature{}, err
+	}
+
+	return sig, nil
 }
 
-// half names which half of a signature a message is for.
-type half uint8
+// Verify checks sig as the peer's signature of the node's own commitment
+// number height, whose signature hashes are msgs. It returns nil if both
+// partial signatures and the SHRINCS signature verify. The owner's own shares,
+// computed to check the partial signatures, are discarded.
+func (n *Node) Verify(height uint64, msgs Messages, sig Signature) error {
+	_, err := n.Complete(height, msgs, sig)
+	return err
+}
 
-const (
-	halfECC half = 1
-	halfPQC half = 2
-)
+// Complete checks sig as Verify does and returns the two completed signatures
+// under P_agg. It is deterministic, so completing the same signature again
+// returns the same bytes. A node may release the result only for the one
+// commitment it persisted at height; see the package comment.
+func (n *Node) Complete(height uint64, msgs Messages,
+	sig Signature) (Completed, error) {
 
-// tagHash is SHA-256 of Tag, computed once.
-var tagHash = sha256.Sum256([]byte(Tag))
+	err := pqsig.Verify(
+		n.peer.PQFundingKey, n.peer.Depth, height, msgs.FundingHybrid,
+		sig.PQ, n.peer.AllowStateless,
+	)
+	if err != nil {
+		return Completed{}, fmt.Errorf("chansig: %w", err)
+	}
 
-// message returns what a half signs: the BIP 340 style tagged hash
-// SHA-256(SHA-256(Tag) || SHA-256(Tag) || half || height || digest), with
-// height as eight big-endian bytes. The mode is deliberately not in it; see
-// the package comment.
-func message(h half, height uint64, digest [32]byte) [32]byte {
-	var buf [32 + 32 + 1 + 8 + 32]byte
-	copy(buf[0:32], tagHash[:])
-	copy(buf[32:64], tagHash[:])
-	buf[64] = byte(h)
-	binary.BigEndian.PutUint64(buf[65:73], height)
-	copy(buf[73:], digest[:])
+	var c Completed
+	c.ECC, err = n.completeLeaf(height, leafECC, msgs.FundingECC, sig.ECC)
+	if err != nil {
+		return Completed{}, err
+	}
+	c.Hybrid, err = n.completeLeaf(
+		height, leafHybrid, msgs.FundingHybrid, sig.Hybrid,
+	)
+	if err != nil {
+		return Completed{}, err
+	}
 
-	return sha256.Sum256(buf[:])
+	return c, nil
 }

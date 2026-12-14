@@ -115,8 +115,8 @@ while writing or revising the specification and has not been filed.
    nodes agree that ECC leaves are disabled.** Splicing is not specified here.
    Issues [#21](https://github.com/Roasbeef/pq-lightning-channels/issues/21)
    and [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15),
-   whose question about modes is now this one about the two states and about
-   the three modes `chansig` still has.
+   whose question about modes is now this one about the two states.
+   `chansig` implements only the state with ECC leaves enabled.
 10. **Where the P-521 and SHRINCS keys travel**: TLVs beside zeroed BOLT 2
     fields, as here, or new messages. No issue.
 11. **The cap on closing signatures in one close**, what a node does when it

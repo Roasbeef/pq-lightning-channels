@@ -89,37 +89,36 @@ the last leaf the channel stalls, and the simulation test pins that
 behaviour. What should happen there (a splice to fresh keys, stateless
 signing, or failing the channel) is an open question.
 
-## Three signature modes in the code
+## The commitment signature in the code
 
-The design no longer has modes: a channel exchanges the ECC-leaf signatures
-and the hybrid-leaf signatures on every update, and only the hybrid ones once
-ECC leaves are disabled. The package `chansig` has not followed and still has
-the three modes of the earlier design, which this section describes. In it a
-channel type names its mode with one byte. ECC is the ECC signature alone, PQC
-is the SHRINCS signature alone, which matches no leaf of the design now, and
-Hybrid carries both halves. The mode is not
-signed, so each half of a hybrid signature stands alone, and the downgrade
-protection is the verifier's configured mode: a hybrid verifier requires
-both halves.
+The package `chansig` makes the signatures `commitment_signed` carries for the
+funding output, as spec document 3 describes them: a P-521 MuSig2 partial
+signature with its nonce for each of the two funding leaves, `funding_ecc`
+and `funding_hybrid`, and a SHRINCS signature of leaf *n* over the
+`funding_hybrid` message. The P-521 arithmetic is
+[libp521](https://github.com/Roasbeef/libp521)'s. Signing is deterministic,
+including the MuSig2 signing nonce, so a retransmission is byte for byte the
+original. The messages signed are stand-ins for the transaction's signature
+hashes, which this repository does not build, and the code has no way yet to
+leave out the `funding_ecc` signature once ECC leaves are disabled.
 
-| Mode | Depth | Signature (bytes) | Sign, uncached | Verify |
-|---|---:|---:|---:|---:|
-| ECC | any | 64 | 0.15 ms | 0.11 ms |
-| PQC | 4 | 596 | 0.50 ms | 17 us |
-| PQC | 10 | 693 | 31 ms | 16 us |
-| Hybrid | 4 | 664 | 0.63 ms | 0.12 ms |
-| Hybrid | 10 | 761 | 30 ms | 0.12 ms |
+| Part | Bytes | Wire field |
+|---|---:|---|
+| `funding_ecc` partial signature and nonce | 200 | `partial_signature_with_nonce` |
+| `funding_hybrid` partial signature and nonce | 200 | `hybrid_partial_signature_with_nonce` |
+| SHRINCS signature, depth 4 | 596 | `pq_commitment_signature` |
 
-Those figures are from [chansig/README.md](chansig/README.md): one run of 20
-iterations on an Apple M4 Max, taken before `pqsig` turned on the SHRINCS
-node cache, and not rerun since. With the cache, [pqsig/README.md](pqsig/README.md)
-measures a stateful signature at 25 to 27 us at depths 4 to 10 and 1.8 ms at
-depth 12. At depth 20 the `shrincs` module's own run took 8.36 s for key
-generation and 52 ms for the worst signature, at a bottom-subtree boundary
-that comes once every 1,024 commitments. A stateless signature is 5,777
-bytes and took 94 ms to sign. These are single runs on one machine, so treat
-them as an order of magnitude. The design recommends stateful signing by
-default, and stateless after the last leaf or a restore from a backup.
+One run recorded in [chansig/README.md](chansig/README.md), on an Apple M4
+Max at a depth-4 tree, took about 6 ms to sign all three and 12 ms to verify
+them, almost all of it P-521 arithmetic. With the node cache,
+[pqsig/README.md](pqsig/README.md) measures a stateful SHRINCS signature at 25
+to 27 us at depths 4 to 10 and 1.8 ms at depth 12. At depth 20 the `shrincs`
+module's own run took 8.36 s for key generation and 52 ms for the worst
+signature, at a bottom-subtree boundary that comes once every 1,024
+commitments. A stateless signature is 5,777 bytes and took 94 ms to sign.
+These are single runs on one machine, so treat them as an order of magnitude.
+The design recommends stateful signing by default, and stateless after the
+last leaf or a restore from a backup.
 
 ## Use
 
@@ -127,28 +126,44 @@ Nothing drives these packages over a network. `ledger` is a value model of
 one node's protocol state, `chanfsm` is a state machine over it written with
 lnd's [protofsm](https://github.com/lightningnetwork/lnd/pull/11229) API,
 and `chansig` is the seam the machine calls to sign and verify. Signing and
-verifying a commitment in hybrid mode:
+verifying a commitment:
 
 ```go
-seed := make([]byte, pqsig.SeedSize)
-rand.Read(seed)
-pq, _ := pqsig.GenerateKey(seed, 4) // depth 4: 16 leaves
+// Each node has a P-521 funding key, a nonce seed and a pq_funding_key.
+newKeys := func() chansig.NodeKeys {
+	var k chansig.NodeKeys
+	priv, _ := p521.NewPrivateKey(rand.Reader)
+	copy(k.FundingKey[:], priv.Serialize())
+	rand.Read(k.NonceSeed[:])
+	seed := make([]byte, pqsig.SeedSize)
+	rand.Read(seed)
+	k.PQFundingKey, _ = pqsig.GenerateKey(seed, 4) // 16 leaves
+	return k
+}
+peerOf := func(k chansig.NodeKeys) chansig.PeerKeys {
+	priv, _ := p521.ParsePrivateKey(k.FundingKey[:])
+	return chansig.PeerKeys{
+		FundingKey:   [67]byte(priv.PubKey().SerializeCompressed()),
+		PQFundingKey: k.PQFundingKey.PublicKey(),
+		Depth:        k.PQFundingKey.Depth(),
+	}
+}
+a, b := newKeys(), newKeys()
+alice, _ := chansig.New(a, peerOf(b))
+bob, _ := chansig.New(b, peerOf(a))
 
-var ecc [32]byte
-rand.Read(ecc[:]) // the funding scalar
+msgs := chansig.Messages{
+	FundingECC:    sha256.Sum256([]byte("sighash for funding_ecc")),
+	FundingHybrid: sha256.Sum256([]byte("sighash for funding_hybrid")),
+}
 
-signer, _ := chansig.NewSigner(chansig.ModeHybrid,
-	chansig.SignerKeys{ECC: ecc, PQC: pq})
-verifier, _ := chansig.NewVerifier(chansig.ModeHybrid,
-	chansig.VerifierKeys{PublicKey: signer.PublicKey(), Depth: pq.Depth()})
-
-digest := sha256.Sum256([]byte("commitment transaction"))
-sig, _ := signer.Sign(7, digest)       // leaf 7 signs commitment 7
-err := verifier.Verify(7, digest, sig) // nil; height 8 would fail
+// Alice signs Bob's commitment 7, with Bob's verification nonces for it.
+sig, _ := alice.Sign(7, msgs, bob.VerificationNonces(7))
+err := bob.Verify(7, msgs, sig) // nil; height 8 would fail
 ```
 
-This example was compiled and run as a test, and produced a 664 byte
-signature. For the machine, `chanfsm.New` and `chanfsm.Restart` build one,
+This example was compiled and run as a test on 2026-12-14, and its flat
+encoding (`sig.Bytes()`) was 996 bytes. For the machine, `chanfsm.New` and `chanfsm.Restart` build one,
 and a driver applies events and carries out the effects in order, persisting
 before it sends; see [chanfsm/README.md](chanfsm/README.md).
 
@@ -161,16 +176,15 @@ none of them covers, and gives the commands that check each one. This section
 is a summary.
 
 `make check` passes on this tree. Statement coverage in that run was
-`chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.7% and `pqsig` 95.5% (the run of 2026-12-12 recorded in [docs/next.md](docs/next.md)). The `ledger` package has a property harness and a
+`chanfsm` 97.6%, `chansig` 95.7%, `ledger` 96.7% and `pqsig` 95.5% (the run of 2026-12-12 recorded in [docs/next.md](docs/next.md)); after `chansig` moved to P-521 on 2026-12-14, a run of `make check` reported `chansig` 98.3%. The `ledger` package has a property harness and a
 determinism test, and a mutation pass of 50 mutants of which 49 were caught,
 which was run before the latest rulings and not rerun. The `chansig` README
-records that each rejecting check was removed in turn and a test failed; that
-was not rerun either. The `chanfsm` tests enforce a 126-entry transition
+records that each rejecting check was removed in turn and a test failed. The `chanfsm` tests enforce a 126-entry transition
 table and step through the spec's three figures and every row of the
 reconnection table. A deterministic simulation drives two machines with real
-keys in all three modes, with crashes at every write, failed writes and two
+P-521 and SHRINCS keys, with crashes at every write, failed writes and two
 byzantine events, and checks the ledger's invariants after every step. One
-recorded run in PQC mode had 88 failed writes and took 76 of the 126 table
+recorded run of 100 seeds had 95 failed writes and took 76 of the 126 table
 entries.
 
 The model checking figures below are copied from the runs of 2026-12-12 that
@@ -266,7 +280,7 @@ repository.
 ledger/      Package ledger: the value model of one node's protocol state.
 chanfsm/     Package chanfsm: the state machine over the ledger.
 pqsig/       Package pqsig: the SHRINCS half of commitment_signed.
-chansig/     Package chansig: the commitment signature in three modes.
+chansig/     Package chansig: the funding-output signatures of commitment_signed.
 tla/         The PlusCal/TLA+ model of the turn protocol, and its TLC runs.
 pmodel/      The P model of the turn protocol, with recorded traces.
 docs/formal/       README.md, the entry page for everything machine checked.

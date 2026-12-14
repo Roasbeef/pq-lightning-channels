@@ -37,7 +37,7 @@ describe them.
 - [Keys, their derivation and what is exchanged](wiki/concepts/keys-per-state.md): the fixed and per-commitment keys of both sets, what each is derived from, which message carries it, and what the per-commitment HTLC keys cost to generate.
 - [The funding tree and the output trees](wiki/concepts/funding-tree.md): the two funding leaves and the ECC and hybrid leaves of every output.
 - [Closing leaves near the root](wiki/concepts/closing-leaves.md): a proposed layout of `pq_funding_key` that puts the closing leaves on a short chain under the root, the sizes it gives, and what is in `pqsig` for it.
-- [Signature modes](wiki/concepts/signature-modes.md): the two states of a channel, ECC leaves enabled and disabled, and the three modes the code still has.
+- [Signature modes](wiki/concepts/signature-modes.md): the two states of a channel, ECC leaves enabled and disabled, and the three modes of the earlier design that the code has dropped.
 - [PTLCs](wiki/concepts/ptlcs.md): the point lock held by an adaptor signature, why it is not post-quantum, the PTLC-claim transaction, and why turn taking makes it simple.
 - [Reconnection](wiki/concepts/reconnection.md): the persisted records, the reestablish table, and the gaps the implementations filled.
 - [The cost of signing](wiki/concepts/cost-of-signing.md): measured SHRINCS signing times by depth, before and after the node cache.
@@ -48,7 +48,7 @@ describe them.
 - [The ledger package](wiki/implementation/ledger.md): the value model of one node's protocol state.
 - [The chanfsm package](wiki/implementation/chanfsm.md): the state machine over the ledger, its transition table, its signature seam, the simulation and the replay bridge.
 - [The pqsig package](wiki/implementation/pqsig.md): the SHRINCS half of `commitment_signed`.
-- [The chansig package](wiki/implementation/chansig.md): the commitment signature, still in the three modes of the earlier design.
+- [The chansig package](wiki/implementation/chansig.md): the commitment signature on P-521 MuSig2: two partial signatures, one for each funding leaf, and a SHRINCS signature.
 - [The TLA+ model](wiki/implementation/tla.md): the PlusCal model, its configurations and mutants.
 - [The P model](wiki/implementation/pmodel.md): the P model, its monitors and mutant profiles.
 - [P-521 in the Lean package](wiki/implementation/p521-lean.md): libp521's verifier, adaptor scheme and MuSig2 in the Lean package, the P-521 key derivations, and one channel checked with real P-521 signatures.

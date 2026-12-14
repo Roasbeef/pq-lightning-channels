@@ -1069,3 +1069,30 @@ there were no blocks), the overview, the verification layers page, the open
 questions and the index. Run on arm64 macOS on 2026-12-14: `make chain`
 exits 0 with 2301 jobs. Nothing here says the channel or the base layer is
 secure.
+## [2026-12-14] change | chansig on P-521 MuSig2, without modes
+
+`chansig` now makes the signatures of section 7 of document 3 for the two
+leaves of the funding tree. `Node.Sign` makes a MuSig2 partial signature with
+its nonce for `funding_ecc` and for `funding_hybrid`, over two messages the
+caller passes, and a SHRINCS signature of leaf n over the `funding_hybrid`
+message. `Verify` checks all three and `Complete` also returns the two
+completed 132-byte signatures under P_agg. The P-521 arithmetic is libp521's,
+pinned at b14f9b7. The three modes (ECC, PQC, Hybrid) and the secp256k1
+stand-in are gone. In `chanfsm`, `SignerOf`, `VerifierOf` and
+`DigestMessages` replace the old adapter, and the simulation runs one
+configuration; under the race detector it runs 32 seeds instead of 100, and
+`chansig`'s `TestRapidRoundTrip` is skipped there.
+
+Nonces are derived, never drawn. The owner's verification nonce for a height
+and a leaf comes from its seed, the height and the leaf (rule KY13). The
+signer's signing nonce also takes its key, the message and the owner's nonce,
+which is BIP 327's deterministic signing for the last signer. KY13 and MC2 as
+worded forbid a derived signing nonce; the `chansig` README records this as a
+choice that has not been ruled on. The tags of the nonce hashes and of
+`DigestMessages` are placeholders.
+
+The pages that described the three modes were updated: the index, the
+handoff's table and rulings, the rule maps of documents 2 and 3, the paragraph
+after SG4, appendix B's point 9 and the formal README. From `make check` on
+the branch, on an Apple M4 Max under outside load: `chansig` 98.3% coverage
+(95.7% before) and `chanfsm` 97.8% (97.6% before), exit 0.

@@ -1,8 +1,8 @@
 ---
 title: The chanfsm package
 type: implementation
-updated: 2026-12-09
-sources: [chanfsm/README.md, chanfsm/doc.go, chanfsm/table.go, chanfsm/sig.go, chanfsm/sigadapter.go, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go, go.mod]
+updated: 2026-12-14
+sources: [chanfsm/README.md, chanfsm/doc.go, chanfsm/table.go, chanfsm/sig.go, chanfsm/sigadapter.go, chanfsm/dst_test.go, chanfsm/dst_sig_test.go, chanfsm/pmodel_bridge_test.go, go.mod]
 ---
 
 # The chanfsm package
@@ -32,13 +32,17 @@ digest)`) and `Verifier` (`VerifyCommitment(height, digest, sig)`). Because
 the height is the leaf index, the seam carries no tree or counter
 ([why](../concepts/commitment-number-is-leaf.md)). The tests use a fake whose
 signature is a string and which errors if one height is signed with two
-digests; [`chansig`](chansig.md) provides real implementations of the seam, and
-`sigadapter.go` connects them: `SignerOf` and `VerifierOf` wrap a chansig signer
-or verifier, and `DigestHash` turns the ledger's digest string into the 32 bytes
-chansig signs (a stand-in for a transaction sighash).
+digests; [`chansig`](chansig.md) provides the real implementation, and
+`sigadapter.go` connects them: `SignerOf` and `VerifierOf` wrap a
+`chansig.Node`, and `DigestMessages` turns the ledger's digest string into the
+two messages chansig signs, one per funding leaf (stand-ins for the
+transaction's signature hashes). The signature crosses the seam in chansig's
+flat encoding. `SignerOf` also takes a function giving the peer's MuSig2
+verification nonces for a height, because the ledger's messages do not carry
+the nonce exchange; the simulation reads them from the peer's `chansig.Node`.
 
 **The simulation.** `TestSimulation` runs two machines under one seeded
-scheduler with real keys in each signature mode (SHRINCS depth 4). A step is a
+scheduler with real keys: P-521 MuSig2 and SHRINCS at depth 4. A step is a
 command, a delivery, one effect of a node, a failed write, a cut, a crash, a
 restart or a reconnection, so a crash falls before a write, between a write and
 its send and between two messages of one send. A failed write and a cut both
@@ -46,10 +50,12 @@ discard the machine and restart the node from its disk. After every step it chec
 harness's invariants under the same names, and after the run turn liveness.
 Two byzantine events happen once per run: a flipped bit in a signature in
 flight and a validly signed `commitment_signed` out of turn, and each must fail
-the channel. One run of 100 seeds in each mode took 76 of the 126 table
-entries, with 88 failed writes in PQC mode; its other counts, and a driver
-variant that keeps its machine after a failed write and is caught, are in the
-package README. A seed gives
+the channel. One run of 100 seeds took 76 of the 126 table entries, with 95
+failed writes; its other counts, and a driver variant that keeps its machine
+after a failed write and is caught (checked before chansig moved to P-521),
+are in the package README. P-521 made each signature cost milliseconds, so the
+seeds run in 16 parallel subtests, and under the race detector 32 seeds run
+instead of 100; the README gives the times. A seed gives
 the same transcript twice. `TestSimulationLastLeaf` records a finding: at the
 last leaf the signer errors, the turn stays persisted, and the channel neither
 advances nor fails, even after a reconnection; what should happen is on issue 3

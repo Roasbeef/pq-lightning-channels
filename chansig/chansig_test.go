@@ -2,11 +2,13 @@ package chansig
 
 import (
 	"bytes"
-	"encoding/hex"
-	"fmt"
+	"crypto/sha256"
 	"sync"
 	"testing"
 
+	"github.com/btcsuite/btcd/shrincs"
+	"github.com/roasbeef/libp521"
+	"github.com/roasbeef/libp521/schnorr"
 	"github.com/roasbeef/pq-lightning-channels/pqsig"
 	"github.com/stretchr/testify/require"
 	"pgregory.net/rapid"
@@ -16,33 +18,24 @@ import (
 // 15, which keeps key generation and stateful signing cheap.
 const testDepth = 4
 
-// allModes lists every mode.
-var allModes = []Mode{ModeECC, ModePQC, ModeHybrid}
-
-// The keys are generated once, since key generation is the slow part.
+// The SHRINCS keys are generated once, since key generation is the slow part.
 var (
 	keysOnce sync.Once
-	testPQ   *pqsig.Signer
-	otherPQ  *pqsig.Signer
+	pqA, pqB *pqsig.Signer
 )
 
-// testECC and otherECC are fixed ECC private scalars.
-var (
-	testECC  = [32]byte{31: 1}
-	otherECC = [32]byte{0: 0x42, 31: 7}
-)
-
-// pqKeys returns two pq_funding_keys of depth testDepth from fixed seeds.
-func pqKeys(t testing.TB) (*pqsig.Signer, *pqsig.Signer) {
+// pqKeys returns the two nodes' pq_funding_keys of depth testDepth from fixed
+// seeds.
+func pqKeys() (*pqsig.Signer, *pqsig.Signer) {
 	keysOnce.Do(func() {
 		var err error
-		testPQ, err = pqsig.GenerateKey(
+		pqA, err = pqsig.GenerateKey(
 			bytes.Repeat([]byte{1}, pqsig.SeedSize), testDepth,
 		)
 		if err != nil {
 			panic(err)
 		}
-		otherPQ, err = pqsig.GenerateKey(
+		pqB, err = pqsig.GenerateKey(
 			bytes.Repeat([]byte{2}, pqsig.SeedSize), testDepth,
 		)
 		if err != nil {
@@ -50,541 +43,613 @@ func pqKeys(t testing.TB) (*pqsig.Signer, *pqsig.Signer) {
 		}
 	})
 
-	return testPQ, otherPQ
+	return pqA, pqB
 }
 
-// pair returns a signer for mode and a verifier for its public key.
-func pair(t testing.TB, mode Mode, stateless bool) (Signer, Verifier) {
-	pq, _ := pqKeys(t)
+// Fixed P-521 funding private keys and nonce seeds of the two nodes.
+var (
+	keyA  = [PrivateKeySize]byte{65: 1}
+	keyB  = [PrivateKeySize]byte{1: 0x42, 65: 7}
+	seedA = [NonceSeedSize]byte{0: 0xa}
+	seedB = [NonceSeedSize]byte{0: 0xb}
+)
 
-	s, err := NewSigner(mode, SignerKeys{
-		ECC: testECC, PQC: pq, AllowStateless: stateless,
-	})
+// pubOf returns the compressed public key of a private key.
+func pubOf(t testing.TB, key [PrivateKeySize]byte) [FundingKeySize]byte {
+	t.Helper()
+
+	k, err := p521.ParsePrivateKey(key[:])
 	require.NoError(t, err)
 
-	v, err := NewVerifier(mode, VerifierKeys{
-		PublicKey:      s.PublicKey(),
-		Depth:          testDepth,
+	return [FundingKeySize]byte(k.PubKey().SerializeCompressed())
+}
+
+// node builds a Node or fails the test. Its peer's SHRINCS key is the other
+// test key, whichever pq is.
+func node(t testing.TB, key [PrivateKeySize]byte, seed [NonceSeedSize]byte,
+	pq *pqsig.Signer, stateless bool, peerKey [PrivateKeySize]byte,
+	peerStateless bool) *Node {
+
+	t.Helper()
+
+	pa, pb := pqKeys()
+	other := pa
+	if pq == pa {
+		other = pb
+	}
+	n, err := New(NodeKeys{
+		FundingKey: key, NonceSeed: seed, PQFundingKey: pq,
 		AllowStateless: stateless,
+	}, PeerKeys{
+		FundingKey: pubOf(t, peerKey), PQFundingKey: other.PublicKey(),
+		Depth: testDepth, AllowStateless: peerStateless,
 	})
 	require.NoError(t, err)
 
-	return s, v
+	return n
 }
 
-// sign signs or fails the test.
-func sign(t testing.TB, s Signer, height uint64, digest [32]byte) []byte {
-	sig, err := s.Sign(height, digest)
+// pair returns node A, which signs B's commitments, and node B, which checks
+// them, with the given stateless settings: A's for signing, B's for
+// accepting.
+func pair(t testing.TB, signStateless, verifyStateless bool) (*Node, *Node) {
+	t.Helper()
+
+	pa, pb := pqKeys()
+	a := node(t, keyA, seedA, pa, signStateless, keyB, false)
+	b := node(t, keyB, seedB, pb, false, keyA, verifyStateless)
+
+	return a, b
+}
+
+// msgsOf returns two distinct messages derived from s.
+func msgsOf(s string) Messages {
+	return Messages{
+		FundingECC:    sha256.Sum256([]byte("ecc " + s)),
+		FundingHybrid: sha256.Sum256([]byte("hybrid " + s)),
+	}
+}
+
+// signFor has a sign B's commitment height over m, or fails the test.
+func signFor(t require.TestingT, a, b *Node, height uint64,
+	m Messages) Signature {
+
+	sig, err := a.Sign(height, m, b.VerificationNonces(height))
 	require.NoError(t, err)
 
 	return sig
 }
 
-// digestOf returns a digest made from b.
-func digestOf(b byte) [32]byte {
-	var d [32]byte
-	for i := range d {
-		d[i] = b + byte(i)
-	}
-
-	return d
+// statefulSize is the size of a stateful SHRINCS signature at depth d, the
+// formula pqsig's TestSignatureSize checks.
+func statefulSize(d int) int {
+	return 1 + 16 + (d+7)/8 + 2 + 32*16 + 16*d
 }
 
-// TestRoundTrip checks that every mode verifies its own signature at the first,
-// a middle and the last leaf, and that the signer and verifier report the
-// mode they were built for.
+// TestRoundTrip checks that a signature verifies for its height and
+// messages, survives the flat encoding, and has the sizes of the spec.
 func TestRoundTrip(t *testing.T) {
-	for _, mode := range allModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, v := pair(t, mode, false)
-			require.Equal(t, mode, s.Mode())
-			require.Equal(t, mode, v.Mode())
+	t.Parallel()
 
-			for _, h := range []uint64{0, 7, 1<<testDepth - 1} {
-				d := digestOf(byte(h))
-				sig := sign(t, s, h, d)
-				require.NoError(t, v.Verify(h, d, sig))
-			}
-		})
-	}
-}
+	a, b := pair(t, false, false)
+	for _, h := range []uint64{0, 1, 7, 1<<testDepth - 1} {
+		m := msgsOf("round trip")
+		sig := signFor(t, a, b, h, m)
+		require.NoError(t, b.Verify(h, m, sig), "height %d", h)
 
-// TestPublicKeySize checks each mode's public key length, which NewVerifier
-// relies on to split a hybrid key.
-func TestPublicKeySize(t *testing.T) {
-	want := map[Mode]int{
-		ModeECC:    32,
-		ModePQC:    pqsig.PublicKeySize,
-		ModeHybrid: 32 + pqsig.PublicKeySize,
-	}
-	for _, mode := range allModes {
-		s, _ := pair(t, mode, false)
-		require.Len(t, s.PublicKey(), want[mode], mode.String())
-	}
-}
+		require.Len(t, sig.ECC, 200)
+		require.Len(t, sig.Hybrid, 200)
+		require.Len(t, sig.PQ, statefulSize(testDepth))
+		require.False(t, pqsig.IsStateless(sig.PQ))
 
-// TestDeterministic checks that signing the same (keys, height, digest) twice,
-// and with a second signer built from the same keys, gives the same bytes in
-// every mode, so a retransmission is byte for byte the original.
-func TestDeterministic(t *testing.T) {
-	for _, mode := range allModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, _ := pair(t, mode, false)
-			s2, _ := pair(t, mode, false)
-			d := digestOf(9)
-
-			first := sign(t, s, 5, d)
-			require.Equal(t, first, sign(t, s, 5, d))
-			require.Equal(t, first, sign(t, s2, 5, d))
-		})
-	}
-
-	// TestStateless checks that the stateless path is deterministic.
-}
-
-// TestHeightBinding checks that a signature for height n fails at height m in
-// every mode. For ModeECC this is the tagged message's height alone, since the
-// ECC half has no leaf index.
-func TestHeightBinding(t *testing.T) {
-	for _, mode := range allModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, v := pair(t, mode, false)
-			d := digestOf(1)
-			sig := sign(t, s, 3, d)
-
-			for _, m := range []uint64{0, 2, 4, 15, 16, 1 << 40} {
-				require.Error(t, v.Verify(m, d, sig), "height %d", m)
-			}
-		})
-	}
-}
-
-// TestDigestBinding checks that a signature fails over another digest.
-func TestDigestBinding(t *testing.T) {
-	for _, mode := range allModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, v := pair(t, mode, false)
-			sig := sign(t, s, 3, digestOf(1))
-			require.Error(t, v.Verify(3, digestOf(2), sig))
-		})
-	}
-}
-
-// TestWrongKey checks that a signature fails under another node's keys.
-func TestWrongKey(t *testing.T) {
-	_, other := pqKeys(t)
-	for _, mode := range allModes {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, _ := pair(t, mode, false)
-			o, err := NewSigner(mode, SignerKeys{
-				ECC: otherECC, PQC: other,
-			})
-			require.NoError(t, err)
-			v, err := NewVerifier(mode, VerifierKeys{
-				PublicKey: o.PublicKey(), Depth: testDepth,
-			})
-			require.NoError(t, err)
-
-			d := digestOf(4)
-			require.Error(t, v.Verify(2, d, sign(t, s, 2, d)))
-		})
-	}
-}
-
-// TestHybridDowngrade checks that the hybrid verifier rejects a signature that
-// carries only one half, whether as that half's own mode encodes it or in the
-// hybrid encoding with the other half empty.
-func TestHybridDowngrade(t *testing.T) {
-	eccS, eccV := pair(t, ModeECC, false)
-	pqcS, pqcV := pair(t, ModePQC, false)
-	hybS, hybV := pair(t, ModeHybrid, false)
-
-	const h = 6
-	d := digestOf(6)
-	eccSig := sign(t, eccS, h, d)
-	pqcSig := sign(t, pqcS, h, d)
-	hybECC, hybPQC, err := decodeHybrid(sign(t, hybS, h, d))
-	require.NoError(t, err)
-
-	// Each half alone, as its own mode encodes it, does not parse as a
-	// hybrid signature.
-	require.ErrorIs(t, hybV.Verify(h, d, eccSig), ErrMalformed)
-	require.ErrorIs(t, hybV.Verify(h, d, pqcSig), ErrMalformed)
-
-	// Each half alone, in the hybrid encoding with the other half empty,
-	// parses but does not verify.
-	require.Error(t, hybV.Verify(h, d, encodeHybrid(hybECC, nil)))
-	require.Error(t, hybV.Verify(h, d, encodeHybrid(nil, hybPQC)))
-
-	// The control: the hybrid halves re-encoded verify.
-	require.NoError(t, hybV.Verify(h, d, encodeHybrid(hybECC, hybPQC)))
-
-	// The single-mode signatures verify in their own modes.
-	require.NoError(t, eccV.Verify(h, d, eccSig))
-	require.NoError(t, pqcV.Verify(h, d, pqcSig))
-}
-
-// TestHalvesStandAlone checks that the mode is not signed, so each half of a
-// hybrid signature stands alone: the ECC half verifies under a ModeECC
-// verifier and the PQC half under a ModePQC verifier with the same keys, and
-// a hybrid encoding of a ModeECC and a ModePQC signature of the same keys,
-// height and digest verifies under a ModeHybrid verifier.
-func TestHalvesStandAlone(t *testing.T) {
-	eccS, eccV := pair(t, ModeECC, false)
-	pqcS, pqcV := pair(t, ModePQC, false)
-	hybS, hybV := pair(t, ModeHybrid, false)
-
-	const h = 6
-	d := digestOf(6)
-	hybECC, hybPQC, err := decodeHybrid(sign(t, hybS, h, d))
-	require.NoError(t, err)
-
-	require.NoError(t, eccV.Verify(h, d, hybECC))
-	require.NoError(t, pqcV.Verify(h, d, hybPQC))
-
-	glued := encodeHybrid(sign(t, eccS, h, d), sign(t, pqcS, h, d))
-	require.NoError(t, hybV.Verify(h, d, glued))
-}
-
-// TestPQCHalfSameAcrossModes checks that leaf height signs the same bytes in
-// ModePQC and ModeHybrid for the same key, height and digest, so a channel
-// that changes mode never makes a leaf sign two messages. The ECC half is the
-// same across modes too.
-func TestPQCHalfSameAcrossModes(t *testing.T) {
-	eccS, _ := pair(t, ModeECC, false)
-	pqcS, _ := pair(t, ModePQC, false)
-	hybS, _ := pair(t, ModeHybrid, false)
-
-	for _, h := range []uint64{0, 9, 1<<testDepth - 1} {
-		d := digestOf(byte(h))
-		hybECC, hybPQC, err := decodeHybrid(sign(t, hybS, h, d))
+		flat := sig.Bytes()
+		require.Len(t, flat, 400+statefulSize(testDepth))
+		back, err := ParseSignature(flat)
 		require.NoError(t, err)
-
-		require.Equal(t, sign(t, pqcS, h, d), hybPQC, "height %d", h)
-		require.Equal(t, sign(t, eccS, h, d), hybECC, "height %d", h)
+		require.Equal(t, sig, back)
+		require.NoError(t, b.Verify(h, m, back))
 	}
 }
 
-// TestSingleModeRejectsHybrid checks that the ECC and PQC verifiers reject a
-// hybrid-encoded signature as bytes rather than reading the half they
-// understand out of it.
-func TestSingleModeRejectsHybrid(t *testing.T) {
-	_, eccV := pair(t, ModeECC, false)
-	_, pqcV := pair(t, ModePQC, false)
-	hybS, _ := pair(t, ModeHybrid, false)
+// TestAggregateKey checks that both nodes compute the same P_agg, and that
+// it does not depend on which node is which.
+func TestAggregateKey(t *testing.T) {
+	t.Parallel()
 
-	const h = 2
-	d := digestOf(2)
-	hyb := sign(t, hybS, h, d)
-
-	require.ErrorIs(t, eccV.Verify(h, d, hyb), ErrInvalidSignature)
-	require.Error(t, pqcV.Verify(h, d, hyb))
+	a, b := pair(t, false, false)
+	require.Equal(t, a.AggregateKey(), b.AggregateKey())
+	require.NotEqual(t, a.FundingKey(), b.FundingKey())
+	require.Len(t, a.AggregateKey(), 66)
+	require.Len(t, a.FundingKey(), 67)
 }
 
-// TestHybridBothHalves checks that the hybrid verifier rejects a signature
-// whose ECC half or whose PQC half is corrupted while the other is intact.
-func TestHybridBothHalves(t *testing.T) {
-	s, v := pair(t, ModeHybrid, false)
-	const h = 4
-	d := digestOf(4)
-	ecc, pqc, err := decodeHybrid(sign(t, s, h, d))
+// TestComplete checks that the completed signatures verify under P_agg with
+// schnorr, each for its own leaf's message only, and that completing again
+// gives the same bytes.
+func TestComplete(t *testing.T) {
+	t.Parallel()
+
+	a, b := pair(t, false, false)
+	m := msgsOf("complete")
+	sig := signFor(t, a, b, 3, m)
+
+	c, err := b.Complete(3, m, sig)
 	require.NoError(t, err)
 
-	badECC := bytes.Clone(ecc)
-	badECC[40] ^= 1
-	require.ErrorIs(
-		t, v.Verify(h, d, encodeHybrid(badECC, pqc)),
-		ErrInvalidSignature,
-	)
+	again, err := b.Complete(3, m, sig)
+	require.NoError(t, err)
+	require.Equal(t, c, again)
 
-	badPQC := bytes.Clone(pqc)
-	badPQC[len(badPQC)-1] ^= 1
-	require.ErrorIs(
-		t, v.Verify(h, d, encodeHybrid(ecc, badPQC)),
-		pqsig.ErrInvalidSignature,
-	)
+	agg := b.AggregateKey()
+	requireSchnorr(t, agg, m.FundingECC, c.ECC, true)
+	requireSchnorr(t, agg, m.FundingHybrid, c.Hybrid, true)
+	requireSchnorr(t, agg, m.FundingHybrid, c.ECC, false)
+	requireSchnorr(t, agg, m.FundingECC, c.Hybrid, false)
 }
 
-// TestHybridEncoding checks that every truncation of a hybrid signature, a
-// padded one, and ones whose length prefixes disagree with their contents are
-// rejected as malformed.
-func TestHybridEncoding(t *testing.T) {
-	s, v := pair(t, ModeHybrid, false)
-	const h = 1
-	d := digestOf(1)
-	sig := sign(t, s, h, d)
-	ecc, pqc, err := decodeHybrid(sig)
-	require.NoError(t, err)
-	require.Len(t, ecc, 64)
-	require.Equal(t, sig, encodeHybrid(ecc, pqc))
+// TestDeterministic checks that Sign is a pure function of its inputs, and
+// that a different message or peer nonce gives a different signing nonce.
+func TestDeterministic(t *testing.T) {
+	t.Parallel()
 
-	for n := 0; n < len(sig); n++ {
-		require.ErrorIs(t, v.Verify(h, d, sig[:n]), ErrMalformed,
-			"truncated to %d", n)
+	a, b := pair(t, false, false)
+	m := msgsOf("det")
+	one := signFor(t, a, b, 5, m)
+	two := signFor(t, a, b, 5, m)
+	require.Equal(t, one.Bytes(), two.Bytes())
+
+	// A fresh node with the same keys, as after a restart, signs the
+	// same bytes and sends the same verification nonces.
+	a2, b2 := pair(t, false, false)
+	require.Equal(t, one.Bytes(), signFor(t, a2, b2, 5, m).Bytes())
+	require.Equal(t, b.VerificationNonces(5), b2.VerificationNonces(5))
+
+	nonceOf := func(p PartialSigWithNonce) []byte {
+		return p[PartialSigSize:]
 	}
 
-	padded := append(bytes.Clone(sig), 0)
-	require.ErrorIs(t, v.Verify(h, d, padded), ErrMalformed)
+	// Another message for one leaf changes that leaf's signing nonce.
+	m2 := m
+	m2.FundingECC[0] ^= 1
+	other := signFor(t, a, b, 5, m2)
+	require.NotEqual(t, nonceOf(one.ECC), nonceOf(other.ECC))
+	require.Equal(t, one.Hybrid, other.Hybrid)
 
-	// An ECC length one too long swallows the PQC prefix's first byte.
-	longECC := bytes.Clone(sig)
-	longECC[1]++
-	require.ErrorIs(t, v.Verify(h, d, longECC), ErrMalformed)
+	m3 := m
+	m3.FundingHybrid[0] ^= 1
+	other = signFor(t, a, b, 5, m3)
+	require.Equal(t, one.ECC, other.ECC)
+	require.NotEqual(t, nonceOf(one.Hybrid), nonceOf(other.Hybrid))
 
-	// A PQC length one too short leaves a trailing byte.
-	shortPQC := bytes.Clone(sig)
-	shortPQC[lenSize+len(ecc)+1]--
-	require.ErrorIs(t, v.Verify(h, d, shortPQC), ErrMalformed)
+	// Another peer nonce changes the signing nonce.
+	peer := b.VerificationNonces(5)
+	peer.ECC = b.VerificationNonces(6).ECC
+	other, err := a.Sign(5, m, peer)
+	require.NoError(t, err)
+	require.NotEqual(t, nonceOf(one.ECC), nonceOf(other.ECC))
+	require.Equal(t, one.Hybrid, other.Hybrid)
+
+	peer = b.VerificationNonces(5)
+	peer.Hybrid = b.VerificationNonces(6).Hybrid
+	other, err = a.Sign(5, m, peer)
+	require.NoError(t, err)
+	require.Equal(t, one.ECC, other.ECC)
+	require.NotEqual(t, nonceOf(one.Hybrid), nonceOf(other.Hybrid))
 }
 
-// TestPQCPadding records that a PQC-mode signature with a byte appended or
-// removed is rejected. That check is pqsig's and the library's, not this
-// package's.
-func TestPQCPadding(t *testing.T) {
-	s, v := pair(t, ModePQC, false)
-	d := digestOf(8)
-	sig := sign(t, s, 8, d)
+// TestVerificationNonces checks that a node's verification nonces differ by
+// height, by leaf and by seed.
+func TestVerificationNonces(t *testing.T) {
+	t.Parallel()
 
-	require.Error(t, v.Verify(8, d, append(bytes.Clone(sig), 0)))
-	require.Error(t, v.Verify(8, d, sig[:len(sig)-1]))
+	_, b := pair(t, false, false)
+	n5, n6 := b.VerificationNonces(5), b.VerificationNonces(6)
+	require.NotEqual(t, n5.ECC, n6.ECC)
+	require.NotEqual(t, n5.Hybrid, n6.Hybrid)
+	require.NotEqual(t, n5.ECC, n5.Hybrid)
+
+	_, pb := pqKeys()
+	other := node(t, keyB, [NonceSeedSize]byte{0: 0xc}, pb, false, keyA,
+		false)
+	require.NotEqual(t, n5.ECC, other.VerificationNonces(5).ECC)
+	require.NotEqual(t, n5.Hybrid, other.VerificationNonces(5).Hybrid)
 }
 
-// TestStateless checks the caller's choice about stateless signatures: without
-// it a height past the last leaf is an error, with it the signer signs
-// statelessly, and only a verifier that allows them accepts the result. It
-// also checks that a stateless signature is bound to its height and is
-// deterministic. Stateless signing is slow under -race, so this one test
-// makes all of the package's stateless signatures.
-func TestStateless(t *testing.T) {
-	const past = 1 << testDepth
-	d := digestOf(5)
+// TestTamper checks that a change to any part of a signature fails Verify.
+func TestTamper(t *testing.T) {
+	t.Parallel()
 
-	for _, mode := range []Mode{ModePQC, ModeHybrid} {
-		t.Run(mode.String(), func(t *testing.T) {
-			s, _ := pair(t, mode, false)
-			_, err := s.Sign(past, d)
-			require.ErrorIs(t, err, pqsig.ErrHeightOutOfRange)
+	a, b := pair(t, false, false)
+	m := msgsOf("tamper")
+	sig := signFor(t, a, b, 2, m)
 
-			s, v := pair(t, mode, true)
-			sig := sign(t, s, past, d)
-			require.NoError(t, v.Verify(past, d, sig))
-
-			// It is deterministic: the hybrid signer's PQC half
-			// signs statelessly again with the same bytes.
-			if mode == ModeHybrid {
-				require.Equal(t, sig, sign(t, s, past, d))
-			}
-
-			// A stateless signature has no leaf, so only the
-			// tagged message ties it to its height.
-			require.Error(t, v.Verify(past+1, d, sig))
-			require.Error(t, v.Verify(3, d, sig))
-
-			_, strict := pair(t, mode, false)
-			require.ErrorIs(
-				t, strict.Verify(past, d, sig),
-				pqsig.ErrStatelessNotAllowed,
+	cases := map[string]func(s *Signature){
+		"ecc scalar": func(s *Signature) { s.ECC[65] ^= 1 },
+		"ecc nonce": func(s *Signature) {
+			s.ECC = withNonce(s.ECC, b.VerificationNonces(9).ECC)
+		},
+		"hybrid scalar": func(s *Signature) { s.Hybrid[65] ^= 1 },
+		"hybrid nonce": func(s *Signature) {
+			s.Hybrid = withNonce(
+				s.Hybrid, b.VerificationNonces(9).Hybrid,
 			)
-		})
+		},
+		"pq":      func(s *Signature) { s.PQ[len(s.PQ)-1] ^= 1 },
+		"swapped": func(s *Signature) { s.ECC, s.Hybrid = s.Hybrid, s.ECC },
 	}
-
-	// ModeECC has no leaves, so every height signs.
-	s, v := pair(t, ModeECC, false)
-	require.NoError(t, v.Verify(past, d, sign(t, s, past, d)))
+	for name, mutate := range cases {
+		bad := sig
+		bad.PQ = bytes.Clone(sig.PQ)
+		mutate(&bad)
+		require.Error(t, b.Verify(2, m, bad), name)
+	}
+	require.NoError(t, b.Verify(2, m, sig))
 }
 
-// TestNewSignerErrors checks that an unknown mode and unusable keys fail at
-// construction.
-func TestNewSignerErrors(t *testing.T) {
-	pq, _ := pqKeys(t)
+// withNonce returns p with its nonce replaced.
+func withNonce(p PartialSigWithNonce,
+	nonce [NonceSize]byte) PartialSigWithNonce {
 
-	for _, m := range []Mode{0, 4, 255} {
-		_, err := NewSigner(m, SignerKeys{ECC: testECC, PQC: pq})
-		require.ErrorIs(t, err, ErrUnknownMode, m.String())
+	copy(p[PartialSigSize:], nonce[:])
+	return p
+}
+
+// TestBinding checks that a signature verifies at its own height and with
+// its own messages only, and only for the node it was made for.
+func TestBinding(t *testing.T) {
+	t.Parallel()
+
+	a, b := pair(t, false, false)
+	m := msgsOf("binding")
+	sig := signFor(t, a, b, 4, m)
+
+	for _, h := range []uint64{3, 5, 0, 15} {
+		require.Error(t, b.Verify(h, m, sig), "height %d", h)
 	}
 
-	// The secp256k1 group order n, which reduces to zero.
-	order, _ := hex.DecodeString("fffffffffffffffffffffffffffffffe" +
-		"baaedce6af48a03bbfd25e8cd0364141")
-	badScalars := [][32]byte{
-		{},
-		[32]byte(order),
-		[32]byte(bytes.Repeat([]byte{0xff}, 32)),
-	}
-	for _, mode := range []Mode{ModeECC, ModeHybrid} {
-		for _, k := range badScalars {
-			_, err := NewSigner(mode, SignerKeys{ECC: k, PQC: pq})
-			require.ErrorIs(t, err, ErrBadKey, mode.String())
-		}
-	}
+	swapped := Messages{FundingECC: m.FundingHybrid,
+		FundingHybrid: m.FundingECC}
+	require.Error(t, b.Verify(4, swapped, sig))
 
-	for _, mode := range []Mode{ModePQC, ModeHybrid} {
-		_, err := NewSigner(mode, SignerKeys{ECC: testECC})
-		require.ErrorIs(t, err, ErrBadKey, mode.String())
-	}
+	eccOnly := m
+	eccOnly.FundingECC[31] ^= 1
+	require.ErrorIs(t, b.Verify(4, eccOnly, sig), ErrInvalidSignature)
 
-	// n - 1 is the largest valid scalar.
-	top := [32]byte(order)
-	top[31]--
-	_, err := NewSigner(ModeECC, SignerKeys{ECC: top})
+	// Only the hybrid message changed: the SHRINCS check fails first.
+	hybOnly := m
+	hybOnly.FundingHybrid[31] ^= 1
+	require.ErrorIs(t, b.Verify(4, hybOnly, sig), pqsig.ErrInvalidSignature)
+
+	// With the SHRINCS part re-signed, the hybrid partial signature
+	// alone still fails.
+	pa, _ := pqKeys()
+	fixed := sig
+	var err error
+	fixed.PQ, err = pa.Sign(4, hybOnly.FundingHybrid)
 	require.NoError(t, err)
+	require.ErrorIs(t, b.Verify(4, hybOnly, fixed), ErrInvalidSignature)
+
+	// A node does not accept its own signature as the peer's.
+	require.Error(t, a.Verify(4, m, sig))
+
+	// A signature made with the wrong verification nonces fails.
+	wrong, err := a.Sign(4, m, b.VerificationNonces(5))
+	require.NoError(t, err)
+	require.ErrorIs(t, b.Verify(4, m, wrong), ErrInvalidSignature)
 }
 
-// TestNewVerifierErrors checks that an unknown mode, a public key of the wrong
-// length or encoding, and a bad depth fail at construction.
-func TestNewVerifierErrors(t *testing.T) {
-	good := map[Mode][]byte{}
-	for _, mode := range allModes {
-		s, _ := pair(t, mode, false)
-		good[mode] = s.PublicKey()
-	}
+// TestHostileNonces checks the nonces a peer can choose: a signer refuses a
+// peer nonce that is not two points, and an owner refuses a partial signature
+// whose nonce repeats its own verification nonce or cancels it.
+func TestHostileNonces(t *testing.T) {
+	t.Parallel()
 
-	for _, m := range []Mode{0, 4, 255} {
-		_, err := NewVerifier(m, VerifierKeys{
-			PublicKey: good[ModeHybrid], Depth: testDepth,
-		})
-		require.ErrorIs(t, err, ErrUnknownMode)
-	}
+	a, b := pair(t, false, false)
+	m := msgsOf("hostile")
 
-	// Each mode rejects a key one byte short, one byte long, and the key
-	// of every other mode.
-	for _, mode := range allModes {
-		pub := good[mode]
-		bad := [][]byte{
-			pub[:len(pub)-1], append(bytes.Clone(pub), 0), nil,
+	for _, hyb := range []bool{false, true} {
+		peer := b.VerificationNonces(1)
+		if hyb {
+			peer.Hybrid[0] = 0x07
+		} else {
+			peer.ECC[67] = 0x07
 		}
-		for _, other := range allModes {
-			if other != mode {
-				bad = append(bad, good[other])
+		_, err := a.Sign(1, m, peer)
+		require.ErrorIs(t, err, ErrBadNonce)
+	}
+
+	sig := signFor(t, a, b, 1, m)
+	own := b.VerificationNonces(1)
+	negated := own
+	negated.ECC[0] ^= 1
+	negated.ECC[67] ^= 1
+	negated.Hybrid[0] ^= 1
+	negated.Hybrid[67] ^= 1
+
+	cases := map[string]Signature{
+		"ecc repeats":    {ECC: withNonce(sig.ECC, own.ECC)},
+		"ecc cancels":    {ECC: withNonce(sig.ECC, negated.ECC)},
+		"hybrid repeats": {Hybrid: withNonce(sig.Hybrid, own.Hybrid)},
+		"hybrid cancels": {Hybrid: withNonce(sig.Hybrid, negated.Hybrid)},
+	}
+	for name, c := range cases {
+		bad := sig
+		if c.ECC != (PartialSigWithNonce{}) {
+			bad.ECC = c.ECC
+		}
+		if c.Hybrid != (PartialSigWithNonce{}) {
+			bad.Hybrid = c.Hybrid
+		}
+		require.ErrorIs(t, b.Verify(1, m, bad), ErrInvalidSignature, name)
+	}
+}
+
+// TestParseSignature checks every rejection of the flat encoding's parser,
+// and that Verify makes the same checks on a Signature built by hand.
+func TestParseSignature(t *testing.T) {
+	t.Parallel()
+
+	a, b := pair(t, false, false)
+	m := msgsOf("parse")
+	sig := signFor(t, a, b, 0, m)
+	flat := sig.Bytes()
+
+	for _, n := range []int{0, 199, 200, 399, 400, 400 + 547} {
+		_, err := ParseSignature(flat[:min(n, len(flat))])
+		require.ErrorIs(t, err, ErrMalformed, "%d bytes", n)
+	}
+
+	// Each partial signature's scalar and each half of its nonce.
+	for _, off := range []int{0, 200} {
+		highScalar := bytes.Clone(flat)
+		copy(highScalar[off:off+66], bytes.Repeat([]byte{0xff}, 66))
+
+		badFirst := bytes.Clone(flat)
+		badFirst[off+66] = 0x05
+
+		badSecond := bytes.Clone(flat)
+		badSecond[off+66+67] = 0x05
+
+		for _, bad := range [][]byte{highScalar, badFirst, badSecond} {
+			_, err := ParseSignature(bad)
+			require.ErrorIs(t, err, ErrMalformed, "offset %d", off)
+
+			// Verify, given the same parts by hand, rejects them
+			// too.
+			hand := Signature{
+				ECC:    PartialSigWithNonce(bad[:200]),
+				Hybrid: PartialSigWithNonce(bad[200:400]),
+				PQ:     bad[400:],
 			}
-		}
-		for _, b := range bad {
-			_, err := NewVerifier(mode, VerifierKeys{
-				PublicKey: b, Depth: testDepth,
-			})
-			require.ErrorIs(t, err, ErrBadKey,
-				"%v key of %d bytes", mode, len(b))
+			require.ErrorIs(t, b.Verify(0, m, hand), ErrMalformed)
 		}
 	}
 
-	// An x coordinate at or above the field prime is not a key, in ModeECC
-	// and as the ECC half of a hybrid key.
-	notOnCurve := bytes.Repeat([]byte{0xff}, 32)
-	_, err := NewVerifier(ModeECC, VerifierKeys{PublicKey: notOnCurve})
-	require.ErrorIs(t, err, ErrBadKey)
-	hyb := append(bytes.Clone(notOnCurve), good[ModePQC]...)
-	_, err = NewVerifier(ModeHybrid, VerifierKeys{
-		PublicKey: hyb, Depth: testDepth,
-	})
-	require.ErrorIs(t, err, ErrBadKey)
-
-	for _, mode := range []Mode{ModePQC, ModeHybrid} {
-		for _, depth := range []uint8{0, pqsig.MaxDepth + 1} {
-			_, err := NewVerifier(mode, VerifierKeys{
-				PublicKey: good[mode], Depth: depth,
-			})
-			require.ErrorIs(t, err, ErrBadKey)
-			require.ErrorIs(t, err, pqsig.ErrBadDepth)
+	// The SHRINCS part's length: the bounds of the stateful range and
+	// the stateless size are accepted, their neighbours are not.
+	head := flat[:400]
+	for n, ok := range map[int]bool{
+		shrincs.StatefulSignatureSizeMin - 1: false,
+		shrincs.StatefulSignatureSizeMin:     true,
+		shrincs.StatefulSignatureSizeMax:     true,
+		shrincs.StatefulSignatureSizeMax + 1: false,
+		shrincs.StatelessSignatureSize - 1:   false,
+		shrincs.StatelessSignatureSize:       true,
+		shrincs.StatelessSignatureSize + 1:   false,
+	} {
+		b := append(bytes.Clone(head), make([]byte, n)...)
+		_, err := ParseSignature(b)
+		if ok {
+			require.NoError(t, err, "%d bytes", n)
+		} else {
+			require.ErrorIs(t, err, ErrMalformed, "%d bytes", n)
 		}
+	}
+	require.Equal(t, 548, shrincs.StatefulSignatureSizeMin)
+	require.Equal(t, 4619, shrincs.StatefulSignatureSizeMax)
+	require.Equal(t, 5777, shrincs.StatelessSignatureSize)
+}
+
+// TestStateless checks the stateless opt-in on both sides past the last
+// leaf.
+func TestStateless(t *testing.T) {
+	t.Parallel()
+
+	const past = 1 << testDepth
+	m := msgsOf("stateless")
+
+	// Without the opt-in the signer refuses past the last leaf.
+	a, b := pair(t, false, true)
+	_, err := a.Sign(past, m, b.VerificationNonces(past))
+	require.ErrorIs(t, err, pqsig.ErrHeightOutOfRange)
+
+	// With it, the SHRINCS part is stateless and a verifier that allows
+	// it accepts.
+	a, b = pair(t, true, true)
+	sig := signFor(t, a, b, past, m)
+	require.True(t, pqsig.IsStateless(sig.PQ))
+	require.Len(t, sig.PQ, shrincs.StatelessSignatureSize)
+	require.NoError(t, b.Verify(past, m, sig))
+	require.Error(t, b.Verify(past+1, m, sig))
+	back, err := ParseSignature(sig.Bytes())
+	require.NoError(t, err)
+	require.NoError(t, b.Verify(past, m, back))
+
+	// Below the end the signer stays stateful even with the opt-in.
+	require.False(t, pqsig.IsStateless(signFor(t, a, b, past-1, m).PQ))
+
+	// A verifier that does not allow it refuses.
+	_, strict := pair(t, true, false)
+	require.ErrorIs(t, strict.Verify(past, m, sig),
+		pqsig.ErrStatelessNotAllowed)
+}
+
+// TestNewErrors checks every key New refuses.
+func TestNewErrors(t *testing.T) {
+	t.Parallel()
+
+	pa, pb := pqKeys()
+	peerKey := pubOf(t, keyB)
+	good := func() (NodeKeys, PeerKeys) {
+		return NodeKeys{
+			FundingKey: keyA, NonceSeed: seedA, PQFundingKey: pa,
+		}, PeerKeys{
+			FundingKey: peerKey, PQFundingKey: pb.PublicKey(),
+			Depth: testDepth,
+		}
+	}
+	_, err := New(good())
+	require.NoError(t, err)
+
+	// Each case names the error text New gives for it, so that a check
+	// removed in New, whose input libp521 would refuse later with another
+	// message, fails the test.
+	cases := []struct {
+		name   string
+		want   string
+		mutate func(*NodeKeys, *PeerKeys)
+	}{
+		{"zero funding key", "bad key: funding key",
+			func(o *NodeKeys, _ *PeerKeys) {
+				o.FundingKey = [PrivateKeySize]byte{}
+			}},
+		{"funding key out of range", "bad key: funding key",
+			func(o *NodeKeys, _ *PeerKeys) {
+				for i := range o.FundingKey {
+					o.FundingKey[i] = 0xff
+				}
+			}},
+		{"peer key not a point", "bad key: peer funding key",
+			func(_ *NodeKeys, p *PeerKeys) {
+				p.FundingKey[0] = 0x04
+			}},
+		{"peer key zero", "bad key: peer funding key",
+			func(_ *NodeKeys, p *PeerKeys) {
+				p.FundingKey = [FundingKeySize]byte{}
+			}},
+		{"peer key is own", "bad key: musig2 context",
+			func(_ *NodeKeys, p *PeerKeys) {
+				p.FundingKey = pubOf(t, keyA)
+			}},
+		{"zero nonce seed", "bad key: nonce seed is zero",
+			func(o *NodeKeys, _ *PeerKeys) {
+				o.NonceSeed = [NonceSeedSize]byte{}
+			}},
+		{"no pq_funding_key", "bad key: no pq_funding_key",
+			func(o *NodeKeys, _ *PeerKeys) {
+				o.PQFundingKey = nil
+			}},
+		{"depth zero", "bad key: pqsig: depth",
+			func(_ *NodeKeys, p *PeerKeys) {
+				p.Depth = 0
+			}},
+		{"depth too deep", "bad key: pqsig: depth",
+			func(_ *NodeKeys, p *PeerKeys) {
+				p.Depth = pqsig.MaxDepth + 1
+			}},
+	}
+	for _, c := range cases {
+		o, p := good()
+		c.mutate(&o, &p)
+		n, err := New(o, p)
+		require.ErrorIs(t, err, ErrBadKey, c.name)
+		require.ErrorContains(t, err, c.want, c.name)
+		require.Nil(t, n, c.name)
 	}
 }
 
-// TestModeString checks the mode names.
-func TestModeString(t *testing.T) {
-	require.Equal(t, "ecc", ModeECC.String())
-	require.Equal(t, "pqc", ModePQC.String())
-	require.Equal(t, "hybrid", ModeHybrid.String())
-	require.Equal(t, "unknown(0)", Mode(0).String())
+// TestLeafString checks the names the errors use.
+func TestLeafString(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, "funding_ecc", leafECC.String())
+	require.Equal(t, "funding_hybrid", leafHybrid.String())
 }
 
-// TestMessageSeparation checks that the message each half signs differs by
-// half, height and digest.
-func TestMessageSeparation(t *testing.T) {
-	base := message(halfECC, 1, digestOf(1))
-	require.NotEqual(t, base, message(halfPQC, 1, digestOf(1)))
-	require.NotEqual(t, base, message(halfECC, 2, digestOf(1)))
-	require.NotEqual(t, base, message(halfECC, 1, digestOf(2)))
-}
-
-// TestRapidRoundTrip checks, for random modes, heights and digests, that a
-// signature verifies at its own height and digest and nowhere else drawn, and
-// that flipping any one bit of it makes it fail.
+// TestRapidRoundTrip checks, for random heights and messages, the round
+// trip, the binding to height and messages, and that one flipped bit anywhere
+// in the flat encoding fails to parse or to verify. It runs on one
+// goroutine, so it is skipped under the race detector, where its hundred
+// rounds of P-521 signing take over a minute and the detector has nothing to
+// find.
 func TestRapidRoundTrip(t *testing.T) {
-	signers := map[Mode]Signer{}
-	verifiers := map[Mode]Verifier{}
-	for _, mode := range allModes {
-		signers[mode], verifiers[mode] = pair(t, mode, false)
+	t.Parallel()
+	if raceEnabled {
+		t.Skip("one goroutine; slow under the race detector")
 	}
 
+	a, b := pair(t, false, false)
 	rapid.Check(t, func(rt *rapid.T) {
-		mode := rapid.SampledFrom(allModes).Draw(rt, "mode")
 		h := rapid.Uint64Range(0, 1<<testDepth-1).Draw(rt, "height")
-		d := [32]byte(rapid.SliceOfN(rapid.Byte(), 32, 32).
-			Draw(rt, "digest"))
-		s, v := signers[mode], verifiers[mode]
+		var m Messages
+		copy(m.FundingECC[:], rapid.SliceOfN(rapid.Byte(), 32, 32).
+			Draw(rt, "ecc"))
+		copy(m.FundingHybrid[:], rapid.SliceOfN(rapid.Byte(), 32, 32).
+			Draw(rt, "hybrid"))
 
-		sig, err := s.Sign(h, d)
-		if err != nil {
-			rt.Fatalf("sign: %v", err)
-		}
-		if err := v.Verify(h, d, sig); err != nil {
-			rt.Fatalf("verify: %v", err)
-		}
+		sig := signFor(rt, a, b, h, m)
+		require.NoError(rt, b.Verify(h, m, sig))
+		require.Error(rt, b.Verify(h^1, m, sig))
 
-		h2 := rapid.Uint64().Draw(rt, "other height")
-		if h2 != h && v.Verify(h2, d, sig) == nil {
-			rt.Fatalf("verified at height %d, signed at %d", h2, h)
-		}
-		d2 := [32]byte(rapid.SliceOfN(rapid.Byte(), 32, 32).
-			Draw(rt, "other digest"))
-		if d2 != d && v.Verify(h, d2, sig) == nil {
-			rt.Fatalf("verified over another digest")
-		}
-
-		i := rapid.IntRange(0, len(sig)-1).Draw(rt, "byte")
-		bit := rapid.IntRange(0, 7).Draw(rt, "bit")
-		bad := bytes.Clone(sig)
-		bad[i] ^= 1 << bit
-		if v.Verify(h, d, bad) == nil {
-			rt.Fatalf("verified with byte %d bit %d flipped", i, bit)
+		flat := sig.Bytes()
+		bit := rapid.IntRange(0, 8*len(flat)-1).Draw(rt, "bit")
+		flat[bit/8] ^= 1 << (bit % 8)
+		back, err := ParseSignature(flat)
+		if err == nil {
+			require.Error(rt, b.Verify(h, m, back), "bit %d", bit)
 		}
 	})
 }
 
-// BenchmarkModes measures signing and verifying in each mode at the last leaf
-// of trees of several depths. The signature size is reported as a metric.
-func BenchmarkModes(b *testing.B) {
-	for _, depth := range []uint8{4, 8, 10} {
-		pq, err := pqsig.GenerateKey(
-			bytes.Repeat([]byte{3}, pqsig.SeedSize), depth,
-		)
-		require.NoError(b, err)
+// BenchmarkSign measures Sign at the last leaf of a depth-4 tree.
+func BenchmarkSign(b *testing.B) {
+	a, peer := pair(b, false, false)
+	m := msgsOf("bench")
+	h := uint64(1<<testDepth - 1)
+	nonces := peer.VerificationNonces(h)
 
-		for _, mode := range allModes {
-			s, err := NewSigner(mode, SignerKeys{ECC: testECC, PQC: pq})
-			require.NoError(b, err)
-			v, err := NewVerifier(mode, VerifierKeys{
-				PublicKey: s.PublicKey(), Depth: depth,
-			})
-			require.NoError(b, err)
-
-			h := pq.MaxHeight()
-			d := digestOf(7)
-			sig := sign(b, s, h, d)
-			name := fmt.Sprintf("%s/depth=%d", mode, depth)
-
-			b.Run(name+"/sign", func(b *testing.B) {
-				for b.Loop() {
-					_, _ = s.Sign(h, d)
-				}
-				b.ReportMetric(float64(len(sig)), "sigbytes")
-			})
-			b.Run(name+"/verify", func(b *testing.B) {
-				for b.Loop() {
-					_ = v.Verify(h, d, sig)
-				}
-				b.ReportMetric(float64(len(sig)), "sigbytes")
-			})
+	for b.Loop() {
+		if _, err := a.Sign(h, m, nonces); err != nil {
+			b.Fatal(err)
 		}
 	}
+}
+
+// BenchmarkVerify measures Verify of a signature at the last leaf of a
+// depth-4 tree.
+func BenchmarkVerify(b *testing.B) {
+	a, peer := pair(b, false, false)
+	m := msgsOf("bench")
+	h := uint64(1<<testDepth - 1)
+	sig := signFor(b, a, peer, h, m)
+
+	for b.Loop() {
+		if err := peer.Verify(h, m, sig); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// BenchmarkVerificationNonces measures making a node's two verification
+// nonces for one height.
+func BenchmarkVerificationNonces(b *testing.B) {
+	_, peer := pair(b, false, false)
+
+	for b.Loop() {
+		peer.VerificationNonces(15)
+	}
+}
+
+// requireSchnorr checks whether sig verifies under the x-only key over msg
+// with libp521's schnorr package.
+func requireSchnorr(t testing.TB, key [AggregateKeySize]byte, msg [32]byte,
+	sig [CompletedSigSize]byte, want bool) {
+
+	t.Helper()
+
+	pub, err := schnorr.ParsePubKey(key[:])
+	require.NoError(t, err)
+	parsed, err := schnorr.ParseSignature(sig[:])
+	require.NoError(t, err)
+	require.Equal(t, want, parsed.Verify(msg[:], pub))
 }

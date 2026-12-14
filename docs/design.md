@@ -1051,7 +1051,7 @@ pq-lightning-channels/
   ledger/      The value model of the protocol state.
   chanfsm/     The protofsm state machine and its transition table.
   pqsig/       The SHRINCS half of commitment_signed.
-  chansig/     The commitment signature, still in the three modes of 2026-12-07.
+  chansig/     The funding-output signatures of commitment_signed: P-521 MuSig2 and SHRINCS.
   script/      Script and tree construction for each output.
   commitment/  Commitment and HTLC transaction construction and signing.
   pmodel/      The P models and their recorded runs. The bridge is in `chanfsm`.

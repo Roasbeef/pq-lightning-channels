@@ -98,19 +98,19 @@ Blocks: confidence in turn liveness (P7) beyond one HTLC per node. Discussed in:
 
 **The ECC half as a MuSig2 partial signature, and MuSig2 on P-521**
 
-The ECC leaf is a MuSig2 key, so the real ECC half of `commitment_signed` is a partial signature. `chansig/musig.go` now builds that half on secp256k1, but it is not wired into `Signer` or `Verifier`. Wiring it needs the rulings listed on the [chansig page](implementation/chansig.md): which leaf one partial signature serves (the channel spec now has one for each of the two funding leaves, each with its own nonces), whether the aggregate key is tweaked, where the outgoing signature bytes are persisted (resending stored bytes means the signature is made before the write of rule S2), where the next verification nonce travels, how the nonce seed is derived, and whether a guard for the owner's one-signature-per-height rule is worth durable state. MuSig2 on P-521 has an experimental, unreviewed draft in the libp521 repository (read 2026-12-11). No Go code uses it; the Lean package builds the funding key with its key aggregation and states the nonce flow over its session functions for one node, with the nonce seed derivation as a parameter ([P-521 in the Lean package](implementation/p521-lean.md)); the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. Today `chansig` signs with single-signer secp256k1 Schnorr as a stand-in.
+`chansig` now makes the spec's two MuSig2 partial signatures on P-521, one for each funding leaf with its own nonces, over an untweaked aggregate key, with libp521 (pinned at commit b14f9b7) doing the arithmetic. What is still open: the messages are stand-ins for the BIP 341 signature hashes; the nonce exchange is in the spec's `channel_ready`, `revoke_and_ack` and `channel_reestablish` but not in the state machine's messages, so the simulation passes nonces outside them; how the nonce seed is derived; and whether a guard for the owner's one-completion-per-height rule (KY12) is worth durable state. `chansig` derives the signing nonce deterministically from the message and the peer's nonce, which departs from KY13 and MC2 as worded and is not ruled on. MuSig2 on P-521 is libp521's experimental, unreviewed draft; the 521-bit group order is awkward for nonce and challenge derivation, which the draft handles by expanding SHAKE256 output. The Lean package builds the funding key with libp521's key aggregation and states the nonce flow over its session functions for one node, with the nonce seed derivation as a parameter ([P-521 in the Lean package](implementation/p521-lean.md)).
 
-Blocks: the real ECC half; the P-521 swap changes `chansig/ecc.go` and `chansig/musig.go`. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
+Blocks: real signature hashes and the nonce fields in the state machine's messages. Discussed in: [design.md](../design.md); [chansig](implementation/chansig.md); [signature modes](concepts/signature-modes.md). Tracked in [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8).
 
-**How the two nodes agree that ECC leaves are disabled, and the three modes the code still has**
+**How the two nodes agree that ECC leaves are disabled**
 
-The owner's rulings of 2026-12-11 replaced the three signature modes with two states of one channel: ECC leaves enabled, when both sets of signatures are exchanged, and ECC leaves disabled, when only the hybrid-leaf signatures are. No document says how the two nodes agree on the moment of the change or what they do on disagreement. `chansig` still names three modes with one byte, from the three-leaf tree; its PQC mode matches no leaf of the design, and whether the package is reshaped to the two states is open.
+The owner's rulings of 2026-12-11 replaced the three signature modes with two states of one channel: ECC leaves enabled, when both sets of signatures are exchanged, and ECC leaves disabled, when only the hybrid-leaf signatures are. No document says how the two nodes agree on the moment of the change or what they do on disagreement. Since 2026-12-14 `chansig` has no modes: it always makes and checks both partial signatures and the SHRINCS signature, which is the enabled state, and has no way to leave out the `funding_ecc` signature.
 
-Blocks: stating the change of state as rules; matching `chansig` to the design. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md). Tracked in [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15).
+Blocks: stating the change of state as rules; the disabled state in `chansig`. Discussed in: [signature modes](concepts/signature-modes.md); [chansig README](../../chansig/README.md). Tracked in [#15](https://github.com/Roasbeef/pq-lightning-channels/issues/15).
 
-**The signed message tag and the deterministic ECC nonce**
+**The nonce tags and the deterministic signing nonce**
 
-The tag `pq-lightning-channels/chansig/v0` is a placeholder until the spec fixes the message each half signs. The ECC half uses RFC 6979 nonces with no auxiliary randomness so that a retransmission is byte for byte the original, which gives up BIP 340's protection against fault and side-channel attacks. Both are choices to confirm.
+`chansig` signs the caller's two messages as given, and the tags of its two nonce hashes (`pq-lightning-channels/chansig/verification-nonce/v0` and `.../signing-nonce/v0`) are placeholders. Its signing nonce is derived from the signer's secret key, its seed, the height, the leaf, the message and the peer's verification nonce, as BIP 327's deterministic signing does for the last signer to contribute a nonce, so a retransmission is byte for byte the original. Rule KY13 says a signing nonce must not be derived from a secret, *k* and the leaf, and MC2 asks for a fresh one; whether this derivation, which also takes the message and the peer's nonce, satisfies them is a choice to confirm.
 
 Blocks: a wire format for `commitment_signed`. Discussed in: [chansig README](../../chansig/README.md). Tracked in [#16](https://github.com/Roasbeef/pq-lightning-channels/issues/16).
 
@@ -210,9 +210,9 @@ updated to match the tree.
 - `docs/stack-handoff.md` lists C2 as work to do and says channels has no
   signatures. It is dated 2026-12-07 as a baseline; a note on its channels row
   points at the current handoff.
-- The Go packages have not followed the owner's rulings of 2026-12-11.
-  `chansig` and its README still describe three modes matching three funding
-  leaves, `pqsig` has no reserve of leaves, and the TLA+ README still speaks
+- The Go packages have not fully followed the owner's rulings of 2026-12-11.
+  `chansig` follows the two-leaf funding tree since 2026-12-14, but
+  `pqsig` has no reserve of leaves, and the TLA+ README still speaks
   of the ECC half and the PQC half of `commitment_signed`, which spec
   document 2 maps to the ECC-leaf fields and the hybrid-leaf fields. The code
   was left as it is on purpose.

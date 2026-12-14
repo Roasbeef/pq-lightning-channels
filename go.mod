@@ -3,10 +3,10 @@ module github.com/roasbeef/pq-lightning-channels
 go 1.27
 
 require (
-	github.com/btcsuite/btcd/btcec/v2 v2.5.0
 	github.com/btcsuite/btcd/shrincs v0.0.0-00010101000000-000000000000
 	github.com/lightningnetwork/lnd v0.21.0-beta.rc2.0.20260923030050-8bbd1ddbfbb0
 	github.com/lightningnetwork/lnd/fn/v2 v2.0.9
+	github.com/roasbeef/libp521 v0.0.0-20261213021940-b14f9b7194f0
 	github.com/stretchr/testify v1.12.1
 	pgregory.net/rapid v1.3.0
 )
@@ -20,6 +20,7 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/btcsuite/btcd v0.26.0 // indirect
 	github.com/btcsuite/btcd/address/v2 v2.0.0 // indirect
+	github.com/btcsuite/btcd/btcec/v2 v2.5.0 // indirect
 	github.com/btcsuite/btcd/btcutil/v2 v2.0.0 // indirect
 	github.com/btcsuite/btcd/chaincfg/v2 v2.0.0 // indirect
 	github.com/btcsuite/btcd/chainhash/v2 v2.0.0 // indirect

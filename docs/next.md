@@ -49,10 +49,10 @@ stage one has had none.
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted; each entry carries a lock kind, and `Safety.cfg` keeps hash locks only |
 | Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
-| Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real keys in all three modes, crashes at every write, failed writes, two byzantine events, the ledger harness's invariants after every step |
+| Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real P-521 and SHRINCS keys, crashes at every write, failed writes, two byzantine events, the ledger harness's invariants after every step |
 | Replay bridge | `chanfsm/pmodel_bridge_test.go` | the P model's recorded traces replayed into the machine, no divergence |
 | SHRINCS signing | `pqsig/` | leaf n signs commitment n; signs through the SHRINCS node cache; `MaxDepth` is 30 |
-| Commitment signature | `chansig/` | ECC (secp256k1 Schnorr standing in for P-521), PQC and Hybrid modes; the MuSig2 form of the ECC half in `musig.go`, not wired into `Signer` or `Verifier` |
+| Commitment signature | `chansig/` | P-521 MuSig2 on libp521 for the two funding leaves, `funding_ecc` and `funding_hybrid`, and a SHRINCS signature over the hybrid leaf's message; derived nonces; wired into `chanfsm`'s `Signer` and `Verifier` |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
@@ -152,8 +152,8 @@ that date and have since changed, as the subsection above records.
   and 20 figures are quoted there with their provenance. I reran none of them.
 - The mutation pass over the ledger (50 mutants, 49 caught) was run before the
   rulings and not rerun after. The `chansig` README records that each rejecting
-  check in that package and in `musig.go` was removed in turn and a test failed;
-  I did not rerun either.
+  check in that package was removed in turn and a test failed, for the P-521
+  rewrite of 2026-12-14 as well; I did not rerun it.
 - The Lean models were built on a clean tree on 2026-12-08 and `make lean`
   exited 0 (30 jobs, no warning), as the [Lean README](formal/lean/README.md)
   records; the axiom audit shows only `propext`, `Quot.sound` and
@@ -220,10 +220,10 @@ The simulation found one behaviour the spec does not rule on, the last leaf.
   its own cost. (Owner, 2026-12-11; in [design.md](design.md) and
   [the spec](spec/README.md). Not applied to the code.)
 - Signature modes in `chansig`, which the rulings of 2026-12-11 overtook and
-  the package has not followed: hybrid, ECC-only and PQC-only, matching the
-  funding leaves of 2026-12-07. The mode is not signed, so each half of a
-  hybrid signature stands alone. The ECC half is a stand-in (secp256k1 for P-521, single-signer
-  Schnorr for a MuSig2 partial signature). (Owner, 2026-12-07; stated in
+  which the package dropped on 2026-12-14: hybrid, ECC-only and PQC-only,
+  matching the funding leaves of 2026-12-07. Until then the ECC half was a
+  stand-in (secp256k1 for P-521, single-signer Schnorr for a MuSig2 partial
+  signature). (Owner, 2026-12-07; stated in
   [design.md](design.md), "Signature modes".)
 
 ## Open points

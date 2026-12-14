@@ -1,7 +1,7 @@
 ---
 title: The cost of signing
 type: concept
-updated: 2026-12-07
+updated: 2026-12-14
 sources: [pqsig/README.md, chansig/README.md, docs/design.md]
 ---
 
@@ -59,10 +59,12 @@ once per 1,024 commitments) and how long it takes to generate a key.
 design's 1,707,229 compressions per stateless signature is from the SHRINCS
 specification, not measured here.
 
-**Modes.** `chansig` adds the ECC half. In [`chansig/README.md`](../../../chansig/README.md),
-ECC signs in 0.15 ms and verifies in 0.11 ms, and a Hybrid signature at depth
-10 is 761 bytes; its 30 ms signing time was taken before the cache, so it was
-dominated by an uncached SHRINCS signature and has not been rerun. See
+**The P-521 half.** `chansig` adds two P-521 MuSig2 partial signatures, one
+for each funding leaf. In one run recorded in
+[`chansig/README.md`](../../../chansig/README.md), on an Apple M4 Max at a
+depth-4 tree, signing all three took about 6 ms and verifying about 12 ms,
+almost all of it P-521 arithmetic, against 0.15 ms and 0.11 ms for the
+single-signer secp256k1 stand-in it replaced. See
 [signature modes](signature-modes.md). A turn's latency with real signatures has
 not been measured, and depths past 12 are in the repository's benchmarks only
 through the `shrincs` module's own runs quoted above.
