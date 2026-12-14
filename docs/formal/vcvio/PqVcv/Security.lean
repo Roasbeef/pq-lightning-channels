@@ -3,6 +3,9 @@ import PqVcv.Shrincs.Stateful
 import PqVcv.Shrincs.Ledger
 import PqVcv.Shrincs.Stateless
 import PqVcv.Shrincs.Binding
+import PqVcv.Channel.TapTree
+import PqVcv.Channel.Game
+import PqVcv.Channel.Instances
 
 /-!
 # The axiom audit
@@ -42,7 +45,19 @@ run_cmd do
       ``PqVcv.Shrincs.Binding.statefulMsg_injective,
       ``PqVcv.Shrincs.Binding.contextPrefix_append_injective,
       ``PqVcv.Shrincs.Binding.stateless_fresh_of_root_ne,
-      ``PqVcv.Shrincs.Binding.stateful_fresh_of_root_ne] do
+      ``PqVcv.Shrincs.Binding.stateful_fresh_of_root_ne,
+      ``PqVcv.Channel.leafInput_injective,
+      ``PqVcv.Channel.compactSize_append_injective,
+      ``PqVcv.Channel.branchInput_eq,
+      ``PqVcv.Channel.tag_collision_of_leafInput_eq_branchInput,
+      ``PqVcv.Channel.mem_paths_of_extract_eq_none,
+      ``PqVcv.Channel.collision_of_extract_eq_some,
+      ``PqVcv.Channel.mem_leaves_or_collision,
+      ``PqVcv.Channel.wins_imp,
+      ``PqVcv.Channel.channel_reduction,
+      ``PqVcv.Channel.signHashQueryBound_reduction,
+      ``PqVcv.Channel.channel_ecc,
+      ``PqVcv.Channel.channel_pq] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do

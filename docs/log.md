@@ -918,3 +918,28 @@ carries. No rule changed. The page adds one measurement, a run of
 15.5 ms at depth 1, 19.0 ms at depth 7 and 22.5 ms at depth 8. The benchmark
 is not in the repository. That the constant 15.5 ms is the stateless root is
 read from the library and was not checked against the SHRINCS specification.
+
+## [2026-12-14] change | Signature reductions in VCVio, and the two rows they close
+
+New Lean workspace `docs/formal/vcvio`, on VCVio at commit `a67dc14a` and
+libp521 at commit `b14f9b71`, with its own toolchain pin (Lean 4.36.0) and a
+`make vcvio` target that is not part of `make check`. It states the channel's
+unforgeability results as reductions with bounds, each with its model:
+P-521 EUF-CMA imported from libp521 at `qS = updates * perUpdate + extra`;
+SHRINCS's stateful path (WOTS+C under a balanced FXMSS tree) as an instance
+of VCVio's GXMSS, standard model; its stateless path as SLH-DSA in the
+random oracle model; the binding of each path to the other's root; and a
+channel game (`channel_reduction`, `channel_ecc`, `channel_pq`) in which a
+winner yields a forger or a SHA-256 collision. The collision term replaces
+the `Output.Binding` hypothesis within the game; the chain package's
+theorems still take it. An axiom audit checks 38 theorems. Vectors: 8
+SHRINCS reference signatures from btclean and 4 BIP 341 trees, 86 `#guard`s
+in all. `docs/formal/README.md` gains the layer, three headline rows and the
+command, and its rows "Knowledge and unforgeability", "The Binding
+hypothesis" and "SHRINCS itself" are rewritten. What remains open is listed
+in `docs/formal/vcvio/README.md`: one key per game, the stateful path not
+composed into the channel game, three independent oracles where SHRINCS uses
+one SHA-256, GXMSS's signer randomness, the balanced tree only, and the
+definitions restated from btclean and the ledger. The run of `make vcvio`
+made for this change used an existing build directory and built 8262 jobs;
+a fresh build was not timed.

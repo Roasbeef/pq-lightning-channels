@@ -1,8 +1,8 @@
 ---
 title: Verification layers
 type: concept
-updated: 2026-12-12
-sources: [docs/formal/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md, docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
+updated: 2026-12-14
+sources: [docs/formal/README.md, docs/formal/vcvio/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md, docs/design.md, docs/next.md, tla/README.md, pmodel/README.md, chanfsm/README.md, chanfsm/dst_test.go, chanfsm/pmodel_bridge_test.go]
 ---
 
 # Verification layers
@@ -22,6 +22,7 @@ random runs, except the Lean models, whose theorems are machine checked but are 
 | Replay bridge | recorded P traces fed into the Go machine | that the model and the code agree | done, in `make check` |
 | [Lean models](../../formal/lean/README.md) | machine-checked theorems over every trace of two models of the leaf-reuse rule and over every state one node's ledger model reaches, and a check of that model against 1738 recorded calls of the Go ledger | the invariants for one node without a bound on the length of a run; that the transcription matches the Go code on the recorded calls | done, rerun by `make lean`, not in `make check` |
 | [Lean package on btclean](../../formal/chain/README.md) | machine-checked theorems about the message codecs, the output trees, the transactions, what an accepted spend contains and a state machine of the channel's life, against a model of the base-layer proposal | what a decoder accepts, which witnesses the model's rule accepts and what they contain, with no model of knowledge, forgery, the chain or the network | done, rerun by `make chain`, not in `make check` |
+| [Signature reductions in VCVio](../../formal/vcvio/README.md) | machine-checked reductions with bounds: P-521 at the channel's signing count, SHRINCS's stateful and stateless paths, and a channel game whose winner yields a forger or a SHA-256 collision | an adversary's advantage bounded by named reductions' advantages, in the random oracle model for the channel game; one holder key per game, and the stateful path not composed into it | done, rerun by `make vcvio`, not in `make check` |
 
 The layers differ in kind. TLC explores all interleavings of at most two HTLC
 ids per node, which suits the turn and yield rules, where the bugs are races.
