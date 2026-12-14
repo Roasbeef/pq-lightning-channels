@@ -5,4 +5,7 @@ import PqVcv.Shrincs.Vectors
 import PqVcv.Shrincs.Ledger
 import PqVcv.Shrincs.Stateless
 import PqVcv.Shrincs.Binding
+import PqVcv.Channel.TapTree
+import PqVcv.Channel.Game
+import PqVcv.Channel.Instances
 import PqVcv.Security

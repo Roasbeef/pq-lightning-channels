@@ -15,8 +15,11 @@ and the [spec](../spec/README.md) the rules.
 **Everything here is a proposal, and nothing here is proven secure.** The
 base layer is a proposal with no BIP text, so every script is an assumption
 about it. No theorem, model or test on this page says who can spend an
-output. The theorems say what an accepted spend contains, what a decoder
-accepts and what a model of one node can reach. The model checkers say that
+output outright. The theorems say what an accepted spend contains, what a
+decoder accepts and what a model of one node can reach. The reductions of
+[`vcvio`](vcvio/README.md) say that an adversary who spends a holder's leaf
+on a signature hash the holder never signed yields a named forger or a
+SHA-256 collision, with a bound, in the random oracle model. The model checkers say that
 a small instance or a sample of schedules showed no violation. The section
 [What is not covered](#what-is-not-covered) lists what a reader would have
 to add.
@@ -42,6 +45,7 @@ that a build compares, shared names, or nothing but a person reading both.
 | Ledger model, with vectors replayed from Go | [`lean`](lean/README.md) | Two models of the leaf-reuse rule with a theorem over every trace. A model of the Go package `ledger` with invariants for every state one node can reach | To the Go ledger by generated vectors: 1738 recorded calls, which the build replays, and `make lean` fails if the recorded file is stale. To the spec by hand. To the state machine by import | `make lean` |
 | TLA+ model | [`tla`](../../tla/README.md) | The turn protocol's properties P1 to P8 in every behaviour of a small bounded instance. Six mutants, each removing one rule, and a witness, are each refuted | To the spec by hand, through the rule map of [document 1](../spec/01-turn-protocol.md#12-rule-map). To the P model and the ledger's test harness by shared property names | `make tla` |
 | P model | [`pmodel`](../../pmodel/README.md) | The same properties as monitors over random schedules of a larger instance, with a mutant case for each TLA+ mutant | To the TLA+ model by hand and by shared names. To the Go state machine by generated traces: the recorded traces are replayed into `chanfsm` by the test `TestPModelBridge` | `make pmodel`. The replay runs in `make check` |
+| Signature reductions | [`vcvio`](vcvio/README.md), on [VCVio](https://github.com/Verified-zkEVM/VCVio) and libp521 at pinned commits | Reductions with bounds: P-521 EUF-CMA at the channel's signing count, imported from libp521; SHRINCS's stateful path (WOTS+C and FXMSS) to tweakable-hash properties; its stateless path (SLH-DSA) in the random oracle model; the binding of each path to the other's root; and a channel game whose winner yields a P-521 or SHRINCS forger or a SHA-256 collision | To libp521 and VCVio by import. To btclean's SHRINCS and to BIP 341 by vectors: 8 reference signatures and 4 trees, checked by `#guard`. To the ledger model by hand: its `NoReuse` is restated, not imported. To the chain package by hand: the game's rule restates the shape of a leaf's checks | `make vcvio` |
 | Go code | `ledger`, `chanfsm`, `pqsig`, `chansig`, `pqwire`, `pqscript` and `pqtx` at the repository root | Unit tests, a property harness, a transition table the tests enforce, a seeded simulation of two machines with crashes and failed writes, and the message codecs, output trees and transactions checked against vectors | To the Lean ledger model by the vectors, to the P model by the traces, to the spec by rule identifiers in comments. To the wire codecs, trees and transactions by [vectors the Lean package computes](../wiki/implementation/chain-vectors.md) under `testdata/vectors`: 636 decoder inputs, 117 trees and 161 builder calls, which the Go tests reproduce byte for byte; `make chain` fails if they are stale. Nothing ties the Go code to the state machine | `make check`, and `make chain` for staleness |
 
 The same layers as a diagram. A solid arrow is a tie a build checks, and a
@@ -64,6 +68,7 @@ flowchart TD
     tla["TLA+ model<br/>tla"]
     pm["P model<br/>pmodel"]
     go["Go code<br/>ledger, chanfsm, pqsig, chansig,<br/>pqwire, pqscript, pqtx"]
+    vcv["Signature reductions<br/>docs/formal/vcvio"]
 
     spec -. "rule ids, by hand" .-> base
     spec -. "rule ids, by hand" .-> wire
@@ -93,6 +98,8 @@ flowchart TD
     wire -- "vectors, reproduced" --> go
     trees -- "vectors, reproduced" --> go
     tx -- "vectors, reproduced" --> go
+    ledger -. "NoReuse restated, by hand" .-> vcv
+    props -. "leaf checks restated, by hand" .-> vcv
 ```
 
 ## Read it in fifteen minutes
@@ -269,6 +276,9 @@ where each number comes from.
 | The Go codecs, trees and transactions agree with Lean's: the same accepts and refusals on 636 decoder inputs, the same scripts, proofs and roots for 117 trees, and the same bytes, txids, weights and signature hashes for 123 transactions, with the same 38 refusals | the inputs the emitter drew from fixed seeds | `TestWireVectors`, `TestCommitmentSignedVectors`, `TestScriptVectors`, `TestTxVectors` | Go test of vectors generated from Lean |
 | The Go state machine emits what the P model recorded, input by input | the committed traces: 4220 lines, 2109 inputs, 54 completed turns | `TestPModelBridge` | Go test |
 | Every listed transition of the Go state machine is taken, and an unlisted one fails | none | `TestTableConformance`, `TestUnlistedTransitionFails` | Go test |
+| A channel adversary who spends a holder's leaf on a signature hash the holder never signed yields the named forger `reduction r adv` against P-521 or the named finder `collisionFinder r adv` of a SHA-256 collision: its advantage is at most the sum of theirs. libp521's reduction turns the forger into a discrete-logarithm solver with probability at least `ε (ε / (qH + 1) - 1 / n)`, where `ε` is the forger's advantage less `qS (qS + qH) 2 / n` and `qS = updates * perUpdate + extra` | random oracle model; one holder key per game; the adversary's query counts | `channel_reduction`, `channel_ecc` | Lean theorem, a reduction |
+| With ECC leaves disabled, the same game with the holder's SHRINCS key on its stateless path: the advantage is at most VCVio's SLH-DSA `securityBound` at SHRINCS's parameters plus the collision finder's probability. No discrete-logarithm term | random oracle model, with three independent oracles for SHRINCS's hashes; the stateless path only | `channel_pq`, `stateless_bound` | Lean theorem, a reduction |
+| SHRINCS's stateful path at depth `d` (WOTS+C under a balanced FXMSS tree) is strongly unforgeable in VCVio's synchronized game up to the sum of six named reductions' advantages against the tweakable hash, with coefficients `2^d * 480` and `2^d * 7200` on the chain terms | standard model; GXMSS's uniform signer randomness | `fxmss_bound`, `wotsC_bound` | Lean theorem, a reduction |
 
 ### Where the numbers come from
 
@@ -309,13 +319,13 @@ limit is stated in full.
 
 | Not covered | What that means here | Stated in |
 |---|---|---|
-| Knowledge and unforgeability | There is no model of what a party knows or can compute. Unforgeability of P-521 Schnorr and of SHRINCS, preimage and collision resistance of SHA-256, and the hardness of discrete logarithms on P-521 are not assumed, not axioms and not proved. No theorem says "only the holder of this key can spend". A theorem says what an accepted witness contains | [Props](chain/README.md#what-this-layer-does-not-do), [Flow](chain/README.md#what-this-layer-does-not-do-1) |
+| Knowledge and unforgeability | Stated as reductions in [`vcvio`](vcvio/README.md), random oracle model. `channel_reduction`: a channel adversary that spends a leaf needing the holder's key, on a signature hash the holder never signed, has advantage at most the EUF-CMA advantage of the named forger `reduction r adv` plus the probability that the named `collisionFinder r adv` outputs a SHA-256 collision. `channel_ecc` composes this with libp521's reduction to discrete logarithm on P-521, at `qS = updates * perUpdate + extra` signing and `qH` hash queries, with loss `qS (qS + qH) 2 / n`, at most `2^130 / 2^520` with at most `2^64` signing and `2^64` hash queries. `channel_pq` composes it, with ECC leaves disabled, with SHRINCS's stateless bound. What remains: the game embeds one holder key; SHRINCS's stateful path is bounded on its own (`fxmss_bound`, standard model) but not composed into the channel game; `channel_pq` stands for a rule whose SHRINCS check accepts only the stateless path, so a forged stateful signature is not counted by it; the stateless bound uses three independent oracles where SHRINCS uses one SHA-256, and `channel_ecc` uses libp521's typed challenge oracle rather than byte-level SHA-256; and the game's rule restates the chain package's leaf checks by hand rather than importing btclean's rule | [`vcvio/README.md`](vcvio/README.md#what-is-not-covered), [Props](chain/README.md#what-this-layer-does-not-do) |
 | Key derivation | The P-521 derivations of KY1 to KY3 and the shachain are modelled in `PqChain.Ecc`, with the hash to a 521-bit scalar as a parameter, since the spec does not choose it. That two keys of a tree differ is a theorem under conditions on their scalars, and that the conditions hold is not modelled. The SHRINCS keys' generation and counters, KY4 to KY11, are not modelled. The properties and the state machine take keys as given and do not use the derivation | [P-521 from libp521](chain/README.md#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys), [open point 3](../spec/appendix-open.md#2-open-points) |
 | MuSig2 | `PqChain.Ecc` builds the funding key with libp521's key aggregation and states the nonce flow over libp521's session functions for one node. The nonce seed derivation is a parameter. No model has two nodes exchange nonces, the flow is not model checked, and the trees and the state machine still take `P_agg` as one key. `chansig` implements the flow on libp521 in Go and is tested, not model checked | [P-521 from libp521](chain/README.md#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys), [the handoff](../next.md) |
 | The message flows | The funding flow, the closing flow and reconnection are not modelled over the wire codecs. In the state machine `update` is one whole turn, so the states inside a turn are not states there. The TLA+ and P models cover the turn and reconnection over abstract messages, and nothing ties those messages to the codecs | [Flow](chain/README.md#what-this-layer-does-not-do-1), [`tla/README.md`](../../tla/README.md#not-modelled) |
 | The chain and time | Since 2026-12-14 the channel's transactions are put in blocks that btclean's consensus model accepts, and the timing results are theorems. What is left: miner inclusion and which coin a spend reads are hypotheses (`IncludedWithin`, `ToLocalAt`), nothing models reorganisations or which chain a node follows, the theorems take height locks only, and the base-layer soft fork has no activation schedule. Relay is modelled for BIP 431's rules 3 to 6 only, without sigop adjustment, sibling eviction or ephemeral dust | [the channel on a chain](chain/README.md#what-this-layer-does-not-do-2) |
-| The `Binding` hypothesis | `Output.Binding` says no tagged-hash input of a tree has a second preimage. Of a real hash that is false, since collisions exist, so it stands for "none is found" and every theorem under it is to be read that way. The runs on the toy channel do not instantiate it | [the summary of the properties](chain/README.md#summary-of-the-properties), [the runs](chain/README.md#the-runs-on-the-toy-channel) |
-| SHRINCS in the proofs | SHRINCS is transcribed and instantiated in one run, but the spend theorems, the properties and the state machine still take signature verification as a parameter, and the toy channels sign with toy schemes. The base layer does not say which SHRINCS context string a signature in a script is made under: the run uses `pqsig`'s, which `pqsig` calls a placeholder. The run's keys are small and reuse leaves. The Go package `pqsig` calls an implementation that is an unmerged pull request of btcd | [SHRINCS](chain/README.md#shrincs), [the handoff](../next.md) |
+| The `Binding` hypothesis | Replaced in the channel game by a reduction to a SHA-256 collision, with no oracle. `mem_leaves_or_collision`: if a climb from a leaf reaches a tree's root and the leaf is not in the tree, the named `extract` outputs two distinct SHA-256 inputs with one digest (tagged-hash inputs, or the two BIP 341 tag strings). In `channel_reduction` this is the term `Pr[collisionFinder r adv outputs a collision]`. The chain package's theorems still take `Output.Binding` as a hypothesis and are not restated over the game, so under them it still stands for "no collision is found" | [`vcvio/README.md`](vcvio/README.md#the-bounds), [the summary of the properties](chain/README.md#summary-of-the-properties) |
+| SHRINCS in the proofs | [`vcvio`](vcvio/README.md) models SHRINCS for the reductions, as instances of VCVio's GXMSS and SLH-DSA checked against btclean's reference signatures; its limits are listed there. In the chain package SHRINCS is transcribed and instantiated in one run, but the spend theorems, the properties and the state machine still take signature verification as a parameter, and the toy channels sign with toy schemes. The base layer does not say which SHRINCS context string a signature in a script is made under: the run uses `pqsig`'s, which `pqsig` calls a placeholder. The run's keys are small and reuse leaves. The Go package `pqsig` calls an implementation that is an unmerged pull request of btcd | [`vcvio/README.md`](vcvio/README.md), [SHRINCS](chain/README.md#shrincs), [the handoff](../next.md) |
 | The base layer | It is a model of a proposal with no BIP text. Its forms are assumptions: rules BL1 to BL8 of the spec, and choices made in btclean with no source, among them that there is no annex, that a SHRINCS item always ends in a hash-type byte, and that the 520-byte element limit is dropped | btclean's `BtcLean/Script/Pq/README.md`, [open point 1](../spec/appendix-open.md#2-open-points) |
 | Adaptor signatures | No script holds the point: a completed adaptor signature is an ordinary P-521 signature to the rule. libp521's scheme is an instance of the adaptor interface with its laws proved, so the PTLC theorems hold for it. That the claim's witness item completes the owner's pre-signature is still a hypothesis, which is where unforgeability would enter | [the adaptor interface](chain/README.md#the-adaptor-interface-and-libp521), [P-521 from libp521](chain/README.md#adaptor-signatures) |
 | Two nodes in Lean | Every theorem about the ledger is about one node. Agreement between the two nodes (P2), one holder (P6), liveness (P7), honest runs not failing (P8) and forwarding (P9) are not stated in Lean. The TLA+ model checks P1 to P8 on bounded instances and the P model on samples. P9 is checked by nothing | [`lean/README.md`](lean/README.md#not-proved) |
@@ -338,6 +348,7 @@ and are not part of it.
 | `make vectors` | Rewrites `testdata/vectors` from the Lean package. Run on purpose after a change to the Lean definitions, never to make a test pass | elan | as `make vectors-check` |
 | `make lean` | The leaf-reuse models, the ledger model, its axiom audit and the replay of the calls recorded from Go. Fails if the recorded file is stale | elan, Go | 19 seconds on the run made for this page, from an empty build directory with the toolchain installed |
 | `make tla` | Re-translates the PlusCal, then runs TLC on ten configurations: three must hold, and the witness and six mutants must be refuted | Java 11 or newer and `tla2tools.jar` (TLC 2.19) at `~/.local/share/tlaplus/tla2tools.jar`, or `JAVA` and `TLA2TOOLS` set | 493 seconds on the run [`tla/README.md`](../../tla/README.md) quotes, which shared the machine with a P run, and 199 seconds on the run made for this page, which shared it with the Lean builds |
+| `make vcvio` | The signature reductions on VCVio and libp521: the P-521 bound, the SHRINCS reductions and vectors, the channel game and its two instances, and the axiom audit. Fails on any `sorry` | elan. The first run fetches VCVio, libp521 and mathlib and builds VCVio's HashSig library | Not timed from a fresh clone. The run made for this page used an existing build directory and built 8262 jobs |
 | `make pmodel` | Compiles the P model, runs three honest cases and six mutant cases, and records the honest traces twice and compares them | P 3.0.4 and a .NET SDK, with `$HOME/.dotnet` and `$HOME/.dotnet/tools` on `PATH` and `DOTNET_ROOT=$HOME/.dotnet` when .NET is installed there | 9 minutes 30 seconds alone and 41 minutes 9 seconds sharing the machine with TLC, as [`pmodel/README.md`](../../pmodel/README.md) records, and 372 seconds on the run made for this page |
 
 ```sh
@@ -347,6 +358,7 @@ make chain
 make lean
 make tla
 make pmodel
+make vcvio
 ```
 
 A passing run of each is the claim of this page and no more than that. To
@@ -371,6 +383,7 @@ repository uses `bv_decide`.
 | The rules | [The spec README](../spec/README.md), which gives the reading order of its documents |
 | Every theorem of the Lean package on btclean, with hypotheses | [`chain/README.md`](chain/README.md) |
 | The leaf-reuse models and the ledger model | [`lean/README.md`](lean/README.md) |
+| The signature reductions and their bounds | [`vcvio/README.md`](vcvio/README.md) |
 | The turn protocol's models | [`tla/README.md`](../../tla/README.md), [`pmodel/README.md`](../../pmodel/README.md) |
 | How the checks of the turn protocol relate | [Verification layers](../wiki/concepts/verification-layers.md) |
 | What is undecided | [Open questions](../wiki/open-questions.md), [appendix B](../spec/appendix-open.md) |
