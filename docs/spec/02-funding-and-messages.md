@@ -649,10 +649,10 @@ and packages it touches. "Rulings" means the owner's rulings of 2026-12-11.
 | Rules | Design draft section, or rulings | Turn protocol | Code today | Formal |
 |---|---|---|---|---|
 | FB1, FB2 | "Moving existing channels", "Signature modes", rulings | none | `chansig.Mode` has three modes that no longer match | none |
-| KY1, KY2 | "Keys", P-521 column | none | none | none |
-| KY3 to KY7 | "Keys", SHRINCS column and "The revocation hash", rulings | C4 for KY4 | `pqsig` for KY4 | as LF1 for KY4 |
+| KY1, KY2 | "Keys", P-521 column | none | none | Lean `PqChain.Ecc`, with the hash to a scalar as a parameter: `derivePriv_spec`, `revocation_of_secret`, `revocation_signs`, `generate_derive`, BOLT 3's shachain vectors |
+| KY3 to KY7 | "Keys", SHRINCS column and "The revocation hash", rulings | C4 for KY4 | `pqsig` for KY4 | as LF1 for KY4; Lean `commitKeys_fixed` for KY3 |
 | KY8 to KY11 | "Keys", "The HTLC keys are fresh for each commitment", rulings | section 11 lists it as not specified | none | none |
-| KY12, KY13 | "The update protocol" (nonces), variants section | C4, E3, E4 | `chansig/musig.go`, one session, not wired in | none |
+| KY12, KY13 | "The update protocol" (nonces), variants section | C4, E3, E4 | `chansig/musig.go`, one session, not wired in | Lean `PqChain.Ecc.MuSig` over libp521's session functions, one node, not model checked: `signOnce_twice`, `runSign_once`, `verificationState_message`, `verification_pair_stable`; the seed derivation is a parameter |
 | LF1 to LF10 | "The funding key's budget", rulings | section 2, C4, S2, E7, P4, P5 | `pqsig`, which has no reserve | LF1, LF2: TLA+ and P `NoLeafReuse`, Lean `no_leaf_reuse_record`, `ledger_no_leaf_reuse` |
 | MO1 to MO10, MR1, MR2 | "Keys", "Message size bounds the HTLC count" | G1 | none | field lengths: `OpenChannelTlvs`, `ChannelReadyTlvs` |
 | MF1 to MF7 | "The funding output" | S2, and leaf 0 of section 2 | `chansig`, `pqsig` sign a digest | field lengths: `FundingCreatedTlvs` |

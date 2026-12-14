@@ -4,7 +4,9 @@ This directory is a Lean 4 package, `pqchain`, whose library `PqChain` holds
 the specification of this repository's channel type on top of
 [btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin with
 verified serialization and a script language, LeanScript. It has five layers,
-all present since 2026-12-12. `PqChain.Wire` is the fields of the channel's
+all present since 2026-12-12, and since 2026-12-14 a sixth, `PqChain.Ecc`,
+which takes P-521 from [libp521](https://github.com/Roasbeef/libp521): [see
+its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). `PqChain.Wire` is the fields of the channel's
 messages as codecs with round-trip and canonicality laws, and theorems about
 the size of `commitment_signed`. `PqChain.Script` and `PqChain.Tx` are the
 output trees and the transactions, which have [their own
@@ -35,10 +37,11 @@ accepts exactly the encodings an encoder produces, and how many bytes they
 take. The theorems of the other layers are about which witnesses a model of
 the base-layer rule accepts, what those witnesses contain, and a state machine
 over the transactions. The base layer is a proposal with no BIP text. No
-theorem assumes or concludes that a signature cannot be forged, and no key is
-checked to be a point. SHRINCS is transcribed (in btclean) and used in one
-run; P-521 is not implemented, and every other layer takes signature
-verification as a parameter.
+theorem assumes or concludes that a signature cannot be forged. P-521
+verification is libp521's executable verifier in `PqChain.Ecc`, and SHRINCS
+is btclean's transcription in `PqChain.Shrincs`. The layers before those two
+take signature verification as a parameter, and in them no key is checked
+to be a point.
 
 ## Building it
 
@@ -60,6 +63,7 @@ lake exe pqchain-shrincs vectors/shrincs.csv
 | Toolchain | `leanprover/lean4:v4.34.1`, btclean's |
 | btclean | `https://github.com/Roasbeef/btclean.git` at `79d6c2a6864491799cf9309040c455bb70215169`, the head of btclean pull request 64 (SHRINCS layouts), on `master` at `97e96c71` |
 | mathlib | `v4.34.1`, commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, through btclean |
+| libp521 | `https://github.com/Roasbeef/libp521.git` at `b14f9b7194f038236ec570092e85e9f7ea1f81bc`, its `lean` directory, on the same toolchain and mathlib. The sync rule is in [its section](#libp521) |
 
 btclean's manifest also requires Perennial and Iris, so Lake clones them, but
 nothing here imports the module of btclean that uses them, and they are not
@@ -74,9 +78,14 @@ cache files downloads mathlib's cache first, which was not timed. Once the
 dependencies are in place, `make chain` after a change to one module took 13
 seconds of wall time.
 
+On 2026-12-14, with libp521 added and its dependencies already fetched,
+`make chain` exited 0 and the build's last line was `Build completed
+successfully (3227 jobs).` Most of the new jobs are the mathlib modules
+libp521 imports, which come from mathlib's cache.
+
 ## Layout
 
-The package has five layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
+The package has six layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
 flows. It holds the channel's life as a state machine instead, and the
 message flows are still not modelled.
 
@@ -88,6 +97,7 @@ message flows are still not modelled.
 | `PqChain.Props` | What every accepted spend of each output contains. | Stated. See [the channel's on-chain properties](#the-channels-on-chain-properties). |
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
 | `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd and a channel run with real SHRINCS signatures. | Stated, with size and closing-leaf theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
+| `PqChain.Ecc` | P-521 from libp521: the verifier, the adaptor scheme, MuSig2 key aggregation and nonces, and the key derivations of KY1 to KY3. | Stated, with theorems over libp521's functions and checks of one channel with real P-521 signatures. See [its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). |
 
 | File | What it holds |
 |---|---|
@@ -515,7 +525,8 @@ returned transaction.
 transaction. The function returns none when a signing oracle gives a
 signature the rule's verification parameters refuse, or when a lock is not
 met, and whether an oracle's signatures verify is a property of a signature
-scheme that is not modelled. `Tx/Tests.lean` runs every function with toy
+scheme that these layers do not model (for P-521, `PqChain.Ecc.sign_verifies`
+states it of libp521's signer). `Tx/Tests.lean` runs every function with toy
 schemes and gets a transaction from each. The theorems say nothing about who
 can make a signature, about fees, about the consensus rule beyond what the
 `#guard` checks evaluate, or about any input that is not a base-layer
@@ -575,13 +586,16 @@ it. No proof in this package uses `bv_decide`, and the package adds no axiom.
 
 ### What is not done
 
-The message flows. The point lock of a PTLC and the adaptor
-signature scheme. MuSig2: the aggregate key is one P-521 key. The fee and
+The message flows. The point lock of a PTLC, the adaptor signature scheme
+and MuSig2 are not in this layer: the trees take one P-521 key, and
+`PqChain.Ecc` builds `P_agg` as a MuSig2 aggregate and instantiates the
+adaptor scheme. The fee and
 relay rules of version 3 transactions, including the 1,000 virtual byte limit
 on the child. The inputs a broadcaster adds to a second-level or PTLC-claim
 transaction to pay its fee: `secondLevelTx` and `ptlcClaimTx` return the
-one-input, one-output transaction that the nodes sign. Which key derives from
-which basepoint (rules KY1 to KY13): the key records hold the derived keys.
+one-input, one-output transaction that the nodes sign. The key records hold
+the derived keys; `PqChain.Ecc.commitKeys` derives the P-521 ones from the
+basepoints (KY1 to KY3).
 
 ## The channel's on-chain properties
 
@@ -667,7 +681,7 @@ not collide, which can be true.
 | 1, hybrid. With ECC leaves disabled each of those spends also carries a SHRINCS signature under the named SHRINCS key of the same role | `toLocal_roles_disabled`, `toRemote_roles_disabled`, `offeredHtlc_roles_disabled` and the three like it | ECC leaves disabled, binding, `Active` | Unforgeability of SHRINCS under the key named; that its holder signed nothing else. Until ECC leaves are disabled every row holds with the P-521 signature alone (rule MD4) |
 | 2. A spend of `to_local` or a second-level output without the revocation key's signature satisfies the relative lock `to_self_delay`: version at least 2, the input's sequence enabled and at least the delay | `toLocal_delay`, `secondLevel_delay`, `toLocal_delay_blocks` | binding, `Active`; for the last, `to_self_delay < 2 ^ 16` | BIP68 as the chain enforces it, which this package does not connect to; unforgeability under the revocation key; that the remote node watches the chain and acts within the delay |
 | 3. A revocation spend carries the revocation key's signature, and with ECC leaves disabled a preimage of `per_commitment_hash` and the remote node's SHRINCS signature | `Revocation.p521`, `Revocation.hybrid` | none beyond the path | See the next row |
-| 3. If no witness item is accepted under the revocation key, or ECC leaves are disabled and no witness item is a preimage of `per_commitment_hash`, no revocation spend is accepted, and the output is left with its other paths | `Unrevoked.not_revocation`, `toLocal_unrevoked`, `offeredHtlc_unrevoked`, `receivedHtlc_unrevoked`, `offeredPtlc_unrevoked`, `receivedPtlc_unrevoked` | `Unrevoked`, the witness-content form of "the secret of this commitment was not released"; binding, `Active` | The key derivation of rule KY1, which is not modelled, with the hash to a scalar that the specification leaves open; hardness of discrete logarithms on P-521 and unforgeability of P-521 Schnorr; preimage resistance of SHA-256 at `per_commitment_hash` |
+| 3. If no witness item is accepted under the revocation key, or ECC leaves are disabled and no witness item is a preimage of `per_commitment_hash`, no revocation spend is accepted, and the output is left with its other paths | `Unrevoked.not_revocation`, `toLocal_unrevoked`, `offeredHtlc_unrevoked`, `receivedHtlc_unrevoked`, `offeredPtlc_unrevoked`, `receivedPtlc_unrevoked` | `Unrevoked`, the witness-content form of "the secret of this commitment was not released"; binding, `Active` | The key derivation of rule KY1, which `PqChain.Ecc` models but this theorem does not use, with the hash to a scalar that the specification leaves open; hardness of discrete logarithms on P-521 and unforgeability of P-521 Schnorr; preimage resistance of SHA-256 at `per_commitment_hash` |
 | 4a. A spend of an offered HTLC output that carries neither the owner's HTLC signature nor the revocation key's has a 32-byte preimage of the payment hash in its witness | `offeredHtlc_preimage` | binding, `Active` | Unforgeability under `local_htlcpubkey` and the revocation key, to read the two premises as "the owner did not sign and the commitment is not revoked"; that the owner sees the spend in time |
 | 4a. A spend of a received HTLC output that is not the remote node's timeout spend, or whose transaction does not satisfy the lock `cltv_expiry`, and that does not carry the revocation key's signature, has that preimage in its witness | `receivedHtlc_preimage`, `receivedHtlc_preimage_before_expiry` | binding, `Active` | The same for the revocation key; that the remote node sees the spend in time |
 | 4b. A spend of a received HTLC or PTLC output that carries neither the owner's HTLC signature nor the revocation key's satisfies the absolute lock `cltv_expiry` | `receivedHtlc_expiry`, `receivedPtlc_expiry` | binding, `Active` | The consensus rule for lock times, which this package does not connect to; unforgeability under `local_htlcpubkey` and the revocation key |
@@ -675,8 +689,8 @@ not collide, which can be true.
 | 5. Two spends with the same view (version, lock time, the signed input with its sequence, the output it spends, the output at the input's index) have the same message under hash type `0x83` | `sigMessage_singleAcp_eq`, `leafMessage_singleAcp_eq` | one spent output for each input | Nothing: it says what the signature does not fix |
 | 5. Two spends with the same message under hash type `0x83` have the same view | `singleAcpView_eq_of_sigMessage_eq` | `SighashBinding`, `OutputHashBinding`: the two `TapSighash` preimages and the two outputs' SHA-256 preimages do not collide | Collision resistance of SHA-256, for which the two hypotheses stand |
 | 5. A spend through a two-key leaf, whose witness items that verify under `remote_htlcpubkey` are the signatures made in advance, has the lock time, the version and, at the input's index, the output of the transaction the remote node signed | `TwoKey.presigned`, `TwoKey.lockTime_of_presigned`, `TwoKey.output_of_presigned` | `OnlySigned` for every item of the witness and both two-key leaves: if the item is a P-521 signature item that verifies under `remote_htlcpubkey` on this spend's message, its hash type is `0x83` and that message is the `0x83` message of the pre-signed transaction. `PresignedBinding`, the two hypotheses of the row above | `OnlySigned` is not proved and is where unforgeability enters. A reader argues for it from two facts outside this package: the remote node signed only that message under that key, and P-521 Schnorr signatures are unforgeable, so the witness's builder had no other signature under the key. The theorem does not say that no other spend through the leaf is accepted. With ECC leaves disabled the same is needed of the SHRINCS signature, whose hash type is open (rule BL6) |
-| 6. In a claim of an offered PTLC the first witness item, `local_htlcsig`, verifies under `local_htlcpubkey`, and in a success spend of a received PTLC `remote_htlcsig` (the first item of the ECC leaf, the second of the hybrid leaf) verifies under `remote_htlcpubkey`. By the interface's law, `extract` applied to any pre-signature for the same key and message whose nonce the item carries, and to its body, is a scalar of that pre-signature's point. The content of the row is the position of the item and its key, together with the law: `RevealsScalar` is equivalent to `VerifiesP521` for every interface (`revealsScalar_iff`). Nothing in it ties the item to hash type `0x83` or to the PTLC's point `T` | `claimEcc_reveals`, `claimHybrid_reveals`, `successEcc_reveals`, `successHybrid_reveals`, `offeredPtlc_claim_reveals`, `receivedPtlc_success_reveals` | binding, `Active`, and an `Adaptor` interface, whose two law fields are hypotheses about the scheme | That the other node holds a pre-signature under `T` for that key and message; that the signature in the witness completes it, which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes; hardness of discrete logarithms on P-521 |
-| 6. A witness item of hash type `0x83` that verifies in a spend with the view of a pre-signed transaction, and that carries the nonce of a pre-signature which pre-verifies under `T` on the `0x83` message of that transaction, gives a scalar of `T` by `extract` | `VerifiesP521.reveals_presigned` | an `Adaptor` interface; the item's hash type is `0x83`; one spent output for each input; equal views; `preVerify` under `T` on the pre-signed message; `Completes` | That the item completes the other node's pre-signature (`Completes`), which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes; hardness of discrete logarithms on P-521 |
+| 6. In a claim of an offered PTLC the first witness item, `local_htlcsig`, verifies under `local_htlcpubkey`, and in a success spend of a received PTLC `remote_htlcsig` (the first item of the ECC leaf, the second of the hybrid leaf) verifies under `remote_htlcpubkey`. By the interface's law, `extract` applied to any pre-signature for the same key and message whose nonce the item carries, and to its body, is a scalar of that pre-signature's point. The content of the row is the position of the item and its key, together with the law: `RevealsScalar` is equivalent to `VerifiesP521` for every interface (`revealsScalar_iff`). Nothing in it ties the item to hash type `0x83` or to the PTLC's point `T` | `claimEcc_reveals`, `claimHybrid_reveals`, `successEcc_reveals`, `successHybrid_reveals`, `offeredPtlc_claim_reveals`, `receivedPtlc_success_reveals` | binding, `Active`, and an `Adaptor` interface, whose two law fields are hypotheses about the scheme | That the other node holds a pre-signature under `T` for that key and message; that the signature in the witness completes it, which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes, which `PqChain.Ecc.adaptor` proves for libp521's scheme; hardness of discrete logarithms on P-521 |
+| 6. A witness item of hash type `0x83` that verifies in a spend with the view of a pre-signed transaction, and that carries the nonce of a pre-signature which pre-verifies under `T` on the `0x83` message of that transaction, gives a scalar of `T` by `extract` | `VerifiesP521.reveals_presigned` | an `Adaptor` interface; the item's hash type is `0x83`; one spent output for each input; equal views; `preVerify` under `T` on the pre-signed message; `Completes` | That the item completes the other node's pre-signature (`Completes`), which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes, which `PqChain.Ecc.adaptor` proves for libp521's scheme; hardness of discrete logarithms on P-521 |
 | 6. With `T2 = T1 + y*G`, a scalar of `T2` less `y` is a scalar of `T1` | `Adaptor.forward` | the interface's group structure | Nothing about the protocol follows from it alone |
 | 7. With ECC leaves disabled no spend through an ECC leaf of any output is accepted | `ecc_leaf_rejected`, and `toLocal_no_ecc_spend`, `toRemote_no_ecc_spend`, `offeredHtlc_no_ecc_spend`, `receivedHtlc_no_ecc_spend`, `offeredPtlc_no_ecc_spend`, `receivedPtlc_no_ecc_spend` | ECC leaves disabled, binding, `Active` | Nothing: it is a fact about the rule's switch |
 | 7. Each path is then its hybrid leaf with that leaf's SHRINCS signatures | `Delayed.hybrid`, `TwoKey.hybrid`, `RemoteSuccess.hybrid`, `OwnerSuccess.hybrid`, `RemoteTimeout.hybrid`, `Claim.hybrid`, `Payment.hybrid`, `Revocation.hybrid` | ECC leaves disabled | Unforgeability of SHRINCS under the keys named |
@@ -691,8 +705,9 @@ the witness is a signature item whose body the rule's verification
 parameter accepts under the key, on the BIP341 message of the spending
 transaction for that leaf (`VerifiesP521`, `VerifiesShrincs`). That is the
 statement a reader attaches unforgeability to. The verification functions
-are parameters of the rule with no implementation, so the theorems hold for
-the real schemes whatever they turn out to be.
+are parameters of the rule, so the theorems hold for the real schemes
+whatever they turn out to be; `PqChain.Ecc` gives P-521's an
+implementation.
 
 A premise such as `¬ Carries rule ctx d wit k.revocation.1` is the
 witness-content form of "the revocation key was not used". This package has
@@ -705,8 +720,10 @@ witness that holds no such signature.
 `Adaptor schemes` has the types `Scalar`, `Point` and `PreSig`, the
 homomorphism `base` (`t ↦ t*G`), the functions `preVerify`, `adapt` and
 `extract`, the relation `Completes` (the signature carries the
-pre-signature's nonce), and three law fields. Nothing constructs a real
-instance. `PqChain.Props.Tests.degenerate` is a model in which a
+pre-signature's nonce), and three law fields. Since 2026-12-14,
+`PqChain.Ecc.adaptor` is libp521's scheme as an instance, with the three
+laws proved: see [its section](#adaptor-signatures).
+`PqChain.Props.Tests.degenerate` is a model in which a
 pre-signature is the scalar itself: it shows that the fields can hold
 together and nothing more. An interface with no pre-signature at all
 (`PreSig := Empty`) also satisfies the laws, over any scheme, so the
@@ -714,7 +731,7 @@ existence of an interface says nothing about the scheme.
 
 | Field | libp521, `lean/AdaptorGroup.lean` | Difference |
 |---|---|---|
-| `adapt_equation`: a pre-signature that pre-verifies under `t*G`, completed with `t`, verifies | `adapt_equation`: for `t < n`, `z*G - e*P = ±(R - t*G)` gives `((z ± t) mod n)*G - e*P = ±R` | libp521 proves an identity between group elements for a given challenge. The field is about the byte-level `preVerify` and `verifyP521`. The step between them is argued in prose in libp521 and not machine checked |
+| `adapt_equation`: a pre-signature that pre-verifies under `t*G`, completed with `t`, verifies | `adapt_equation`: for `t < n`, `z*G - e*P = ±(R - t*G)` gives `((z ± t) mod n)*G - e*P = ±R` | libp521 proves an identity between group elements for a given challenge. The field is about the byte-level `preVerify` and `verifyP521`. The step between them is argued in prose in libp521; `PqChain.Ecc.adapt_verifies` checks it |
 | `extract_equation`: from a pre-signature that pre-verifies under `T` and a signature that verifies under the same key and message and carries its nonce, `extract` is a scalar of `T` | `extract_equation`: for `z < n`, the pre-verification equation and `Verify`'s equation for the same key, challenge and nonce point give `(±(s - z) mod n)*G = t*G` | The same. "Same key, message and nonce coordinate" gives "same challenge" only through the challenge hash, which the field assumes. Both conclude an equation between points, not between scalars |
 | `adapt_completes`: a completed signature carries the pre-signature's nonce | none: `Adapt` copies `X(R)` by definition | Stated as a field because the interface is abstract |
 
@@ -771,10 +788,11 @@ definitions of this layer. Each list is a subset of Lean's three and the one
 - **Knowledge.** There is no model of what a party knows or can compute.
   Item 3 is stated in its witness-content form for that reason, and no
   theorem says "only the holder of a key can spend".
-- **Key derivation.** Rules KY1 to KY13 are not modelled, so nothing
-  connects `revocation_pubkey` to a per-commitment secret, or says that two
-  keys of a tree differ. `receivedHtlc_preimage` takes "not the timeout
-  spend" as its premise for that reason.
+- **Key derivation.** The properties take the keys of a tree as given.
+  `PqChain.Ecc` connects `revocation_pubkey` to a per-commitment secret and
+  says when two keys of a tree differ, as conditions on scalars, but no
+  property here is restated over derived keys. `receivedHtlc_preimage`
+  takes "not the timeout spend" as its premise for that reason.
 - **The chain.** `SequenceMet` and `LockTimeMet` are the script's
   comparisons with the spending transaction. The consensus rules that keep
   such a transaction out of a block until the lock has passed (BIP68 and
@@ -784,12 +802,14 @@ definitions of this layer. Each list is a subset of Lean's three and the one
   signature. With ECC leaves disabled the binding of a second-level
   transaction rests on the SHRINCS signature having the same hash type,
   which rule BL6 assumes and open point 1 keeps open.
-- **A real adaptor scheme.** The interface is a parameter. That libp521's
-  byte-level functions satisfy its law fields is not proved anywhere.
-- **Completion.** Nothing says that a node that knows the scalar can build
-  an accepted claim. `adapt_equation` gives the signature, and
+- **A real adaptor scheme.** The interface is a parameter here.
+  `PqChain.Ecc.adaptor` is libp521's scheme with the law fields proved,
+  and `PqChain.Ecc.Ptlc` states this layer's PTLC theorems for it.
+- **Completion.** No theorem says that a node that knows the scalar can
+  build an accepted claim. `adapt_equation` gives the signature, and
   `ptlcClaimTx_accepted` gives acceptance of a built transaction, but the
-  two are not joined.
+  two are not joined by a theorem. `PqChain.Ecc.Tests` joins them on one
+  channel, as a check.
 - **The funding output and the message flows.** No property of the funding
   output, the closing transaction or the anchor is stated in this layer, and
   nothing is said about the order of messages. `PqChain.Flow` adds the
@@ -827,7 +847,9 @@ definitions of this layer. Each list is a subset of Lean's three and the one
   offered PTLC would be one script (PT8 relies on their order), and "carries
   the owner's signature" would not tell a success spend from a timeout
   spend. The derivation of KY1 makes this a matter of probability, and the
-  specification does not state the requirement.
+  specification does not state the requirement. `PqChain.Ecc.htlcKeys_differ`
+  states the condition on the two derived scalars under which the keys
+  differ.
 - **Under hash type `0x83` the input's index is not signed.** A signature
   for input 0 and output 0 of a second-level transaction verifies for input
   `i` and output `i` of any transaction with the same version and lock
@@ -947,7 +969,7 @@ it as a hypothesis.
 | **The revocation hand-off, as data.** After `update` the channel holds, for each of the two commitments the step revoked, a secret that hashes to that commitment's `per_commitment_hash` | `update_hands_over` | The step exists | That the other node did not have the secret before and nobody else has it: there is no model of knowledge |
 | **A published revoked commitment is one whose secret the channel holds.** After `publishRevoked n`, every output with revocation leaves has the `per_commitment_hash` of the `n`th revoked commitment's secret | `publishRevoked_secret` | The channel's invariant, which every state of a run from the first state has (`Run.funded_wf`) | The same |
 | **No secret the channel holds is a current commitment's.** In every funded state a run from the first state reaches, the two current commitments have one commitment number, every revoked commitment's number is below it, and no held secret hashes to a current `per_commitment_hash`. After `forceClose`, no held secret hashes to the `per_commitment_hash` of an output with revocation leaves | `Run.current_unrevoked`, `forceClose_unrevoked` | none for the first. The channel's invariant for the second | With `punish_needs`: a revocation spend of a current commitment through the hybrid leaf needs a preimage that no `update` handed over, and that nobody else has it is not modelled. Through the ECC leaf it needs only a signature under `revocation_pubkey`, which the machine does not connect to the secret (KY1) |
-| **What a revocation step's witness needs.** The witness of a `punish` step has an item that verifies under `revocation_pubkey`, and through the hybrid leaf a preimage of `per_commitment_hash` | `punish_needs`, by `Revocation.p521` | The step exists | The key derivation of rule KY1, which is not modelled: nothing here says the signature under `revocation_pubkey` can be made from the secret. The hybrid leaf checks the secret itself |
+| **What a revocation step's witness needs.** The witness of a `punish` step has an item that verifies under `revocation_pubkey`, and through the hybrid leaf a preimage of `per_commitment_hash` | `punish_needs`, by `Revocation.p521` | The step exists | The machine does not use the key derivation of rule KY1, so nothing here says the signature under `revocation_pubkey` can be made from the secret. `PqChain.Ecc.revocation_signs` says it outside the machine. The hybrid leaf checks the secret itself |
 
 ### The ledger
 
@@ -1098,17 +1120,19 @@ axiom.
   the channel holds is one (`forceClose_unrevoked`). The ECC leaf needs
   only a signature under `revocation_pubkey`, so there the machine refuses
   the step only when the material makes no such signature. What keeps
-  that signature from being made is rule KY1 and the hardness of discrete
-  logarithms, neither modelled. `Unrevoked.not_revocation` of
+  that signature from being made is rule KY1, which `PqChain.Ecc` models
+  outside the machine, and the hardness of discrete logarithms, which is
+  not modelled. `Unrevoked.not_revocation` of
   `PqChain.Props` is the statement for that case, in its witness-content
   form.
 - **The two nodes' commitments beyond `Mirror`, and the closing amounts.**
   The machine does not check what a commitment's balances and entries
   are, only that the two nodes' agree and add up, and it does not tie the
   closing transaction's outputs to the balances.
-- **Key derivation.** Rules KY1 to KY13 are not modelled. The secret of
-  `update_hands_over` is tied to the hybrid revocation leaf, which checks
-  it, and not to `revocation_pubkey`.
+- **Key derivation.** The machine's keys are the toy channel's. The secret
+  of `update_hands_over` is tied to the hybrid revocation leaf, which checks
+  it. `PqChain.Ecc.commitKeys_revocation` ties it to `revocation_pubkey`,
+  outside the machine.
 - **Millisatoshis, reserves and fee rates.** Amounts are whole satoshis,
   and there is no channel reserve, no `feerate_per_kw` and no fee
   negotiation.
@@ -1232,7 +1256,8 @@ printed `43 vectors from btcd, 0 failures, 70685 ms` and
 - The spend theorems, the properties and the state machine still take
   signature verification as a parameter, and their toy channels still sign
   with toy schemes. Only the run of this section uses real SHRINCS.
-- P-521 is not implemented.
+- P-521 is libp521's in `PqChain.Ecc`, but this run signs with the toy
+  P-521 scheme.
 - The leaf discipline of rule LF1 is about the ledger and is modelled in
   `../lean`; nothing ties it to the signer here.
 - The Go package `pqsig` calls btcd's SHRINCS, which is an unmerged pull
@@ -1242,3 +1267,220 @@ printed `43 vectors from btcd, 0 failures, 70685 ms` and
 
 `PqChain/Shrincs/Axioms.lean` prints the axioms of every theorem in the
 table above and of `Run.active`, and fails the build if a list changes.
+
+## P-521 from libp521: verification, adaptor signatures, MuSig2 and keys
+
+Added on 2026-12-14. `PqChain.Ecc` gives the base-layer rule's P-521
+verifier an implementation, replaces the adaptor interface's hypothesised
+laws with theorems about libp521's construction, makes the funding key a
+MuSig2 aggregate, and models the P-521 key derivations of rules KY1 to KY3.
+Nothing in it says the channel is secure. libp521's Schnorr, adaptor and
+MuSig2 constructions are drafts with no security proof, and P-521 is not
+post-quantum. SHRINCS is a parameter here; `PqChain.Shrincs` instantiates
+it with btclean's transcription.
+
+### libp521
+
+[libp521](https://github.com/Roasbeef/libp521)'s Lean package, the `lean`
+directory of that repository, is a Lake dependency of this package, pinned
+in `lakefile.toml` to commit `b14f9b7194f038236ec570092e85e9f7ea1f81bc` of
+libp521's `main` branch. Its `lean-toolchain` is `v4.34.1` and its mathlib
+is commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, the same as this
+package's, so Lake builds it here unchanged and neither project is forked.
+libp521's `lean-vcv` package, which is on another toolchain, is not used.
+
+The sync rule: the pin moves only to a commit on libp521's `main` whose
+`lean/lean-toolchain` and mathlib revision equal this package's. When
+btclean moves its toolchain, libp521 has to move first, or the pin stays.
+`lake update libp521` rewrites `lake-manifest.json`, and `make chain` must
+pass on the new pin, including the axiom audit.
+
+What this package takes from libp521 is executable functions and the
+theorems proved about them: `verify`, `signChecked`, `publicX`, `preSign`,
+`preVerify`, `adapt`, `roster`, `start`, `share`, `attempt`, `combine`,
+and the point, scalar and parsing lemmas under them (`verify_parsed`,
+`liftX_sound`, `times_correct`, `plus_correct`, `base_affine` and others).
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Ecc/Verify.lean` | `verify`, libp521's verifier on btclean's byte lists, and `schemes`, the rule's `SigSchemes` with it for P-521 and a SHRINCS verifier as a parameter. `sign`, `publicKey`, `sign_verifies`, `verify_iff`. |
+| `PqChain/Ecc/Points.lean` | Lemmas about libp521's points and byte forms: `verify_sound`, `preVerify_sound`, `unpack_point`, `liftX_flip` and the arithmetic they need. |
+| `PqChain/Ecc/Adaptor.lean` | libp521's adaptor scheme at the byte level, `adapt_verifies`, `extract_reveals`, `adapt_eq`, and `adaptor`, the instance of `PqChain.Props.Adaptor`. |
+| `PqChain/Ecc/Ptlc.lean` | The PTLC theorems of `PqChain.Props.Adaptor` for `adaptor`. |
+| `PqChain/Ecc/Derive.lean` | `HashToScalar`, the derivations of KY1 and KY2 in the group and in libp521's executable points, `commitKeys`, and BOLT 3's shachain. |
+| `PqChain/Ecc/MuSig.lean` | `aggregate`, `fundingKeys` (FO1, FO2) and the nonce flow over libp521's session functions (KY12, KY13). |
+| `PqChain/Ecc/Tests.lean` | 30 `#guard` checks: the shachain vectors and one channel with real P-521 signatures. |
+| `PqChain/Ecc/Axioms.lean` | The axiom audit. |
+
+### Verification
+
+`Ecc.verify` is `P521.Spec.verify P521.Spec.shake` on byte lists: a 66-byte
+x-only key, a message and a 132-byte signature. `Ecc.schemes v` is a
+`SigSchemes` with it as `verifyP521`. Every theorem of the layers above is
+stated for any rule, so each holds for a rule built from `Ecc.schemes`;
+nothing in those layers changes. `verify_iff` states what the verifier
+accepts as the equation `z*G = R + e*P` over the points with even y of the
+two x coordinates, which is libp521's `verify_parsed` restated for lists.
+
+### Adaptor signatures
+
+`Ecc.adaptor S hS` is libp521's scheme as an instance of `Adaptor S`, for
+any `S` whose P-521 verifier is `Ecc.verify`. A point is compressed with
+libp521's `pack`, `preVerify` is libp521's, `adapt` is libp521's `adapt`
+made total (`adapt_eq` says they agree where libp521's is defined), and
+`extract` is libp521's extraction without the final check against `T`.
+`Completes pre sig` says the signature's first 66 bytes are the
+pre-signature's nonce x coordinate, for a 133-byte pre-signature.
+
+The three law fields are theorems. `adapt_equation` is `adapt_verifies`,
+and `extract_equation` is `extract_reveals`: from libp521's `preVerify` and
+`verify` on the same key and message, `extract` is a scalar of `T`. This is
+the step that "The adaptor interface and libp521" above says libp521 argues
+only in prose: from libp521's group identities to its byte-level
+`preVerify` and `verify`. It is now checked.
+
+`PqChain.Ecc.Ptlc` states `offeredPtlc_claim_reveals`,
+`receivedPtlc_success_reveals` and `reveals_presigned` for this instance.
+Their hypotheses are the tree's binding hypothesis and `Active`, and for
+`reveals_presigned` that the witness item completes the pre-signature the
+owner made over the one-input claim transaction. That last hypothesis is
+where unforgeability under `local_htlcpubkey` would enter, and it is not
+proved. The point lock goes no further than this, because no script holds
+the point (document 4, section 1).
+
+### MuSig2 and the funding key
+
+`fundingKeys a b pqa pqb` builds the funding tree's keys from the two
+nodes' keys: `P_agg` is libp521's `roster` over the two 67-byte
+`funding_pubkey`s in libp521's lexicographic sort, and the two
+`pq_funding_key`s are in byte order, lesser first (FO1, FO2).
+`fundingKeys_comm` says the result does not depend on which node is `a`,
+for distinct keys.
+
+The nonce flow is the one the spec's README gives under "Nonces": two
+sessions for each commitment, one for each funding leaf, a verification
+nonce sent ahead and a signing nonce sent with the partial signature.
+
+| Theorem | What it says | Rule |
+|---|---|---|
+| `verificationState_message` | a verification nonce, libp521's `start` with no message and a seed from `NonceSeed`, is bound to no message | KY13 |
+| `signingState_message` | a signing nonce is bound to its message, so with libp521's `wrong_message` it gives no partial signature on another | KY13 |
+| `verification_pair_stable` | the public nonce pair for a commitment and a leaf is a function of the secret, the commitment number and the leaf, so a node sends the same pair after a reconnection. It holds by the definition of `verificationState` | KY13, MC8 |
+| `seeds_differ` | two sessions get different seeds, when the seed derivation separates them | KY12 with KY13 |
+| `signOnce_twice` | a session's state gives one partial signature: a second `attempt` for it gives none, whatever the message (libp521's `consumed`) | KY12 |
+| `runSign_once` | in any sequence of signing requests, the sessions for which a partial signature was made are pairwise distinct | KY12 |
+
+`signOnce_twice` and `runSign_once` are about a node that takes a session's
+state only from its store, where `attempt` leaves `none`. They follow from
+libp521's `attempt` and say nothing about a node that derives its
+verification nonce again, which KY13 recommends: such a node gets a fresh
+state that signs any message, and relies on MC8 (sending the same partial
+signature after a reconnection and not signing again), which is not
+modelled.
+| `combine_verifies` | a signature `combine` returns verifies under the aggregate key | FO1 |
+
+`NonceSeed`, the derivation of a verification nonce's seed, is a parameter
+(open point 3), and `NonceSeed.Separates` is the property KY12 needs of it,
+taken as a hypothesis. The flow is checked by these theorems over libp521's
+session functions and by the checks of `PqChain.Ecc.Tests`. It is not model
+checked. libp521's session functions are a single node's view; nothing here
+models two nodes exchanging nonces over the wire codecs.
+
+### Key derivation
+
+`HashToScalar` is the hash to a scalar of open point 3, a parameter:
+every definition and theorem holds for every value. The group forms
+(`tweak`, `derivePub`, `derivePriv`, `revocationPub`, `revocationPriv`,
+`commitPoint`) are BOLT 3's formulas over libp521's curve, and the forms
+ending in `J` compute the same over libp521's executable points, with a
+theorem tying each pair (`derivePubJ_eq` and the others).
+
+| Theorem | What it says |
+|---|---|
+| `derivePriv_spec` | the derived private key's point is the derived public key (KY1) |
+| `revocationPriv_spec`, `revocation_of_secret` | the revocation private key computed from the `revocation_basepoint` secret and the per-commitment secret is the private key of `revocation_pubkey` (KY1, KY2) |
+| `revocation_signs` | a signature by that private key verifies under the commitment's revocation key |
+| `keys_differ`, `htlcKeys_differ` | two x-only keys differ when their scalars are nonzero, differ, and are not negatives of each other; `htlcKeys_differ` is this for `local_htlcpubkey` and `remote_htlcpubkey`, with the two derived HTLC private scalars |
+| `revocation_ne_delayed` | `revocation_pubkey` and `local_delayedpubkey` differ under the same kind of condition |
+| `commitKeys_fixed` | the fixed SHRINCS keys and `remotepubkey` of a commitment do not depend on the commitment (KY3) |
+| `commitKeys_revocation` | the revocation key of `commitKeys` is the x-only key of the revocation private key from both secrets |
+| `generate_derive` | BOLT 3's `generate_from_seed` from a prefix's secret gives the secret of any index with that prefix, which is what lets a node store one secret per prefix |
+
+The conditions of `htlcKeys_differ` and `revocation_ne_delayed` are
+hypotheses about scalars, which the derivation makes hold except with
+negligible probability. That probability is not modelled.
+
+`commitKeys` builds a commitment's `CommitKeys` from the two nodes'
+basepoints, the owner's per-commitment point and `per_commitment_hash`,
+and the two SHRINCS HTLC keys, which stay inputs because SHRINCS key
+generation (KY8 to KY10) is not modelled.
+
+### The checks with real signatures
+
+`PqChain/Ecc/Tests.lean` runs libp521's functions on fixed secrets, under
+the rule of `PqChain.Tx.Tests` with `Ecc.verify` for P-521 and the toy
+SHRINCS verifier. The secrets are small fixed numbers. The hash to a scalar
+and the nonce seed derivation are given test instances built from SHA-256,
+which are choices for the checks and not proposals for the spec.
+
+- `secretOf` gives the five `generate_from_seed` vectors of BOLT 3,
+  appendix D, read at commit `191462825ae341f0a27098765c075f01ca9bc6c2` of
+  lightning/bolts.
+- Each key of the commitment from `commitKeys` is the x-only key of the
+  private key the derivation gives, and the two HTLC keys differ.
+- The commitment spends the funding output through `funding_ecc` with a
+  MuSig2 signature: node A's verification nonce, derived and bound to no
+  message, and node B's signing nonce, bound to the message, each give one
+  partial signature through `attempt`, and `combine` joins them. The
+  closing transaction spends it through `funding_hybrid` with a MuSig2
+  signature and two toy SHRINCS signatures.
+- The revocation spend of `to_local` is signed with the revocation private
+  key computed from node B's `revocation_basepoint` secret and node A's
+  per-commitment secret.
+- The PTLC-claim transaction carries the owner's pre-signature completed
+  with the payment scalar, under hash type `0x83`, and the scalar extracted
+  from that pre-signature and the witness is the payment scalar.
+- Each refusal takes an accepted witness and changes one item, and the
+  unchanged witness is checked to be accepted first. A toy signature, a
+  MuSig2 signature on another message and a signature by one funding key
+  alone are refused for the funding spend. A revocation signature by the
+  `revocation_basepoint` secret alone, or by the per-commitment scalar
+  alone, is refused. For the claim, the completion rebuilt from the
+  pre-signature is accepted, and the pre-signature not completed, in a
+  signature's form and length, is refused. A signing nonce bound to one
+  message gives a partial signature on it and none on another, while a
+  verification nonce gives one on either.
+
+The transaction builders run the rule's signature checks while they build,
+so a builder given a bad signature returns nothing. That is why the
+refusals change a built witness rather than build with bad material.
+
+### Axioms of this layer
+
+`PqChain/Ecc/Axioms.lean` fixes the axioms of 39 theorems and definitions
+of this layer. Each list is a subset of Lean's three, and for the four
+theorems of `PqChain.Ecc.Ptlc` the one `bv_decide` certificate from
+btclean's CompactSize codec as well. libp521 adds no axiom to any of them.
+`seeds_differ` depends on none.
+
+### What this layer does not do
+
+- **Unforgeability and knowledge.** As in the layers above, no theorem
+  assumes that a signature cannot be forged or a discrete logarithm found.
+  The theorems are about what the functions compute.
+- **SHRINCS.** Its verifier is still a parameter, and the checks use the
+  toy one. KY4 to KY11, the SHRINCS keys' generation and counters, are not
+  modelled. `commitKeys` takes the HTLC keys as inputs.
+- **The hash to a scalar and the nonce seed.** Both are parameters (open
+  point 3). The checks fix test instances only to run.
+- **Two nodes exchanging nonces.** The nonce flow is stated over one node's
+  session functions. No model sends nonces or partial signatures over the
+  wire codecs, and the flow is not model checked.
+- **libp521's reductions.** libp521's `lean-vcv` package reduces properties
+  of its constructions to assumptions; composing those with this package is
+  separate work and is not done here.
+- **The state machine.** `PqChain.Flow` still runs on the toy channel. Its
+  theorems hold for any rule, so they hold for one built from
+  `Ecc.schemes`, but no run of it uses real signatures.

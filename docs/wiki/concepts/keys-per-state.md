@@ -1,8 +1,8 @@
 ---
 title: Keys, their derivation and what is exchanged
 type: concept
-updated: 2026-12-13
-sources: [docs/spec/02-funding-and-messages.md, docs/spec/README.md, docs/design.md, pqsig/pqsig.go]
+updated: 2026-12-14
+sources: [docs/formal/chain/README.md, docs/spec/02-funding-and-messages.md, docs/spec/README.md, docs/design.md, pqsig/pqsig.go]
 ---
 
 # Keys, their derivation and what is exchanged
@@ -16,7 +16,11 @@ output or generated new for one commitment. This page says which key is
 which, what each is derived from, and which message carries it. The rules are
 KY1 to KY13 and the message requirements MO, MF, MR, MC and MV of [document
 2 of the spec](../../spec/02-funding-and-messages.md). Most of them are marked
-provisional there, and none of the derivation has a formal model.
+provisional there. The P-521 derivations of KY1 to KY3 and the shachain are
+modelled in Lean, with the hash to a scalar as a parameter, and so is the
+nonce flow of KY12 and KY13 for one node ([P-521 in the Lean
+package](../implementation/p521-lean.md)). The SHRINCS keys' generation is
+not.
 
 ## The keys of one node
 

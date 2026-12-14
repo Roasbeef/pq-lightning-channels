@@ -56,14 +56,15 @@ stage one has had none.
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
-| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | five layers, `PqChain.Wire`, `Script`, `Tx`, `Props` and `Flow`: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network; `make chain`, not in `make check` |
+| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | six layers, `PqChain.Wire`, `Script`, `Tx`, `Props`, `Flow` and, since 2026-12-14 on the branch `lean-p521-musig-keys`, `Ecc`, which takes P-521 verification, the adaptor scheme with its laws proved, MuSig2 key aggregation and nonces, and the P-521 key derivations from libp521: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network; `make chain`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
 Not in the tree: any transaction, script, link or wallet code in Go;
 forwarding (P9); data loss recovery; a rule for the end of the tree. In Lean:
-the message flows over the wire codecs, key derivation, MuSig2, a model of the
-chain or of what a party knows, and the adaptor scheme. The full list is in
+the message flows over the wire codecs, the SHRINCS key derivations (KY4 to
+KY11), two nodes exchanging MuSig2 nonces, and a model of the chain or of what
+a party knows. The full list is in
 [formal/README.md](formal/README.md#what-is-not-covered).
 
 ## What was verified, and how
@@ -163,7 +164,10 @@ that date and have since changed, as the subsection above records.
   scheme, SHRINCS, `chanfsm`, the driver, `chansig` or `pqsig`, and P2
   between nodes, P6 to P9 are not stated in Lean.
 - The MuSig2 nonce flow on the [chansig page](wiki/implementation/chansig.md) is
-  argued from lnd's code and the spec's rules. It was not model checked.
+  argued from lnd's code and the spec's rules. It was not model checked. The
+  Lean package states the flow of KY12 and KY13 for one node over libp521's
+  session functions (`PqChain.Ecc.MuSig`); that is theorems over one node's
+  functions, not a model check of two nodes.
 - One independent review of stage two has been done (see the log). It found no
   defect under the driver contract and one gap in the contract, issue 23. No
   independent review of stage one has been done.

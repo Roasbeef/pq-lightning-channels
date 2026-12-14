@@ -1,8 +1,8 @@
 ---
 title: PTLCs
 type: concept
-updated: 2026-12-12
-sources: [docs/spec/04-ptlcs.md, docs/spec/appendix-sizes.md, docs/design.md, docs/spec/01-turn-protocol.md]
+updated: 2026-12-14
+sources: [docs/formal/chain/README.md, docs/spec/04-ptlcs.md, docs/spec/appendix-sizes.md, docs/design.md, docs/spec/01-turn-protocol.md]
 ---
 
 # PTLCs
@@ -11,10 +11,12 @@ A PTLC is an HTLC whose lock is a point and not a hash. The channel may carry
 them beside HTLCs, by the owner's rulings of 2026-12-12 recorded on the
 [owner's direction](../sources/owner-direction.md) page. The
 [PTLC document of the spec](../../spec/04-ptlcs.md) is the normative text, and
-the [design draft](../../design.md) has the reasoning. Nothing here is built:
-the repository has no script or transaction code. The adaptor signature on
-P-521 is in libp521 (its pull request 2, merged) as a draft with no security
-proof, and this repository does not use it yet.
+the [design draft](../../design.md) has the reasoning. No Go code builds a
+script or transaction; the trees and transactions are stated in the Lean
+package. The adaptor signature on P-521 is in libp521 (its pull request 2,
+merged) as a draft with no security proof. The Lean package uses libp521's
+construction and proves the laws the PTLC theorems need of it ([P-521 in the
+Lean package](../implementation/p521-lean.md)).
 
 ## The lock
 

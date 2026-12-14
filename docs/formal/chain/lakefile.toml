@@ -9,6 +9,16 @@ name = "btclean"
 git = "https://github.com/Roasbeef/btclean.git"
 rev = "79d6c2a6864491799cf9309040c455bb70215169"
 
+# libp521's Lean package: the P-521 Schnorr verifier that instantiates the
+# rule's P-521 verification, the adaptor scheme, and MuSig2 key aggregation.
+# It is pinned to a commit on libp521's main branch, and its lean-toolchain
+# and mathlib revision must equal this package's. See README.md, "libp521".
+[[require]]
+name = "libp521"
+git = "https://github.com/Roasbeef/libp521.git"
+rev = "b14f9b7194f038236ec570092e85e9f7ea1f81bc"
+subDir = "lean"
+
 [[lean_lib]]
 name = "PqChain"
 
