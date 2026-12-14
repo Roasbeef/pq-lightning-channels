@@ -53,14 +53,18 @@
 // Hazard: the completed signature reveals the owner's share. The combined
 // 132-byte signature is the sum of the two shares, so the peer, who knows its
 // own share, learns the owner's from it. The owner's verification nonce for a
-// height is fixed, so if the owner released the completed signatures of two
-// different messages at one height, the peer would hold two shares made with
-// one secret nonce and could compute the owner's funding key. A node may
-// therefore publish a completed signature only for the one commitment it
-// persisted at that height (rule KY12), and a share computed to check a
-// message that it rejects is discarded, never released. This package keeps no
-// state and cannot enforce that; the turn protocol's rules S2 and C7 mean an
-// honest node accepts and persists one commitment per height.
+// height is fixed, so every completed signature the owner releases at one
+// height for a different challenge gives the peer another share made with
+// the same secret nonce. The challenge changes with the message and also with
+// the peer's signing nonce, so a retransmission of the same commitment with a
+// fresh peer nonce is a second challenge. A MuSig2 nonce has two secret
+// scalars, so three such shares let the peer compute the owner's funding key.
+// A node may therefore complete and publish only the first peer partial
+// signature and nonce it persisted at that height (rule KY12), and a share
+// computed to check a signature that it rejects is discarded, never released.
+// This package keeps no state and cannot enforce that; the turn protocol's
+// rules S2 and C7 mean an honest node accepts and persists one commitment per
+// height.
 //
 // What the caller supplies. The two messages come from the caller, and this
 // package assumes they are the BIP 341 signature hashes of the commitment

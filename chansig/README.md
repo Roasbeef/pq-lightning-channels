@@ -130,12 +130,15 @@ the final signature. The owner's share is never returned.
 **Hazard: the completed signature reveals the owner's share.** The 132-byte
 combined signature is the sum of the two shares, and the peer knows its own,
 so it learns the owner's from the result. The owner's verification nonce for
-a height is fixed. If the owner released completed signatures for two
-different messages at one height, the peer would hold two shares made with
-one secret nonce and could compute the owner's funding key. So a node may
-publish a completed signature only for the one commitment it persisted at
-that height (rule KY12), and a share computed to check a message the node
-rejects is discarded, never released. `Verify` discards both shares;
+a height is fixed, so each completed signature the owner releases at one
+height for a different challenge gives the peer another share made with one
+secret nonce. The challenge changes with the message and also with the
+peer's signing nonce: the same commitment retransmitted with a fresh peer
+nonce is a second challenge. A MuSig2 nonce has two secret scalars, so three
+such shares let the peer compute the owner's funding key. So a node may
+complete and publish only the first peer partial signature and nonce it
+persisted at that height (rule KY12), and a share computed to check a
+signature the node rejects is discarded, never released. `Verify` discards both shares;
 `Complete` returns them inside the completed signatures. `Node` keeps no state
 and cannot enforce this. The turn protocol's rules S2 and C7 mean an honest
 node accepts and persists one commitment per height, and completing the same
