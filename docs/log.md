@@ -954,3 +954,37 @@ changed. `pqsig/README.md` and the source page for pull request 2707 now name
 the new commit. The benchmark tables in `pqsig/README.md` and the keygen cost
 on the cost-of-signing page were taken before the optimization pass and were
 not repeated, so they overstate the cost now.
+
+## [2026-12-14] change | SHRINCS in the Lean package: signer, sizes, closing leaves, vectors and a real run
+
+The row "SHRINCS itself" of `docs/formal/README.md` said no layer modelled
+SHRINCS. btclean pull request 64 adds a transcription of btcd's SHRINCS
+signer for its `Join` layouts and one-sided keys, with a proof that the
+reference's `shrincsVerify` accepts every signature it makes, and the
+signature sizes. `docs/formal/chain` now pins btclean at the head of that
+pull request, `79d6c2a6`, and adds `PqChain/Shrincs`:
+
+- `Schemes`: the base-layer rule with `shrincsVerify` as its SHRINCS check,
+  under a context string given as an argument; the run uses `pqsig`'s
+  placeholder. This is a choice of this package, recorded in the chain
+  README.
+- `Sizes`: 531 + ceil(d/8) + 16 d and 5,777 proved of the signer's
+  signatures, so `htlc_capacity_signed` states the bound of 70 HTLCs with no
+  size assumed. With closing leaves the commitment signature is 870 bytes at
+  depth 20 and the bound is still 70 (`htlc_capacity_closing`). Appendix A
+  is unchanged.
+- `Closing`: `pqsig`'s closing-leaf checks, with theorems that a closing
+  signature is never accepted as a commitment signature and the reverse.
+- `Vectors` and `gen/shrincs`: 43 signatures from 10 keys made by btcd's Go,
+  which `lake exe pqchain-shrincs` reproduces byte for byte.
+- `Run`: the channel's transactions with real SHRINCS signatures, 27 checks.
+
+The last run of `lake exe pqchain-shrincs` printed 43 vectors with 0
+failures and 27 channel checks with 0 failures, in 89 seconds of wall time.
+`make chain` now runs it and fails on stale vectors; `make chain-vectors`
+rewrites them. P-521 is still a toy scheme, the other layers still take
+signature verification as a parameter, and nothing here says anything about
+the security of SHRINCS or of joined layouts. `docs/formal/README.md`,
+`docs/formal/chain/README.md`, the closing-leaves, pqsig, overview and
+verification-layers pages are updated.
+

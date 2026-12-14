@@ -1,7 +1,7 @@
 ---
 title: Overview
 type: overview
-updated: 2026-12-12
+updated: 2026-12-14
 sources: [README.md, docs/design.md, docs/next.md, docs/spec/README.md, docs/formal/README.md, docs/formal/lean/README.md, docs/formal/chain/README.md]
 ---
 
@@ -41,7 +41,7 @@ covers all four and the order of work across them.
 | Commitment signature | [chansig](implementation/chansig.md) | still the three modes of the earlier design, ECC (stand-in), PQC, Hybrid, which the design no longer has; a MuSig2 ECC half exists but is not wired in |
 | P model | [pmodel](implementation/pmodel.md) | a monitor per property, a profile per mutant |
 | Lean models | [Lean README](../formal/lean/README.md) | machine-checked theorems about two models of the leaf-reuse rule and a hand-written model of one node's ledger, and a check of that model against 1738 recorded Go calls; not about the Go code, two nodes or security; `make lean`, not in `make check` |
-| Lean package on btclean | [chain README](../formal/chain/README.md) | machine-checked codecs of the channel's message fields and the size and capacity figures of `commitment_signed`; every output tree with a theorem for which spends a model of the base layer accepts; the transactions; what an accepted spend contains; and the channel's life as a state machine over them and the ledger model. No model of knowledge, forgery, the chain or the network, and nothing about security; `make chain`, not in `make check` |
+| Lean package on btclean | [chain README](../formal/chain/README.md) | machine-checked codecs of the channel's message fields and the size and capacity figures of `commitment_signed`; every output tree with a theorem for which spends a model of the base layer accepts; the transactions; what an accepted spend contains; and the channel's life as a state machine over them and the ledger model; SHRINCS signature sizes and closing-leaf checks over btclean's transcription of SHRINCS, with vectors from btcd and a run with real SHRINCS signatures. No model of knowledge, forgery, the chain or the network, and nothing about security; `make chain`, not in `make check` |
 | Simulation test, replay bridge | [verification layers](concepts/verification-layers.md) | done, in `make check` |
 
 ## Where to read next

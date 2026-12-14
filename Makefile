@@ -1,7 +1,7 @@
 # Gates for this repository. AGENTS.md says when to run which, and
 # docs/formal/README.md says what each one checks.
 
-.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain
+.PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain chain-vectors
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -54,8 +54,10 @@ lean-vectors:
 # Build the Lean package on btclean: the message codecs and their laws, the
 # commitment_signed size theorems, the output trees with their spend theorems,
 # the transactions, the witness-content properties, the channel's state
-# machine, the examples and the axiom audits. Fails if a proof uses sorry or
-# if an audited theorem's axioms change. Needs elan; the
+# machine, the examples and the axiom audits, then replays the SHRINCS vectors
+# and runs the channel with real SHRINCS signatures (lake exe pqchain-shrincs).
+# Fails if a proof uses sorry, if an audited theorem's axioms change, if the
+# vectors are stale or if a replayed check fails. Needs elan and Go; the
 # first run fetches btclean, mathlib and mathlib's build cache. See
 # docs/formal/chain/README.md. Not part of check.
 chain:
@@ -64,3 +66,15 @@ chain:
 		cat .lake/chain-build.log; test $$status -eq 0; }
 	@if grep -q "declaration uses .sorry." docs/formal/chain/.lake/chain-build.log; then \
 		echo "a proof in docs/formal/chain uses sorry"; exit 1; fi
+	go run ./docs/formal/chain/gen/shrincs > docs/formal/chain/.lake/shrincs.csv.new
+	@diff -q docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/vectors/shrincs.csv \
+		>/dev/null || (echo "docs/formal/chain/vectors/shrincs.csv is stale: run make chain-vectors" \
+		&& exit 1)
+	cd docs/formal/chain && lake exe pqchain-shrincs vectors/shrincs.csv
+
+# Rewrite the SHRINCS vectors from btcd's Go, at the btcd revision go.mod
+# pins. Run on purpose, when that pin or the generator changed, never to make
+# make chain pass. The file is replaced only if the generator succeeds.
+chain-vectors:
+	go run ./docs/formal/chain/gen/shrincs > docs/formal/chain/.lake/shrincs.csv.new
+	mv docs/formal/chain/.lake/shrincs.csv.new docs/formal/chain/vectors/shrincs.csv

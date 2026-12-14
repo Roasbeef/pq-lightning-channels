@@ -15,7 +15,9 @@ import PqChain.Wire.CommitmentSigned
   of a balanced tree of depth d is 531 + ceil(d/8) + 16 d bytes, so 854 for
   the commitment signature at depth 20 and 644 for an HTLC signature at depth
   7, and a stateless one is 5,777. The formula is the one the Go package
-  `pqsig` tests against signatures it makes; nothing here checks it. The
+  `pqsig` tests against signatures it makes, and `PqChain.Shrincs.Sizes`
+  proves it of the signatures btclean's model of btcd's signer makes and
+  restates `htlc_capacity` for them (`htlc_capacity_signed`). The
   general statements, `csLen_htlcs_general` and `csLen_sender_general`, hold
   for any two sizes.
 
