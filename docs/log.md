@@ -1151,3 +1151,16 @@ one SHA-256, GXMSS's signer randomness, the balanced tree only, and the
 definitions restated from btclean and the ledger. The run of `make vcvio`
 made for this change used an existing build directory and built 8262 jobs;
 a fresh build was not timed.
+
+## [2026-12-14] change | Reconcile pages after merging the wave-1 pull requests
+
+Pull requests 38, 40 to 49 were merged together. Each was written against
+main as it stood, so the merges combined their rows in `docs/formal/README.md`,
+`docs/formal/chain/README.md`, the overview, the index, the verification
+layers page and the spec's coverage tables. Three statements that one pull
+request made stale for another were corrected: the README's limits now say
+that `pqscript` and `pqtx` build the trees and transactions and that the ECC
+half is P-521 MuSig2; the PTLC page no longer says no Go code builds a
+script; and the comment of `PqChain/Ecc/Verify.lean` no longer says no layer
+models SHRINCS. The `make vectors-check` and `make vectors` rows, which
+pull request 43 had put in the layer table, are in the table of gates.

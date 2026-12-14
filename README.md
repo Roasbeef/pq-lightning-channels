@@ -239,13 +239,15 @@ What this does not give you:
   review of the state machine, simulation and signature packages found a gap
   in the driver contract, which the code now closes
   ([issue 23](https://github.com/Roasbeef/pq-lightning-channels/issues/23)).
-- No transactions, scripts, funding flow, link or wallet code in Go. The
-  scripts and transactions are stated in Lean against a model of the
-  base-layer proposal, and have not been built or run against any base-layer
+- No funding flow, link or wallet code in Go. The scripts and transactions
+  are stated in Lean against a model of the base-layer proposal, and the Go
+  packages `pqscript` and `pqtx` build them and are tested against vectors
+  the Lean package computes. Neither has been run against any base-layer
   implementation, since none exists.
-- The ECC half is secp256k1 Schnorr. The MuSig2 form of it is in
-  `chansig/musig.go` but is not wired into the signer or verifier, and its
-  nonce flow was argued from lnd's code, not model checked.
+- The ECC half is two MuSig2 partial signatures on P-521, through libp521's
+  draft, over messages that are stand-ins for the signature hashes. The
+  nonce flow is stated in Lean for one node (`PqChain.Ecc.MuSig`), and is
+  not model checked.
 - No forwarding (P9), no data loss recovery, no rule for the end of the
   tree, and `chanfsm` does not persist the `Failed` state. The spec has two
   reconnection gaps recorded as open points.

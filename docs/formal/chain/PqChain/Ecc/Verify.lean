@@ -12,7 +12,8 @@ import BtcLean.Script.Pq.SigSchemes
   `SigSchemes.verifyP521`, with no implementation. This module gives it
   one: libp521's executable verifier `P521.Spec.verify`, under libp521's
   SHAKE256 profile, read over btclean's byte lists. The SHRINCS half stays a
-  parameter, since no layer models SHRINCS.
+  parameter here; `PqChain.Shrincs` instantiates it with btclean's
+  transcription of SHRINCS.
 
   The libp521 package is a Lake dependency of this package, pinned to a
   commit of libp521's `main` branch in `lakefile.toml`. Its `lean-toolchain`
