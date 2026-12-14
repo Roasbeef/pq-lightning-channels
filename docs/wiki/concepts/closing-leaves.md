@@ -1,8 +1,8 @@
 ---
 title: Closing leaves near the root
 type: concept
-updated: 2026-12-13
-sources: [pqsig/closing.go, pqsig/closing_test.go, docs/spec/02-funding-and-messages.md, docs/spec/appendix-sizes.md, pqsig/README.md]
+updated: 2026-12-14
+sources: [pqsig/closing.go, pqsig/closing_test.go, docs/formal/chain/README.md, docs/spec/02-funding-and-messages.md, docs/spec/appendix-sizes.md, pqsig/README.md]
 ---
 
 # Closing leaves near the root
@@ -104,6 +104,22 @@ commitment signature when the key has at least as many closing leaves as its
 depth, since closing leaf d - 2 then sits where a balanced tree of depth d has
 a leaf. The two layouts give different public keys from one seed, so this
 needs a verifier that was told the wrong layout for the key it holds.
+
+The Lean package on btclean states the same checks as theorems, over
+btclean's transcription of the library's signer
+([SHRINCS in the chain README](../../formal/chain/README.md#shrincs)). Within
+the bounds `pqsig` enforces, commitment leaves of depth 1 to 30 and 1 to 64
+closing leaves, a stateful signature `VerifyClosing` accepts is refused by
+`VerifyWithClosing` at every height and the reverse
+(`verifyClosing_not_commitment`, `verifyCommitment_not_closing`), and every
+signature the key makes at a commitment or closing leaf passes its check.
+`wrong_layout_accepts` is the case above for d = 2 with two closing leaves.
+A Lean run of the channel signs its cooperative close with a closing leaf
+and checks both functions on the signature, and 43 signatures from 10 keys of
+the library, closing layout included, are reproduced byte for byte. With
+closing leaves a commitment signature is at depth d + 1, 870 bytes at d =
+20, and `commitment_signed` still carries at most 70 HTLCs
+(`htlc_capacity_closing`).
 
 The layout comes from the SHRINCS library's typed tree,
 `Join(Balanced(d), Unbalanced(c-1))`, added in a pull request against the

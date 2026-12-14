@@ -13,6 +13,10 @@ every accepted spend of each output
 contains](#the-channels-on-chain-properties), and `PqChain.Flow` is [the
 channel's life as a state machine](#the-channel-as-a-state-machine). The
 sections before the one on the output trees are about `PqChain.Wire`.
+[`PqChain.Shrincs`](#shrincs), since 2026-12-14, puts btclean's SHRINCS
+signer and verifier under the others: the sizes they take as arguments, the
+closing-leaf checks of `pqsig`, vectors from btcd's Go and a run of the
+channel with real SHRINCS signatures.
 
 For how this package sits beside the spec, the other Lean project, the TLA+
 and P models and the Go code, and for what none of them covers, start at
@@ -31,25 +35,30 @@ accepts exactly the encodings an encoder produces, and how many bytes they
 take. The theorems of the other layers are about which witnesses a model of
 the base-layer rule accepts, what those witnesses contain, and a state machine
 over the transactions. The base layer is a proposal with no BIP text. No
-theorem assumes or concludes that a signature cannot be forged, no signature
-scheme is implemented, and no key is checked to be a point.
+theorem assumes or concludes that a signature cannot be forged, and no key is
+checked to be a point. SHRINCS is transcribed (in btclean) and used in one
+run; P-521 is not implemented, and every other layer takes signature
+verification as a parameter.
 
 ## Building it
 
 `make chain` from the repository root runs `lake exe cache get` and then
 `lake build` in this directory, and fails if a proof uses `sorry` or if the
-axiom audit changes. It is not part of `make check`. By hand:
+axiom audit changes. It then checks that `vectors/shrincs.csv` is what
+`gen/shrincs` prints and runs `lake exe pqchain-shrincs` (see
+[SHRINCS](#shrincs)). It is not part of `make check`. By hand:
 
 ```sh
 cd docs/formal/chain
 lake exe cache get   # fetch mathlib's build cache; without it mathlib builds from source
 lake build
+lake exe pqchain-shrincs vectors/shrincs.csv
 ```
 
 | Pin | Value |
 |---|---|
 | Toolchain | `leanprover/lean4:v4.34.1`, btclean's |
-| btclean | `https://github.com/Roasbeef/btclean.git` at `bb31a2a2dfe7d7f73dbbe341cc937ac28e31d2cb`, the merge of the `merkleroot` command into `master` on 2026-12-12 |
+| btclean | `https://github.com/Roasbeef/btclean.git` at `79d6c2a6864491799cf9309040c455bb70215169`, the head of btclean pull request 64 (SHRINCS layouts), on `master` at `97e96c71` |
 | mathlib | `v4.34.1`, commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, through btclean |
 
 btclean's manifest also requires Perennial and Iris, so Lake clones them, but
@@ -67,7 +76,7 @@ seconds of wall time.
 
 ## Layout
 
-The package has five layers. `PqChain.Flow` was reserved for the message
+The package has five layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
 flows. It holds the channel's life as a state machine instead, and the
 message flows are still not modelled.
 
@@ -78,6 +87,7 @@ message flows are still not modelled.
 | `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Stated as functions, with acceptance theorems and sizes. See the section below. |
 | `PqChain.Props` | What every accepted spend of each output contains. | Stated. See [the channel's on-chain properties](#the-channels-on-chain-properties). |
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
+| `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd and a channel run with real SHRINCS signatures. | Stated, with size and closing-leaf theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
 
 | File | What it holds |
 |---|---|
@@ -152,10 +162,13 @@ result.
 A PTLC the receiver offered has entries of the same kind as an HTLC, so the
 HTLC theorems cover it and give the spec's 910 and 70.
 
-The SHRINCS sizes are inputs to these theorems, not results. 854 and 644 are
+The SHRINCS sizes are arguments of these theorems. 854 and 644 are
 531 + ceil(d/8) + 16 d at depths 20 and 7, the size the Go package `pqsig`
 tests against signatures it makes (`TestSignatureSize`, depths 1 to 12) and
-that a run on 2026-12-12 measured at depths 2, 7, 16, 17 and 20. Until
+that a run on 2026-12-12 measured at depths 2, 7, 16, 17 and 20. Since
+2026-12-14 `PqChain.Shrincs.Sizes` proves the formula of every signature
+btclean's model of btcd's signer makes, and `htlc_capacity_signed` restates
+`htlc_capacity` for signatures that signer made (see [SHRINCS](#shrincs)). Until
 2026-12-12 the theorems used 853 and 645, from the design draft's 533 + 16 d,
 and a pair of theorems carried 855 beside them; the spec now gives one figure
 and the pair is gone.
@@ -1099,3 +1112,133 @@ axiom.
 - **Millisatoshis, reserves and fee rates.** Amounts are whole satoshis,
   and there is no channel reserve, no `feerate_per_kw` and no fee
   negotiation.
+
+## SHRINCS
+
+Until 2026-12-14 no layer modelled SHRINCS: its verification was a parameter
+of the rule, its signature sizes were inputs to the size theorems, and the
+runs signed with a toy scheme that accepts anyone's signature. Since then
+btclean's transcription of the SHRINCS reference is under the layers above,
+in two places. btclean's `BtcLean/Crypto/Shrincs/Layout/` transcribes btcd's
+signer for the layouts btcd adds to the reference's two: `Join(l, r)`, and
+keys with one path disabled. That is scheme-level and lives in btclean.
+`PqChain/Shrincs` holds what is about this channel type.
+
+Nothing here is about the security of SHRINCS. A theorem says which
+signatures a function accepts and how long they are, not that no one else
+can make them.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `PqChain/Shrincs/Schemes.lean` | `shrincsSchemes`: the rule's verification parameters with btclean's `shrincsVerify` as the SHRINCS check, under a context string given as an argument. `shrincsItemSize`: such a rule meets the spend theorems' standing hypothesis that every accepted SHRINCS signature is at least 49 bytes. |
+| `PqChain/Shrincs/Closing.lean` | The closing-leaf layout of `pqsig/closing.go` (pull request 38), `pqsig`'s `checkLeaf`, `VerifyWithClosing` and `VerifyClosing`, and the facts the proposal rests on. |
+| `PqChain/Shrincs/Sizes.lean` | The SHRINCS sizes the size theorems take as arguments, proved of the signatures the signer makes. |
+| `PqChain/Shrincs/Vectors.lean` | The parser and the check of one row of `vectors/shrincs.csv`. |
+| `PqChain/Shrincs/Run.lean` | The channel's transactions built and checked with real SHRINCS signatures. |
+| `PqChain/Shrincs/Axioms.lean` | The axiom audit. |
+| `ShrincsMain.lean` | `lake exe pqchain-shrincs`: replays the vectors, then runs the channel. |
+| `gen/shrincs/main.go` | The generator of `vectors/shrincs.csv`, on the btcd module `go.mod` pins. |
+
+### The theorems
+
+| Theorem | Says | Hypotheses |
+|---|---|---|
+| btclean's `shrincsVerify_sign` | Every signature `LayoutKey.sign` returns verifies under the key's public key by the reference's `shrincsVerify`, on either path, for every valid layout and every mode | the key comes from `LayoutKey.generate` |
+| `shrincsStateful_eq`, `balanced_sig_length` | A stateful signature of a key whose layout is a balanced tree of depth d, 1 ≤ d ≤ 64, is `shrincsStateful d` = 531 + ceil(d/8) + 16 d bytes: 854 at depth 20, 644 at depth 7, 548 at depth 1 (`funding_sig_length`, `htlc_sig_length`, `fixed_sig_length`) | as above |
+| `stateless_sig_length` | A stateless signature is `shrincsStateless`, 5,777 bytes | none |
+| `closing_commitment_sig_length` | With closing leaves a commitment signature is at depth d + 1, so `shrincsStateful (d + 1)` bytes: 870 at d = 20 | d ≤ 30 |
+| `htlc_capacity_signed` | `htlc_capacity` for signatures made by a funding key of depth 20 and an HTLC key of depth 7: at most 70 HTLCs | the keys and signatures come from the signer |
+| `htlc_capacity_closing` | With closing leaves the commitment signature is 16 bytes longer, `commitment_signed` is 1,440 + 910 n bytes from n = 2 (`csLen_htlcs_closing`), and the bound is still 70 | as above |
+| `commitment_leafAt`, `closing_leafAt_chain`, `closing_leafAt_last` | In `closingLayout d c`, commitment leaf n is at depth d + 1 and index n; closing leaf i below the last at depth i + 2 and index 2^(i+1) + 1; the last, c - 1, at depth c and index 2^(c-1) | n < 2^d, i < c |
+| `closingLayout_valid` | btcd's constructors accept the layout | 1 ≤ c ≤ 64, d ≤ 30, the bounds `pqsig` enforces |
+| `checkLeaf_unique`, `closing_ne_commitment` | A signature passes `checkLeaf` for at most one leaf, and no closing leaf is at a commitment leaf's position | depths at most 64 |
+| `verifyClosing_not_commitment`, `verifyCommitment_not_closing` | A stateful signature `VerifyClosing` accepts for a closing leaf is refused by `VerifyWithClosing` for the same layout at every height, for any digest, and the reverse | none: both functions check `closingTree`'s bounds, 1 ≤ d ≤ 30 and 1 ≤ c ≤ 64, first (`bounds`) |
+| `checkLeaf_sign`, `commitment_sig_verifies`, `closing_sig_verifies` | The signatures a key with closing leaves makes at a commitment leaf or a closing leaf pass `VerifyWithClosing` or `VerifyClosing` | 1 ≤ d ≤ 30, 1 ≤ c ≤ 64, and the key comes from `GenerateKeyWithClosing`'s model, `closingKey` |
+| `wrong_layout_accepts` | A signature by closing leaf 0 of a key with d = 2 and two closing leaves passes `checkLeaf` for leaf 3 of a balanced tree of depth 2, the leaf of commitment 3 in a key without closing leaves. The bytes `checkLeaf` reads name different leaves in different layouts, so both nodes must agree on the layout | none |
+
+`verifyCommitment` and `verifyClosing` cover a stateful signature. On the
+stateless path a signature names no leaf, and `pqsig` accepts it in both
+functions when it allows one.
+
+### The vectors
+
+`gen/shrincs` drives btcd's Go, the `shrincs` package and `pqsig`, at the
+revisions `go.mod` pins, and prints 43 rows from 10 keys: balanced and
+unbalanced layouts, three joined layouts, the closing layout from
+`pqsig.GenerateKeyWithClosing`, a stateful-only key with the closing layout,
+a stateless-only key, and two stateful-only keys with deeper leaves (a join
+whose leaves go 13 deep, so that a leaf index takes two bytes, and a
+balanced tree of depth 11, past the 10 levels btcd computes without
+splitting the tree). They are signed at several counters, statelessly, and
+with a counter past the last leaf, where btcd falls back to the stateless
+path. Each
+row holds the seed, the layout's encoding, the mode, the public key, the
+message, the context, the counter and the signature. For every row
+`lake exe pqchain-shrincs` checks that `LayoutKey.generate` gives the same
+public key, that `LayoutKey.sign` gives the same signature byte for byte,
+that `shrincsVerify` accepts btcd's signature, and for a stateful row that it
+refuses the signature with its last byte changed. `make chain` fails if the
+generator's output differs from the file; `make chain-vectors` rewrites it.
+
+To see that the check can fail, copies of the file, at its first 35 rows,
+were replayed on 2026-12-14 with one byte of a signature, one byte of a
+public key and the layout changed in two rows, `join-closing/5` and `stateful-only/3`: the
+program reported 12 failures and exited with status 1.
+
+### The channel run
+
+`PqChain/Shrincs/Run.lean` builds the channel of `PqChain/Tx/Tests.lean`
+again, through its hybrid leaves, with every SHRINCS signature made by
+`LayoutKey.sign` from a key generated from a fixed seed, and checks each
+transaction with the rule whose SHRINCS verification is `shrincsSchemes` under
+`pqsig`'s context string. P-521 stays the toy scheme. The run checks:
+
+- the 19 intended spends of `Setup.allAccepted`, among them a cooperative
+  close signed at the funding keys' closing leaves, and a 20th, a close in
+  which the second funding key signs statelessly;
+- that the closing signature in the closing transaction passes
+  `verifyClosing` and fails `verifyCommitment` at every height, and that the
+  commitment signature in the commitment transaction does the reverse;
+- that a hand-made spend of the funding output is accepted, and refused when
+  the first funding key's signature is made with another key's secrets or
+  has one byte changed.
+
+The run's keys are small, because generating a key computes its whole tree:
+commitment leaves of depth 2 with two closing leaves for the funding keys,
+depth 2 for the HTLC keys and depth 1 for the others. The verifier does not
+see the layout, and `PqChain.Shrincs.Sizes` gives the sizes at the spec's
+depths. The funding keys have both paths; the others are stateful-only,
+which skips the SLH-DSA root. The signing oracle sees a key and a message,
+not a state counter, so each key signs at one fixed leaf and reuses it
+across transactions. That breaks the one-time use the stateful path needs,
+and the run does not check it.
+
+`lake exe pqchain-shrincs vectors/shrincs.csv` on 2026-12-14, on arm64 macOS,
+printed `43 vectors from btcd, 0 failures, 70685 ms` and
+`27 channel checks with real SHRINCS signatures, 0 failures, 10879 ms`, in
+89 seconds of wall time with a peak resident size of 53 MB.
+
+### Choices
+
+| Point | Choice |
+|---|---|
+| The SHRINCS context string of a signature in a script | The base layer does not say. `shrincsSchemes` takes it as an argument, and the run uses `pqsig`'s, `pq-lightning-channels/commitment_signed/v0`, which `pqsig` marks a placeholder |
+| The closing leaves | `pqsig`'s proposal (pull request 38), not the spec: rule LF3 still takes the closing leaves from the top of a balanced tree. The theorems are about the proposal |
+
+### What is not done
+
+- The spend theorems, the properties and the state machine still take
+  signature verification as a parameter, and their toy channels still sign
+  with toy schemes. Only the run of this section uses real SHRINCS.
+- P-521 is not implemented.
+- The leaf discipline of rule LF1 is about the ledger and is modelled in
+  `../lean`; nothing ties it to the signer here.
+- The Go package `pqsig` calls btcd's SHRINCS, which is an unmerged pull
+  request (btcd 2707); the vectors are pinned to the revision `go.mod` names.
+
+### Axioms of this layer
+
+`PqChain/Shrincs/Axioms.lean` prints the axioms of every theorem in the
+table above and of `Run.active`, and fails the build if a list changes.
