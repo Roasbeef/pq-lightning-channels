@@ -1,7 +1,7 @@
 ---
 title: Signature modes
 type: concept
-updated: 2026-12-12
+updated: 2026-12-14
 sources: [docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, chansig/README.md, pqsig/README.md]
 ---
 
@@ -28,36 +28,17 @@ and "When ECC leaves are disabled", and in section 9 of
 [spec document 3](../../spec/03-transactions-and-scripts.md). How the two nodes agree on the moment is
 [open](../open-questions.md).
 
-## What the code still does
+## What the code does
 
-The Go package `chansig` was not changed and still implements the three modes
-of 2026-12-07 behind one `Signer` and `Verifier`, with the mode named by one
-byte (1 ECC, 2 PQC, 3 Hybrid). Its PQC mode, a SHRINCS signature alone,
-matches no leaf of the design now. Its Hybrid mode carries one ECC signature
-and one SHRINCS signature, each standing alone, where the ECC-enabled state
-needs two MuSig2 partial signatures, one for each funding leaf, and a SHRINCS
-signature. What it shows that still applies:
-
-- The mode is not part of the signed message, so a half verifies in every mode
-  that has it, and leaf *n* signs the same message in PQC and Hybrid mode. The
-  design keeps this for its two states: the hybrid-leaf signatures are the same
-  in both.
-- Downgrade protection lies in the verifier's configured mode: a Hybrid
-  verifier requires both halves.
-- Signatures are deterministic today, so a retransmission is byte for byte the
-  original (rule C4).
-
-Two parts were stand-ins already. The ECC half is a secp256k1 BIP 340 Schnorr
-signature where the design has P-521, and it is a single-signer signature where
-the design has a MuSig2 partial signature. The MuSig2 form of the half is built
-in `chansig/musig.go` (two-party key aggregation, a verification nonce per
-height, a partial signature with its signing nonce, completion at broadcast),
-for one session, but it is not wired into `Signer` or `Verifier`: wiring it
-needs a nonce exchange, a place in the ledger for the nonces and a
-retransmission rule, and is waiting on the rulings on issue 8
-([chansig](../implementation/chansig.md)). Swapping the curve changes
-`chansig/ecc.go` and `chansig/musig.go`. One consequence of wiring it in: the
-ECC half would no longer be deterministic, so the third point above would hold
-for it only by resending the stored bytes. The encoding, sizes and costs are in
+Until 2026-12-14 the Go package `chansig` implemented the three modes of
+2026-12-07, with the mode named by one byte and a secp256k1 stand-in for the
+ECC half. It now has no modes. For the receiver's commitment it makes the
+spec's three signatures: a P-521 MuSig2 partial signature with its nonce for
+each of the two funding leaves, and a SHRINCS signature of leaf *n* over the
+`funding_hybrid` message, and a verifier requires all three. That is the
+ECC-enabled state; the code has no way to leave out the `funding_ecc`
+signature, so the disabled state is not implemented. Signing is
+deterministic, including the MuSig2 signing nonce, so a retransmission is byte
+for byte the original (rules C4 and MC8). The encoding, sizes and costs are in
 [`chansig/README.md`](../../../chansig/README.md), summarized on the
 [chansig page](../implementation/chansig.md).

@@ -1,78 +1,63 @@
 ---
 title: The chansig package
 type: implementation
-updated: 2026-12-12
-sources: [chansig/README.md, chansig/chansig.go, chansig/ecc.go, chansig/musig.go, chansig/pqc.go, chansig/hybrid.go]
+updated: 2026-12-14
+sources: [chansig/README.md, chansig/chansig.go, chansig/musig.go, chansig/encoding.go, chansig/chansig_test.go, docs/spec/02-funding-and-messages.md, docs/spec/03-transactions-and-scripts.md]
 ---
 
 # The chansig package
 
-`chansig` is the commitment signature in three modes behind one abstraction
-([signature modes](../concepts/signature-modes.md)). `NewSigner(mode, keys)`
-signs the peer's commitment number over the caller's 32-byte digest;
-`NewVerifier(mode, keys)` is the object [`chanfsm`](chanfsm.md) calls through
-its `Verifier` interface. The package imports neither `chanfsm` nor `ledger`.
+`chansig` makes and checks the three signatures `commitment_signed` carries
+for the funding output, as the [spec](../../spec/03-transactions-and-scripts.md)
+describes them: a MuSig2 partial signature with the signer's nonce for the
+ECC leaf `funding_ecc`, the same for the hybrid leaf `funding_hybrid`, and a
+SHRINCS signature of the signer's `pq_funding_key` with leaf *n* over the
+`funding_hybrid` message. The two partial signatures are 200 bytes each (66
+and a 134-byte nonce). Both leaves hold `P_agg`, the untweaked MuSig2
+aggregate of the two nodes' P-521 funding keys, sorted. It replaced, on
+2026-12-14, the earlier package of three signature modes with a secp256k1
+stand-in for the ECC half ([signature modes](../concepts/signature-modes.md)).
 
-The three modes come from the three-leaf funding tree of 2026-12-07. The
-owner's rulings of 2026-12-11 removed that tree and the modes with it: the
-design now has two funding leaves and two states of one channel, and no leaf a
-SHRINCS signature spends alone. The package was not changed. Its PQC mode
-matches no leaf of the design, and its Hybrid mode has one ECC signature where
-the design needs a MuSig2 partial signature for each of the two funding
-leaves.
+The P-521 arithmetic is libp521's (`github.com/roasbeef/libp521`, pinned at
+commit b14f9b7), and the SHRINCS half is [`pqsig`](pqsig.md). `New` takes the
+node's own funding key, nonce seed and `pq_funding_key` and the peer's public
+keys, and checks every key. A `Node` gives `AggregateKey`, its own
+`VerificationNonces(h)`, `Sign(h, msgs, peerNonces)`, `Verify` and `Complete`.
+The caller supplies two messages, one per leaf, which stand in for the BIP 341
+signature hashes; [`chanfsm`](chanfsm.md) derives them from the ledger's
+digest. A flat encoding of the three parts, which `ParseSignature` checks
+strictly, crosses the state machine's seam; on the wire they are three TLV
+records.
 
-Each half signs a tagged hash of the half's number, the height and the digest,
-with a placeholder tag until the spec fixes one. The mode is not signed, so a
-half stands alone. A hybrid signature is the ECC half and the PQC half, each
-with a two-byte length, and a truncated or padded one is rejected before either
-half is checked. The ECC half derives its nonce deterministically (RFC 6979),
-so every signature is a pure function of key, height and digest, as rule C4
-requires; the cost is losing the protection BIP 340's auxiliary randomness
-gives against fault and side-channel attacks.
+**Nonces.** The owner's verification nonce for commitment *k* and a leaf is
+derived from a secret seed, *k* and the leaf (rule KY13), so it is the same
+after a restart. The signer's signing nonce is derived from its secret key,
+the seed, *k*, the leaf, the message and the owner's nonce, the pattern of
+BIP 327's deterministic signing for the last signer to contribute a nonce, so
+`Sign` is deterministic and a retransmission re-signs to the same bytes. This
+departs from KY13's "MUST NOT be derived that way" and MC2's "fresh signing
+nonce"; the package README argues why the reason behind them does not apply,
+and it is not ruled on ([open questions](../open-questions.md)).
 
-Stand-ins: the ECC half in `Signer` and `Verifier` is single-signer Schnorr on
-secp256k1 where the design has a P-521 MuSig2 partial signature; P-521 is not
-built. Each rejecting check was removed in turn and a test failed, with one
-exception the README records.
+**Checking, and the hazard.** libp521 has no check of one partial signature.
+The owner checks the peer's by making its own share with its verification
+nonce and combining the two, which checks both shares and the final
+signature. The completed 132-byte signature reveals the owner's share to the
+peer, so a node may release it only for the one commitment it persisted at
+that height (rule KY12); `Verify` discards the shares. The package keeps no
+state and cannot enforce this.
 
-**The MuSig2 half.** `musig.go` builds the two-party MuSig2 form of the ECC half
-on secp256k1, the way lnd makes it for simple taproot channels, with the btcec
-`musig2` package doing the arithmetic. `NewMuSig2` takes the node's funding
-scalar, the peer's funding key, a per-channel nonce seed and an optional script
-root. The owner of commitment *h* has a verification nonce for *h*, derived from
-the seed and *h* so that no secret nonce is stored (`VerificationNonce`); the
-peer signs with a fresh signing nonce and sends it with the partial signature, 98
-bytes (`SignRemote`); the owner checks it on receipt (`VerifyRemote`) and
-completes it with its own partial signature only to broadcast (`Complete`). Its
-tests pass, and each rejecting check was removed in turn with a test failing.
-It is not wired into `Signer` or `Verifier`, and no benchmark was run for it.
+**Cost and tests.** One run of the package's benchmarks on an Apple M4 Max
+gave about 6 ms to sign and 12 ms to verify, at a depth-4 tree; the numbers
+and the command are in the README. The tests cover the round trip, the
+completed signatures under `P_agg`, determinism, tampering with each part,
+binding to height and leaf messages, hostile nonces, the parser's rejections,
+the stateless opt-in and every construction error, at 98.3% of statements.
+Each rejecting check named in the README was removed in turn and a test
+failed. [Cost of signing](../concepts/cost-of-signing.md) has the SHRINCS side.
 
-**Nonce flow, as proposed.** The design note behind this section was written
-from lnd's code and this repository's spec; what it says about the turn protocol
-is argued from the rules, and nothing here was run against the TLA+ or P model.
-The proposal is that a node's verification nonce for commitment *k* travels in
-the message by which it accepts commitment *k* - 1: `channel_ready` for *k* = 1,
-and otherwise the `revoke_and_ack` that revokes *k* - 2, so each
-`revoke_and_ack` carries the nonce for height *h* + 2. `channel_reestablish`
-carries the nonce for `next_commitment_number`, so nothing a node receives
-needs persisting. A retransmitted `commitment_signed` resends the stored bytes
-and never signs again, unlike lnd, which signs afresh on reconnection; that keeps
-rule C4 and property P5 true of the ECC half. It also means the signature must
-be made before the write of rule S2 and stored in it, which changes
-`chanfsm.Seal` and the ledger's in-flight record. The owner must keep exactly one
-partial signature per height and complete only with that one, since completing
-two different signatures with one secret nonce can leak its key; the turn
-protocol's rules S2, C6 and E3 to E4 already give this for an honest peer, and
-the spec would state it.
-
-**Open points** (issue [#8](https://github.com/Roasbeef/pq-lightning-channels/issues/8)):
-which funding-tree leaf one partial signature serves, which the
-[spec](../../spec/02-funding-and-messages.md) now answers with one partial signature for
-each of the two leaves, since the aggregate key is in both and a signature for
-one is not valid in the other; whether the aggregate key is tweaked by a script root or left
-untweaked inside a script leaf; where the outgoing signature bytes are
-persisted; whether the next nonce rides in `revoke_and_ack` or
-`commitment_signed`; how the nonce seed is derived; whether a store that refuses
-a second completion at a height is worth durable state; and MuSig2 on P-521,
-which is unspecified. Costs per mode are on the [cost of signing](../concepts/cost-of-signing.md)
-page, and the README is [here](../../../chansig/README.md).
+**Open points:** the messages are stand-ins; the nonce exchange is in the
+spec's `channel_ready`, `revoke_and_ack` and `channel_reestablish` but not in
+the state machine's messages; the nonce tags are placeholders; `Sign` knows no
+reserve of leaves (rule LF3); and MuSig2 on P-521 is libp521's draft. The
+README is [here](../../../chansig/README.md).

@@ -1,7 +1,7 @@
 ---
 title: "Source: owner direction of 2026-12-07 and rulings of 2026-12-11"
 type: source
-updated: 2026-12-12
+updated: 2026-12-14
 sources: [docs/raw/2026-12-07-owner-direction.md, docs/raw/2026-12-11-owner-rulings.md, docs/next.md, docs/stack-handoff.md, docs/design.md, docs/spec/README.md]
 ---
 
@@ -39,8 +39,8 @@ last usable leaf a channel may splice or sign statelessly; and a node that
 lost its counter signs statelessly at its own cost. The
 [funding tree](../concepts/funding-tree.md) and
 [signature modes](../concepts/signature-modes.md) pages state the result. The
-Go code has not followed: `chansig` still has three modes and `pqsig` has no
-reserve.
+Go code followed in part: `chansig` moved to the two-leaf tree on 2026-12-14,
+and `pqsig` has no reserve.
 
 ## Rulings of 2026-12-12
 

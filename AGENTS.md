@@ -27,7 +27,8 @@ scripts/           doc_check.sh, the documentation check that make check runs.
 ledger/            Package ledger: the value model of one node's protocol state.
 chanfsm/           Package chanfsm: the state machine over the ledger.
 pqsig/             Package pqsig: the SHRINCS half of commitment_signed.
-chansig/           Package chansig: the commitment signature in three modes.
+chansig/           Package chansig: the funding-output signatures of
+                   commitment_signed, on P-521 MuSig2 and SHRINCS.
 tla/               The PlusCal/TLA+ model of the turn protocol, its TLC
                    configurations and tla/check.sh.
 pmodel/            The P model of the turn protocol, its check.sh and traces.
