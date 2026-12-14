@@ -26,12 +26,12 @@ import PqChain.Tx.Channel
   |---|---|---|
   | `toLocal_confirms_after_delay` | A confirmed spend of a `to_local` coin without the revocation key's signature is at least `to_self_delay` blocks above the coin | the block connects under the soft fork, binding, `Active`, a delay below `2 ^ 16`, CSV active |
   | `secondLevel_confirms_after_delay` | The same for a second-level output | the same |
-  | `revocation_first` | If the revocation spend is broadcast at `t` and miners include it within `d` blocks, with `t + d` below the coin's height plus `to_self_delay`, then the coin is spent by a spend carrying the revocation key's signature, at a height at most `t + d`, and by no other spend, so the owner's delayed sweep never confirms on that chain | a valid chain under the soft fork, `Fresh`, `IncludedWithin`, `ToLocalAt`, binding, `Active`, CSV active |
+  | `revocation_first` | If the revocation spend is broadcast at `t` and miners include it within `d` blocks, with `t + d` below the coin's height plus `to_self_delay`, then the coin is spent by a spend carrying the revocation key's signature, at a height at most `t + d`, and by no other spend, so the owner's delayed sweep never confirms on that chain | a valid chain under the soft fork, `Fresh`, `IncludedWithin`, `ToLocalAt`, binding, `Active`, a delay below `2 ^ 16`, CSV active from the coin's height |
   | `receivedHtlc_timeout_after_expiry` | A confirmed spend of a received HTLC coin carrying neither the owner's HTLC signature nor the revocation key's is in a block above `cltv_expiry` | the block connects under the soft fork, binding, `Active`, a height `cltv_expiry` |
   | `receivedPtlc_timeout_after_expiry` | The same for a received PTLC | the same |
   | `htlcTimeoutTx_after_expiry` | A confirmed HTLC-timeout or PTLC-timeout transaction (HT4) is in a block above `cltv_expiry` | the block connects, the builder returned the transaction, a nonzero height `cltv_expiry` |
   | `htlcSuccessTx_final` | An HTLC-success or PTLC-success transaction meets the finality rule at every height and time: its lock time is 0 | the builder returned the transaction |
-  | `funding_spent_once` | No transaction other than the one the run published spends the funding output on the chain | a valid chain, `Fresh` |
+  | `funding_spent_once` | If the transaction the run published to spend the funding output is on the chain, no other transaction of the chain spends it | a valid chain, `Fresh`, the run's transaction on the chain |
 
   ## The named hypotheses
 

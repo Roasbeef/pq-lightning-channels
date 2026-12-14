@@ -39,8 +39,8 @@ import PqChain.Flow.Tests
     and so a valid chain (`checkValidChain`);
   * **the delay.** The owner's delayed sweep of the revoked commitment's
     `to_local`, made by the same machine, is refused by BIP68
-    (`"bad-txns-nonfinal (BIP68)"`) in every block up to 143 blocks after
-    the commitment's, and connects 144 blocks after it, `to_self_delay`;
+    (`"bad-txns-nonfinal (BIP68)"`) in a block 1 and 143 blocks after the
+    commitment's, and connects 144 blocks after it, `to_self_delay`;
   * **the conflict.** A second commitment that spends the funding output,
     the opener's current one, is refused (`"inputs"`) in the block after
     the revoked commitment;

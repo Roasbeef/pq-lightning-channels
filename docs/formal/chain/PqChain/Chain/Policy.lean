@@ -99,7 +99,7 @@ instance (tx : Tx) : Decidable (TrucAlone tx) := by
 def spendsOutputOf (parent : Tx) (input : TxIn) : Bool := input.prevout.txid == parent.txid
 
 /-- **A parent and its child, relayed as one version 3 package** (BIP 431,
-rules 2 to 6), with a minimum fee rate in satoshis per virtual byte.
+rules 3 to 6, with rules 1 and 2 in the shape: both are version 3), with a minimum fee rate in satoshis per virtual byte.
 `confirmed` says which outpoints are in the chain already: every input of
 the parent, and every input of the child that is not the parent's, must be
 confirmed, so that each transaction has the other as its only unconfirmed
@@ -163,13 +163,13 @@ theorem shrincsStateless_vbytes : shrincsStateless / 4 = 1444 ∧
     trucChildMaxVsize < shrincsStateless / 4 := by
   decide
 
-/-- **No version 3 child can carry a stateless SHRINCS signature** (rule
-FC4, open point 14). By the method of appendix A, a transaction with an
+/-- **By the method of appendix A, no version 3 child can carry a stateless
+SHRINCS signature** (rule FC4, open point 14). By that method, a transaction with an
 input whose witness is at least a stateless SHRINCS signature, 5,777
 bytes, is over 1,000 virtual bytes, whatever its other inputs and
-outputs. So no wallet input signed that way can be in the fee-paying child
-of a version 3 commitment, and a node that can sign only statelessly
-cannot bump its commitment by a child. -/
+outputs. The statement is about the method's estimate, `txVsize`, and not
+about `vsize` of a built transaction, which `TrucPackage` reads; the
+`#guard`s below check the built stateless child, at 1,653 virtual bytes. -/
 theorem stateless_input_over_child_limit (witnesses outputs : List Nat)
     (h : ∃ w ∈ witnesses, shrincsStateless ≤ w) :
     trucChildMaxVsize < txVsize witnesses outputs := by
@@ -189,11 +189,6 @@ open PqChain.Tx.Tests
 /-- Every outpoint taken as confirmed: the wallet coins and the funding
 output are in the chain. -/
 def allConfirmed : OutPoint → Bool := fun _ => true
-
-/-- The commitment transaction with the toy channel's five entries, and the
-outputs it spends. -/
-def commitment (s : Setup) : Option (Tx × List TxOut) :=
-  (s.commitTx Setup.entries).map fun t => (t, [s.fundingOutput])
 
 /-- The commitment and its fee-paying child as a version 3 package, at a
 minimum rate of 1 satoshi per virtual byte. -/
@@ -234,9 +229,8 @@ def alone (r : Option Tx) : Bool := match r with
 
 -- The base-layer rule accepts all three children (`Setup.allAccepted`
 -- checks them), and only the first two make a version 3 package with the
--- commitment. The commitment pays no fee here beyond its trimmed entry, so
--- the child pays for both, which at 1 satoshi per virtual byte the toy
--- child's 59,000 satoshis of fee covers.
+-- commitment. The commitment pays no fee here beyond its trimmed entry, and
+-- at 1 satoshi per virtual byte the toy child's fee covers both.
 #guard bumpPackage eccSetup 1 && bumpPackage statefulSetup 1
 #guard !bumpPackage statelessSetup 1
 
