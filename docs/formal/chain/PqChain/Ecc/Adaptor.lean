@@ -9,9 +9,10 @@ import PqChain.Props.Sighash
   security proof, and a PTLC is not post-quantum (rule PT1).
 
   `PqChain.Props.Adaptor` states the PTLC properties for an abstract
-  adaptor scheme whose two laws are fields: hypotheses about a scheme that
-  nothing constructed. This module constructs one from libp521's draft and
-  proves both laws for it, over the rule's P-521 verification instantiated
+  adaptor scheme whose three law fields (two equations and
+  `adapt_completes`) are hypotheses about a scheme that nothing
+  constructed. This module constructs one from libp521's draft and proves
+  the three for it, over the rule's P-521 verification instantiated
   with libp521's verifier (`PqChain.Ecc.verify`).
 
   | Field | Here | libp521 |
@@ -34,7 +35,8 @@ import PqChain.Props.Sighash
     is the law `extract_equation`.
   * `adapt_eq`: on those pre-signatures, libp521's partial `adapt`
     succeeds and returns `adaptBytes`.
-  * `adaptor`: the instance, with the two laws proved and not assumed.
+  * `adaptor`: the instance, with the three law fields proved and not
+    assumed.
 
   libp521 proves the group identities (`AdaptorGroup.adapt_equation`,
   `AdaptorGroup.extract_equation`) and argues the step to the byte-level
@@ -187,8 +189,9 @@ def baseHom : SchnorrCurve.Scalar →+ curve.Point where
   map_add' a b := add_smul a b _
 
 /-- **libp521's adaptor scheme as an instance of the interface**, over any
-verification functions whose P-521 half is libp521's verifier. Both law
-fields are the theorems above. -/
+verification functions whose P-521 half is libp521's verifier. The two
+equation fields are the theorems above, and `adapt_completes` is proved
+in place. -/
 def adaptor (S : SigSchemes) (hS : S.verifyP521 = verify) : PqChain.Props.Adaptor S where
   Scalar := SchnorrCurve.Scalar
   Point := curve.Point

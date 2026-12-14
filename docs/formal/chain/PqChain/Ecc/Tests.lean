@@ -39,8 +39,9 @@ import PqChain.Tx.Tests
     signature completed with the payment scalar. The scalar extracted from
     the pre-signature and the witness is the payment scalar.
   * **Refusals.** A toy signature, a signature by the base secret in place
-    of the derived one, and a MuSig2 signature on another message are
-    refused.
+    of the derived one, a MuSig2 signature on another message, and the
+    pre-signature not completed are refused. A signing nonce bound to one
+    message gives no partial signature on another.
 -/
 
 namespace PqChain.Ecc.Tests
@@ -197,18 +198,25 @@ def musigSign (k : Nat) (leaf : FundingLeaf) (m : List UInt8) : Option (List UIn
   | some f, some sig => verify f.pAgg.1 (List.replicate 32 9) sig
   | _, _ => false
 
--- A node's verification nonce is bound to no message, so its partial
--- signature can be made on the commitment when it exists; a signing nonce
--- bound to one message gives no partial signature on another.
-#guard match aggregate (compressed fundA) (compressed fundB) with
-  | some g =>
-    match g.keys.findIdx? (· == compressed fundB),
-        signingState g 1 fundB (List.replicate 32 9).toArray (Sha256.sha256 [0x77]).toArray with
-    | some 1, some st => (attempt shake (some st) fundB (List.replicate 32 8).toArray
-        [st.pair, st.pair]).2.isNone
-    | some 0, _ => true
-    | _, _ => false
-  | none => false
+/-- Whether each node gives a partial signature on message `m`, when node
+B's signing nonce is bound to `bound` and node A's is its verification
+nonce, with the two public pairs in roster order as in `musigSign`. `none`
+when a session cannot be set up. -/
+def shares (bound m : List UInt8) : Option (Bool × Bool) := do
+  let g ← aggregate (compressed fundA) (compressed fundB)
+  let iA ← g.keys.findIdx? (· == compressed fundA)
+  let iB ← g.keys.findIdx? (· == compressed fundB)
+  let sA ← verificationState testSeed g iA fundA seedA 0 .ecc
+  let sB ← signingState g iB fundB bound.toArray (Sha256.sha256 [0x77]).toArray
+  let pairs := if iA < iB then [sA.pair, sB.pair] else [sB.pair, sA.pair]
+  pure ((attempt shake (some sA) fundA m.toArray pairs).2.isSome,
+    (attempt shake (some sB) fundB m.toArray pairs).2.isSome)
+
+-- On the bound message both nodes give a partial signature. On another
+-- message node A's verification nonce, bound to no message, still gives
+-- one, and node B's signing nonce gives none.
+#guard shares (List.replicate 32 9) (List.replicate 32 9) == some (true, true)
+#guard shares (List.replicate 32 9) (List.replicate 32 8) == some (true, false)
 
 /-! ## The keyring -/
 
@@ -401,66 +409,67 @@ def isSig (it : List UInt8) : Bool := it.length == 132
 
 /-- The commitment's funding spend with its MuSig2 signature replaced by
 `f` of the funding keys and the signature hash. -/
-def commitWith (f : FundingKeys → List UInt8 → Option (List UInt8)) : Bool :=
-  match fkeys?, fundingOutput, commitTx (realMat .ecc .plain []) with
-  | some k, some out, some t =>
-    match sighash out t k.output 0 with
-    | some h =>
-      match f k h with
-      | some sig => acceptsWith out t (replace isSig sig (t.inputWitness 0))
-      | none => false
-    | none => false
-  | _, _, _ => false
+def commitWith (f : FundingKeys → List UInt8 → Option (List UInt8)) : Option Bool := do
+  let k ← fkeys?
+  let out ← fundingOutput
+  let t ← commitTx (realMat .ecc .plain [])
+  let h ← sighash out t k.output 0
+  let sig ← f k h
+  pure (acceptsWith out t (replace isSig sig (t.inputWitness 0)))
 
 -- The witness as built is accepted, so the refusals below come from the
 -- changed item.
-#guard commitWith fun _ h => musigSign 0 .ecc h
+#guard commitWith (fun _ h => musigSign 0 .ecc h) == some true
 #guard match fundingOutput, commitTx (realMat .ecc .plain []) with
   | some out, some t => acceptsWith out t (t.inputWitness 0)
   | _, _ => false
 
 -- A toy signature is refused under libp521's verifier.
-#guard !commitWith fun k h => some (toy521 k.pAgg.1 h)
+#guard commitWith (fun k h => some (toy521 k.pAgg.1 h)) == some false
 
 -- A MuSig2 signature on another message is refused.
-#guard !commitWith fun _ _ => musigSign 0 .ecc (List.replicate 32 1)
+#guard commitWith (fun _ _ => musigSign 0 .ecc (List.replicate 32 1)) == some false
 
 -- A signature by node A's funding key alone, not the aggregate, is refused.
-#guard !commitWith fun _ h => sign (be 66 fundA).toList h aux
+#guard commitWith (fun _ h => sign (be 66 fundA).toList h aux) == some false
 
 /-- The revocation spend with its signature replaced by one from a
 secret. -/
-def revokeWith (d : Nat) : Bool :=
-  match revokeTx (realMat .ecc .plain [secretA]) with
-  | some (t, out) =>
-    match sighash out t keys.toLocalOutput 1 with
-    | some h =>
-      match sign (be 66 d).toList h aux with
-      | some sig => acceptsWith out t (replace isSig sig (t.inputWitness 0))
-      | none => false
-    | none => false
-  | none => false
+def revokeWith (d : Nat) : Option Bool := do
+  let (t, out) ← revokeTx (realMat .ecc .plain [secretA])
+  let h ← sighash out t keys.toLocalOutput 1
+  let sig ← sign (be 66 d).toList h aux
+  pure (acceptsWith out t (replace isSig sig (t.inputWitness 0)))
 
 -- Signed with the revocation private key from both secrets, it is
 -- accepted; signed with node B's `revocation_basepoint` secret alone, or
 -- with the private key of the per-commitment point alone, it is refused.
-#guard revokeWith (revocationPrivJ testHash revB (testHash.toScalar secretA % P521.Spec.n))
-#guard !revokeWith revB
-#guard !revokeWith (testHash.toScalar secretA % P521.Spec.n)
+#guard revokeWith (revocationPrivJ testHash revB (testHash.toScalar secretA % P521.Spec.n)) ==
+  some true
+#guard revokeWith revB == some false
+#guard revokeWith (testHash.toScalar secretA % P521.Spec.n) == some false
 
--- The PTLC claim with the bare pre-signature in place of its completion
--- is refused.
-#guard match claimTx .adapted with
-  | some (t, out) =>
-    match (keys.offeredPtlc.proofs realRule)[2]? with
-    | some (l, _) =>
-      match (realRing 0 .ecc .pre).item realRule ⟨[out], 0, t⟩ l keys.localHtlc.1 with
-      | some pre =>
-        !acceptsWith out t
-          (replace (fun it => it.length == 133 && it.getLast? == some singleAcp) pre
-            (t.inputWitness 0))
-      | none => false
-    | none => false
-  | none => false
+/-- The PTLC claim with the owner's item replaced by `f` of the
+pre-signature item: the 133-byte pre-signature and the hash-type byte. -/
+def claimWith (f : List UInt8 → List UInt8) : Option Bool := do
+  let (t, out) ← claimTx .adapted
+  let (l, _) ← (keys.offeredPtlc.proofs realRule)[2]?
+  let pre ← (realRing 0 .ecc .pre).item realRule ⟨[out], 0, t⟩ l keys.localHtlc.1
+  pure (acceptsWith out t
+    (replace (fun it => it.length == 133 && it.getLast? == some singleAcp) (f pre)
+      (t.inputWitness 0)))
+
+-- The completion the builder made, rebuilt from the pre-signature, is
+-- accepted.
+#guard claimWith (fun pre =>
+  (adaptBytes (pre.take 133).toArray paymentScalar).toList ++ [singleAcp]) == some true
+
+-- The pre-signature not completed, in the form of a signature (its nonce x
+-- coordinate and its `z`, 132 bytes and the hash type), is refused: the
+-- item has the right length and only the missing scalar is wrong.
+#guard claimWith (fun pre => (pre.take 133).drop 1 ++ [singleAcp]) == some false
+
+-- The bare pre-signature item, 134 bytes, is refused too.
+#guard claimWith id == some false
 
 end PqChain.Ecc.Tests

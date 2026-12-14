@@ -36,14 +36,17 @@ import PqChain.Script.Keys
   * `verificationState_message`: a verification nonce is made before the
     message is known, so its state is bound to no message, and
     `verification_pair_stable`: its public pair is a function of the
-    secret, `k` and the leaf, so a node sends the same nonces for `k` after
-    a reconnection (MC8, ME1).
+    secret, `k` and the leaf, by definition, so a node sends the same
+    nonces for `k` after a reconnection (MC8, ME1).
   * `signingState_message`: a signing nonce is bound to its message, and
     with libp521's `wrong_message` it gives no partial signature on another.
   * `signOnce_twice`, `runSign_once`: through `attempt`, a node completes at
     most one partial signature for each commitment and leaf, in any order
-    of requests. This is KY12's at-most-once rule, and it rests on
-    libp521's `consumed`: `attempt` always returns the state `none`.
+    of requests. This is KY12's at-most-once rule for a node that takes a
+    session's state only from its store, and it rests on libp521's
+    `consumed`: `attempt` always returns the state `none`. A node that
+    derives its verification nonce again after a reconnection (KY13) gets
+    a fresh state and relies on MC8, which is not modelled.
   * `combine_verifies`: a signature libp521's `combine` returns verifies
     under the aggregate key.
 

@@ -513,7 +513,8 @@ returned transaction.
 transaction. The function returns none when a signing oracle gives a
 signature the rule's verification parameters refuse, or when a lock is not
 met, and whether an oracle's signatures verify is a property of a signature
-scheme that is not modelled. `Tx/Tests.lean` runs every function with toy
+scheme that these layers do not model (for P-521, `PqChain.Ecc.sign_verifies`
+states it of libp521's signer). `Tx/Tests.lean` runs every function with toy
 schemes and gets a transaction from each. The theorems say nothing about who
 can make a signature, about fees, about the consensus rule beyond what the
 `#guard` checks evaluate, or about any input that is not a base-layer
@@ -676,8 +677,8 @@ not collide, which can be true.
 | 5. Two spends with the same view (version, lock time, the signed input with its sequence, the output it spends, the output at the input's index) have the same message under hash type `0x83` | `sigMessage_singleAcp_eq`, `leafMessage_singleAcp_eq` | one spent output for each input | Nothing: it says what the signature does not fix |
 | 5. Two spends with the same message under hash type `0x83` have the same view | `singleAcpView_eq_of_sigMessage_eq` | `SighashBinding`, `OutputHashBinding`: the two `TapSighash` preimages and the two outputs' SHA-256 preimages do not collide | Collision resistance of SHA-256, for which the two hypotheses stand |
 | 5. A spend through a two-key leaf, whose witness items that verify under `remote_htlcpubkey` are the signatures made in advance, has the lock time, the version and, at the input's index, the output of the transaction the remote node signed | `TwoKey.presigned`, `TwoKey.lockTime_of_presigned`, `TwoKey.output_of_presigned` | `OnlySigned` for every item of the witness and both two-key leaves: if the item is a P-521 signature item that verifies under `remote_htlcpubkey` on this spend's message, its hash type is `0x83` and that message is the `0x83` message of the pre-signed transaction. `PresignedBinding`, the two hypotheses of the row above | `OnlySigned` is not proved and is where unforgeability enters. A reader argues for it from two facts outside this package: the remote node signed only that message under that key, and P-521 Schnorr signatures are unforgeable, so the witness's builder had no other signature under the key. The theorem does not say that no other spend through the leaf is accepted. With ECC leaves disabled the same is needed of the SHRINCS signature, whose hash type is open (rule BL6) |
-| 6. In a claim of an offered PTLC the first witness item, `local_htlcsig`, verifies under `local_htlcpubkey`, and in a success spend of a received PTLC `remote_htlcsig` (the first item of the ECC leaf, the second of the hybrid leaf) verifies under `remote_htlcpubkey`. By the interface's law, `extract` applied to any pre-signature for the same key and message whose nonce the item carries, and to its body, is a scalar of that pre-signature's point. The content of the row is the position of the item and its key, together with the law: `RevealsScalar` is equivalent to `VerifiesP521` for every interface (`revealsScalar_iff`). Nothing in it ties the item to hash type `0x83` or to the PTLC's point `T` | `claimEcc_reveals`, `claimHybrid_reveals`, `successEcc_reveals`, `successHybrid_reveals`, `offeredPtlc_claim_reveals`, `receivedPtlc_success_reveals` | binding, `Active`, and an `Adaptor` interface, whose two law fields are hypotheses about the scheme | That the other node holds a pre-signature under `T` for that key and message; that the signature in the witness completes it, which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes; hardness of discrete logarithms on P-521 |
-| 6. A witness item of hash type `0x83` that verifies in a spend with the view of a pre-signed transaction, and that carries the nonce of a pre-signature which pre-verifies under `T` on the `0x83` message of that transaction, gives a scalar of `T` by `extract` | `VerifiesP521.reveals_presigned` | an `Adaptor` interface; the item's hash type is `0x83`; one spent output for each input; equal views; `preVerify` under `T` on the pre-signed message; `Completes` | That the item completes the other node's pre-signature (`Completes`), which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes; hardness of discrete logarithms on P-521 |
+| 6. In a claim of an offered PTLC the first witness item, `local_htlcsig`, verifies under `local_htlcpubkey`, and in a success spend of a received PTLC `remote_htlcsig` (the first item of the ECC leaf, the second of the hybrid leaf) verifies under `remote_htlcpubkey`. By the interface's law, `extract` applied to any pre-signature for the same key and message whose nonce the item carries, and to its body, is a scalar of that pre-signature's point. The content of the row is the position of the item and its key, together with the law: `RevealsScalar` is equivalent to `VerifiesP521` for every interface (`revealsScalar_iff`). Nothing in it ties the item to hash type `0x83` or to the PTLC's point `T` | `claimEcc_reveals`, `claimHybrid_reveals`, `successEcc_reveals`, `successHybrid_reveals`, `offeredPtlc_claim_reveals`, `receivedPtlc_success_reveals` | binding, `Active`, and an `Adaptor` interface, whose two law fields are hypotheses about the scheme | That the other node holds a pre-signature under `T` for that key and message; that the signature in the witness completes it, which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes, which `PqChain.Ecc.adaptor` proves for libp521's scheme; hardness of discrete logarithms on P-521 |
+| 6. A witness item of hash type `0x83` that verifies in a spend with the view of a pre-signed transaction, and that carries the nonce of a pre-signature which pre-verifies under `T` on the `0x83` message of that transaction, gives a scalar of `T` by `extract` | `VerifiesP521.reveals_presigned` | an `Adaptor` interface; the item's hash type is `0x83`; one spent output for each input; equal views; `preVerify` under `T` on the pre-signed message; `Completes` | That the item completes the other node's pre-signature (`Completes`), which needs unforgeability under the key and that its holder made no other signature on that message; that the scheme satisfies the two laws at the level of bytes, which `PqChain.Ecc.adaptor` proves for libp521's scheme; hardness of discrete logarithms on P-521 |
 | 6. With `T2 = T1 + y*G`, a scalar of `T2` less `y` is a scalar of `T1` | `Adaptor.forward` | the interface's group structure | Nothing about the protocol follows from it alone |
 | 7. With ECC leaves disabled no spend through an ECC leaf of any output is accepted | `ecc_leaf_rejected`, and `toLocal_no_ecc_spend`, `toRemote_no_ecc_spend`, `offeredHtlc_no_ecc_spend`, `receivedHtlc_no_ecc_spend`, `offeredPtlc_no_ecc_spend`, `receivedPtlc_no_ecc_spend` | ECC leaves disabled, binding, `Active` | Nothing: it is a fact about the rule's switch |
 | 7. Each path is then its hybrid leaf with that leaf's SHRINCS signatures | `Delayed.hybrid`, `TwoKey.hybrid`, `RemoteSuccess.hybrid`, `OwnerSuccess.hybrid`, `RemoteTimeout.hybrid`, `Claim.hybrid`, `Payment.hybrid`, `Revocation.hybrid` | ECC leaves disabled | Unforgeability of SHRINCS under the keys named |
@@ -692,8 +693,9 @@ the witness is a signature item whose body the rule's verification
 parameter accepts under the key, on the BIP341 message of the spending
 transaction for that leaf (`VerifiesP521`, `VerifiesShrincs`). That is the
 statement a reader attaches unforgeability to. The verification functions
-are parameters of the rule with no implementation, so the theorems hold for
-the real schemes whatever they turn out to be.
+are parameters of the rule, so the theorems hold for the real schemes
+whatever they turn out to be; `PqChain.Ecc` gives P-521's an
+implementation.
 
 A premise such as `¬ Carries rule ctx d wit k.revocation.1` is the
 witness-content form of "the revocation key was not used". This package has
@@ -1165,7 +1167,7 @@ and the point, scalar and parsing lemmas under them (`verify_parsed`,
 | `PqChain/Ecc/Ptlc.lean` | The PTLC theorems of `PqChain.Props.Adaptor` for `adaptor`. |
 | `PqChain/Ecc/Derive.lean` | `HashToScalar`, the derivations of KY1 and KY2 in the group and in libp521's executable points, `commitKeys`, and BOLT 3's shachain. |
 | `PqChain/Ecc/MuSig.lean` | `aggregate`, `fundingKeys` (FO1, FO2) and the nonce flow over libp521's session functions (KY12, KY13). |
-| `PqChain/Ecc/Tests.lean` | 27 `#guard` checks: the shachain vectors and one channel with real P-521 signatures. |
+| `PqChain/Ecc/Tests.lean` | 30 `#guard` checks: the shachain vectors and one channel with real P-521 signatures. |
 | `PqChain/Ecc/Axioms.lean` | The axiom audit. |
 
 ### Verification
@@ -1221,10 +1223,18 @@ nonce sent ahead and a signing nonce sent with the partial signature.
 |---|---|---|
 | `verificationState_message` | a verification nonce, libp521's `start` with no message and a seed from `NonceSeed`, is bound to no message | KY13 |
 | `signingState_message` | a signing nonce is bound to its message, so with libp521's `wrong_message` it gives no partial signature on another | KY13 |
-| `verification_pair_stable` | the public nonce pair for a commitment and a leaf is a function of the secret, the commitment number and the leaf, so a node sends the same pair after a reconnection | KY13, MC8 |
+| `verification_pair_stable` | the public nonce pair for a commitment and a leaf is a function of the secret, the commitment number and the leaf, so a node sends the same pair after a reconnection. It holds by the definition of `verificationState` | KY13, MC8 |
 | `seeds_differ` | two sessions get different seeds, when the seed derivation separates them | KY12 with KY13 |
 | `signOnce_twice` | a session's state gives one partial signature: a second `attempt` for it gives none, whatever the message (libp521's `consumed`) | KY12 |
 | `runSign_once` | in any sequence of signing requests, the sessions for which a partial signature was made are pairwise distinct | KY12 |
+
+`signOnce_twice` and `runSign_once` are about a node that takes a session's
+state only from its store, where `attempt` leaves `none`. They follow from
+libp521's `attempt` and say nothing about a node that derives its
+verification nonce again, which KY13 recommends: such a node gets a fresh
+state that signs any message, and relies on MC8 (sending the same partial
+signature after a reconnection and not signing again), which is not
+modelled.
 | `combine_verifies` | a signature `combine` returns verifies under the aggregate key | FO1 |
 
 `NonceSeed`, the derivation of a verification nonce's seed, is a parameter
@@ -1293,8 +1303,11 @@ which are choices for the checks and not proposals for the spec.
   MuSig2 signature on another message and a signature by one funding key
   alone are refused for the funding spend. A revocation signature by the
   `revocation_basepoint` secret alone, or by the per-commitment scalar
-  alone, is refused. The bare pre-signature in place of its completion is
-  refused for the claim.
+  alone, is refused. For the claim, the completion rebuilt from the
+  pre-signature is accepted, and the pre-signature not completed, in a
+  signature's form and length, is refused. A signing nonce bound to one
+  message gives a partial signature on it and none on another, while a
+  verification nonce gives one on either.
 
 The transaction builders run the rule's signature checks while they build,
 so a builder given a bad signature returns nothing. That is why the

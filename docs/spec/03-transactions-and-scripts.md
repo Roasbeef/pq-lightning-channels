@@ -25,8 +25,8 @@ leaves disabled. The script and proof lengths of this document are theorems
 there, with no difference. Theorems of the form `*_accepted` say that a
 witness the builders return passes the rule. Nothing there is a statement
 about security: unforgeability appears nowhere, an adaptor signature is an
-ordinary P-521 signature to the rule, and MuSig2 and key derivation are not
-modelled. No Go code builds a transaction, a script or a tree.
+ordinary P-521 signature to the rule, and the trees take the MuSig2 key and
+the derived keys as given (`PqChain.Ecc` builds them). No Go code builds a transaction, a script or a tree.
 
 ## 1. Overview
 

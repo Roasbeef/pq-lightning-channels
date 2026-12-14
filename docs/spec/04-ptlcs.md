@@ -22,7 +22,7 @@ Formal coverage:
 | The encodings of PT6 and the TLVs 66 to 72 | [`Prim.lean`](../formal/chain/PqChain/Wire/Prim.lean) (`PreSig`, `PreSig.encode_length`), [`Fields.lean`](../formal/chain/PqChain/Wire/Fields.lean) | codecs with round-trip and canonical-decoding theorems |
 | The size of `commitment_signed` with PTLCs | [`Sizes.lean`](../formal/chain/PqChain/Wire/Sizes.lean): `sender_ptlc_step`, `claim_step`, `csLen_sender_ptlcs`, `sender_ptlc_capacity` | theorems about encodings |
 | The PTLC trees and the PTLC-timeout, PTLC-success and PTLC-claim transactions (PT7, PT10 to PT12) | [Lean package on btclean](../formal/chain/README.md#the-output-trees-and-the-transactions): `offeredPtlc` and `receivedPtlc` in `Trees.lean`, `offeredPtlc_spend_iff`, `receivedPtlc_spend_iff`, `ptlcClaimTx_accepted` | theorems about which witnesses a model of the base layer accepts; the point lock is not modelled, since a completed adaptor signature is an ordinary P-521 signature to the rule |
-| Adaptor signatures | [`Adaptor.lean`](../formal/chain/PqChain/Props/Adaptor.lean): an interface whose laws are hypotheses | nothing constructs a real instance, and the libp521 draft has no security proof |
+| Adaptor signatures | [`Adaptor.lean`](../formal/chain/PqChain/Props/Adaptor.lean): an interface whose laws are hypotheses; [`PqChain.Ecc.adaptor`](../formal/chain/README.md#adaptor-signatures), libp521's scheme as an instance, and `PqChain.Ecc.Ptlc` | theorems: the instance's three laws are proved, so the PTLC theorems hold for libp521's scheme. The libp521 draft has no security proof |
 | The forwarding flow | none | no formal model yet |
 
 ## 1. What a PTLC is, and what it is not

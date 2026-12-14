@@ -940,7 +940,7 @@ in the chain README. Added the layer `PqChain.Ecc`:
 - `MuSig`: the funding key as libp521's MuSig2 aggregate (FO1, FO2) and the
   nonce flow of KY12 and KY13 over libp521's session functions, for one
   node, with the nonce seed derivation as a parameter. Not model checked.
-- `Tests`: 27 `#guard` checks, among them BOLT 3's five shachain vectors
+- `Tests`: 30 `#guard` checks, among them BOLT 3's five shachain vectors
   (read from lightning/bolts at `191462825ae341f0a27098765c075f01ca9bc6c2`)
   and one channel with derived keys and real P-521 signatures, with
   refusals of changed witnesses.
