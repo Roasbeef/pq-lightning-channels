@@ -11,6 +11,11 @@ one message per leaf. Its verifier accepts a signature on either path. This
 module states the channel game for a holder that has both, and reduces it to
 the two schemes' own games and a SHA-256 collision.
 
+The two keys need not be independent. The game draws `X`'s key and then
+`Y`'s key from `ky` applied to `X`'s public key, so the second key may share
+a public value with the first, as SHRINCS's two paths share `pk_seed`. The
+independent game is the case `ky _ = Y.keygen`.
+
 ## The game
 
 The holder has two keys: one of a scheme `X` with an ordinary signing oracle
@@ -43,11 +48,14 @@ signature's leaf (`SyncSignatureAlg.fresh`).
 with `Y`'s signer under the epoch discipline. `reductionY` draws `X`'s key
 itself and answers the stateless signing queries with `X`'s signer. Running
 the two oracles in either order gives the same run
-(`PqVcv.Channel.Commute.run_comm`). The two experiments draw the keys in
-opposite orders; the theorem takes as a hypothesis (`KeygenSwap`) that the
-runtime does not distinguish the two orders. For the random oracle runtime
-with a stateful key drawn without the oracle, this is proved in
-`PqVcv.Channel.Shrincs`.
+(`PqVcv.Channel.Commute.run_comm`). `reductionY` gets `Y`'s public key
+first and draws `X`'s key from `kx` applied to it. The two experiments
+therefore draw the keys in opposite orders; the theorem takes as a
+hypothesis (`KeygenCouple`) that the runtime does not distinguish the two
+ways of drawing the pair. For independent keys this is `KeygenSwap`
+(`keygenCouple_of_swap`). For SHRINCS's two paths under one `pk_seed`, in
+the random oracle model, it is proved in `PqVcv.Channel.Shrincs`
+(`keygenCouple_shared`).
 -/
 
 namespace PqVcv.Channel.TwoPath
@@ -146,17 +154,19 @@ structure Adversary (spec : OracleSpec ι) (PKx PKy Mx Sx E My Sy Ctx : Type) wh
 variable (X : SignatureAlg (OracleComp spec) Mx PKx SKx Sx)
   (Y : SyncSignatureAlg (OracleComp spec) My PKy SKy Sy E)
   (r : Rule Mx PKx Sx My PKy Sy E Ctx) (adv : Adversary spec PKx PKy Mx Sx E My Sy Ctx)
+  (ky : PKx → OracleComp spec (PKy × SKy)) (kx : PKy → OracleComp spec (PKx × SKx))
 
 /-- What one run of the game produces: the public keys, the spend, the
 stateless log, the stateful history and the stateless verdict. -/
 abbrev Run (PKx PKy Mx Sx E My Sy Ctx : Type) :=
   (PKx × PKy) × Spend Ctx × QueryLog (Mx →ₒ Sx) × SyncSignatureAlg.History E My Sy × Bool
 
-/-- One run of the game: both keys, the adversary with both signing oracles,
-and the stateless verification of the spend's stateless signature. -/
+/-- One run of the game: `X`'s key, then `Y`'s key from `ky` at `X`'s public
+key, the adversary with both signing oracles, and the stateless verification
+of the spend's stateless signature. -/
 def joint : OracleComp spec (Run PKx PKy Mx Sx E My Sy Ctx) := do
   let (pkX, skX) ← X.keygen
-  let (pkY, skY) ← Y.keygen
+  let (pkY, skY) ← ky pkX
   let ((sp, hist), log) ←
     runXY X pkX skX (Y.sign skY) (adv.main (pkX, pkY)) SyncSignatureAlg.emptyHistory
   let vx ← X.verify pkX (r.xMsg sp) (r.xSig sp)
@@ -164,31 +174,32 @@ def joint : OracleComp spec (Run PKx PKy Mx Sx E My Sy Ctx) := do
 
 /-- The two-path channel game. -/
 noncomputable def channelExperiment : OracleComp spec Bool :=
-  (fun t => r.wins Y t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) <$> joint X Y r adv
+  (fun t => r.wins Y t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2) <$> joint X Y r adv ky
 
 /-- The adversary's probability of winning the two-path game. -/
 noncomputable def channelAdvantage (runtime : ProbCompRuntime (OracleComp spec)) : ℝ≥0∞ :=
-  runtime.evalDist (channelExperiment X Y r adv) {true}
+  runtime.evalDist (channelExperiment X Y r adv ky) {true}
 
 /-- **The stateless forger.** An EUF-CMA adversary against `X`: draw `Y`'s
-key, run the channel adversary with `X`'s signing oracle and `Y`'s signer
-under the epoch discipline, and output the spend's stateless message and
+key from `ky` at the given public key, run the channel adversary with
+`X`'s signing oracle and `Y`'s signer under the epoch discipline, and output the spend's stateless message and
 signature. -/
 def reductionX : UnforgeableAdversary X where
   main pkX := do
-    let (pkY, skY) ← (liftM Y.keygen : OracleComp (spec + (Mx →ₒ Sx)) _)
+    let (pkY, skY) ← (liftM (ky pkX) : OracleComp (spec + (Mx →ₒ Sx)) _)
     let (sp, _) ← SyncSignatureAlg.runWithSigningKernel
       (liftKernel (Mx := Mx) (Sx := Sx) (Y.sign skY)) (adv.main (pkX, pkY))
       SyncSignatureAlg.emptyHistory
     return (r.xMsg sp, r.xSig sp)
 
 /-- **The stateful forger.** An adversary in `Y`'s synchronized game: draw
-`X`'s key, run the channel adversary with `Y`'s signing oracle and `X`'s
-signer, run the stateless verification as the game does, and output the
+`X`'s key from `kx` at the given public key, run the channel adversary
+with `Y`'s signing oracle and `X`'s signer, run the stateless verification as the game does, and output the
 spend's stateful leaf, message and signature. -/
 def reductionY : SyncSignatureAlg.UnforgeableAdversary spec PKy E My Sy where
   forge pkY := do
-    let (pkX, skX) ← (liftM X.keygen : OracleComp (spec + SyncSignatureAlg.signingSpec E My Sy) _)
+    let (pkX, skX) ← (liftM (kx pkY) :
+      OracleComp (spec + SyncSignatureAlg.signingSpec E My Sy) _)
     let (sp, _) ← (liftX (E := E) (My := My) (Sy := Sy) X).runWithSigningOracle pkX skX
       (swap (adv.main (pkX, pkY)))
     let _ ← (liftM (X.verify pkX (r.xMsg sp) (r.xSig sp)) :
@@ -198,7 +209,7 @@ def reductionY : SyncSignatureAlg.UnforgeableAdversary spec PKy E My Sy where
 /-- **The collision finder.** Run the game and output what `extract` finds
 on the spend. -/
 def collisionFinder : OracleComp spec (Option (List UInt8 × List UInt8)) :=
-  (fun t => extract t.2.1.tree t.2.1.leaf t.2.1.path) <$> joint X Y r adv
+  (fun t => extract t.2.1.tree t.2.1.leaf t.2.1.path) <$> joint X Y r adv ky
 
 /-- The runtime does not distinguish drawing two keys in either order. -/
 def KeygenSwap (runtime : ProbCompRuntime (OracleComp spec)) {A B : Type}
@@ -206,6 +217,26 @@ def KeygenSwap (runtime : ProbCompRuntime (OracleComp spec)) {A B : Type}
   ∀ f : A → B → OracleComp spec Bool,
     runtime.evalDist (kx >>= fun a => ky >>= fun b => f a b) {true} =
       runtime.evalDist (ky >>= fun b => kx >>= fun a => f a b) {true}
+
+/-- The runtime does not distinguish two ways of drawing a pair of key pairs:
+the first key pair from `gx` and then the second from `ky` at the first
+public key, or the second from `gy` and then the first from `kx` at the
+second public key. -/
+def KeygenCouple (runtime : ProbCompRuntime (OracleComp spec)) {PA A PB B : Type}
+    (gx : OracleComp spec (PA × A)) (ky : PA → OracleComp spec (PB × B))
+    (gy : OracleComp spec (PB × B)) (kx : PB → OracleComp spec (PA × A)) : Prop :=
+  ∀ f : PA × A → PB × B → OracleComp spec Bool,
+    runtime.evalDist (gx >>= fun a => ky a.1 >>= fun b => f a b) {true} =
+      runtime.evalDist (gy >>= fun b => kx b.1 >>= fun a => f a b) {true}
+
+/-- Independent keys: if the runtime does not distinguish the order of two key
+generations, it does not distinguish the two ways of drawing the pair when
+each key ignores the other's public key. -/
+theorem keygenCouple_of_swap (runtime : ProbCompRuntime (OracleComp spec)) {PA A PB B : Type}
+    {gx : OracleComp spec (PA × A)} {gy : OracleComp spec (PB × B)}
+    (h : KeygenSwap runtime gx gy) :
+    KeygenCouple runtime gx (fun _ => gy) gy (fun _ => gx) :=
+  fun f => h f
 
 
 /-! ## Moving key generation out of a run -/
@@ -312,7 +343,7 @@ theorem wins_imp (t : Run PKx PKy Mx Sx E My Sy Ctx)
 
 /-- The stateless forger's experiment is the game's run, read through `eufX`. -/
 theorem experimentX_eq :
-    unforgeableExperiment (reductionX X Y r adv) = eufX r <$> joint X Y r adv := by
+    unforgeableExperiment (reductionX X Y r adv ky) = eufX r <$> joint X Y r adv ky := by
   simp only [unforgeableExperiment, reductionX, joint, runXY]
   simp only [runWithSigningOracle_liftM_bind, bind_assoc, map_bind]
   simp only [bind_pure_comp, Wire.runWithSigningOracle_map, bind_map_left, map_pure,
@@ -336,14 +367,15 @@ noncomputable def restY (a : PKx × SKx) (b : PKy × SKy) : OracleComp spec Bool
   return Y.valid (b.1, r.yForgery sp, hist)
 
 theorem jointY_eq :
-    eufY Y r <$> joint X Y r adv = X.keygen >>= fun a => Y.keygen >>= fun b => restY X Y r adv a b := by
+    eufY Y r <$> joint X Y r adv ky =
+      X.keygen >>= fun a => ky a.1 >>= fun b => restY X Y r adv a b := by
   simp [joint, restY, eufY, map_bind]
 
 /-- The stateful forger's experiment draws the keys in the other order and
 then runs the game. -/
 theorem experimentY_eq :
-    Y.unforgeableExperiment (reductionY X r adv) =
-      Y.keygen >>= fun b => X.keygen >>= fun a => restY X Y r adv a b := by
+    Y.unforgeableExperiment (reductionY X r adv kx) =
+      Y.keygen >>= fun b => kx b.1 >>= fun a => restY X Y r adv a b := by
   simp only [SyncSignatureAlg.unforgeableExperiment, SyncSignatureAlg.interaction, reductionY,
     SyncSignatureAlg.runWithSigningOracle, runWithSigningKernel_liftM_bind, map_bind, bind_assoc]
   simp only [runWithSigningKernel_bind, runWithSigningKernel_liftM_bind, runWithSigningKernel_pure]
@@ -355,39 +387,40 @@ theorem experimentY_eq :
 
 
 /-- **The two-path channel reduction.** If the runtime does not distinguish
-the two orders of drawing the keys, the two-path channel advantage is at most
+the two ways of drawing the key pairs (`KeygenCouple`), the two-path channel
+advantage is at most
 the EUF-CMA advantage of the stateless forger `reductionX` against `X`, plus
 the synchronized EUF-CMA advantage of the stateful forger `reductionY`
 against `Y`, plus the probability that `collisionFinder` outputs a SHA-256
 collision. -/
 theorem channel_reduction_two (runtime : ProbCompRuntime (OracleComp spec))
-    (hswap : KeygenSwap runtime X.keygen Y.keygen) :
-    channelAdvantage X Y r adv runtime ≤
-      unforgeableAdvantage runtime (reductionX X Y r adv) +
-        Y.unforgeableAdvantage runtime (reductionY X r adv) +
-          collisionAdvantage runtime (collisionFinder X Y r adv) := by
+    (hswap : KeygenCouple runtime X.keygen ky Y.keygen kx) :
+    channelAdvantage X Y r adv ky runtime ≤
+      unforgeableAdvantage runtime (reductionX X Y r adv ky) +
+        Y.unforgeableAdvantage runtime (reductionY X r adv kx) +
+          collisionAdvantage runtime (collisionFinder X Y r adv ky) := by
   let : MeasurableSpace (Run PKx PKy Mx Sx E My Sy Ctx) := ⊤
   let win : Run PKx PKy Mx Sx E My Sy Ctx → Bool := fun t =>
     r.wins Y t.1 t.2.1 t.2.2.1 t.2.2.2.1 t.2.2.2.2
   have hm : ∀ f : Run PKx PKy Mx Sx E My Sy Ctx → Bool, Measurable f :=
     fun _ => Measurable.of_discrete
   have hev : ∀ f : Run PKx PKy Mx Sx E My Sy Ctx → Bool,
-      runtime.evalDist (f <$> joint X Y r adv) {true} =
-        runtime.evalDist (joint X Y r adv) (f ⁻¹' {true}) := fun f => by
+      runtime.evalDist (f <$> joint X Y r adv ky) {true} =
+        runtime.evalDist (joint X Y r adv ky) (f ⁻¹' {true}) := fun f => by
     rw [runtime.evalDist_map _ (hm f), Measure.map_apply (hm f) (measurableSet_singleton true)]
-  have hX : unforgeableAdvantage runtime (reductionX X Y r adv) =
-      runtime.evalDist (joint X Y r adv) (eufX r ⁻¹' {true}) := by
+  have hX : unforgeableAdvantage runtime (reductionX X Y r adv ky) =
+      runtime.evalDist (joint X Y r adv ky) (eufX r ⁻¹' {true}) := by
     rw [unforgeableAdvantage, experimentX_eq, hev]
-  have hY : Y.unforgeableAdvantage runtime (reductionY X r adv) =
-      runtime.evalDist (joint X Y r adv) (eufY Y r ⁻¹' {true}) := by
+  have hY : Y.unforgeableAdvantage runtime (reductionY X r adv kx) =
+      runtime.evalDist (joint X Y r adv ky) (eufY Y r ⁻¹' {true}) := by
     rw [SyncSignatureAlg.unforgeableAdvantage, experimentY_eq, ← hswap, ← jointY_eq, hev]
-  have hC : collisionAdvantage runtime (collisionFinder X Y r adv) =
-      runtime.evalDist (joint X Y r adv) (coll ⁻¹' {true}) := by
+  have hC : collisionAdvantage runtime (collisionFinder X Y r adv ky) =
+      runtime.evalDist (joint X Y r adv ky) (coll ⁻¹' {true}) := by
     rw [collisionAdvantage, collisionFinder]
     simp only [bind_pure_comp, Functor.map_map]
     exact hev coll
   rw [channelAdvantage, channelExperiment, hev win, hX, hY, hC]
-  calc _ ≤ runtime.evalDist (joint X Y r adv)
+  calc _ ≤ runtime.evalDist (joint X Y r adv ky)
         ((eufX r ⁻¹' {true} ∪ eufY Y r ⁻¹' {true}) ∪ coll ⁻¹' {true}) := by
         apply measure_mono
         intro t ht
