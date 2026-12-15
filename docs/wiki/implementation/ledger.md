@@ -1,7 +1,7 @@
 ---
 title: The ledger package
 type: implementation
-updated: 2026-12-14
+updated: 2026-12-15
 sources: [ledger/doc.go, ledger/amounts.go, docs/formal/chain/PqGoose/Ledger/Offer.lean, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
 ---
 
@@ -72,10 +72,16 @@ Since 2026-12-14 one function of the package is also proved: Goose
 translates the package, and `wpOfferOK` in
 [the Goose proofs](../../formal/chain/README.md#the-go-code) shows that
 `offerOK` returns the Lean model's `offerOk`, through Go triples for
-`Table.apply`, `set`, `with`, the sums over a table and `covers`. The proof
-assumes the Go sums `offerOK` forms do not wrap past 2^64 millisatoshis.
-That is not true of every reachable state: a table keeps its fulfilled
-entries, so `paid` and `out` grow with everything the channel has settled.
-The comment on `Funding`, which said no sum overflows, is corrected; the
-code is unchanged. `Add`, `receiveUpdate` and the turn steps are not
-proved.
+`Table.apply`, `set`, `with`, the sums over a table, `Funding.Balance` and
+`covers`. The proof
+assumes, for an add, that the sender's balance before it is in [0, 2^64)
+and that what it has locked and its live count fit in a uint64. Until
+2026-12-15 it assumed instead that the sums `paid` and `out` did not wrap,
+which fails once a channel has settled 2^64 millisatoshis, since a table
+keeps its fulfilled entries. `offerOK` now reads the sender's balance
+through `Funding.Balance`, which is exact modulo 2^64, so the sums may wrap;
+`TestOfferBoundWrappedSums` checks an add after `paid` has wrapped and
+`out` has not, and fails against the old test. From a table whose balance
+is negative, which the Lean model proves unreachable, `Balance` wraps and
+`offerOK` would accept an add the model refuses. `Add`, `receiveUpdate`
+and the turn steps are not proved.

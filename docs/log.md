@@ -1612,3 +1612,54 @@ every Goose triple is relative to Perennial's semantics and the packages'
 now in the headline table or the gap rows, and `make goose` is in the
 "Check it yourself" block. Three suggested trims of the longest rows were
 not applied, since they move detail rather than correct it.
+
+## [2026-12-15] change | offerOK reads the sender's balance, not the sums
+
+Go `Ledger.offerOK` tested the reserve as
+`covers(Init(sender) + paid(other), out(sender), amt, reserve)`. A table
+keeps every fulfilled HTLC, so `paid` and `out` grow with everything the
+channel has settled and wrap past 2^64 millisatoshis, not necessarily
+together, and once one had wrapped the test could refuse an add the sender
+could afford. It now tests `covers(Balance(t, sender), 0, amt, reserve)`.
+`Funding.Balance` forms the same sum in uint64, so it is the Lean balance
+modulo 2^64 and exact whenever the true balance is in [0, 2^64), however
+far its parts have wrapped. The Lean model's `offerOk` already tests the
+balance, so the model did not change, and the recorded calls did not
+change: `make lean` found `Data.lean` current. `TestOfferBoundWrappedSums`
+builds a table where `paid` has wrapped and `out` has not, with a true
+balance of 11, and checks that an add of 5 against a reserve of 6 passes
+and an add of 6 does not; it failed against the old test (tested by
+restoring the old expression) and passes against the new.
+
+The Goose proof was repaired. `wpBalance` shows Go `Funding.Balance`
+returns `BitVec.ofInt 64` of the Lean balance, through `balance_w64`.
+`wpOfferOK` and `wpOfferOK_valid` now ask, for an add, that the sender's
+balance in the table before it be in [0, 2^64) and that what it has locked
+in live HTLCs and their number each be below 2^64. The bound on what is
+locked used to follow from the bound on `out` and is now named. Before,
+they asked that `Init(p) + paid` and `out` not wrap. `fit_of_nonneg` proves
+that the upper bounds on the balance and on what is locked follow, by
+`conservation`, from both balances being not negative and the opening
+balances summing to less than 2^64. Non-negativity is what
+`nonneg_reachableA` proves of the model's reachable states; none of these
+bounds is proved of the Go ledger's states, and `New` does not check the
+sum of the opening balances. The three new theorems are in
+`PqGoose/Audit.lean`'s list.
+
+What remains: from a table whose true balance is negative, which the model
+proves unreachable, Go's `Balance` wraps to a large value and `offerOK`
+would accept an add the model refuses. Before the change, the reverse held
+after a wrap of the sums: Go could refuse an add the model accepts.
+
+Gates: `make check` exited 0; `make lean` exited 0 (`Build completed
+successfully (32 jobs).`); `make goose` exited 0 (`Build completed
+successfully (3606 jobs).`); `make chain` exited 0 (`28 channel checks with
+real SHRINCS signatures, 0 failures`). `make vcvio` was not run, since it
+reads none of these files.
+
+Pages changed: the headline Goose row, the ledger model row of the layers
+table and the gap rows "The Go code" and "Amounts" in
+`docs/formal/README.md`; the theorem table and the precondition row, now
+`hfit`, in `docs/formal/chain/README.md`; the paragraph on `offerOK` in
+`docs/formal/lean/README.md`; the handoff's Goose row and item 7; the
+ledger page, the overview and the verification layers page.

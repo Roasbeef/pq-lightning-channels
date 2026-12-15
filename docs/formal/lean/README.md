@@ -255,8 +255,10 @@ applies it after `exec`. `Funding` holds the two opening balances, each
 table entry holds its amount, and `Limits` has the four fields of the Lean
 `Limits`, each per party, taken as configuration with no value chosen.
 `offerOK` states each test on the table before the add, which an add
-changes only by one live entry of its amount, and compares without forming
-a sum, since the peer chooses the amount. A refused local add is a
+changes only by one live entry of its amount, reads the sender's balance
+through `Funding.Balance` rather than the sums `paid` and `out`, which wrap
+after 2^64 millisatoshis of settlement, and compares without forming a
+sum, since the peer chooses the amount. A refused local add is a
 `*Refusal` and a refused received one a `*Violation`, both with
 `ErrCannotAfford`, which is `AmtErr.cannotAfford` here. The differential
 check below replays the Go calls against `execA` and compares Go's
