@@ -222,4 +222,15 @@ theorem take_succ_set {α : Type} (l : List α) (k : Nat) (x : α) (hk : k < l.l
   rw [List.take_succ_eq_append_getElem (by simpa using hk), List.getElem_set_self,
     List.take_set_of_le (Nat.le_refl k)]
 
+/-- Setting element `k` of a list whose first `k` elements are `l` and whose
+rest is padding appends to `l`. -/
+theorem set_append_replicate {α : Type} (l : List α) (z x : α) (n : Nat) (hl : l.length < n + 1)
+    (hn : l.length < n) :
+    (l ++ List.replicate (n - l.length) z).set l.length x =
+      (l ++ [x]) ++ List.replicate (n - (l.length + 1)) z := by
+  have : n - l.length = (n - (l.length + 1)) + 1 := by omega
+  rw [this, List.replicate_succ, List.set_append_right _ _ (Nat.le_refl _), Nat.sub_self,
+    List.set_cons_zero, List.append_assoc]
+  rfl
+
 end PqGoose.Tx
