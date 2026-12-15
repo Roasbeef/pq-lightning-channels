@@ -16,6 +16,38 @@ func addWith(lock LockKind) func(Ledger) (Ledger, Step, error) {
 	return func(l Ledger) (Ledger, Step, error) { return l.Add(lock, testAmount) }
 }
 
+// TestAmountInDigest checks that two commitments that differ only in the
+// amount of one entry are different commitments with different digests,
+// for either owner and either node, and that the amount outlives the
+// entry's removal.
+func TestAmountInDigest(t *testing.T) {
+	t.Parallel()
+
+	k := HtlcKey{Offerer: Remote, ID: 0}
+	one := Commitment{Height: 1, Table: Table{}.set(k,
+		entry{status: Live, amount: 1})}
+	two := Commitment{Height: 1, Table: Table{}.set(k,
+		entry{status: Live, amount: 2})}
+
+	require.False(t, one.Equal(two))
+	for _, owner := range []Party{Local, Remote} {
+		for _, lesser := range []bool{true, false} {
+			require.NotEqual(t, one.digest(owner, lesser),
+				two.digest(owner, lesser), "owner %v lesser %v",
+				owner, lesser)
+		}
+	}
+
+	for _, s := range []Status{Fulfilled, Failed} {
+		require.Equal(t, uint64(2), two.Table.with(k, s).Amount(k))
+		require.NotEqual(t,
+			Commitment{Height: 2, Table: one.Table.with(k, s)}.
+				digest(Local, true),
+			Commitment{Height: 2, Table: two.Table.with(k, s)}.
+				digest(Local, true))
+	}
+}
+
 // TestLockKindInDigest checks that two commitments that differ only in the
 // lock kind of one entry are different commitments with different digests,
 // for either owner and either node.

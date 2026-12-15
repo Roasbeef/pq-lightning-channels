@@ -49,6 +49,10 @@ type world struct {
 	// unaffordable counts the adds the bound on offers refused.
 	unaffordable int
 
+	// tight is set for the small channels of TestHarnessAmounts, whose
+	// adds draw amounts on the scale of the channel.
+	tight bool
+
 	// Ghost state. byHeight maps (owner, height) to the digest signed
 	// for that commitment by the other node, whose leaf index is the
 	// height: NoLeafReuse and ExactReplay. revokedBelow[n] is one more
@@ -77,6 +81,7 @@ func newWorldWith(t tb, f Funding, lim Limits) *world {
 	w := &world{
 		t:        t,
 		byHeight: make(map[[2]uint64]Digest),
+		tight:    f != testFunding || lim != testLimits,
 	}
 	for i := range 2 {
 		l := New(true, f, lim)
@@ -386,16 +391,17 @@ func (w *world) check() {
 	}
 }
 
-// amount draws the amount of an add. With the tests' funding most adds are
-// affordable. With the small funding and limits of
-// TestHarnessAmounts, the draws reach every test of the bound: zero, below
-// the minimum, past the reserve, past the count and past the value in
-// flight.
+// amount draws the amount of an add. In a channel with the tests' funding
+// every add is affordable. In a tight channel the amounts are on the scale
+// of the channel, so that zero and amounts past the sender's balance are
+// both drawn; which test of the bound refuses an add is not recorded, and
+// TestOfferBound is what pins each test.
 func (w *world) amount(pick func(int) int) uint64 {
-	f := w.nodes[0].l.Funding()
-	if f == testFunding {
+	if !w.tight {
 		return testAmount * uint64(1+pick(4))
 	}
+
+	f := w.nodes[0].l.Funding()
 
 	return uint64(pick(int(f.InitLocal+f.InitRemote)/2 + 2))
 }
@@ -521,8 +527,8 @@ func TestHarnessProperties(t *testing.T) {
 }
 
 // TestHarnessAmounts drives random workloads through two ledgers of a small
-// channel, with random opening balances and limits and amounts drawn to
-// reach every test of the bound on offers. After every step it checks every
+// channel, with random opening balances and limits and amounts on the
+// scale of the channel, so that the bound on offers refuses adds. After every step it checks every
 // invariant of TestHarnessProperties and, in checkAmounts, that no balance
 // is negative and the total is conserved in every commitment either node
 // holds. An honest node refuses its own add that breaks the bound, so the
@@ -569,7 +575,8 @@ func TestHarnessAmounts(t *testing.T) {
 
 // TestHarnessAmountsReach checks that the draws of TestHarnessAmounts are
 // not vacuous: over seeded runs of small channels, the bound refuses adds,
-// and adds that pass it are fulfilled, so that balances move.
+// and adds that pass it are fulfilled, so that balances move. It does not
+// check which test of the bound refused; TestOfferBound covers each.
 func TestHarnessAmountsReach(t *testing.T) {
 	t.Parallel()
 
