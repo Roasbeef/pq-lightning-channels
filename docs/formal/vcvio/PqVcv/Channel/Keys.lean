@@ -1,5 +1,6 @@
 import PqVcv.Channel.Game
 import PqVcv.Channel.Commute
+import VCVio.OracleComp.QueryTracking.RandomOracle.Commute
 
 /-!
 # Several independent holder keys
@@ -24,17 +25,21 @@ and signs at the other indices.
 
 The step from the product experiment to the forger at index `i` needs the
 received key to be distributed as the `i`-th key of the product, with the
-other keys independent of it. `Resample` states this for a runtime. It is a
-hypothesis of the theorems here and is not proved for any scheme.
+other keys independent of it. `Resample` states this for a runtime, and
+`resample_rom` proves it in the random oracle model for every scheme, from
+two facts about VCVio's lazily sampled oracle: independent draws commute
+(`rom_swap`), and a draw whose result is discarded can be dropped
+(`rom_drop`). Neither needs the key generation to avoid the oracle, so it
+covers SHRINCS's stateless path, whose key generation computes the root
+through the oracle, as well as P-521. `channel_power` therefore has no
+hypothesis on the scheme.
 
 ## What is not covered
 
 The channel's P-521 keys other than the funding key are derived per
 commitment from basepoints and per-commitment points (KY1, KY2): they are
-not independent, and `power X N` does not model them. A reduction for them
-would turn a forgery under a derived key into one under its basepoint,
-which needs laws of the tweak for libp521's Schnorr signatures that are not
-stated or proved here.
+not independent, and `power X N` does not model them.
+`PqVcv.Channel.Derived` covers the additively tweaked ones.
 -/
 
 namespace PqVcv.Channel.Keys
@@ -167,6 +172,124 @@ theorem sim_map_false (V : OracleComp (unifSpec + H) Bool) (h₁ : Bool → Bool
     Measure.bind_apply (measurableSet_singleton true) (Measurable.of_discrete.aemeasurable)]
   simp [h]
 
+/-- Two queries in the random oracle model commute: their answers and the
+final cache have the same joint distribution in either order. A uniform query
+leaves the cache alone, and two hash queries commute by VCVio's
+`randomOracle.evalDist_run_bind_run_swap`. -/
+theorem romImpl_run_swap {γ : Type} [MeasurableSpace γ] (t t' : (unifSpec + H).Domain)
+    (cache : H.QueryCache)
+    (f : (unifSpec + H).Range t → (unifSpec + H).Range t' → H.QueryCache → ProbComp γ) :
+    𝒟[(H.romImpl t).run cache >>= fun z => (H.romImpl t').run z.2 >>= fun y => f z.1 y.1 y.2] =
+      𝒟[(H.romImpl t').run cache >>= fun y => (H.romImpl t).run y.2 >>= fun z =>
+        f z.1 y.1 z.2] := by
+  rcases t with n | t <;> rcases t' with n' | t'
+  · simp only [roSim.run_apply_inl, bind_map_left]
+    exact evalDist_bind_bind_swap_of_uniform _ _ _
+  · simp only [roSim.run_apply_inl, bind_map_left]
+    exact evalDist_bind_bind_swap_of_uniform _ _ _
+  · simp only [roSim.run_apply_inl, bind_map_left]
+    exact evalDist_bind_bind_swap_of_uniform _ _ _
+  · simp only [romImpl_apply_inr]
+    exact _root_.randomOracle.evalDist_run_bind_run_swap t t' cache f
+
+/-- A query in the random oracle model commutes with a whole computation
+simulated in the same model. -/
+theorem romImpl_run_sim_swap {β γ : Type} [MeasurableSpace γ] (t : (unifSpec + H).Domain)
+    (ob : OracleComp (unifSpec + H) β) (cache : H.QueryCache)
+    (f : (unifSpec + H).Range t → β → H.QueryCache → ProbComp γ) :
+    𝒟[(H.romImpl t).run cache >>= fun z => (simulateQ H.romImpl ob).run z.2 >>= fun w =>
+        f z.1 w.1 w.2] =
+      𝒟[(simulateQ H.romImpl ob).run cache >>= fun w => (H.romImpl t).run w.2 >>= fun z =>
+        f z.1 w.1 z.2] := by
+  induction ob using OracleComp.inductionOn generalizing cache with
+  | pure a => simp only [simulateQ_pure, StateT.run_pure, pure_bind]
+  | query_bind t' k ih =>
+    simp only [simulateQ_bind, simulateQ_query, OracleQuery.cont_query, OracleQuery.input_query,
+      id_map, StateT.run_bind, bind_assoc]
+    rw [romImpl_run_swap t t' cache fun u u' c =>
+      (simulateQ H.romImpl (k u')).run c >>= fun w => f u w.1 w.2]
+    exact evalDist_bind_congr_of_support _ _ _ fun y _ => ih y.1 y.2
+
+/-- Two computations simulated in the random oracle model commute: their
+outputs and the final cache have the same joint distribution in either
+order. -/
+theorem sim_run_swap {α β γ : Type} [MeasurableSpace γ]
+    (oa : OracleComp (unifSpec + H) α) (ob : OracleComp (unifSpec + H) β) (cache : H.QueryCache)
+    (f : α → β → H.QueryCache → ProbComp γ) :
+    𝒟[(simulateQ H.romImpl oa).run cache >>= fun w => (simulateQ H.romImpl ob).run w.2 >>= fun v =>
+        f w.1 v.1 v.2] =
+      𝒟[(simulateQ H.romImpl ob).run cache >>= fun v => (simulateQ H.romImpl oa).run v.2 >>= fun w =>
+        f w.1 v.1 w.2] := by
+  induction oa using OracleComp.inductionOn generalizing cache with
+  | pure a => simp only [simulateQ_pure, StateT.run_pure, pure_bind]
+  | query_bind t k ih =>
+    simp only [simulateQ_bind, simulateQ_query, OracleQuery.cont_query, OracleQuery.input_query,
+      id_map, StateT.run_bind, bind_assoc]
+    rw [← romImpl_run_sim_swap t ob cache fun u b c =>
+      (simulateQ H.romImpl (k u)).run c >>= fun w => f w.1 b w.2]
+    exact evalDist_bind_congr_of_support _ _ _ fun z _ => ih z.1 z.2
+
+/-- **Independent draws commute in the random oracle model.** Running `oa`
+then `ob`, or `ob` then `oa`, before a continuation gives the same
+distribution from every cache, even when both query the random oracle. -/
+theorem rom_swap {α β γ : Type} [MeasurableSpace γ]
+    (oa : OracleComp (unifSpec + H) α) (ob : OracleComp (unifSpec + H) β)
+    (k : α → β → OracleComp (unifSpec + H) γ) (cache : H.QueryCache) :
+    𝒟[(simulateQ H.romImpl (oa >>= fun a => ob >>= fun b => k a b)).run' cache] =
+      𝒟[(simulateQ H.romImpl (ob >>= fun b => oa >>= fun a => k a b)).run' cache] := by
+  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
+  exact sim_run_swap oa ob cache fun a b c => Prod.fst <$> (simulateQ H.romImpl (k a b)).run c
+
+/-- **A discarded draw does not matter in the random oracle model.** A
+computation whose result is ignored changes only the cache, at points it
+queried, and the answers there are uniform and independent of the rest, so
+the continuation has the same distribution with or without it. -/
+theorem rom_drop {β γ : Type} [MeasurableSpace γ]
+    (ob : OracleComp (unifSpec + H) β) (oc : OracleComp (unifSpec + H) γ) (cache : H.QueryCache) :
+    𝒟[(simulateQ H.romImpl (ob >>= fun _ => oc)).run' cache] =
+      𝒟[(simulateQ H.romImpl oc).run' cache] := by
+  have h := sim_run_swap ob oc cache fun _ c _ => (pure c : ProbComp γ)
+  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
+  simp only [map_eq_bind_pure_comp, Function.comp_def]
+  rw [h]
+  exact evalDist_bind_congr_of_support _ _ _ fun v _ => OracleComp.evalDist_bind_const _ _
+
+/-- Continuations with the same distribution from every cache give the same
+distribution after a common prefix. -/
+theorem rom_bind_congr {α γ : Type} [MeasurableSpace γ] (oa : OracleComp (unifSpec + H) α)
+    (f g : α → OracleComp (unifSpec + H) γ)
+    (h : ∀ a cache, 𝒟[(simulateQ H.romImpl (f a)).run' cache] =
+      𝒟[(simulateQ H.romImpl (g a)).run' cache]) (cache : H.QueryCache) :
+    𝒟[(simulateQ H.romImpl (oa >>= f)).run' cache] =
+      𝒟[(simulateQ H.romImpl (oa >>= g)).run' cache] := by
+  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
+  exact evalDist_bind_congr_of_support _ _ _ fun z _ => by
+    simpa only [StateT.run'_eq] using h z.1 z.2
+
+/-- **Resampling one key (random oracle model).** Drawing `N` key pairs of
+any scheme in the random oracle model gives the same distribution, from every
+cache, as drawing one key pair first, then `N`, and putting the first at index
+`i`. The proof moves the first draw to position `i` by `rom_swap` and drops
+the draw it replaces by `rom_drop`. No property of the scheme is used: its key
+generation may query the random oracle, as SHRINCS's does. -/
+theorem sampleAll_resample (X : SignatureAlg (OracleComp (unifSpec + H)) M PK SK S) :
+    ∀ (N : ℕ) (i : Fin N) {γ : Type} [MeasurableSpace γ]
+      (f : (Fin N → PK × SK) → OracleComp (unifSpec + H) γ) (cache : H.QueryCache),
+      𝒟[(simulateQ H.romImpl (sampleAll X N >>= f)).run' cache] =
+        𝒟[(simulateQ H.romImpl (X.keygen >>= fun k => sampleAll X N >>= fun ks =>
+          f (Function.update ks i k))).run' cache]
+  | 0, i, _, _, _, _ => i.elim0
+  | N + 1, i, γ, _, f, cache => by
+    refine Fin.cases ?_ (fun j => ?_) i
+    · simp only [sampleAll, bind_assoc, pure_bind, Fin.update_cons_zero]
+      refine rom_bind_congr _ _ _ (fun k c => ?_) cache
+      exact (rom_drop _ _ c).symm
+    · simp only [sampleAll, bind_assoc, pure_bind, ← Fin.cons_update]
+      calc _ = 𝒟[(simulateQ H.romImpl (X.keygen >>= fun k0 => X.keygen >>= fun k =>
+              sampleAll X N >>= fun ks => f (Fin.cons k0 (Function.update ks j k)))).run' cache] :=
+            rom_bind_congr _ _ _ (fun k0 c => sampleAll_resample X N j _ c) cache
+        _ = _ := rom_swap _ _ _ cache
+
 end Rom
 
 open scoped Classical in
@@ -207,6 +330,16 @@ section Main
 
 variable {κ : Type} {H : OracleSpec κ} [DecidableEq κ] [∀ t : H.Domain, SampleableType (H.Range t)]
   (X : SignatureAlg (OracleComp (unifSpec + H)) M PK SK S) {N : ℕ}
+
+/-- **`Resample` holds for every scheme in the random oracle model**, from
+`sampleAll_resample` at the empty cache. In particular it holds for libp521's
+P-521 Schnorr (`PqVcv.Channel.EccScheme`, whose runtime
+`FiatShamir.runtime` is `ProbCompRuntime.rom` from the empty cache) and for
+the stateless path of SHRINCS (`PqVcv.Channel.PqScheme`), whose key
+generation queries the random oracle. -/
+theorem resample_rom : Resample (ProbCompRuntime.rom H) X N := fun i f => by
+  rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
+  rw [sampleAll_resample X N i f ∅]
 
 /-- The public keys of a list of key pairs. -/
 def pksOf (ks : Fin N → PK × SK) : Fin N → PK := fun j => (ks j).1
@@ -287,9 +420,9 @@ open scoped Classical in
 /-- **Several independent keys (random oracle model).** An adversary against
 the product of `N` independent keys of `X` forges with probability at most the
 sum over the `N` indices of the EUF-CMA advantages of the named forgers
-`embed X i adv`, given `Resample`. -/
-theorem unforgeableAdvantage_power_le (adv : UnforgeableAdversary (power X N))
-    (hres : Resample (ProbCompRuntime.rom H) X N) :
+`embed X i adv`. The step from the product to each forger is
+`Resample`, which `resample_rom` proves. -/
+theorem unforgeableAdvantage_power_le (adv : UnforgeableAdversary (power X N)) :
     unforgeableAdvantage (ProbCompRuntime.rom H) adv ≤
       ∑ i, unforgeableAdvantage (ProbCompRuntime.rom H) (embed X i adv) := by
   let T := (Fin N → PK × SK) × (((Fin N × M) × S) × QueryLog ((Fin N × M) →ₒ S)) × Bool
@@ -316,7 +449,7 @@ theorem unforgeableAdvantage_power_le (adv : UnforgeableAdversary (power X N))
     have hJ : ev i <$> J = sampleAll X N >>= fun ks => runAll X adv ks >>= fun z =>
         X.verify (pksOf ks z.1.1.1) z.1.1.2 z.1.2 >>= fun v => pure (ev i (ks, z, v)) := by
       simp [J, map_bind]
-    rw [hJ, hres i, unforgeableAdvantage, experiment_embed]
+    rw [hJ, resample_rom X i, unforgeableAdvantage, experiment_embed]
     refine le_of_eq_of_le rfl ?_
     rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
     refine sim_bind_mono _ _ _ (fun k c₁ => ?_) _
@@ -346,15 +479,16 @@ open scoped Classical in
 model).** For a rule over the product of `N` independent keys of `X`, the
 channel adversary's advantage is at most the sum over the `N` indices of the
 EUF-CMA advantages of the named forgers `embed X i (reduction r adv)`, plus
-the probability that `collisionFinder r adv` outputs a SHA-256 collision,
-given `Resample`. -/
+the probability that `collisionFinder r adv` outputs a SHA-256 collision.
+No hypothesis on `X` is needed: `Resample` holds in the random oracle model
+for every scheme (`resample_rom`). -/
 theorem channel_power {Ctx : Type} (r : Rule (Fin N × M) (Fin N → PK) S Ctx)
-    (adv : Adversary (power X N) Ctx) (hres : Resample (ProbCompRuntime.rom H) X N) :
+    (adv : Adversary (power X N) Ctx) :
     channelAdvantage r (ProbCompRuntime.rom H) adv ≤
       ∑ i, unforgeableAdvantage (ProbCompRuntime.rom H) (embed X i (reduction r adv)) +
         collisionAdvantage (ProbCompRuntime.rom H) (collisionFinder r adv) :=
   (channel_reduction r _ adv).trans
-    (by gcongr; exact unforgeableAdvantage_power_le X (reduction r adv) hres)
+    (by gcongr; exact unforgeableAdvantage_power_le X (reduction r adv))
 
 end Main
 

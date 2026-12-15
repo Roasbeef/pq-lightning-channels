@@ -33,8 +33,9 @@ P-521 Schnorr is imported, not copied.
 | [`PqVcv/Channel/RomSync.lean`](PqVcv/Channel/RomSync.lean) | A synchronized scheme over uniform sampling, played in the random oracle model, against `adv`, wins exactly as often as in the standard model against `romSim adv`, which answers the hash queries itself by lazy sampling (`strongUnforgeableAdvantage_romSim`); `romSim adv` makes as many signing queries as `adv` (`signingQueryBound_romSim`) | Random oracle to standard model |
 | [`PqVcv/Channel/Budget.lean`](PqVcv/Channel/Budget.lean) | The channel adversary's query budgets carry to the two forgers of `TwoPath` | None (query counting) |
 | [`PqVcv/Channel/Shrincs.lean`](PqVcv/Channel/Shrincs.lean) | `channel_shrincs`: the two-path game with SHRINCS's stateless path as `X` and its stateful path as `Y`, so a rule whose SHRINCS check accepts either path. The synchronized oracle answers only the first request at each leaf, which is rule LF1. `KeygenSwap` is proved for this instance (`keygenSwap_rom`) | Random oracle for the stateless path; standard model for the stateful path |
-| [`PqVcv/Channel/Keys.lean`](PqVcv/Channel/Keys.lean) | The product `power X N` of `N` independent keys of a scheme, which signs `(i, m)` under the `i`-th key. `unforgeableAdvantage_power_le`: an adversary against it forges with probability at most the sum over `i` of the EUF-CMA advantages of the named forgers `embed X i adv`, given the hypothesis `Resample`. `channel_power` composes this with `channel_reduction` | Random oracle |
-| [`PqVcv/Security.lean`](PqVcv/Security.lean) | The axiom audit: 52 theorems are checked to use only `propext`, `Classical.choice` and `Quot.sound` | None |
+| [`PqVcv/Channel/Keys.lean`](PqVcv/Channel/Keys.lean) | The product `power X N` of `N` independent keys of a scheme, which signs `(i, m)` under the `i`-th key. `unforgeableAdvantage_power_le`: an adversary against it forges with probability at most the sum over `i` of the EUF-CMA advantages of the named forgers `embed X i adv`. Its step from the product to each forger is `Resample`, which `resample_rom` proves for every scheme in the random oracle model, from two facts about the lazily sampled oracle: independent draws commute (`rom_swap`) and a discarded draw can be dropped (`rom_drop`). `channel_power` composes this with `channel_reduction` and has no hypothesis on the scheme | Random oracle |
+| [`PqVcv/Channel/Derived.lean`](PqVcv/Channel/Derived.lean) | Keys derived from a basepoint by an additive public tweak (KY1). `TweakLaws`: the laws of the tweak `(pk, sk) ↦ (pk + t • G, sk + t)` for a Schnorr Σ-protocol, proved for libp521's (`tweakLaws_normalized`, `tweakLaws_p521`). `advantage_untweak`: the EUF-CMA advantage against the derived-key scheme equals that of the named forger `untweak adv` against the basepoint; the forger makes at most `qH + qS + 1` hash queries (`signHashQueryBound_untweak`). `channel_derived` puts this in the channel game and composes it with libp521's reduction to discrete logarithm; `channel_power_derived` covers several independent basepoints. `resample_ecc` and `resample_pq` are `resample_rom` for P-521 and SHRINCS's stateless path | Random oracle. Reduction to discrete logarithm on P-521 |
+| [`PqVcv/Security.lean`](PqVcv/Security.lean) | The axiom audit: 68 theorems are checked to use only `propext`, `Classical.choice` and `Quot.sound` | None |
 
 ## The bounds
 
@@ -96,7 +97,7 @@ the stateful forger with its random oracles simulated. The first term is
 `stateless_bound` applied to the stateless forger `reductionX`.
 
 `channel_power`, random oracle model. For a rule over `N` independent keys of
-a scheme `X`, given `Resample`:
+any scheme `X` in the random oracle model, with no hypothesis on `X`:
 
 ```text
 channelAdvantage r adv ≤ Σ_{i < N} Adv^EUF-CMA_X(embed X i (reduction r adv)) + Pr[collisionFinder r adv finds a SHA-256 collision]
@@ -106,6 +107,31 @@ The sum has `N` terms. Each is the advantage of a different forger, which
 also draws `N` key pairs and signs at the other indices, so reading it as a
 loss of a factor of `N` bounds each term by the best advantage of a forger
 with that extra work.
+
+`channel_derived`, random oracle model, the holder's derived P-521 keys. The
+key for message `m` is the basepoint `P` plus `tw P m • G`, with the tweak
+`tw` a parameter (open point 3). For a channel adversary with at most
+`qS = updates * perUpdate + extra` signing queries and `qH` hash queries for
+every basepoint:
+
+```text
+channelAdvantage r adv ≤ Adv^EUF-CMA_P521(untweak keyGen generator tw (reduction r adv)) + Pr[collisionFinder r adv finds a SHA-256 collision]
+```
+
+and with `qH' = qH + qS + 1` and
+`ε = Adv^EUF-CMA_P521(untweak keyGen generator tw (reduction r adv)) - qS (qS + qH') 2 / n`,
+the named reduction `FiatShamir.cmaReduction ... (untweak ...) qH'` solves
+discrete logarithm on P-521 with probability at least
+`ε (ε / (qH' + 1) - 1 / n)`. The step from derived keys to the basepoint
+loses nothing: `advantage_untweak` is an equality. It costs one hash query
+per signing query and one for the forgery, which is where `qH'` comes from.
+
+`channel_power_derived`, random oracle model. For a rule over `N`
+independent basepoints, each with its derived keys:
+
+```text
+channelAdvantage r adv ≤ Σ_{i < N} Adv^EUF-CMA_P521(untweak keyGen generator tw (embed (EccDerived tw) i (reduction r adv))) + Pr[collisionFinder r adv finds a SHA-256 collision]
+```
 
 The collision term replaces the chain package's hypothesis
 `Output.Binding`. That hypothesis says no tagged-hash input of a tree has a
@@ -127,7 +153,9 @@ strings themselves.
 | Signer randomness | GXMSS samples each chain's start and the randomizer uniformly, with fresh retries. SHRINCS derives them with a PRF and scans a counter. The stateful bound is for GXMSS's sampling |
 | Other tree shapes | Only the balanced FXMSS tree of depth `d` is an instance. SHRINCS's unbalanced tree and other leaf heights are not |
 | Definitions restated from btclean | The hash, the layouts and the verifiers are restated here. The vectors check them against btclean's fixtures on 8 signatures and BIP 341's on 4 trees, which is evidence and not proof that they agree |
-| Several keys per game | `channel_power` covers keys drawn independently, with the hypothesis `Resample`: the `i`-th key is distributed as a key drawn first, independent of the others. `Resample` is not proved for any scheme here. The channel's P-521 keys other than the funding key are derived per commitment from basepoints and per-commitment points (KY1, KY2) by public tweaks: they are not independent, and no game here covers them. A reduction from a derived key to its basepoint would need laws of the tweak for libp521's Schnorr signatures, which are not stated. The hash from the per-commitment point to the 521-bit tweak (open point 3) is argued, not proved, not to need a random oracle for that step, since the reduction would see the public tweak; no such reduction is written |
+| The revocation key | `channel_derived` covers the keys KY1 derives by adding a public tweak to a basepoint: `local_delayedpubkey`, `local_htlcpubkey` and `remote_htlcpubkey`. BOLT 3's `revocationpubkey` is `B * h1 + P * h2`, a multiplicative tweak of the revocation basepoint `B`. A forgery under it gives a signature under `B` whose challenge is `h1` times the hashed challenge, which is not a forgery in the EUF-CMA game, so the reduction here does not apply and no game covers the revocation key |
+| Where the tweak comes from | The derived-key scheme reads the tweak from the basepoint and the signed message. That stands for the fact that the signed data fixes the derived key: libp521's byte-level challenge hashes the public key, and a BIP 341 signature hash commits to the script that holds it. The typed game hashes the message only, so the message must carry the tweak; that the wire format makes this so is argued, not proved. The forger computes `tw`, and VCVio does not count running time, so the bound means something only when the tweak can be computed efficiently from the basepoint and the message; in the channel the per-commitment point is public, which is argued, not modeled. The hash from the per-commitment point to the tweak (open point 3) is the parameter `tw`, and the reduction uses no other property of it. The derived key is the full point `P + t • G`; x-only normalization, which negates the key for about half of the tweaks, is not modeled |
+| The tie to `PqChain.Know` | The chain package states "only the holder can spend" under the hypotheses `NoForgeryP521` and `NoForgeryShrincs`, and the games here bound the probability that an adversary produces a counterexample to them. The tie is by reading, and it cannot be one Lean statement. The chain package is built with Lean 4.34.1 on btclean and libp521's `lean` package, and this one with Lean 4.36.0 on VCVio, which needs that toolchain. A Lean package imports only modules built by its own toolchain, so neither package can import the other, and no statement can mention both btclean's `Rule` and VCVio's `SignatureAlg`. The chain package does build `../lean` under its own toolchain, and the same could be done for a file that both compile, but such a file could hold only definitions that use neither library, such as the shape `∀ msg sig, verify key msg sig = true → signed msg`. Each package would instantiate it with a different verifier, btclean's byte-level P-521 and SHRINCS verifiers there and the typed verifiers of the games here, and relating those verifiers is the part done by hand. A shared file would add a dependency without removing that step, so there is none. The two hypotheses are also deterministic: read literally they are false of any real scheme, since forgeries exist; what the games bound is the probability that an adversary finds one |
 | Key derivation, MuSig2, the base layer | As in [`../README.md`](../README.md#what-is-not-covered). The game's rule is abstract: a real rule that checks more than the game checks only accepts fewer spends, and that step is argued in prose, not proved against btclean's rule |
 
 ## Building it
@@ -140,5 +168,5 @@ make vcvio
 from the repository root, or `lake build` in this directory. The first
 build fetches VCVio, libp521 and mathlib and builds VCVio's HashSig library,
 which takes a long time; the run made for this page used an existing
-`.lake` and built 8274 jobs. `make vcvio` fails if a proof uses `sorry`, and
+`.lake` and built 8276 jobs. `make vcvio` fails if a proof uses `sorry`, and
 the axiom audit fails the build if an audited theorem's axioms change.
