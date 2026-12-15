@@ -1867,3 +1867,21 @@ proved: `closing_complete`, `closing_sig`, `commitment_signed` and the
 value codecs only they use; the vectors remain their only tie. Updated
 `docs/formal/README.md`, `docs/formal/chain/README.md` and the wiki page
 `pqwire`.
+
+## [2026-12-15] change | Goose proofs of the pqwire closing sets
+
+Proved `closing_complete` and `closing_sig` end to end: `Encode` returns
+the schema's encoding and the strict and lenient decoders return what
+`Schema.decode` and `Schema.decodeLenient` return. The optional fields go
+through triples for the readers `optPartialSigWithNonce`,
+`optHybridCloserSig`, `optPartialSig` and `optHybridCloseeSig` against
+`Field.lookupOpt`, and for new append helpers against `Field.recordOpt`.
+Two Go changes, each with the same behaviour and a regenerated snapshot:
+the sets' field loops were unrolled into one call per field, with
+`appendPartialSigWithNonce`, `appendHybridCloserSig`, `appendPartialSig`,
+`appendHybridCloseeSig` and `encode` methods on the two hybrid sets; and
+the closee readers copy the 66-byte partial signature into an array where
+they had converted a slice to an array, which Perennial's semantics does
+not model. Not proved: `commitment_signed` and the value codecs only it
+uses. Updated `docs/formal/README.md`, `docs/formal/chain/README.md` and
+the wiki page `pqwire`.

@@ -51,12 +51,15 @@ stream round trip through the two Go functions. Since 2026-12-15 the
 `Schema.decodeLenient` return, through triples for `readSet`,
 `requiredFixed`, `checkCanonical` and `decodeWith` that the other sets can
 reuse. The same holds for `channel_ready`, `revoke_and_ack`,
-`open_channel`, `funding_created` and `channel_reestablish`, with the value
-codecs they carry: `PartialSigWithNonce`, the two channel key sets, the
-funding nonce lists and `NewShrincsSig`. To make the loops of
-`channel_ready` and `revoke_and_ack`'s `fromRecords` provable they were
-unrolled into one block per field, with the same behaviour. The
-`closing_complete`, `closing_sig` and `commitment_signed` sets, the whole
+`open_channel`, `funding_created`, `channel_reestablish`,
+`closing_complete` and `closing_sig`, with the value codecs they carry:
+`PartialSigWithNonce`, the two channel key sets, the funding nonce lists,
+`NewShrincsSig` and the hybrid closer and closee sets. To make them
+provable, the field loops of `channel_ready`, `revoke_and_ack` and the two
+closing sets were unrolled into one block or helper call per field, and the
+closee readers copy a partial signature into an array instead of
+converting a slice to one, which Perennial's semantics has no rule for;
+behaviour is unchanged. The `commitment_signed` set, the whole
 `commitment_signed`, and the value codecs only they use are not proved and
 are tied to the Lean decoders by the vectors only
 ([The Go code](../../formal/chain/README.md#the-go-code)).
