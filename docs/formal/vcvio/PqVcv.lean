@@ -13,4 +13,5 @@ import PqVcv.Channel.TwoPath
 import PqVcv.Channel.RomSync
 import PqVcv.Channel.Budget
 import PqVcv.Channel.Shrincs
+import PqVcv.Channel.Keys
 import PqVcv.Security

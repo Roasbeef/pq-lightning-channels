@@ -7,6 +7,7 @@ import PqVcv.Channel.TapTree
 import PqVcv.Channel.Game
 import PqVcv.Channel.Instances
 import PqVcv.Channel.Shrincs
+import PqVcv.Channel.Keys
 
 /-!
 # The axiom audit
@@ -67,7 +68,12 @@ run_cmd do
       ``PqVcv.Channel.Shrincs.fxmss_le,
       ``PqVcv.Channel.Shrincs.romQueryBound_reductionX,
       ``PqVcv.Channel.Shrincs.signingQueryBound_reductionY,
-      ``PqVcv.Channel.Shrincs.channel_shrincs] do
+      ``PqVcv.Channel.Shrincs.channel_shrincs,
+      ``PqVcv.Channel.Keys.run_embed,
+      ``PqVcv.Channel.Keys.wasQueried_proj,
+      ``PqVcv.Channel.Keys.experiment_embed,
+      ``PqVcv.Channel.Keys.unforgeableAdvantage_power_le,
+      ``PqVcv.Channel.Keys.channel_power] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do
