@@ -2,7 +2,7 @@
 title: The pqscript package
 type: implementation
 updated: 2026-12-15
-sources: [docs/formal/chain/README.md, pqscript/doc.go, pqscript/script.go, pqscript/tree.go, pqscript/trees.go, pqscript/vectors_test.go, docs/formal/chain/PqChain/Script/Trees.lean, testdata/vectors/script.json]
+sources: [docs/formal/chain/README.md, docs/formal/chain/PqGoose/Script/Builders.lean, docs/formal/chain/PqGoose/Script/TreeRep.lean, pqscript/doc.go, pqscript/script.go, pqscript/tree.go, pqscript/trees.go, pqscript/vectors_test.go, docs/formal/chain/PqChain/Script/Trees.lean, testdata/vectors/script.json]
 ---
 
 # The pqscript package
@@ -41,8 +41,15 @@ script; `Tree.Root` of a tree of at least one leaf returns the root of
 btclean's balanced tree over the leaf hashes; and `Tree.Proof` returns
 btclean's Merkle proof, the leaf version then the path. The proofs take as
 a named hypothesis that `sha256.Sum256` computes btclean's SHA-256.
-`leafScript` is not proved equal to the `LeanScript.Pq.Leaf` scripts of
-`PqChain.Script`; the vectors compare those bytes. The builders of
-`trees.go` are not proved. `Tree.Root` of a tree with no leaves recurses
+Since 2026-12-15 `leafScript` of each of the 18 leaf shapes the builders
+make is proved equal to the script of the matching `LeanScript.Pq.Leaf` of
+`PqChain.Script`, and every builder of `trees.go` is proved: `Tree` of the
+funding and payment keys, `ToLocal`, `SecondLevel`, `ToRemote`, the two
+revocation leaves and the four HTLC and PTLC builders return a `Tree` that
+is the PqChain output (`TreeRep`), leaf for leaf in PqChain's order, given
+that the Go keys, payment hash and expiry hold PqChain's. Through
+`TreeRep`, `Tree.Root` and `Tree.ScriptPubKey` of such a tree return
+PqChain's root and output script. `Tree.Proof` is not restated through
+`TreeRep`, so the vectors remain the tie from Go's proofs to PqChain's. `Tree.Root` of a tree with no leaves recurses
 without end; no caller builds one
 ([The Go code](../../formal/chain/README.md#the-go-code)).

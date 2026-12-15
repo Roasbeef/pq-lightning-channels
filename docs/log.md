@@ -1774,3 +1774,18 @@ never zero is unproved, now added; and `wiki/implementation/chain-vectors.md`
 stale on what Goose proves, now current. Suggested trims of the longest
 rows and moving three helper lemmas to the first audit list were not
 applied.
+
+## [2026-12-15] change | Goose proofs of the pqscript tree builders
+
+`PqGoose/Script/LeavesPure.lean` proves, by `rfl`, that `leafScript` of the
+requirements each Go builder puts in a leaf is the script of the matching
+`PqChain.Script` leaf, for all 18 leaf shapes, and that each builder's
+leaves give its PqChain output's leaves in order with the balanced tree
+over them. `PqGoose/Script/Builders.lean` proves a Goose triple for every
+builder of `pqscript/trees.go`, and `PqGoose/Script/TreeRep.lean` defines
+`TreeRep` and proves that `Tree.Root` and `Tree.ScriptPubKey` of a tree
+that is a PqChain output return its root and output script. The new
+headline theorems are in `PqGoose/Audit.lean`. `Tree.Proof` is not restated
+through `TreeRep`, and the vectors remain the tie for it. Updated
+`formal/README.md`, `formal/chain/README.md` and
+`wiki/implementation/pqscript.md`. No Go code changed.

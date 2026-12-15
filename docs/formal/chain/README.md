@@ -163,6 +163,12 @@ this change.
 | `wpLeafHash` | `pqscript.Tree.LeafHash` | Returns `tapLeafHash` of the leaf's version and `leafScript` of its requirements, for scripts under 2^62 bytes. It discharges the `LeafHashSpec` hypothesis of `wpSubtree` and `wpRoot`. |
 | `wpRootLeaves` | `pqscript.Tree.Root` | `wpRoot` with `wpLeafHash` in place of the hypothesis: for `1 ≤ n < 2^62` leaves, the root over their TapLeaf hashes. `rootLeaves_balanced` makes it the root of btclean's `TapTree.balanced` of the leaves. |
 | `wpProof` | `pqscript.Tree.Proof` | For fewer than 2^56 leaves and an index in range, returns btclean's `MerkleProof.encode` of the leaf's version and `pathRange` of the leaf hashes: the rule BL8 proof, the version byte then the sibling hashes leaf first. `proofLeaves_balanced` makes the path btclean's `TapTree.paths` of the balanced tree. `wpSubtreePath` is the recursion. |
+| `leafScript_fundingEcc` to `leafScript_claimHybrid` | none | Since 2026-12-15. For each of the 18 leaf shapes of `trees.go`, and every key, hash, delay and expiry, `leafScript` of the requirements the Go builder puts in the leaf is the `script` of the matching `PqChain.Script` leaf (`fundingEcc`, `delayHybrid`, `claimEcc` and so on), by `rfl`. `PqGoose/Script/LeavesPure.lean`. |
+| `funding_matches` to `receivedPtlc_matches`, `*_small` | none | For each output, the Go builder's requirement lists and leaf kinds give the output's leaves in order, and its tree is `TapTree.balanced` of them (`Matches`); every leaf script is under 2^62 bytes. |
+| `wpFundingKeysTree`, `wpPaymentKeysTree`, `wpToLocal`, `wpSecondLevel`, `wpRevokeEcc`, `wpRevokeHybrid`, `wpOfferedHtlc`, `wpReceivedHtlc`, `wpOfferedPtlc`, `wpReceivedPtlc` | the builders of `pqscript/trees.go` | Since 2026-12-15. Given `FundingKeysRep`, `PaymentKeysRep` or `CommitKeysRep` (the Go keys hold PqChain's bytes, the delay its value), and for the HTLC builders that the payment hash holds `h` and the expiry `e`, return a `Tree` whose leaves slice, held read-only, holds leaves of the PqChain kinds with those requirement lists (`LeavesOf`), in PqChain's order; the two revocation helpers return the one leaf (`LeafOf`). |
+| `wpFundingKeysTreeRep` to `wpReceivedPtlcTreeRep` | the same builders | The returned tree is the PqChain output: `TreeRep tv d` for `f.output`, `p.output`, `k.toLocalOutput`, `k.secondLevel`, `k.offeredHtlc h`, `k.receivedHtlc h e`, `k.offeredPtlc` and `k.receivedPtlc e`. |
+| `wpToRemote`, `toRemote_rep` | `pqscript.CommitKeys.ToRemote` | Returns the payment keys of `RemotePayment` and `RemotePqPayment`, which stand for `k.toRemote` under `CommitKeysRep`, so `wpPaymentKeysTreeRep` gives its tree. |
+| `wpRootTreeRep`, `wpScriptPubKeyTreeRep` | `pqscript.Tree.Root`, `Tree.ScriptPubKey` | For a tree that is `d` (`TreeRep tv d`) and a Go `Rule` with btclean's leaf and witness versions (`RuleRep`), return `d.root rule` and `d.scriptPubKey rule`, PqChain's root and output script, for leaf scripts under 2^62 bytes, which the `*_small` lemmas give for every output above. |
 
 The `pqtx` triples relate Go values to btclean's transaction types through
 the representation predicates below, and state results through btclean's
@@ -253,11 +259,14 @@ so it appears in their types.
 | Name | What it says | Used by |
 |---|---|---|
 | `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
-| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`), and `wpTxID` |
+| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`, `wpRootTreeRep`, `wpScriptPubKeyTreeRep`), and `wpTxID`. The builder triples do not hash and take no contract |
 | `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. The hash is a parameter of those two; `wpLeafHash` proves the hypothesis for the translated `LeafHash`, with `leafScript` as the script, and `wpRootLeaves` and `wpProof` use it. | `wpSubtree`, `wpRoot`, `wpSubtreePath` |
 | the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
 | `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpRootLeaves`, `wpSubtreePath`, `wpProof` |
 | `ReqRep`, `LeavesRep` | A Go requirement holds a `Req` of `LeafPure.lean`: its kind, and its key (read-only), digest or lock value. A tree's leaves hold their requirement lists. | `wpLeafScript`, `wpLeafHash`, `wpRootLeaves`, `wpProof` |
+| `FundingKeysRep`, `PaymentKeysRep`, `CommitKeysRep`, payment hash and expiry | The Go key arrays hold the bytes of PqChain's keys, `PerCommitmentHash` its hash, `ToSelfDelay` and the expiry's lock value their values, and the payment hash array the `Hash256`'s bytes. Relations, not contracts: they are what "the Go keys are PqChain's" means. | the builder triples |
+| `RuleRep` | The Go `Rule`'s `ECCLeafVersion`, `PQCLeafVersion` and `WitnessVersion` are btclean's `Rule`'s. | `wpRootTreeRep`, `wpScriptPubKeyTreeRep` |
+| `TreeRep`, `LeavesOf` | A Go `Tree`'s leaves slice, read-only, holds leaves of the given kinds and requirement lists, which `Matches` the PqChain output. Produced by the builder triples. | `wpRootTreeRep`, `wpScriptPubKeyTreeRep` |
 | `OutPointRep`, `TxInRep`, `TxOutRep`, `TxBodyRep`, `WitsRep` | A Go `pqtx` value holds a btclean one: equal integers, an empty `scriptSig` for each input (the only kind pqtx writes), and every byte slice read-only, entry by entry. The `Tx` itself is taken read-only (`DFrac.discard`), so a caller that later mutates the value cannot use these specs; no caller in the repository does both. | the `pqtx` theorems |
 | size bounds | Scripts under 2^62 bytes (`wpTapLeafHash`, `wpLeafHash`), fewer than 2^56 leaves (`wpProof`), a weight under 2^62 (`wpVSizeSegwit`). `wpWeightSegwit` is exact modulo 2^64. No real input reaches them. | as listed |
 | `isPkgInit pkg_id.encoding.binary` | The `encoding/binary` package is initialised, the precondition under which its globals `BigEndian` and `LittleEndian` are read. | the `pqwire` encoders and `wpEncodeDecodeStream`, `wpTapLeafHash` and the leaf-script steps, `wpLeafHash`, `wpRootLeaves`, `wpProof`, and every `pqtx` triple |
@@ -281,11 +290,12 @@ The message codecs of `pqwire` built on the stream layer: each one's
 encoder and decoder goes through a method value per field, formats an
 error with `fmt.Sprintf` on its success path and copies arrays, and the
 nine sets of fields would each need their own spec; the stream round trip
-`wpEncodeDecodeStream` is what is proved under them. The builders of
-`pqscript`'s `trees.go`, and the tie between `leafScript` and the
-`LeanScript.Pq.Leaf` scripts that `PqChain.Script` builds: `wpLeafScript`
-proves Go's bytes are `leafScript`, a token list written for this proof,
-not that they are the PqChain leaf the vectors compare them with. Of
+`wpEncodeDecodeStream` is what is proved under them. `Tree.Proof` is not
+restated through `TreeRep`, so Go's Merkle proofs are tied to PqChain's
+output trees only by the vectors, although `wpProof` gives them over the
+leaves `leafScript` describes. The builder theorems relate Go keys to
+PqChain's by `CommitKeysRep` and its siblings; nothing proves that a Go
+caller's keys are the ones PqChain derives. Of
 `pqtx`, `SigHash` and the builders of `channel.go` and `witness.go`.
 `SigHash` is in reach of the same method (its message is btclean's
 `Sighash.Taproot.preimage`, field for field) but was not attempted in this
