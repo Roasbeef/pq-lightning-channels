@@ -1581,3 +1581,15 @@ as unchanged where the triple only keeps read access to it, that the
 no-wrap row called the hypothesis true of a new ledger when it is about the
 table after the turn's earlier adds, and that the comment called `Balance`
 right modulo 2^64 where it is exact. All were fixed.
+
+## [2026-12-15] lint | The layers table after the Goose proofs
+
+The rows of "What is not covered" in `docs/formal/README.md` were read
+against the merged tree at d4eb8e0, after waves 1 to 3b of the work to
+close the formal gaps. Each row already states what closed it and the named
+hypotheses that remain, so no gap row changed. The layers table and its
+diagram still described the Go code as tied to the Lean layers by vectors
+only. The rows for the ledger model and the Go code now name the Goose
+theorems and `make goose`, and the diagram has three solid arrows into the
+Go code: the decoders from the wire codecs, the hashes and tree root from
+the base layer, and `offerOK` from the ledger model.
