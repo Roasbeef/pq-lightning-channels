@@ -15,4 +15,5 @@ import PqVcv.Channel.Budget
 import PqVcv.Channel.Shrincs
 import PqVcv.Channel.Keys
 import PqVcv.Channel.Derived
+import PqVcv.Channel.Revocation
 import PqVcv.Security

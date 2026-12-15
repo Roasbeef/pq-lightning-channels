@@ -66,7 +66,8 @@ queries.
   `B * h1 + P * h2`, a multiplicative tweak of the revocation basepoint `B`
   by `h1` plus the per-commitment point. A forgery under it gives a
   signature under `B` whose challenge is `h1` times the hashed one, which is
-  not a forgery in the EUF-CMA game. This module does not cover it.
+  not a forgery in the EUF-CMA game. This module does not cover it;
+  `PqVcv.Channel.Revocation` does, by relabelling the challenge oracle.
 * **The hash to a scalar.** `tw` is a parameter. How the per-commitment point
   and the basepoint become the tweak is open point 3; the reduction computes
   the tweak and uses no other property of the hash.

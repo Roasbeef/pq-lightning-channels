@@ -9,6 +9,7 @@ import PqVcv.Channel.Instances
 import PqVcv.Channel.Shrincs
 import PqVcv.Channel.Keys
 import PqVcv.Channel.Derived
+import PqVcv.Channel.Revocation
 
 /-!
 # The axiom audit
@@ -92,7 +93,24 @@ run_cmd do
       ``PqVcv.Channel.Derived.runtime_eq_rom,
       ``PqVcv.Channel.Derived.advantage_untweak_ecc,
       ``PqVcv.Channel.Derived.channel_derived,
-      ``PqVcv.Channel.Derived.channel_power_derived] do
+      ``PqVcv.Channel.Derived.channel_power_derived,
+      ``PqVcv.Channel.Revocation.relabel_step,
+      ``PqVcv.Channel.Revocation.relabQ_hit,
+      ``PqVcv.Channel.Revocation.relabQ_step,
+      ``PqVcv.Channel.Revocation.query_eq_relabQ,
+      ``PqVcv.Channel.Revocation.randomOracle_caches,
+      ``PqVcv.Channel.Revocation.sign_step,
+      ``PqVcv.Channel.Revocation.run_unaffine,
+      ``PqVcv.Channel.Revocation.randomOracle_hit,
+      ``PqVcv.Channel.Revocation.verify_step,
+      ``PqVcv.Channel.Revocation.advantage_unaffine,
+      ``PqVcv.Channel.Revocation.relabel_lift_eq,
+      ``PqVcv.Channel.Revocation.relabQ_bound,
+      ``PqVcv.Channel.Revocation.signHashQueryBound_unaffine,
+      ``PqVcv.Channel.Revocation.affineLaws_normalized,
+      ``PqVcv.Channel.Revocation.affineLaws_p521,
+      ``PqVcv.Channel.Revocation.advantage_unaffine_ecc,
+      ``PqVcv.Channel.Revocation.channel_revocation] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do
