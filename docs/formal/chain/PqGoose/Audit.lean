@@ -1,7 +1,7 @@
 import PqGoose.Wire.Stream
 import PqGoose.Wire.Encode
 import PqGoose.Script.Tree
-import PqGoose.Script.LeafHash
+import PqGoose.Script.Proof
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -80,6 +80,16 @@ run_cmd do
       ``Perennial.PqGoose.wpLeafHash,
       ``Perennial.PqGoose.leafHashOf_length,
       ``Perennial.PqGoose.wpRootLeaves,
+      ``PqGoose.Script.pathRange_one,
+      ``PqGoose.Script.pathRange_split,
+      ``PqGoose.Script.pathRange_length_le,
+      ``PqGoose.Script.pathRange_hash_length,
+      ``PqGoose.Script.build_paths',
+      ``PqGoose.Script.paths_balanced,
+      ``Perennial.PqGoose.wpSubtreePath,
+      ``Perennial.PqGoose.wpProof,
+      ``Perennial.PqGoose.rootLeaves_balanced,
+      ``Perennial.PqGoose.proofLeaves_balanced,
       ``Perennial.PqGoose.wpCovers,
       ``Perennial.PqGoose.wpSum,
       ``Perennial.PqGoose.wpLiveCount,
