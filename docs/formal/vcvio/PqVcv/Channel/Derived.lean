@@ -34,14 +34,21 @@ message. That stands for the fact that the signed data fixes the derived
 key: libp521's challenge hashes the public key, and a BIP 341 signature
 hash commits to the script that holds the derived key. The typed game here
 hashes the message, not the key, so the message must carry the tweak; that
-the wire format makes this so is argued here and not proved.
+the wire format makes this so is argued here and not proved. The forger
+computes `tw pk m`, and VCVio does not count running time, so the bound
+means something only when the tweak can be computed efficiently from the
+basepoint and the message. In the channel the per-commitment point is
+public, so the signer's message can carry it; that is argued, not
+modeled.
 
 `untweak adv` is the forger against the basepoint. It runs `adv`, and
 answers each signing query `m` by asking its own signing oracle for `(c, z)`
 on `m`, querying the challenge `r` at `(m, c)` and returning
 `(c, z + r * tw pk m)`. On the forgery `(m, (c, z))` it queries `r` at
-`(m, c)` and outputs `(m, (c, z - r * tw pk m))`. Each extra query is at a
-point the oracle has already answered, so it returns the same challenge.
+`(m, c)` and outputs `(m, (c, z - r * tw pk m))`. The query after each
+signing query is at a point the signing oracle has just queried, and the
+query for the forgery is at the point the verifier then queries, so each
+pair sees one challenge.
 `advantage_untweak` says the two advantages are equal, in the random
 oracle model. The forger makes the adversary's `qS` signing queries and at
 most `qH + qS + 1` hash queries (`signHashQueryBound_untweak`).
@@ -61,14 +68,18 @@ queries.
   signature under `B` whose challenge is `h1` times the hashed one, which is
   not a forgery in the EUF-CMA game. This module does not cover it.
 * **The hash to a scalar.** `tw` is a parameter. How the per-commitment point
-  and the basepoint become the tweak is open point 3; the reduction sees the
-  tweak and uses no property of the hash.
+  and the basepoint become the tweak is open point 3; the reduction computes
+  the tweak and uses no other property of the hash.
+* **x-only keys.** The derived key is the full point `pk + t • G` with secret
+  `sk + t`. If a leaf holds the x-only form, a signer negates the key for
+  about half of the tweaks; that normalization is not modeled. Negating the
+  response and the commitment point together, whose x-only encoding is
+  unchanged, should carry the reduction over, but it is not proved.
 * **Several basepoints at once** are covered when they are independent:
   `channel_power_derived` is `Keys.channel_power` over `N` basepoints, each
   with its derived keys, with each of the `N` terms rewritten by
-  `advantage_untweak`. A basepoint whose untweaked key also signs (such as
-  `payment_basepoint` as `remotepubkey`) is the case `tw pk m = 0` for those
-  messages.
+  `advantage_untweak`. A basepoint that signs untweaked, such as
+  `payment_basepoint` as `remotepubkey`, is the case `tw pk m = 0`.
 * The byte-level hash, as for `channel_ecc`.
 -/
 
@@ -96,7 +107,7 @@ structure TweakLaws (σ : SigmaProtocol ProbComp G F C P F F rel) (g : G) : Prop
 variable (σ : SigmaProtocol ProbComp G F C P F F rel) (hr : GenerableRelation G F rel) (g : G)
   (M : Type) [DecidableEq M] [DecidableEq C] [SampleableType F] (tw : G → M → F)
 
-/-- The challenge oracle of the Fiat-Shamir scheme. -/
+/-- This is the challenge oracle of the Fiat-Shamir scheme. -/
 abbrev Hs := (M × C →ₒ F)
 
 /-- The Fiat-Shamir scheme of `σ` in the random oracle model. -/
@@ -113,7 +124,7 @@ def tweaked : SignatureAlg (OracleComp (unifSpec + Hs (C := C) (F := F) M)) M G 
 def hashQ (q : M × C) : OracleComp (unifSpec + Hs (C := C) (F := F) M) F :=
   HasQuery.query (spec := (M × C →ₒ F)) q
 
-/-- The interface of a forger against the base scheme. -/
+/-- This is the interface of a forger against the base scheme. -/
 abbrev Iface := (unifSpec + Hs (C := C) (F := F) M) + (M →ₒ (C × F))
 
 /-- The forger's answers to the adversary's queries: hash and uniform
@@ -158,7 +169,7 @@ theorem sign_step (hl : TweakLaws σ g) (pk : G) (sk : F) (m : M) (cache : (Hs (
   simp only [hashQ] at h
   simp only [h, pure_bind, simulateQ_pure, StateT.run_pure]
 
-/-- The messages of a signing log. -/
+/-- These are the messages of a signing log. -/
 def msgs (log : QueryLog (M →ₒ (C × F))) : List M := log.map (·.1)
 
 /-- **The adversary's run.** The adversary's run against the derived-key
@@ -326,7 +337,7 @@ local instance : DecidableEq Point := Classical.decEq _
 local instance : SampleableType Scalar := SampleableType.ofFintype _
 local instance : SampleableType Point := SampleableType.ofFintype _
 
-/-- The tweak laws for libp521's P-521 Σ-protocol `rSigma`. -/
+/-- The tweak laws hold for libp521's P-521 Σ-protocol `rSigma`. -/
 theorem tweakLaws_p521 : TweakLaws rSigma P521.Spec.generator :=
   tweakLaws_normalized _ _
 
@@ -347,7 +358,7 @@ theorem runtime_eq_rom :
     fun i₁ i₂ => by rw [Subsingleton.elim i₁ i₂]
   exact h _ _
 
-/-- `advantage_untweak` at P-521. -/
+/-- This is `advantage_untweak` at P-521. -/
 theorem advantage_untweak_ecc (tw : Point → P521.Bytes → Scalar)
     (adv : UnforgeableAdversary (EccDerived tw)) :
     unforgeableAdvantage (FiatShamir.runtime (Commit := Option XOnly) (Chal := Scalar) P521.Bytes)
@@ -359,7 +370,7 @@ theorem advantage_untweak_ecc (tw : Point → P521.Bytes → Scalar)
 
 /-- **The channel with derived P-521 keys (random oracle model, discrete
 logarithm).** Let the channel adversary against the holder's derived keys
-make, for every basepoint, at most `qS = updates * perUpdate + extra` signing
+make, for every public key, at most `qS = updates * perUpdate + extra` signing
 queries and `qH` hash queries. Then its advantage is at most the EUF-CMA
 advantage `ε₀` of the named forger `untweak keyGen generator tw (reduction r
 adv)` against P-521 under the basepoint, plus the probability that
@@ -401,8 +412,8 @@ from it by `tw`, the channel advantage is at most the sum over `i < N` of the
 EUF-CMA advantages against P-521 of the named forgers
 `untweak (embed (EccDerived tw) i (reduction r adv))`, plus the collision
 term. This is `Keys.channel_power` with each term rewritten by
-`advantage_untweak`; each forger composes with libp521's reduction as in
-`channel_derived`. -/
+`advantage_untweak`. Applying libp521's reduction to each term, as
+`channel_derived` does for one basepoint, is not stated as a theorem. -/
 theorem channel_power_derived {Ctx : Type} (tw : Point → P521.Bytes → Scalar) {N : ℕ}
     (r : Rule (Fin N × P521.Bytes) (Fin N → Point) (Option XOnly × Scalar) Ctx)
     (adv : Adversary (Keys.power (EccDerived tw) N) Ctx) :

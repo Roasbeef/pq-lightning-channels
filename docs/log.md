@@ -1330,7 +1330,6 @@ the overview and the verification layers page. The handoff's row for the
 Lean package no longer says `Ecc` is on a branch, and it names the
 `Shrincs` and `Pair` layers.
 
-
 ## [2026-12-14] change | Resample proved, derived P-521 keys in the channel game
 
 Branch `vcvio-game-keys`, cut from `main` at `3901308`. The aim was to

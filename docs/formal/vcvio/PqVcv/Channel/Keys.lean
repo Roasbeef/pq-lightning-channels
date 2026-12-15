@@ -32,7 +32,7 @@ two facts about VCVio's lazily sampled oracle: independent draws commute
 (`rom_drop`). Neither needs the key generation to avoid the oracle, so it
 covers SHRINCS's stateless path, whose key generation computes the root
 through the oracle, as well as P-521. `channel_power` therefore has no
-hypothesis beyond its query-free form.
+hypothesis on the scheme.
 
 ## What is not covered
 
@@ -250,7 +250,7 @@ theorem rom_drop {β γ : Type} [MeasurableSpace γ]
       𝒟[(simulateQ H.romImpl oc).run' cache] := by
   have h := sim_run_swap ob oc cache fun _ c _ => (pure c : ProbComp γ)
   simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind, map_bind]
-  simp only [map_eq_bind_pure_comp, Function.comp_def] 
+  simp only [map_eq_bind_pure_comp, Function.comp_def]
   rw [h]
   exact evalDist_bind_congr_of_support _ _ _ fun v _ => OracleComp.evalDist_bind_const _ _
 
