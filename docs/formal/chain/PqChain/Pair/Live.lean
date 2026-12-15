@@ -21,9 +21,13 @@ import PqChain.Pair.Enable
   * the connection is cut, or a node crashes, only finitely often.
 
   The TLA+ model's `TurnLiveness` (`tla/README.md`) states `wants[n] ~>
-  Holder(n) ∨ failed` under weak fairness of its actions with a bound on
-  disconnections; `liveness` is the same statement with `failed` dropped,
-  since `never_fails` proves that it never happens here. A holder that
+  Holder(n) ∨ failed`, with each node's protocol process (receive, sign,
+  send `update_noop` when it wants the turn) and the reconnection weakly
+  fair, the user not fair, and at most `MaxFaults` cuts and crashes; TLC
+  checks it with one HTLC per node. `Fair` is the same hypothesis with the
+  bound on faults replaced by "finitely many", and `liveness` is the same
+  statement with `failed` dropped, since `never_fails` proves that an
+  honest run never fails and this model has no corruption. A holder that
   never stops adding updates is not ruled out by `Fair` and does not stop
   the argument: its pending `sign` stays enabled, and weak fairness of
   `sign` ends the turn. The fairness of `n`'s own request is what "wants
