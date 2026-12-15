@@ -1829,3 +1829,41 @@ source changed. The audit lists the new theorems with the `pqtx` ones.
 Updated `docs/formal/README.md`, `docs/formal/chain/README.md`, the
 `lakefile.toml` comment, `Tx/Serialize.lean`'s docstring, `docs/next.md`
 and the wiki pages `overview`, `verification-layers`, `pqtx` and `chain-vectors`.
+
+## [2026-12-15] change | Goose proofs of the pqwire TLV set helpers and shutdown
+
+`make goose` now proves the shared steps of the `pqwire` message decoders
+and the `shutdown` set end to end. `wpReadSet` ties `readSet` to the stream
+decoder and the lenient filter, `wpCheckCanonical` and `wpSameRecords` the
+canonical check, and `wpDecodeWith` the whole of `decodeWith` to
+`PqChain.Wire`'s `Schema.decode` and `Schema.decodeLenient`, given a
+contract for the set's `fromRecords` closure. For `shutdown`,
+`wpShutdownEncode` shows `Encode` returns `ShutdownTlvs.schema.encode`,
+and `wpDecodeShutdownTlvs` and `wpDecodeShutdownTlvsLenient` that the two
+decoders return what the schema's decoders return. `wpChannelReadyEncode`
+proves `channel_ready`'s encoder. New named hypotheses: `SprintfContract`,
+`WireEnv` (the eight error variables and the package inits) and
+`ShutdownKnownVar`. Not proved: `channel_ready`'s decoders, whose
+`fromRecords` copies fields in a loop over aliasing destinations, the
+other seven sets and the value codecs of `values.go`; the vectors remain
+their only tie. No Go source changed. Updated `docs/formal/README.md`,
+`docs/formal/chain/README.md` and the wiki page `pqwire`.
+
+## [2026-12-15] change | Goose proofs of six pqwire TLV sets and their value codecs
+
+Extended the Goose proofs of `pqwire` from `shutdown` to five more sets:
+`channel_ready` (its decoders), `revoke_and_ack`, `open_channel` (shared
+with `accept_channel`), `funding_created` (shared with `funding_signed`)
+and `channel_reestablish`. For each, `Encode` returns the schema's
+encoding and the strict and lenient decoders return what `Schema.decode`
+and `Schema.decodeLenient` return. Underneath them, the value codecs of
+`PartialSigWithNonce`, `P521ChannelKeys` and `PqChannelKeys`, the funding
+nonce list codec, `ValidShrincsLen` and `NewShrincsSig` are proved against
+the `PqChain.Wire` codecs. `channel_ready` and `revoke_and_ack` read their
+fields in a loop over aliasing destinations; their `fromRecords` was
+unrolled into one block per field with the same behaviour, and the Goose
+snapshot regenerated. `WireEnv` now also says `ErrTooMany` is non-nil. Not
+proved: `closing_complete`, `closing_sig`, `commitment_signed` and the
+value codecs only they use; the vectors remain their only tie. Updated
+`docs/formal/README.md`, `docs/formal/chain/README.md` and the wiki page
+`pqwire`.

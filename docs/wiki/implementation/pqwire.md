@@ -50,9 +50,15 @@ stream round trip through the two Go functions. Since 2026-12-15 the
 `DecodeShutdownTlvsLenient` return what `Schema.decode` and
 `Schema.decodeLenient` return, through triples for `readSet`,
 `requiredFixed`, `checkCanonical` and `decodeWith` that the other sets can
-reuse. `channel_ready`'s encoder is proved too. Its decoders, the other
-seven sets and the value codecs of `values.go` are not proved and are tied
-to the Lean decoders by the vectors only
+reuse. The same holds for `channel_ready`, `revoke_and_ack`,
+`open_channel`, `funding_created` and `channel_reestablish`, with the value
+codecs they carry: `PartialSigWithNonce`, the two channel key sets, the
+funding nonce lists and `NewShrincsSig`. To make the loops of
+`channel_ready` and `revoke_and_ack`'s `fromRecords` provable they were
+unrolled into one block per field, with the same behaviour. The
+`closing_complete`, `closing_sig` and `commitment_signed` sets, the whole
+`commitment_signed`, and the value codecs only they use are not proved and
+are tied to the Lean decoders by the vectors only
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 
 The package does no I/O and starts no goroutines. It encodes the TLV
