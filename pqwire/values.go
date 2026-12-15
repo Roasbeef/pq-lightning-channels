@@ -263,6 +263,12 @@ type HybridCloserSig struct {
 	Shrincs ShrincsSig
 }
 
+// encode returns the partial signature and nonce, then the SHRINCS
+// signature's bytes.
+func (h HybridCloserSig) encode() []byte {
+	return append(h.PartialSig.encode(), h.Shrincs.b...)
+}
+
 // HybridCloseeSig is the hybrid set a closee sends for one closing
 // transaction (rule CL2): its MuSig2 partial signature for the leaf
 // funding_hybrid, then its SHRINCS signature.
@@ -272,6 +278,11 @@ type HybridCloseeSig struct {
 
 	// Shrincs is the SHRINCS signature.
 	Shrincs ShrincsSig
+}
+
+// encode returns the partial signature, then the SHRINCS signature's bytes.
+func (h HybridCloseeSig) encode() []byte {
+	return append(append([]byte{}, h.PartialSig[:]...), h.Shrincs.b...)
 }
 
 // EntryKind is the kind of an entry of p521_htlc_signatures and

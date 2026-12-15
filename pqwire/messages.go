@@ -690,28 +690,39 @@ var closingCompleteKnown = []uint64{5, 6, 7, 45, 46, 47}
 // records returns the set's records in type order.
 func (m *ClosingCompleteTlvs) records() []Record {
 	var rs []Record
-	ecc := []*PartialSigWithNonce{
-		m.CloserNoClosee, m.NoCloserClosee, m.CloserAndClosee,
-	}
-	for i, p := range ecc {
-		if p != nil {
-			rs = append(rs, rec(uint64(TypeCloserNoClosee+i),
-				p.encode()))
-		}
-	}
-	hybrid := []*HybridCloserSig{
-		m.HybridCloserNoClosee, m.HybridNoCloserClosee,
-		m.HybridCloserAndClosee,
-	}
-	for i, h := range hybrid {
-		if h != nil {
-			v := append(h.PartialSig.encode(), h.Shrincs.b...)
-			rs = append(rs, rec(uint64(TypeHybridCloserNoClosee+i),
-				v))
-		}
+	rs = appendPartialSigWithNonce(rs, TypeCloserNoClosee, m.CloserNoClosee)
+	rs = appendPartialSigWithNonce(rs, TypeNoCloserClosee, m.NoCloserClosee)
+	rs = appendPartialSigWithNonce(rs, TypeCloserAndClosee,
+		m.CloserAndClosee)
+	rs = appendHybridCloserSig(rs, TypeHybridCloserNoClosee,
+		m.HybridCloserNoClosee)
+	rs = appendHybridCloserSig(rs, TypeHybridNoCloserClosee,
+		m.HybridNoCloserClosee)
+
+	return appendHybridCloserSig(rs, TypeHybridCloserAndClosee,
+		m.HybridCloserAndClosee)
+}
+
+// appendPartialSigWithNonce appends the record of type t holding p, or
+// nothing if p is nil.
+func appendPartialSigWithNonce(rs []Record, t uint64,
+	p *PartialSigWithNonce) []Record {
+
+	if p == nil {
+		return rs
 	}
 
-	return rs
+	return append(rs, rec(t, p.encode()))
+}
+
+// appendHybridCloserSig appends the record of type t holding h, or nothing
+// if h is nil.
+func appendHybridCloserSig(rs []Record, t uint64, h *HybridCloserSig) []Record {
+	if h == nil {
+		return rs
+	}
+
+	return append(rs, rec(t, h.encode()))
 }
 
 // Encode returns the set's TLV stream.
@@ -761,29 +772,41 @@ func optHybridCloserSig(rs []Record, t uint64) (*HybridCloserSig, error) {
 
 // fromRecords reads the set from records by type.
 func (m *ClosingCompleteTlvs) fromRecords(rs []Record) ([]Record, error) {
-	ecc := []**PartialSigWithNonce{
-		&m.CloserNoClosee, &m.NoCloserClosee, &m.CloserAndClosee,
+	p, err := optPartialSigWithNonce(rs, TypeCloserNoClosee)
+	if err != nil {
+		return nil, err
 	}
-	for i, dst := range ecc {
-		p, err := optPartialSigWithNonce(rs,
-			uint64(TypeCloserNoClosee+i))
-		if err != nil {
-			return nil, err
-		}
-		*dst = p
+	m.CloserNoClosee = p
+
+	p, err = optPartialSigWithNonce(rs, TypeNoCloserClosee)
+	if err != nil {
+		return nil, err
 	}
-	hybrid := []**HybridCloserSig{
-		&m.HybridCloserNoClosee, &m.HybridNoCloserClosee,
-		&m.HybridCloserAndClosee,
+	m.NoCloserClosee = p
+
+	p, err = optPartialSigWithNonce(rs, TypeCloserAndClosee)
+	if err != nil {
+		return nil, err
 	}
-	for i, dst := range hybrid {
-		h, err := optHybridCloserSig(rs,
-			uint64(TypeHybridCloserNoClosee+i))
-		if err != nil {
-			return nil, err
-		}
-		*dst = h
+	m.CloserAndClosee = p
+
+	h, err := optHybridCloserSig(rs, TypeHybridCloserNoClosee)
+	if err != nil {
+		return nil, err
 	}
+	m.HybridCloserNoClosee = h
+
+	h, err = optHybridCloserSig(rs, TypeHybridNoCloserClosee)
+	if err != nil {
+		return nil, err
+	}
+	m.HybridNoCloserClosee = h
+
+	h, err = optHybridCloserSig(rs, TypeHybridCloserAndClosee)
+	if err != nil {
+		return nil, err
+	}
+	m.HybridCloserAndClosee = h
 
 	return m.records(), nil
 }
@@ -850,30 +873,39 @@ var closingSigKnown = []uint64{5, 6, 7, 22, 45, 46, 47, 62}
 // records returns the set's records in type order.
 func (m *ClosingSigTlvs) records() []Record {
 	var rs []Record
-	ecc := []*[PartialSigSize]byte{
-		m.CloserNoClosee, m.NoCloserClosee, m.CloserAndClosee,
-	}
-	for i, p := range ecc {
-		if p != nil {
-			rs = append(rs, rec(uint64(TypeCloserNoClosee+i), p[:]))
-		}
-	}
+	rs = appendPartialSig(rs, TypeCloserNoClosee, m.CloserNoClosee)
+	rs = appendPartialSig(rs, TypeNoCloserClosee, m.NoCloserClosee)
+	rs = appendPartialSig(rs, TypeCloserAndClosee, m.CloserAndClosee)
 	rs = append(rs, rec(TypeNextCloseeNonce, m.NextCloseeNonce[:]))
-	hybrid := []*HybridCloseeSig{
-		m.HybridCloserNoClosee, m.HybridNoCloserClosee,
-		m.HybridCloserAndClosee,
-	}
-	for i, h := range hybrid {
-		if h != nil {
-			v := append(append([]byte{}, h.PartialSig[:]...),
-				h.Shrincs.b...)
-			rs = append(rs, rec(uint64(TypeHybridCloserNoClosee+i),
-				v))
-		}
-	}
+	rs = appendHybridCloseeSig(rs, TypeHybridCloserNoClosee,
+		m.HybridCloserNoClosee)
+	rs = appendHybridCloseeSig(rs, TypeHybridNoCloserClosee,
+		m.HybridNoCloserClosee)
+	rs = appendHybridCloseeSig(rs, TypeHybridCloserAndClosee,
+		m.HybridCloserAndClosee)
 
 	return append(rs, rec(TypeNextCloseeHybridNonce,
 		m.NextCloseeHybridNonce[:]))
+}
+
+// appendPartialSig appends the record of type t holding p, or nothing if p
+// is nil.
+func appendPartialSig(rs []Record, t uint64, p *[PartialSigSize]byte) []Record {
+	if p == nil {
+		return rs
+	}
+
+	return append(rs, rec(t, p[:]))
+}
+
+// appendHybridCloseeSig appends the record of type t holding h, or nothing
+// if h is nil.
+func appendHybridCloseeSig(rs []Record, t uint64, h *HybridCloseeSig) []Record {
+	if h == nil {
+		return rs
+	}
+
+	return append(rs, rec(t, h.encode()))
 }
 
 // Encode returns the set's TLV stream.
@@ -918,16 +950,23 @@ func optHybridCloseeSig(rs []Record, t uint64) (*HybridCloseeSig, error) {
 
 // fromRecords reads the set from records by type.
 func (m *ClosingSigTlvs) fromRecords(rs []Record) ([]Record, error) {
-	ecc := []**[PartialSigSize]byte{
-		&m.CloserNoClosee, &m.NoCloserClosee, &m.CloserAndClosee,
+	p, err := optPartialSig(rs, TypeCloserNoClosee)
+	if err != nil {
+		return nil, err
 	}
-	for i, dst := range ecc {
-		p, err := optPartialSig(rs, uint64(TypeCloserNoClosee+i))
-		if err != nil {
-			return nil, err
-		}
-		*dst = p
+	m.CloserNoClosee = p
+
+	p, err = optPartialSig(rs, TypeNoCloserClosee)
+	if err != nil {
+		return nil, err
 	}
+	m.NoCloserClosee = p
+
+	p, err = optPartialSig(rs, TypeCloserAndClosee)
+	if err != nil {
+		return nil, err
+	}
+	m.CloserAndClosee = p
 
 	v, err := requiredFixed(rs, TypeNextCloseeNonce, PubNonceSize)
 	if err != nil {
@@ -935,18 +974,23 @@ func (m *ClosingSigTlvs) fromRecords(rs []Record) ([]Record, error) {
 	}
 	copy(m.NextCloseeNonce[:], v)
 
-	hybrid := []**HybridCloseeSig{
-		&m.HybridCloserNoClosee, &m.HybridNoCloserClosee,
-		&m.HybridCloserAndClosee,
+	h, err := optHybridCloseeSig(rs, TypeHybridCloserNoClosee)
+	if err != nil {
+		return nil, err
 	}
-	for i, dst := range hybrid {
-		h, err := optHybridCloseeSig(rs,
-			uint64(TypeHybridCloserNoClosee+i))
-		if err != nil {
-			return nil, err
-		}
-		*dst = h
+	m.HybridCloserNoClosee = h
+
+	h, err = optHybridCloseeSig(rs, TypeHybridNoCloserClosee)
+	if err != nil {
+		return nil, err
 	}
+	m.HybridNoCloserClosee = h
+
+	h, err = optHybridCloseeSig(rs, TypeHybridCloserAndClosee)
+	if err != nil {
+		return nil, err
+	}
+	m.HybridCloserAndClosee = h
 
 	v, err = requiredFixed(rs, TypeNextCloseeHybridNonce, PubNonceSize)
 	if err != nil {

@@ -407,6 +407,12 @@ noncomputable def DecodeShutdownTlvsLenient [GooseExts] [GoGlobalContext] : GoSt
 noncomputable def decodeShutdownTlvs [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/roasbeef/pq-lightning-channels/pqwire.decodeShutdownTlvs"
 
+noncomputable def appendPartialSigWithNonce [GooseExts] [GoGlobalContext] : GoString :=
+  go!"github.com/roasbeef/pq-lightning-channels/pqwire.appendPartialSigWithNonce"
+
+noncomputable def appendHybridCloserSig [GooseExts] [GoGlobalContext] : GoString :=
+  go!"github.com/roasbeef/pq-lightning-channels/pqwire.appendHybridCloserSig"
+
 noncomputable def optPartialSigWithNonce [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/roasbeef/pq-lightning-channels/pqwire.optPartialSigWithNonce"
 
@@ -421,6 +427,12 @@ noncomputable def DecodeClosingCompleteTlvsLenient [GooseExts] [GoGlobalContext]
 
 noncomputable def decodeClosingCompleteTlvs [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/roasbeef/pq-lightning-channels/pqwire.decodeClosingCompleteTlvs"
+
+noncomputable def appendPartialSig [GooseExts] [GoGlobalContext] : GoString :=
+  go!"github.com/roasbeef/pq-lightning-channels/pqwire.appendPartialSig"
+
+noncomputable def appendHybridCloseeSig [GooseExts] [GoGlobalContext] : GoString :=
+  go!"github.com/roasbeef/pq-lightning-channels/pqwire.appendHybridCloseeSig"
 
 noncomputable def optPartialSig [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/roasbeef/pq-lightning-channels/pqwire.optPartialSig"
@@ -4087,88 +4099,127 @@ noncomputable def ClosingCompleteTlvs.records.impl [GooseExts] [GoGlobalContext]
   (Seq (App (Val exceptionDo)
   (Let "m" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))
   (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (Let "$v1" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (Let "$v2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType PartialSigWithNonce.ty))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType PartialSigWithNonce.ty) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType PartialSigWithNonce.ty) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType PartialSigWithNonce.ty) (Var "$v2")))])))))
-  (Let "ecc" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType PartialSigWithNonce.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Val #())))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserNoClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNoCloserClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (Let "$v1" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (Let "$v2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType HybridCloserSig.ty))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloserSig.ty) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloserSig.ty) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloserSig.ty) (Var "$v2")))])))))
-  (Let "hybrid" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType HybridCloserSig.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType HybridCloserSig.ty))))) (Val #())))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserAndClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserNoClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridNoCloserClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserAndClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (Val doReturn)
   (Val #()))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType HybridCloserSig.ty))))) (Var "hybrid"))
-  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloserSig.ty)))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType HybridCloserSig.ty))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType HybridCloserSig.ty)))) (Val UntypedNil))))))
-  (Let "$r0" (Let "$a0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType PartialSigWithNonce.ty) go!"encode"))) (App (Val (GoInstruction (StructFieldRef HybridCloserSig.ty go!"PartialSig"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h")))) (Val #()))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef ShrincsSig.ty go!"b"))) (App (Val (GoInstruction (StructFieldRef HybridCloserSig.ty go!"Shrincs"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h")))))
-  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0"))))))
+
+/-- appendPartialSigWithNonce appends the record of type t holding p, or
+    nothing if p is nil.
+
+    go: messages.go:708:6 -/
+noncomputable def appendPartialSigWithNonce.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "rs"
+  (Lam "t"
+  (Lam "p"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p"))
+  (Let "t" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "t"))
+  (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeHybridCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
-  (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
-  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0")))))))
-  (App (Val doExecute)
-  (Val #())))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (Var "h") (Var "$value"))))))))))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType HybridCloserSig.ty))))) (Pair (Var "hybrid") (Var "$r0")))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Var "ecc"))
-  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType PartialSigWithNonce.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType PartialSigWithNonce.ty)))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType PartialSigWithNonce.ty))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType PartialSigWithNonce.ty)))) (Val UntypedNil))))))
-  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
+  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "t"))
   (Let "$a1" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType PartialSigWithNonce.ty) go!"encode"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p"))) (Val #()))
   (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
   (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
   (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType PartialSigWithNonce.ty)))) (Val UntypedNil)))))
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (Val #())))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
+  (Val #()))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")))))))
+
+/-- appendHybridCloserSig appends the record of type t holding h, or nothing
+    if h is nil.
+
+    go: messages.go:720:6 -/
+noncomputable def appendHybridCloserSig.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "rs"
+  (Lam "t"
+  (Lam "h"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))
+  (Let "t" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "t"))
+  (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "t"))
+  (Let "$a1" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType HybridCloserSig.ty) go!"encode"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))) (Val #()))
+  (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (Var "p") (Var "$value"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType HybridCloserSig.ty)))) (Val UntypedNil)))))
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Pair (Var "ecc") (Var "$r0"))))))))))
-  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0"))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))
+  (App (Val doExecute)
+  (Val #()))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")))))))
 
 /-- Encode returns the set's TLV stream.
 
-    go: messages.go:718:31 -/
+    go: messages.go:729:31 -/
 noncomputable def ClosingCompleteTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4186,7 +4237,7 @@ noncomputable def ClosingCompleteTlvs.Encode.impl [GooseExts] [GoGlobalContext] 
 
 /-- optPartialSigWithNonce reads an optional partial signature with nonce.
 
-    go: messages.go:723:6 -/
+    go: messages.go:734:6 -/
 noncomputable def optPartialSigWithNonce.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4267,7 +4318,7 @@ noncomputable def optPartialSigWithNonce.impl [GooseExts] [GoGlobalContext] : va
 /-- optHybridCloserSig reads an optional closer's hybrid set: 200 bytes, then a
     SHRINCS signature to the end of the value.
 
-    go: messages.go:740:6 -/
+    go: messages.go:751:6 -/
 noncomputable def optHybridCloserSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4396,7 +4447,7 @@ noncomputable def optHybridCloserSig.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:763:31 -/
+    go: messages.go:774:31 -/
 noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -4405,86 +4456,8 @@ noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalCont
   (Seq (App (Val exceptionDo)
   (Let "m" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))
   (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (Let "$v1" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (Let "$v2" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)) (Var "$v2")))])))))
-  (Let "ecc" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (Let "$v1" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (Let "$v2" (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)) (Var "$v2")))])))))
-  (Let "hybrid" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType ClosingCompleteTlvs.ty) go!"records"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Val #()))
-  (Let "$r1" (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (Val doReturn)
-  (Val #()))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))))) (Var "hybrid"))
-  (Let "dst" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty))))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
   (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeHybridCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
-  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "$ret0" (Fst (Var "__p"))
-  (Let "$ret1" (Snd (Var "__p"))
-  (Let "$r0" (Var "$ret0")
-  (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
-  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloserSig.ty)))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty))))) (Var "dst")) (Var "$r0")))))))
-  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
-  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
-  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (Val doReturn)
-  (Val #()))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
-  (App (Val doExecute)
-  (Val #()))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty))))) (Pair (Var "dst") (Var "$value"))))))))))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloserSig.ty)))))) (Pair (Var "hybrid") (Var "$r0")))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))))) (Var "ecc"))
-  (Let "dst" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserNoClosee))
   (App (App (App (Val (GoInstruction (FuncResolve optPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1"))))
   (Let "$ret0" (Fst (Var "__p"))
   (Let "$ret1" (Snd (Var "__p"))
@@ -4496,8 +4469,80 @@ noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalCont
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNoCloserClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserAndClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optPartialSigWithNonce []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType PartialSigWithNonce.ty)))) (Var "p"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserNoClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloserSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloserSig.ty)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridNoCloserClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserAndClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloserSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloserSig.ty)))) (Var "h"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType ClosingCompleteTlvs.ty) go!"records"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Val #()))
+  (Let "$r1" (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Var "dst")) (Var "$r0")))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -4514,18 +4559,107 @@ noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalCont
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (Var "p") (Var "$r0"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty))))) (Pair (Var "dst") (Var "$value"))))))))))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType PartialSigWithNonce.ty)))))) (Pair (Var "ecc") (Var "$r0"))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloserSig.ty)))) (Pair (Var "h") (Var "$r0")))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (Var "p") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (Var "p") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingCompleteTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType PartialSigWithNonce.ty)))) (Pair (Var "p") (Var "$r0")))))))))))))))
   (Pair (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")) (App (Val (GoInstruction (GoLoad go.error))) (Var "$res1"))))))))
 
 /-- DecodeClosingCompleteTlvs is the strict decoder of the set.
 
-    go: messages.go:792:6 -/
+    go: messages.go:815:6 -/
 noncomputable def DecodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Val #())))
@@ -4551,7 +4685,7 @@ noncomputable def DecodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] :
 
 /-- DecodeClosingCompleteTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:797:6 -/
+    go: messages.go:820:6 -/
 noncomputable def DecodeClosingCompleteTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Val #())))
@@ -4577,7 +4711,7 @@ noncomputable def DecodeClosingCompleteTlvsLenient.impl [GooseExts] [GoGlobalCon
 
 /-- decodeClosingCompleteTlvs decodes the set strictly or leniently.
 
-    go: messages.go:804:6 -/
+    go: messages.go:827:6 -/
 noncomputable def decodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -4628,7 +4762,7 @@ noncomputable def decodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] :
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:851:26 -/
+    go: messages.go:874:26 -/
 noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4636,12 +4770,20 @@ noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : va
   (Seq (App (Val exceptionDo)
   (Let "m" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))
   (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (Let "$v1" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (Let "$v2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)) (Var "$v2")))])))))
-  (Let "ecc" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Val #())))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserNoClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNoCloserClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserAndClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextCloseeNonce))
@@ -4651,12 +4793,20 @@ noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : va
   (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
   (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (Let "$v1" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (Let "$v2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType HybridCloseeSig.ty))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloseeSig.ty) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloseeSig.ty) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType HybridCloseeSig.ty) (Var "$v2")))])))))
-  (Let "hybrid" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType HybridCloseeSig.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType HybridCloseeSig.ty))))) (Val #())))
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserNoClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridNoCloserClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserAndClosee))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))))
+  (App (App (App (App (Val (GoInstruction (FuncResolve appendHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextCloseeHybridNonce))
@@ -4670,74 +4820,98 @@ noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : va
   (Val #()))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType HybridCloseeSig.ty))))) (Var "hybrid"))
-  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloseeSig.ty)))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType HybridCloseeSig.ty))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType HybridCloseeSig.ty)))) (Val UntypedNil))))))
-  (Let "$r0" (Let "$a0" (Let "$a0" (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType go.byte)))) (LiteralValue []))
-  (Let "$a1" (Let "$s" (App (Val (GoInstruction (StructFieldRef HybridCloseeSig.ty go!"PartialSig"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 66 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 66)))))
-  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef ShrincsSig.ty go!"b"))) (App (Val (GoInstruction (StructFieldRef HybridCloseeSig.ty go!"Shrincs"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h")))))
-  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeHybridCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
-  (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
-  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0")))))))
-  (App (Val doExecute)
-  (Val #())))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$value"))))))))))))))
-  (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType HybridCloseeSig.ty))))) (Pair (Var "hybrid") (Var "$r0")))))))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Var "ecc"))
-  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0"))))))
+
+/-- appendPartialSig appends the record of type t holding p, or nothing if p
+    is nil.
+
+    go: messages.go:893:6 -/
+noncomputable def appendPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "rs"
+  (Lam "t"
+  (Lam "p"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
+  (Let "t" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "t"))
+  (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val UntypedNil))))))
   (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
+  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "t"))
   (Let "$a1" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
   (App (Val (GoInstruction (Slice (go.GoType.ArrayType 66 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 66)))))
   (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
   (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
   (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "rs") (Var "$r0")))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val UntypedNil)))))
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (Val #())))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
+  (Val #()))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")))))))
+
+/-- appendHybridCloseeSig appends the record of type t holding h, or nothing
+    if h is nil.
+
+    go: messages.go:903:6 -/
+noncomputable def appendHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "rs"
+  (Lam "t"
+  (Lam "h"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType Record.ty)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
+  (Let "t" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "t"))
+  (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (Let "$sl0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "t"))
+  (Let "$a1" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType HybridCloseeSig.ty) go!"encode"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))) (Val #()))
+  (App (App (App (Val (GoInstruction (FuncResolve rec []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType Record.ty)))) (LiteralValue [(KeyedElement none (ElementExpression Record.ty (Var "$sl0")))])))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType Record.ty)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "p") (Var "$value"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoOp GoEquals (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h")) (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType HybridCloseeSig.ty)))) (Val UntypedNil)))))
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Pair (Var "ecc") (Var "$r0"))))))))))
-  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0"))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0"))))))
+  (App (Val doExecute)
+  (Val #()))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")))))))
 
 /-- Encode returns the set's TLV stream.
 
-    go: messages.go:880:26 -/
+    go: messages.go:912:26 -/
 noncomputable def ClosingSigTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4755,7 +4929,7 @@ noncomputable def ClosingSigTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val
 
 /-- optPartialSig reads an optional 66-byte partial signature.
 
-    go: messages.go:885:6 -/
+    go: messages.go:917:6 -/
 noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4831,7 +5005,7 @@ noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
 /-- optHybridCloseeSig reads an optional closee's hybrid set: 66 bytes, then a
     SHRINCS signature to the end of the value.
 
-    go: messages.go:900:6 -/
+    go: messages.go:932:6 -/
 noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4933,7 +5107,7 @@ noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:920:26 -/
+    go: messages.go:952:26 -/
 noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -4942,12 +5116,43 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (Seq (App (Val exceptionDo)
   (Let "m" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))
   (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (Let "$v1" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (Let "$v2" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))) (Var "$v2")))])))))
-  (Let "ecc" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))))) (Val #())))
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserNoClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
+  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val #())))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNoCloserClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeCloserAndClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextCloseeNonce))
@@ -4957,18 +5162,47 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (Let "$ret1" (Snd (Var "__p"))
   (Let "$r0" (Var "$ret0")
   (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
   (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (Let "$v1" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (Let "$v2" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)) (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)) (Var "$v1"))), (KeyedElement none (ElementExpression (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)) (Var "$v2")))])))))
-  (Let "hybrid" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))))) (Val #())))
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserNoClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloseeSig.ty)))) (Val #())))
   (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridNoCloserClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeHybridCloserAndClosee))
+  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
   (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextCloseeHybridNonce))
@@ -5014,29 +5248,8 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))))) (Var "hybrid"))
-  (Let "dst" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty))))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeHybridCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
-  (App (App (App (Val (GoInstruction (FuncResolve optHybridCloseeSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "$ret0" (Fst (Var "__p"))
-  (Let "$ret1" (Snd (Var "__p"))
-  (Let "$r0" (Var "$ret0")
-  (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
-  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloseeSig.ty)))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty))))) (Var "dst")) (Var "$r0")))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -5053,13 +5266,45 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridNoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty))))) (Pair (Var "dst") (Var "$value"))))))))))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType HybridCloseeSig.ty)))))) (Pair (Var "hybrid") (Var "$r0")))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"HybridCloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$r0")))))))))))))
   (App (Val doExecute)
   (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"NextCloseeNonce"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m")))
   (App (Val (GoInstruction (Slice (go.GoType.ArrayType 134 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 134)))))
@@ -5081,30 +5326,9 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))))) (Var "ecc"))
-  (Let "dst" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Val #())))
-  (Let "i" (App (Val (GoInstruction (GoAlloc go.int))) (App (Val (GoInstruction (GoZeroVal go.int))) (Val #())))
-  (App (App (Val (slice.forRange (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (Convert go.int go.uint64))) (App (Val (GoInstruction (GoOp GoPlus go.int))) (Pair (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val TypeCloserNoClosee)) (App (Val (GoInstruction (GoLoad go.int))) (Var "i")))))
-  (App (App (App (Val (GoInstruction (FuncResolve optPartialSig []))) (Val #())) (Var "$a0")) (Var "$a1"))))
-  (Let "$ret0" (Fst (Var "__p"))
-  (Let "$ret1" (Snd (Var "__p"))
-  (Let "$r0" (Var "$ret0")
-  (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
-  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Var "p"))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0")))))))))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (GoLoad (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Var "dst")) (Var "$r0")))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserAndClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -5121,18 +5345,50 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "p") (Var "$r0"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "p") (Var "$r0"))))))))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore go.int))) (Pair (Var "i") (Var "$key")))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"NoCloserClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte)))))) (Pair (Var "dst") (Var "$value"))))))))))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.PointerType (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))))) (Pair (Var "ecc") (Var "$r0"))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "p") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (App (Val (GoInstruction (StructFieldRef ClosingSigTlvs.ty go!"CloserNoClosee"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ClosingSigTlvs.ty)))) (Var "m"))) (Var "$r0"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "p") (Var "$r0")))))))))))))))
   (Pair (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")) (App (Val (GoInstruction (GoLoad go.error))) (Var "$res1"))))))))
 
 /-- DecodeClosingSigTlvs is the strict decoder of the set.
 
-    go: messages.go:961:6 -/
+    go: messages.go:1005:6 -/
 noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5158,7 +5414,7 @@ noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val 
 
 /-- DecodeClosingSigTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:966:6 -/
+    go: messages.go:1010:6 -/
 noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5184,7 +5440,7 @@ noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext]
 
 /-- decodeClosingSigTlvs decodes the set strictly or leniently.
 
-    go: messages.go:971:6 -/
+    go: messages.go:1015:6 -/
 noncomputable def decodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -6568,9 +6824,51 @@ noncomputable def decodePqChannelKeys.impl [GooseExts] [GoGlobalContext] : val :
   (Val #())))))))
   (Pair (App (Val (GoInstruction (GoLoad PqChannelKeys.ty))) (Var "$res0")) (App (Val (GoInstruction (GoLoad go.error))) (Var "$res1")))))))
 
+/-- encode returns the partial signature and nonce, then the SHRINCS
+    signature's bytes.
+
+    go: values.go:268:26 -/
+noncomputable def HybridCloserSig.encode.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "h"
+  (Lam BAnon
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "h" (App (Val (GoInstruction (GoAlloc HybridCloserSig.ty))) (Var "h"))
+  (Let "$r0" (Let "$a0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType PartialSigWithNonce.ty) go!"encode"))) (App (Val (GoInstruction (StructFieldRef HybridCloserSig.ty go!"PartialSig"))) (Var "h"))) (Val #()))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef ShrincsSig.ty go!"b"))) (App (Val (GoInstruction (StructFieldRef HybridCloserSig.ty go!"Shrincs"))) (Var "h"))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "$res0"))))))
+
+/-- encode returns the partial signature, then the SHRINCS signature's bytes.
+
+    go: values.go:284:26 -/
+noncomputable def HybridCloseeSig.encode.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "h"
+  (Lam BAnon
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "h" (App (Val (GoInstruction (GoAlloc HybridCloseeSig.ty))) (Var "h"))
+  (Let "$r0" (Let "$a0" (Let "$a0" (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType go.byte)))) (LiteralValue []))
+  (Let "$a1" (Let "$s" (App (Val (GoInstruction (StructFieldRef HybridCloseeSig.ty go!"PartialSig"))) (Var "h"))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 66 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 66)))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef ShrincsSig.ty go!"b"))) (App (Val (GoInstruction (StructFieldRef HybridCloseeSig.ty go!"Shrincs"))) (Var "h"))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "$res0"))))))
+
 /-- encodeSigs returns the entries one after another, each by its kind.
 
-    go: values.go:309:6 -/
+    go: values.go:320:6 -/
 noncomputable def encodeSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "sigs"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
@@ -6609,7 +6907,7 @@ noncomputable def encodeSigs.impl [GooseExts] [GoGlobalContext] : val :=
 /-- decodeSigs splits v into entries of the shape's kinds, and requires it to
     end exactly after the last (Lean: Sigs shape as a whole codec).
 
-    go: values.go:324:6 -/
+    go: values.go:335:6 -/
 noncomputable def decodeSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam "shape"
@@ -6776,7 +7074,7 @@ noncomputable def decodeSigs.impl [GooseExts] [GoGlobalContext] : val :=
     each entry of shape. A message built with entries that do not match the
     receiver's shape could not be read back.
 
-    go: values.go:360:6 -/
+    go: values.go:371:6 -/
 noncomputable def checkShape.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "sigs"
   (Lam "shape"
@@ -6835,7 +7133,7 @@ noncomputable def checkShape.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- encodeFundingNonces returns the entries one after another.
 
-    go: values.go:376:6 -/
+    go: values.go:387:6 -/
 noncomputable def encodeFundingNonces.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "ns"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
@@ -6899,7 +7197,7 @@ noncomputable def encodeFundingNonces.impl [GooseExts] [GoGlobalContext] : val :
 
 /-- decodeFundingNonces reads 166-byte entries to the end of v.
 
-    go: values.go:390:6 -/
+    go: values.go:401:6 -/
 noncomputable def decodeFundingNonces.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType FundingNonce.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType FundingNonce.ty)))) (Val #())))
@@ -6986,7 +7284,7 @@ noncomputable def decodeFundingNonces.impl [GooseExts] [GoGlobalContext] : val :
 
 /-- encodePreSigs returns the pre-signatures one after another.
 
-    go: values.go:410:6 -/
+    go: values.go:421:6 -/
 noncomputable def encodePreSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "ps"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
@@ -7045,7 +7343,7 @@ noncomputable def encodePreSigs.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- decodePreSigs reads 133-byte pre-signatures to the end of v.
 
-    go: values.go:423:6 -/
+    go: values.go:434:6 -/
 noncomputable def decodePreSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType PreSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType PreSig.ty)))) (Val #())))
@@ -7133,7 +7431,7 @@ noncomputable def decodePreSigs.impl [GooseExts] [GoGlobalContext] : val :=
 /-- encodeShrincsSigs returns each signature with a big-endian u16 length in
     front (type 56).
 
-    go: values.go:442:6 -/
+    go: values.go:453:6 -/
 noncomputable def encodeShrincsSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "ss"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
@@ -7195,7 +7493,7 @@ noncomputable def encodeShrincsSigs.impl [GooseExts] [GoGlobalContext] : val :=
 /-- decodeShrincsSigs reads length-prefixed SHRINCS signatures to the end of v,
     each of a valid length (Lean: ShrincsSig.decodePrefixed).
 
-    go: values.go:457:6 -/
+    go: values.go:468:6 -/
 noncomputable def decodeShrincsSigs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType ShrincsSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType ShrincsSig.ty)))) (Val #())))
@@ -7317,7 +7615,7 @@ noncomputable def decodeShrincsSigs.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fixed returns v as an n-byte value, or ErrBadValue if it is another length.
 
-    go: values.go:483:6 -/
+    go: values.go:494:6 -/
 noncomputable def fixed.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam "n"
@@ -7360,7 +7658,7 @@ noncomputable def fixed.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- badLen is the error for a value of the wrong length.
 
-    go: values.go:492:6 -/
+    go: values.go:503:6 -/
 noncomputable def badLen.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "what"
   (Lam "n"
@@ -8590,8 +8888,11 @@ class HybridCloserSig.TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalCont
   set_PartialSig : ∀ (x : HybridCloserSig) (y : PartialSigWithNonce), go.IsGoStepPureDetTagged under (StructFieldSet HybridCloserSig.underlying go!"PartialSig") (PairV #x #y) (Val #(({ x with PartialSig' := y } : HybridCloserSig)))
   get_Shrincs : ∀ (x : HybridCloserSig), go.IsGoStepPureDetTagged under (StructFieldGet HybridCloserSig.underlying go!"Shrincs") #x (Val #(x.Shrincs'))
   set_Shrincs : ∀ (x : HybridCloserSig) (y : ShrincsSig), go.IsGoStepPureDetTagged under (StructFieldSet HybridCloserSig.underlying go!"Shrincs") (PairV #x #y) (Val #(({ x with Shrincs' := y } : HybridCloserSig)))
-  method_set : go.MethodSetIs HybridCloserSig.ty []
-  ptr_method_set : go.MethodSetIs (go.GoType.PointerType HybridCloserSig.ty) []
+  method_set : go.MethodSetIs HybridCloserSig.ty [(go!"github.com/roasbeef/pq-lightning-channels/pqwire.encode", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
+  ptr_method_set : go.MethodSetIs (go.GoType.PointerType HybridCloserSig.ty) [(go!"github.com/roasbeef/pq-lightning-channels/pqwire.encode", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
+  encode_unfold : MethodUnfold HybridCloserSig.ty go!"encode" HybridCloserSig.encode.impl
+  ptr_encode_unfold : MethodUnfold (go.GoType.PointerType HybridCloserSig.ty) go!"encode" (LamV "$r"
+(App (Val (GoInstruction (MethodResolve HybridCloserSig.ty go!"encode"))) (App (Val (GoInstruction (GoLoad HybridCloserSig.ty))) (Var "$r"))))
 
 attribute [instance] HybridCloserSig.TypeAssumptions.type_repr
   HybridCloserSig.TypeAssumptions.underlying
@@ -8601,6 +8902,8 @@ attribute [instance] HybridCloserSig.TypeAssumptions.type_repr
   HybridCloserSig.TypeAssumptions.set_Shrincs
   HybridCloserSig.TypeAssumptions.method_set
   HybridCloserSig.TypeAssumptions.ptr_method_set
+  HybridCloserSig.TypeAssumptions.encode_unfold
+  HybridCloserSig.TypeAssumptions.ptr_encode_unfold
 
 structure HybridCloseeSig [GooseExts] where
   mk ::
@@ -8631,8 +8934,11 @@ class HybridCloseeSig.TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalCont
   set_PartialSig : ∀ (x : HybridCloseeSig) (y : (GoArray w8 66)), go.IsGoStepPureDetTagged under (StructFieldSet HybridCloseeSig.underlying go!"PartialSig") (PairV #x #y) (Val #(({ x with PartialSig' := y } : HybridCloseeSig)))
   get_Shrincs : ∀ (x : HybridCloseeSig), go.IsGoStepPureDetTagged under (StructFieldGet HybridCloseeSig.underlying go!"Shrincs") #x (Val #(x.Shrincs'))
   set_Shrincs : ∀ (x : HybridCloseeSig) (y : ShrincsSig), go.IsGoStepPureDetTagged under (StructFieldSet HybridCloseeSig.underlying go!"Shrincs") (PairV #x #y) (Val #(({ x with Shrincs' := y } : HybridCloseeSig)))
-  method_set : go.MethodSetIs HybridCloseeSig.ty []
-  ptr_method_set : go.MethodSetIs (go.GoType.PointerType HybridCloseeSig.ty) []
+  method_set : go.MethodSetIs HybridCloseeSig.ty [(go!"github.com/roasbeef/pq-lightning-channels/pqwire.encode", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
+  ptr_method_set : go.MethodSetIs (go.GoType.PointerType HybridCloseeSig.ty) [(go!"github.com/roasbeef/pq-lightning-channels/pqwire.encode", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
+  encode_unfold : MethodUnfold HybridCloseeSig.ty go!"encode" HybridCloseeSig.encode.impl
+  ptr_encode_unfold : MethodUnfold (go.GoType.PointerType HybridCloseeSig.ty) go!"encode" (LamV "$r"
+(App (Val (GoInstruction (MethodResolve HybridCloseeSig.ty go!"encode"))) (App (Val (GoInstruction (GoLoad HybridCloseeSig.ty))) (Var "$r"))))
 
 attribute [instance] HybridCloseeSig.TypeAssumptions.type_repr
   HybridCloseeSig.TypeAssumptions.underlying
@@ -8642,6 +8948,8 @@ attribute [instance] HybridCloseeSig.TypeAssumptions.type_repr
   HybridCloseeSig.TypeAssumptions.set_Shrincs
   HybridCloseeSig.TypeAssumptions.method_set
   HybridCloseeSig.TypeAssumptions.ptr_method_set
+  HybridCloseeSig.TypeAssumptions.encode_unfold
+  HybridCloseeSig.TypeAssumptions.ptr_encode_unfold
 
 abbrev EntryKind [GooseExts] : Type := w8
 
@@ -8767,11 +9075,15 @@ class Assumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoSemanticsFun
   DecodeShutdownTlvs_unfold : FuncUnfold DecodeShutdownTlvs [] DecodeShutdownTlvs.impl
   DecodeShutdownTlvsLenient_unfold : FuncUnfold DecodeShutdownTlvsLenient [] DecodeShutdownTlvsLenient.impl
   decodeShutdownTlvs_unfold : FuncUnfold decodeShutdownTlvs [] decodeShutdownTlvs.impl
+  appendPartialSigWithNonce_unfold : FuncUnfold appendPartialSigWithNonce [] appendPartialSigWithNonce.impl
+  appendHybridCloserSig_unfold : FuncUnfold appendHybridCloserSig [] appendHybridCloserSig.impl
   optPartialSigWithNonce_unfold : FuncUnfold optPartialSigWithNonce [] optPartialSigWithNonce.impl
   optHybridCloserSig_unfold : FuncUnfold optHybridCloserSig [] optHybridCloserSig.impl
   DecodeClosingCompleteTlvs_unfold : FuncUnfold DecodeClosingCompleteTlvs [] DecodeClosingCompleteTlvs.impl
   DecodeClosingCompleteTlvsLenient_unfold : FuncUnfold DecodeClosingCompleteTlvsLenient [] DecodeClosingCompleteTlvsLenient.impl
   decodeClosingCompleteTlvs_unfold : FuncUnfold decodeClosingCompleteTlvs [] decodeClosingCompleteTlvs.impl
+  appendPartialSig_unfold : FuncUnfold appendPartialSig [] appendPartialSig.impl
+  appendHybridCloseeSig_unfold : FuncUnfold appendHybridCloseeSig [] appendHybridCloseeSig.impl
   optPartialSig_unfold : FuncUnfold optPartialSig [] optPartialSig.impl
   optHybridCloseeSig_unfold : FuncUnfold optHybridCloseeSig [] optHybridCloseeSig.impl
   DecodeClosingSigTlvs_unfold : FuncUnfold DecodeClosingSigTlvs [] DecodeClosingSigTlvs.impl
@@ -8858,11 +9170,15 @@ attribute [instance] Assumptions.CommitmentSignedTlvs_instance
   Assumptions.DecodeShutdownTlvs_unfold
   Assumptions.DecodeShutdownTlvsLenient_unfold
   Assumptions.decodeShutdownTlvs_unfold
+  Assumptions.appendPartialSigWithNonce_unfold
+  Assumptions.appendHybridCloserSig_unfold
   Assumptions.optPartialSigWithNonce_unfold
   Assumptions.optHybridCloserSig_unfold
   Assumptions.DecodeClosingCompleteTlvs_unfold
   Assumptions.DecodeClosingCompleteTlvsLenient_unfold
   Assumptions.decodeClosingCompleteTlvs_unfold
+  Assumptions.appendPartialSig_unfold
+  Assumptions.appendHybridCloseeSig_unfold
   Assumptions.optPartialSig_unfold
   Assumptions.optHybridCloseeSig_unfold
   Assumptions.DecodeClosingSigTlvs_unfold
