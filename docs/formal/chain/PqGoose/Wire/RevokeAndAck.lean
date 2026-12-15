@@ -93,13 +93,13 @@ theorem wpRevokeRecords (m : Loc) (v : pqwire.RevokeAndAckTlvs)
   try wp_auto
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wpRec
@@ -277,7 +277,7 @@ theorem wpRevokeFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContr
         icases (pqwire.RevokeAndAckTlvs.RevokeAndAckTlvs_access_store_PerCommitmentHash (GF := GF) m _
           (array.mk 32 (ofU8 b1))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
         icases array_len _ _ 32 v0.PerCommitmentHash'.arr $$ Hfld with %Hal1
-        rw [slice_arrayIndexRef_zero]
+        rw [slice_arrayIndexRef_zeroW]
         ihave Hsl := slice_array (GF := GF) _ 32 v0.PerCommitmentHash' (by omega) $$ Hfld
         wp_apply (wp_slice_copy (V := w8) _ _ s1 (ofU8 b1) DFrac.discard) $$ [Hsl] as %k1 ⟨-, Hsl, -⟩
         · isplitl [Hsl]; iexact Hsl; iexact Hv1
@@ -320,7 +320,7 @@ theorem wpRevokeFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContr
           icases (pqwire.RevokeAndAckTlvs.RevokeAndAckTlvs_access_store_NextPqHtlcKey (GF := GF) m _
             (array.mk 48 (ofU8 b2))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
           icases array_len _ _ 48 v0.NextPqHtlcKey'.arr $$ Hfld with %Hal2
-          rw [slice_arrayIndexRef_zero]
+          rw [slice_arrayIndexRef_zeroW]
           ihave Hsl := slice_array (GF := GF) _ 48 v0.NextPqHtlcKey' (by omega) $$ Hfld
           wp_apply (wp_slice_copy (V := w8) _ _ s2 (ofU8 b2) DFrac.discard) $$ [Hsl] as %k2 ⟨-, Hsl, -⟩
           · isplitl [Hsl]; iexact Hsl; iexact Hv2
@@ -363,7 +363,7 @@ theorem wpRevokeFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContr
             icases (pqwire.RevokeAndAckTlvs.RevokeAndAckTlvs_access_store_NextPerCommitmentPoint (GF := GF) m _
               (array.mk 67 (ofU8 b3))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
             icases array_len _ _ 67 v0.NextPerCommitmentPoint'.arr $$ Hfld with %Hal3
-            rw [slice_arrayIndexRef_zero]
+            rw [slice_arrayIndexRef_zeroW]
             ihave Hsl := slice_array (GF := GF) _ 67 v0.NextPerCommitmentPoint' (by omega) $$ Hfld
             wp_apply (wp_slice_copy (V := w8) _ _ s3 (ofU8 b3) DFrac.discard) $$ [Hsl] as %k3 ⟨-, Hsl, -⟩
             · isplitl [Hsl]; iexact Hsl; iexact Hv3

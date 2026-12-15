@@ -929,7 +929,7 @@ theorem array_of_slice_n (l : Loc) (n : Nat) (h0 : 0 < n) (hn : n < 2 ^ 63) (vs 
 omit [GooseSemantics] [pqwire.Assumptions] in
 /-- The slice `l[0:n]` of an `n`-byte array at `l`, as the translation writes
 it. -/
-theorem slice_arrayIndexRef_zero (l : Loc) (n : w64) :
+theorem slice_arrayIndexRef_zeroW (l : Loc) (n : w64) :
     slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) l) (n - W64 0) (n - W64 0) =
       slice.mk l n n := by
   rw [show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]

@@ -60,19 +60,19 @@ theorem wpChannelReadyRecords (m : Loc) (v : pqwire.ChannelReadyTlvs) (r : _root
     DFrac.discard).access_strict $$ Hm with ⟨#Hf4, -⟩
   ihave #Hs4 := slice_array_dq (GF := GF) _ 134 v.NextHybridNonce' DFrac.discard
     (by rw [h4]; simp [r.nextHybridNonce.val.2]) $$ Hf4
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wp_slice_literal (V := pqwire.Record)
@@ -190,7 +190,7 @@ theorem wpChannelReadyFromRecords (Errorf : ErrorfContract GF) (Sprintf : Sprint
     icases (pqwire.ChannelReadyTlvs.ChannelReadyTlvs_access_store_NextLocalNonce (GF := GF) m _
       (array.mk 134 (ofU8 b0))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
     icases array_len _ _ 134 v0.NextLocalNonce'.arr $$ Hfld with %Hal0
-    rw [slice_arrayIndexRef_zero]
+    rw [slice_arrayIndexRef_zeroW]
     ihave Hsl := slice_array (GF := GF) _ 134 v0.NextLocalNonce' (by omega) $$ Hfld
     wp_apply (wp_slice_copy (V := w8) _ _ s0 (ofU8 b0) DFrac.discard) $$ [Hsl] as %k0 ⟨-, Hsl, -⟩
     · isplitl [Hsl]; iexact Hsl; iexact Hv0
@@ -233,7 +233,7 @@ theorem wpChannelReadyFromRecords (Errorf : ErrorfContract GF) (Sprintf : Sprint
       icases (pqwire.ChannelReadyTlvs.ChannelReadyTlvs_access_store_PerCommitmentHash (GF := GF) m _
         (array.mk 32 (ofU8 b1))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
       icases array_len _ _ 32 v0.PerCommitmentHash'.arr $$ Hfld with %Hal1
-      rw [slice_arrayIndexRef_zero]
+      rw [slice_arrayIndexRef_zeroW]
       ihave Hsl := slice_array (GF := GF) _ 32 v0.PerCommitmentHash' (by omega) $$ Hfld
       wp_apply (wp_slice_copy (V := w8) _ _ s1 (ofU8 b1) DFrac.discard) $$ [Hsl] as %k1 ⟨-, Hsl, -⟩
       · isplitl [Hsl]; iexact Hsl; iexact Hv1
@@ -276,7 +276,7 @@ theorem wpChannelReadyFromRecords (Errorf : ErrorfContract GF) (Sprintf : Sprint
         icases (pqwire.ChannelReadyTlvs.ChannelReadyTlvs_access_store_NextPqHtlcKey (GF := GF) m _
           (array.mk 48 (ofU8 b2))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
         icases array_len _ _ 48 v0.NextPqHtlcKey'.arr $$ Hfld with %Hal2
-        rw [slice_arrayIndexRef_zero]
+        rw [slice_arrayIndexRef_zeroW]
         ihave Hsl := slice_array (GF := GF) _ 48 v0.NextPqHtlcKey' (by omega) $$ Hfld
         wp_apply (wp_slice_copy (V := w8) _ _ s2 (ofU8 b2) DFrac.discard) $$ [Hsl] as %k2 ⟨-, Hsl, -⟩
         · isplitl [Hsl]; iexact Hsl; iexact Hv2
@@ -319,7 +319,7 @@ theorem wpChannelReadyFromRecords (Errorf : ErrorfContract GF) (Sprintf : Sprint
           icases (pqwire.ChannelReadyTlvs.ChannelReadyTlvs_access_store_NextPerCommitmentPoint (GF := GF) m _
             (array.mk 67 (ofU8 b3))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
           icases array_len _ _ 67 v0.NextPerCommitmentPoint'.arr $$ Hfld with %Hal3
-          rw [slice_arrayIndexRef_zero]
+          rw [slice_arrayIndexRef_zeroW]
           ihave Hsl := slice_array (GF := GF) _ 67 v0.NextPerCommitmentPoint' (by omega) $$ Hfld
           wp_apply (wp_slice_copy (V := w8) _ _ s3 (ofU8 b3) DFrac.discard) $$ [Hsl] as %k3 ⟨-, Hsl, -⟩
           · isplitl [Hsl]; iexact Hsl; iexact Hv3
@@ -362,7 +362,7 @@ theorem wpChannelReadyFromRecords (Errorf : ErrorfContract GF) (Sprintf : Sprint
             icases (pqwire.ChannelReadyTlvs.ChannelReadyTlvs_access_store_NextHybridNonce (GF := GF) m _
               (array.mk 134 (ofU8 b4))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
             icases array_len _ _ 134 v0.NextHybridNonce'.arr $$ Hfld with %Hal4
-            rw [slice_arrayIndexRef_zero]
+            rw [slice_arrayIndexRef_zeroW]
             ihave Hsl := slice_array (GF := GF) _ 134 v0.NextHybridNonce' (by omega) $$ Hfld
             wp_apply (wp_slice_copy (V := w8) _ _ s4 (ofU8 b4) DFrac.discard) $$ [Hsl] as %k4 ⟨-, Hsl, -⟩
             · isplitl [Hsl]; iexact Hsl; iexact Hv4

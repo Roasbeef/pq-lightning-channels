@@ -44,10 +44,10 @@ theorem wpShutdownRecords (m : Loc) (v : pqwire.ShutdownTlvs)
     (by rw [h1]; simp [r.shutdownNonce.val.2]) $$ Hf1
   ihave #Hs2 := slice_array_dq (GF := GF) _ 134 v.ShutdownHybridNonce' DFrac.discard
     (by rw [h2]; simp [r.shutdownHybridNonce.val.2]) $$ Hf2
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wp_slice_literal (V := pqwire.Record)
@@ -148,7 +148,7 @@ theorem wpShutdownFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfCon
     icases (pqwire.ShutdownTlvs.ShutdownTlvs_access_store_ShutdownNonce (GF := GF) m v0
       (array.mk 134 (ofU8 b1))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
     icases array_len _ _ 134 v0.ShutdownNonce'.arr $$ Hfld with %Hal
-    rw [slice_arrayIndexRef_zero]
+    rw [slice_arrayIndexRef_zeroW]
     ihave Hsl := slice_array (GF := GF) _ 134 v0.ShutdownNonce' (by omega) $$ Hfld
     wp_apply (wp_slice_copy (V := w8) _ _ s1 (ofU8 b1) DFrac.discard) $$ [Hsl] as %k ⟨-, Hsl, -⟩
     · isplitl [Hsl]; iexact Hsl; iexact Hv1
@@ -191,7 +191,7 @@ theorem wpShutdownFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfCon
       icases (pqwire.ShutdownTlvs.ShutdownTlvs_access_store_ShutdownHybridNonce (GF := GF) m _
         (array.mk 134 (ofU8 b2))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
       icases array_len _ _ 134 v0.ShutdownHybridNonce'.arr $$ Hfld with %Hal2
-      rw [slice_arrayIndexRef_zero]
+      rw [slice_arrayIndexRef_zeroW]
       ihave Hsl := slice_array (GF := GF) _ 134 v0.ShutdownHybridNonce' (by omega) $$ Hfld
       wp_apply (wp_slice_copy (V := w8) _ _ s2 (ofU8 b2) DFrac.discard) $$ [Hsl] as %k2 ⟨-, Hsl, -⟩
       · isplitl [Hsl]; iexact Hsl; iexact Hv2

@@ -58,7 +58,7 @@ theorem wpOpenRecords (m : Loc) (v : pqwire.OpenChannelTlvs)
   ihave #Hs4 := slice_array_dq (GF := GF) _ 134 v.NextHybridNonce' DFrac.discard
     (by rw [h4]; simp [r.nextHybridNonce.val.2]) $$ Hf4
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply (wpP521KeysEncodePtr _ v.P521ChannelKeys' r.p521ChannelKeys.val h1) $$ []
@@ -75,10 +75,10 @@ theorem wpOpenRecords (m : Loc) (v : pqwire.OpenChannelTlvs)
   try wp_auto
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wp_slice_literal (V := pqwire.Record)
@@ -194,7 +194,7 @@ theorem wpOpenFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContrac
     icases (pqwire.OpenChannelTlvs.OpenChannelTlvs_access_store_NextLocalNonce (GF := GF) m _
       (array.mk 134 (ofU8 b0))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
     icases array_len _ _ 134 v0.NextLocalNonce'.arr $$ Hfld with %Hal0
-    rw [slice_arrayIndexRef_zero]
+    rw [slice_arrayIndexRef_zeroW]
     ihave Hsl := slice_array (GF := GF) _ 134 v0.NextLocalNonce' (by omega) $$ Hfld
     wp_apply (wp_slice_copy (V := w8) _ _ s0 (ofU8 b0) DFrac.discard) $$ [Hsl] as %k0 ⟨-, Hsl, -⟩
     · isplitl [Hsl]; iexact Hsl; iexact Hv0
@@ -339,7 +339,7 @@ theorem wpOpenFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContrac
               icases (pqwire.OpenChannelTlvs.OpenChannelTlvs_access_store_PerCommitmentHash (GF := GF) m _
                 (array.mk 32 (ofU8 b3))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
               icases array_len _ _ 32 v0.PerCommitmentHash'.arr $$ Hfld with %Hal3
-              rw [slice_arrayIndexRef_zero]
+              rw [slice_arrayIndexRef_zeroW]
               ihave Hsl := slice_array (GF := GF) _ 32 v0.PerCommitmentHash' (by omega) $$ Hfld
               wp_apply (wp_slice_copy (V := w8) _ _ s3 (ofU8 b3) DFrac.discard) $$ [Hsl] as %k3 ⟨-, Hsl, -⟩
               · isplitl [Hsl]; iexact Hsl; iexact Hv3
@@ -382,7 +382,7 @@ theorem wpOpenFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContrac
                 icases (pqwire.OpenChannelTlvs.OpenChannelTlvs_access_store_NextHybridNonce (GF := GF) m _
                   (array.mk 134 (ofU8 b4))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
                 icases array_len _ _ 134 v0.NextHybridNonce'.arr $$ Hfld with %Hal4
-                rw [slice_arrayIndexRef_zero]
+                rw [slice_arrayIndexRef_zeroW]
                 ihave Hsl := slice_array (GF := GF) _ 134 v0.NextHybridNonce' (by omega) $$ Hfld
                 wp_apply (wp_slice_copy (V := w8) _ _ s4 (ofU8 b4) DFrac.discard) $$ [Hsl] as %k4 ⟨-, Hsl, -⟩
                 · isplitl [Hsl]; iexact Hsl; iexact Hv4

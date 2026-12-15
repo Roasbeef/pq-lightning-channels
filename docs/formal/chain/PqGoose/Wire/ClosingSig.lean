@@ -61,7 +61,7 @@ theorem wpAppendPs (sl : GoSlice) (L : List _root_.PqChain.Wire.TlvRecord) (t : 
     try wp_auto
     ihave #Hs := slice_array_dq (GF := GF) _ 66 a DFrac.discard
       (by rw [ha]; simp [f.val.2]) $$ Hp
-    rw [slice_arrayIndexRef_zero]
+    rw [slice_arrayIndexRef_zeroW]
     wp_apply wpRec
     try wp_auto
     wp_apply wp_slice_literal (V := pqwire.Record)
@@ -130,7 +130,7 @@ theorem wpHceEncode (g : pqwire.HybridCloseeSig) (p : _root_.PqChain.Wire.Hybrid
   · ipureintro; rfl
   iintro %e ⟨He, Hec⟩
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply (wp_slice_append_dfrac (V := w8) (t := go.byte) _ _ (DFrac.own 1) _ _ DFrac.discard)
     $$ [He Hec] as %s1 ⟨Hs1, Hcap1, -⟩
   · iframe
@@ -435,7 +435,7 @@ theorem wpOptHce (Errorf : ErrorfContract GF) (rsl : GoSlice) (rds : List pqwire
         icases (pqwire.HybridCloseeSig.HybridCloseeSig_access_store_PartialSig (GF := GF) «$r0_ptr» _
           (array.mk 66 (ofU8 (q.value.1.take 66)))).access_strict $$ «$r0» with ⟨Hfld, Hclose⟩
         icases array_len _ _ 66 (zeroValDef : GoArray w8 66).arr $$ Hfld with %Hal
-        rw [slice_arrayIndexRef_zero]
+        rw [slice_arrayIndexRef_zeroW]
         ihave Hsl := slice_array (GF := GF) _ 66 (zeroValDef : GoArray w8 66) (by omega) $$ Hfld
         wp_apply (wp_slice_copy (V := w8) _ _ _ (ofU8 (q.value.1.take 66)) DFrac.discard) $$ [Hsl]
           as %k ⟨-, Hsl, -⟩
@@ -532,7 +532,7 @@ theorem wpCsRecords (m : Loc) (v : pqwire.ClosingSigTlvs) (r : _root_.PqChain.Wi
   wp_apply ha2 $$ [HA] as %sl2 HA
   · isplitl [HA]; iexact HA; iexact Ho2
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wp_slice_literal (V := pqwire.Record)
@@ -579,7 +579,7 @@ theorem wpCsRecords (m : Loc) (v : pqwire.ClosingSigTlvs) (r : _root_.PqChain.Wi
   wp_apply ha6 $$ [HA] as %sl6 HA
   · isplitl [HA]; iexact HA; iexact Ho6
   try wp_auto
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply wpRec
   try wp_auto
   wp_apply wp_slice_literal (V := pqwire.Record)
@@ -763,7 +763,7 @@ theorem wpCsFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContract 
           icases (pqwire.ClosingSigTlvs.ClosingSigTlvs_access_store_NextCloseeNonce (GF := GF) m _
             (array.mk 134 (ofU8 b3))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
           icases array_len _ _ 134 v0.NextCloseeNonce'.arr $$ Hfld with %Hal3
-          rw [slice_arrayIndexRef_zero]
+          rw [slice_arrayIndexRef_zeroW]
           ihave Hsl := slice_array (GF := GF) _ 134 v0.NextCloseeNonce' (by omega) $$ Hfld
           wp_apply (wp_slice_copy (V := w8) _ _ s3 (ofU8 b3) DFrac.discard) $$ [Hsl] as %k3 ⟨-, Hsl, -⟩
           · isplitl [Hsl]; iexact Hsl; iexact Hv3
@@ -881,7 +881,7 @@ theorem wpCsFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContract 
                   icases (pqwire.ClosingSigTlvs.ClosingSigTlvs_access_store_NextCloseeHybridNonce (GF := GF) m _
                     (array.mk 134 (ofU8 b7))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
                   icases array_len _ _ 134 v0.NextCloseeHybridNonce'.arr $$ Hfld with %Hal7
-                  rw [slice_arrayIndexRef_zero]
+                  rw [slice_arrayIndexRef_zeroW]
                   ihave Hsl := slice_array (GF := GF) _ 134 v0.NextCloseeHybridNonce' (by omega) $$ Hfld
                   wp_apply (wp_slice_copy (V := w8) _ _ s7 (ofU8 b7) DFrac.discard) $$ [Hsl] as %k7 ⟨-, Hsl, -⟩
                   · isplitl [Hsl]; iexact Hsl; iexact Hv7

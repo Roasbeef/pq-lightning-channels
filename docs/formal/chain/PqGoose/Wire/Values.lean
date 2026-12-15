@@ -44,7 +44,7 @@ theorem wpPswnEncode (v : pqwire.PartialSigWithNonce)
     DFrac.discard).access_strict $$ Hp with ⟨#Hf1, -⟩
   ihave #Hs1 := slice_array_dq (GF := GF) _ 66 v.Sig' DFrac.discard
     (by rw [h1]; simp [p.sig.2]) $$ Hf1
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply (wp_slice_append (V := w8) (t := go.byte) sl _ _ _ DFrac.discard)
     $$ [Hsl Hcap] as %sl1 ⟨Hsl1, Hcap1, -⟩
   · iframe; iexact Hs1
@@ -53,7 +53,7 @@ theorem wpPswnEncode (v : pqwire.PartialSigWithNonce)
     DFrac.discard).access_strict $$ Hp with ⟨#Hf2, -⟩
   ihave #Hs2 := slice_array_dq (GF := GF) _ 134 v.Nonce' DFrac.discard
     (by rw [h2]; simp [p.nonce.2]) $$ Hf2
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply (wp_slice_append (V := w8) (t := go.byte) sl1 _ _ _ DFrac.discard)
     $$ [Hsl1 Hcap1] as %sl2 ⟨Hsl2, Hcap2, -⟩
   · iframe; iexact Hs2
@@ -77,7 +77,7 @@ theorem wpCopyArray (l : Loc) (n : Int) (hn : 0 < n ∧ n < 2 ^ 63) (a : GoArray
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_lt hn.1)
   icases array_len _ _ m a.arr $$ Ha with %Hal
   ihave Hsl := slice_array_dq (GF := GF) _ m a (DFrac.own 1) (by omega) $$ Ha
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply (wp_slice_copy (V := w8) _ _ src xs DFrac.discard) $$ [Hsl] as %k ⟨-, Hsl, -⟩
   · isplitl [Hsl]; iexact Hsl; iexact Hsrc
   have hx' : xs.length = m := by omega
@@ -234,7 +234,7 @@ theorem wpAppendArray (sl : GoSlice) (vs : List w8) (l : Loc) (n : Int) (a : GoA
     {{ (s' : GoSlice), RET #s'; s' ↦* (vs ++ a.arr) ∗ ownSliceCap w8 s' (DFrac.own 1) }} := by
   iintro %Φ ⟨Hsl, Hcap, #Ha⟩ HΦ
   ihave #Hsa := slice_array_dq (GF := GF) _ n a DFrac.discard hlen $$ Ha
-  rw [slice_arrayIndexRef_zero]
+  rw [slice_arrayIndexRef_zeroW]
   wp_apply (wp_slice_append (V := w8) (t := go.byte) sl _ _ _ DFrac.discard)
     $$ [Hsl Hcap] as %s' ⟨Hs', Hc', -⟩
   · iframe; iexact Hsa
