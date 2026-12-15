@@ -2,6 +2,7 @@ import PqGoose.Wire.Stream
 import PqGoose.Wire.Encode
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
+import PqGoose.Tx.Serialize
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -19,7 +20,8 @@ import Lean
   Perennial's Go semantics, the generated type layouts and the packages'
   `Assumptions` classes, `encoding.binary.Assumptions` among them, are
   typeclass parameters of each theorem, and the
-  contracts of `fmt.Errorf` and `sha256.Sum256`, and the leaf hash of
+  contracts of `fmt.Errorf` and `sha256.Sum256` (`wpTxID` takes the
+  latter), and the leaf hash of
   `Tree.LeafHash` in `wpSubtree` and `wpRoot`, are named hypotheses;
   `wpLeafHash` proves the last for the translated `LeafHash`. The ledger's triples also take
   `maps.Assumptions`, the class of Perennial's `maps` package, whose
@@ -148,6 +150,58 @@ run_cmd do
       ``Perennial.PqGoose.wpRestore,
       ``Perennial.PqGoose.wpPersisted,
       ``Perennial.PqGoose.wpReceiveRevocation] do
+    let axioms ← liftCoreM (collectAxioms name)
+    let extra := axioms.filter fun ax => !allowed.contains ax
+    unless extra.isEmpty do
+      throwError "{name} uses unexpected axioms {extra}"
+
+/-!
+  ## pqtx
+
+  The specs of package `pqtx` state their results through btclean's
+  transaction codecs, and btclean's `Codec` instances carry their
+  round-trip proofs. Those reach two more axioms,
+  `BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5` and
+  `BtcLean.CompactSize.encode_head._native.bv_decide.ax_1_5`, two
+  `bv_decide` certificates in btclean's CompactSize codec that btclean's own
+  audit admits. The second enters through the codec of `Tx`.
+  `PqChain.Chain.Axioms` lists the same two for the same reason. No proof
+  here uses `bv_decide`, and this package adds no axiom. The certificates
+  are allowed for these theorems only.
+-/
+
+open Lean Elab Command in
+run_cmd do
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound,
+    `BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5,
+    `BtcLean.CompactSize.encode_head._native.bv_decide.ax_1_5]
+  for name in [
+      ``Perennial.PqGoose.encode_u32,
+      ``Perennial.PqGoose.encode_u64,
+      ``Perennial.PqGoose.encodeElems_eq,
+      ``Perennial.PqGoose.encode_countedList,
+      ``Perennial.PqGoose.encode_script,
+      ``Perennial.PqGoose.encode_outPoint,
+      ``Perennial.PqGoose.encode_txOut,
+      ``Perennial.PqGoose.encode_txIn,
+      ``Perennial.PqGoose.encode_body,
+      ``Perennial.PqGoose.encode_txIn_empty,
+      ``Perennial.PqGoose.flatMap_take_succ_of,
+      ``Perennial.PqGoose.flatMap_take_succ,
+      ``Perennial.PqGoose.encode_segwit,
+      ``Perennial.PqGoose.encode_witness,
+      ``Perennial.PqGoose.wpTxAppendCompactSize,
+      ``Perennial.PqGoose.wpAppendVarBytes,
+      ``Perennial.PqGoose.wpAppendOutPoint,
+      ``Perennial.PqGoose.wpAppendTxOut,
+      ``Perennial.PqGoose.len_u64,
+      ``Perennial.PqGoose.wpAppendBody,
+      ``Perennial.PqGoose.wpSerializeNoWitness,
+      ``Perennial.PqGoose.wpTxID,
+      ``Perennial.PqGoose.wpSerialize,
+      ``Perennial.PqGoose.wpSerializeSegwit,
+      ``Perennial.PqGoose.wpWeightSegwit,
+      ``Perennial.PqGoose.wpVSizeSegwit] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

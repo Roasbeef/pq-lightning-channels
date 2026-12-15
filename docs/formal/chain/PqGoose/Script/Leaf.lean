@@ -129,48 +129,55 @@ macro "cs_prefix" : tactic => `(tactic| (
   · iframe
   try wp_auto))
 
+set_option hygiene false in
+/-- The proof of an `appendCompactSize`: Go's four width cases against
+btclean's `CompactSize.encode`. Package pqtx has its own copy of the
+function, which this proves too. -/
+macro "compact_size_body" : tactic => `(tactic| (
+    wp_start as ⟨Hs, Hcap⟩
+    wp_auto
+    wp_if_destruct
+    · cs_prefix
+      iapply HΦ
+      rw [compactSize_one n (by simpa using Hif.symm)]
+      iframe
+    have h1 := Hif
+    wp_if_destruct
+    · cs_prefix
+      wp_apply (wpLittleEndianAppendUint16 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
+      · iframe
+      try wp_auto
+      iapply HΦ
+      rw [List.append_assoc, List.singleton_append, ← compactSize_two n (by simpa using h1)
+        (by simpa using Hif.symm)]
+      iframe
+    have h2 := Hif
+    wp_if_destruct
+    · cs_prefix
+      wp_apply (wpLittleEndianAppendUint32 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
+      · iframe
+      try wp_auto
+      iapply HΦ
+      rw [List.append_assoc, List.singleton_append, ← compactSize_four n (by simpa using h1)
+        (by simpa using h2) (by simpa using Hif.symm)]
+      iframe
+    have h3 := Hif
+    cs_prefix
+    wp_apply (wpLittleEndianAppendUint64 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
+    · iframe
+    try wp_auto
+    iapply HΦ
+    rw [List.append_assoc, List.singleton_append, ← compactSize_eight n (by simpa using h1)
+      (by simpa using h2) (by simpa using h3)]
+    iframe))
+
 theorem wpAppendCompactSize (s : GoSlice) (bs : List w8) (n : w64) :
     {{ (isPkgInit pkg_id.encoding.binary ∗ s ↦* bs ∗ ownSliceCap w8 s (DFrac.own 1) : IProp GF) }}
       (App (App (Val #(functions pqscript.appendCompactSize [])) (Val #s)) (Val #n))
     {{ (s' : GoSlice), RET #s';
         s' ↦* (bs ++ ofU8 (BtcLean.CompactSize.encode ⟨n⟩)) ∗
         ownSliceCap w8 s' (DFrac.own 1) }} := by
-  wp_start as ⟨Hs, Hcap⟩
-  wp_auto
-  wp_if_destruct
-  · cs_prefix
-    iapply HΦ
-    rw [compactSize_one n (by simpa using Hif.symm)]
-    iframe
-  have h1 := Hif
-  wp_if_destruct
-  · cs_prefix
-    wp_apply (wpLittleEndianAppendUint16 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
-    · iframe
-    try wp_auto
-    iapply HΦ
-    rw [List.append_assoc, List.singleton_append, ← compactSize_two n (by simpa using h1)
-      (by simpa using Hif.symm)]
-    iframe
-  have h2 := Hif
-  wp_if_destruct
-  · cs_prefix
-    wp_apply (wpLittleEndianAppendUint32 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
-    · iframe
-    try wp_auto
-    iapply HΦ
-    rw [List.append_assoc, List.singleton_append, ← compactSize_four n (by simpa using h1)
-      (by simpa using h2) (by simpa using Hif.symm)]
-    iframe
-  have h3 := Hif
-  cs_prefix
-  wp_apply (wpLittleEndianAppendUint64 s1 _ _) $$ [Hs1 Hcap1] as %s2 Hs2
-  · iframe
-  try wp_auto
-  iapply HΦ
-  rw [List.append_assoc, List.singleton_append, ← compactSize_eight n (by simpa using h1)
-    (by simpa using h2) (by simpa using h3)]
-  iframe
+  compact_size_body
 
 omit [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext] in
 /-- The tag `"TapLeaf"` as the bytes the translation writes. -/
