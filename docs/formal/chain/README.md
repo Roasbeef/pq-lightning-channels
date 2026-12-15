@@ -177,6 +177,49 @@ ledger clones the map first. `UpdRel f p` relates a Go update to a Lean one,
 | `fit_of_nonneg` | none | If both balances of a table are not negative and the opening balances sum to less than 2^64, each balance and what each party has locked are below 2^64, by `conservation`. |
 | `TableRel.empty` | none | The relation holds of a new ledger's table: a nil map and `Table.empty`. |
 
+Since 2026-12-15 the steps of the whole ledger are related as well, through
+`PqGoose/Ledger/Rel.lean`. `LedgerRel enc lim f gl l` says the Go `Ledger`
+`gl` is the Lean `Ledger` `l`: the same `lesser`, limits and opening
+balances under `LimRel` and `FundRel`, each commitment's height equal and
+below 2^64 and its table under `TableRel` (`CommitRel`), and the turn the
+same phase with the same updates, each under `UpdRel` (`TurnRel`,
+`UpdsRel`). A signed or answered phase also holds an `InFlight`, whose
+commitment is related the same way and whose digest is `enc` of the Lean
+digest. `enc`, the encoding of a Lean `Digest` as Go's digest string, is a
+parameter of every theorem: no step proved here computes a digest, and the
+theorems hold for any `enc`. Go's string also holds each entry's amount and
+the owner's name, which the Lean `Digest` does not, so an `enc` that Go's
+format fixes depends on `f` and `lesser` as well. `StepRel` relates a Go `Step` to a Lean one
+(nothing to persist or a related `Restored`, and the messages one for one
+under `MsgRel`), and `Refused` and `Violated` say a Go error is a fresh
+`*Refusal` or `*Violation` with the command or message and the reason.
+All of these but `Refused` and `Violated` are persistent, since every slice
+and map they name is read and never written again. `StepRel` gives the
+caller read access to the step's `Restored` and messages, less than the
+sole ownership Go hands over.
+
+Each step's triple says: given `LedgerRel` of the ledger, the package's
+error variables, and the step's hypotheses in the table below, the Go method
+returns what `execA`, the Lean step with the
+bound on offers, returns. On success the error is nil, the new Go ledger is
+related to the new Lean ledger and the Go step to the Lean step; on failure
+the Go ledger is returned unchanged with the Refusal or Violation of the
+reason the Lean step gives (`errOf`). On failure the returned `Step` is not
+stated, although Go returns an empty one.
+
+| Theorem | Go function | Statement |
+|---|---|---|
+| `wpNew` | `ledger.New` | **`LedgerRel` holds of a new ledger**: given `LimRel` and `FundRel` of the Go limits and opening balances, the result is related to `Ledger.new lesser`. `LimRel.of` and `FundRel.of` show both hold of any Go values once the Lean ones are read off them (`limOf`, `fundOf`), so the relation is satisfiable. |
+| `wpAdd` | `Ledger.Add` | Refines `execA (.add lock)`: refused with the ledger's reason outside a holder's open turn, with `ErrCannotAfford` when `offerOk` refuses, and otherwise appends the add of the next id to the turn and sends it. |
+| `wpRemove`, `wpFulfill`, `wpFail` | `Ledger.remove`, `Fulfill`, `Fail` | Refine `execA (.fulfill id)` and `execA (.fail id)`, with `removable` checking the peer's HTLC. `execA_remove` shows the bound admits every removal. |
+| `wpReceiveUpdate` | `Ledger.receiveUpdate` | Refines `execA (.receive (.update u))`: a violation `ErrOutOfTurn` in every phase but `WaitIdle` and `Following`, `ErrBadHtlcID` for an add whose id is not the next, the reason `removable` gives for a removal, `ErrCannotAfford` when `offerOk` refuses, and otherwise the update appended to the turn. |
+| `wpReceiveRevocation` | `Ledger.receiveRevocation` | Refines `execA (.receive (.revokeAndAck h))`: `ErrUnexpectedRevocation` with nothing in flight, `ErrWrongRevocation` for another height, and otherwise the signed commitment becomes the peer's current one and the new state is persisted. |
+| `wpHolderUpdates` | `Ledger.holderUpdates` | Returns the updates of the holder's open turn, or the refusal the Lean `holderUpdates` gives, by a type switch over the `Turn` interface. |
+| `wpAppendUpdate` | `ledger.appendUpdate` | Returns a fresh slice of the updates with one appended, through Perennial's `slices.Clone`. |
+| `wpRemovable`, `wpStatus` | `Ledger.removable`, `Table.Status` | `removable` returns nil or the error variable of the reason the Lean `removable` gives; `Status` returns the Lean status. `any_remPred` shows the `slices.ContainsFunc` search Go makes is the Lean `removedIn`. |
+| `wpInFlight`, `wpRestore`, `wpPersisted` | `Ledger.InFlight`, `Restore`, `persisted` | Return the in-flight commitment the Lean `inFlight` gives, a `Restored` related to the Lean `restore`, and a `Step` related to the Lean `persisted`. |
+| `wpRefuse`, `wpViolate` | `ledger.refuse`, `violate` | Return a fresh `*Refusal` or `*Violation` holding their arguments. |
+
 ### Named hypotheses and preconditions
 
 None of these is an axiom. Each is a parameter of the theorems that use it,
@@ -194,6 +237,11 @@ so it appears in their types.
 | `TableRel`, `LimRel`, `FundRel`, `UpdRel` | The Go values stand for the Lean ones, as above. Satisfiable: `TableRel.empty` shows the relation of a new ledger's table, and `LimRel` and `FundRel` hold when the Lean limits and balances are read off the Go ones. | the ledger triples |
 | `RemOk` and freshness | Each removal of the turn names an HTLC the table holds, and an add's id is not held. Derived from `Valid`, `OkUpd` and `Clean` in `wpOfferOK_valid`; the Lean model proves `Clean` of every reachable table. | `wpApply`, `wpOfferOK` |
 | `hfit` | For an add, in the table after the turn's earlier updates, the sender's balance is in [0, 2^64), and what it has locked in live HTLCs and their number are each below 2^64. No other hypothesis bounds amounts: `Valid` and `OkUpd` check ids. Non-negativity is what `nonneg_reachableA` proves of every state the Lean model reaches with the bound. The two upper bounds follow from both balances being non-negative and the opening balances summing to less than 2^64 (`fit_of_nonneg`); `New` does not check that sum. None of this is proved of the Go ledger's states. Until 2026-12-15 the precondition was that `Init(p)` plus `paid` and `out` did not wrap, which fails on a channel that has settled more than 2^64 millisatoshis, since a table keeps its fulfilled entries; `offerOK` now reads `Funding.Balance`, which is exact modulo 2^64, so `paid` and `out` may wrap. From a table whose true balance is negative, which the model proves unreachable, Go's `Balance` wraps to a large value and `offerOK` would accept an add `offerOk` refuses. | `wpOfferOK`, `wpOfferOK_valid` |
+| `ErrVars` | The package's error variables hold the values `ev r`, one per reason, and `ea` for `ErrCannotAfford`, none of them nil, as persistent points-to facts in place of proving the package's initialisation, where `errors.New` sets each. | the steps of the whole ledger |
+| `slices.Assumptions` | The class of Perennial's translated `slices` package. The `slices.Clone` and `slices.ContainsFunc` specs the steps use are Perennial's proofs. | `wpAppendUpdate`, `wpRemovable` and the steps above them |
+| `WF l` | The Lean model's well-formedness of the ledger: its own table is `Clean` and the turn's updates are `Valid`. `wf_reachable` proves it of every state the Lean model reaches; nothing proves it of the Go ledger's states. | `wpAdd`, `wpReceiveUpdate` |
+| `hfit` of a step | For `wpAdd` and for an add `wpReceiveUpdate` takes: `hfit` above for the sender, and that the next id of the sender's column is below 2^64, so Go's uint64 id is the Lean id. For `wpAdd`, also that the Go amount is `f.amt` of the new key: the Lean model's amounts are one function for the whole run, and this says the call offers that amount. It binds a refused add too, so with one `f` a refused `Add` retried at another amount for the same id is outside the theorems; nothing proves that `f` may be chosen again away from the held keys. `wpAdd` takes a Lean `LockKind`, so a Go call with a lock kind of 2 or more, which Go records, is outside it. | `wpAdd`, `wpReceiveUpdate` |
+| `UpdRel f .remote` of a received update | The update in the peer's message is a Lean update: its kind is 1, 2 or 3, and for an add its lock kind is 0 or 1 and its amount is `f.amt` of its key. A message with another kind or lock kind is outside the theorem; Go answers an unknown kind with `ErrOutOfTurn` and records an unknown lock kind, neither of which the Lean model, whose kinds are those three, states. The amount condition binds an add whose id is wrong as well, so an add replaying a held id at another amount, which Go answers with `ErrBadHtlcID`, is outside the theorem, although the Lean model never reads that amount. | `wpReceiveUpdate` |
 
 The slices the `pqwire` decoders read are given with read access only, so
 the specifications say the decoders do not write to their input.
@@ -205,14 +253,26 @@ the message codecs built on the stream layer, `pqscript.TapLeafHash` and
 `appendCompactSize`, the leaf scripts (`Leaf.Script` and the builders of
 `trees.go`), `Tree.LeafHash` and `Tree.Proof`, and every function of
 `pqtx`, the signature hashes and the transaction builders among them. Of
-`ledger`, everything above `offerOK`: `Add` and `receiveUpdate`, which call
-it, the turn steps (`Sign`, `receiveSig`, `receiveRevocation`), the digest,
-`Restore` and `Reestablish`. A proof of `Add` would need a spec of
-`holderUpdates`, a type switch over the `Turn` interface, and of
-`appendUpdate`. The recorded calls of the differential check remain the
-only tie between those and `exec`. The
+`ledger`: `Sign` and `receiveSig`, the steps that compute a digest, and
+`checkSig`; `RequestTurn`, `receiveNoop` and `receiveYield`; `Receive`,
+which dispatches a message to the steps; `Reestablish` and `Restored`'s
+methods; the getters (`Turn`, `Phase`, `HoldsTurn`, `Lesser`, `Funding`,
+`Limits`, `Local`, `Remote`), `ForPeer` and the `Equal` and `String`
+methods. `Sign` and `checkSig` call `Commitment.digest`, which formats the
+commitment with `fmt.Sprintf` over the table's keys collected by
+`maps.Keys` and `slices.Collect` and sorted by `slices.SortFunc` with a
+`strings.Compare` comparator, then joins the parts with `strings.Join`. A
+proof would need specs of those calls and a proof that the string Go builds
+is `enc` of the Lean `Commitment.digest` for an `enc` fixed by that format,
+with `enc` injective for the `ErrWrongDigest` check; none of that is done,
+and `enc` stays a parameter. The others need no new library spec and were
+not reached. The recorded calls of the differential check remain the only
+tie between those steps and `exec`. The
 vectors of [the section above](#vectors-for-the-go-packages) remain the
-only check on those.
+only check on the other packages' unproved functions. Nothing proves that
+the Go ledger's states are well formed or that their balances fit: the
+step triples take `WF` and the bounds as hypotheses, so chaining them over
+a run needs the Lean invariants carried over, which is not done.
 
 `Tree.Root` of a tree with no leaves does not return in Go: `subtree` is
 called with `hi - lo = 0`, splits at `mid = lo` and calls itself on the
@@ -259,6 +319,10 @@ same way: `make goose` exited 0 after 141 seconds, with the last line
 changed exited 0 after 13 seconds. With the proof of `wpOfferOK_valid`
 replaced by `sorry`, the audit failed the build with
 `Perennial.PqGoose.wpOfferOK_valid uses unexpected axioms [sorryAx]`.
+
+Rerun on 2026-12-15 with the steps of the whole ledger: `make goose`
+exited 0 with the last line `Build completed successfully (3739 jobs).`
+It was not timed.
 
 ## Layout
 

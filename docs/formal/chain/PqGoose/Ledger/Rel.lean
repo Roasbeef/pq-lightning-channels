@@ -14,8 +14,10 @@ import PqGoose.Ledger.Offer
 
   The digest is a parameter because no step proved here computes one. Go's
   `Commitment.digest` formats a string with `fmt.Sprintf`, which is not
-  proved; `enc` is the function that would say what that string is. Every
-  theorem holds for any `enc`.
+  proved; `enc` is the function that would say what that string is. Go's
+  string also holds each entry's amount and the owner's name, which the
+  Lean `Digest` does not, so such an `enc` would depend on `f` and the
+  ledger's `lesser` too. Every theorem holds for any `enc`.
 -/
 
 namespace Perennial

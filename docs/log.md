@@ -1663,3 +1663,44 @@ table and the gap rows "The Go code" and "Amounts" in
 `hfit`, in `docs/formal/chain/README.md`; the paragraph on `offerOK` in
 `docs/formal/lean/README.md`; the handoff's Goose row and item 7; the
 ledger page, the overview and the verification layers page.
+
+## [2026-12-15] change | Goose proofs of the ledger's steps
+
+The Goose proofs now relate the whole Go `Ledger` to the Lean model's
+`Ledger`. `PqGoose/Ledger/Rel.lean` defines `LedgerRel enc lim f gl l`:
+the same `lesser`, the limits and opening balances under `LimRel` and
+`FundRel`, both commitments with equal heights below 2^64 and tables under
+`TableRel`, and the turn in the same phase with its updates under
+`UpdRel`, an in-flight commitment related the same way and its digest
+`enc` of the Lean digest. `enc` is a parameter, and every theorem holds for
+any `enc`. `wpNew` shows the relation of `New`'s result and `Ledger.new`,
+for any Go limits and balances once the Lean ones are read off them
+(`LimRel.of`, `FundRel.of`).
+
+Proved against `execA`, the model's step with the bound on offers, each
+returning the model's reason on failure with the ledger unchanged and
+keeping the relation on success: `wpAdd`, `wpFulfill`, `wpFail`,
+`wpReceiveUpdate` and `wpReceiveRevocation`, with specs of
+`holderUpdates`, `appendUpdate`, `removable`, `Table.Status`, `refuse`,
+`violate`, `InFlight`, `Restore` and `persisted` on the way. The steps
+take the package's error variables' values as a hypothesis (`ErrVars`),
+in place of proving the package's initialisation; `wpAdd` and
+`wpReceiveUpdate` also take the model's `WF` and, for an add, the amount
+bounds of `wpOfferOK` and a next id below 2^64. All are in
+`PqGoose/Audit.lean`'s list. No Go was changed.
+
+Not proved: `Sign` and `receiveSig`, which compute the digest with
+`fmt.Sprintf` over keys sorted by `slices.SortFunc` and joined by
+`strings.Join`; no spec ties that string to `enc` of the Lean digest.
+`Receive`, `RequestTurn`, `receiveNoop`, `receiveYield` and `Reestablish`
+were not reached. An independent review of the statements found that the
+amount condition of `UpdRel` and of `wpAdd`'s hypothesis binds refused adds
+too, so a refused `Add` retried at another amount, and a received add
+replaying a held id at another amount, are outside the theorems; the
+chain README says so, and a lemma that `f` may be chosen again away from
+held keys is listed as next work.
+
+Pages changed: `formal/README.md` (the ledger model, Go code and Goose
+rows, the Go code and Amounts gap rows, the diagram), `formal/chain/README.md`
+("The Go code"), `next.md` (the Goose row and item 7),
+`wiki/implementation/ledger.md` and `wiki/concepts/verification-layers.md`.

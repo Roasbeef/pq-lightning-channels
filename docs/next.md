@@ -64,7 +64,7 @@ stage one has had none.
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 2137 recorded Go ledger calls, replayed against `execA` with balances since 2026-12-14; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
 | Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | the layers `PqChain.Wire`, `Script`, `Tx`, `Props`, `Flow` and, since 2026-12-14, `Ecc`, which takes P-521 verification, the adaptor scheme with its laws proved, MuSig2 key aggregation and nonces, and the P-521 key derivations from libp521: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network in that layer (since 2026-12-14 `PqChain.Shrincs` adds SHRINCS, with the SHRINCS keys of KY3 to KY11 and a funding-key signer tied to the ledger's leaf rule, `PqChain.Chain` the chain, `PqChain.Know` what each party knows, with forgery as a named hypothesis, and `PqChain.Pair` two nodes over a network); `make chain`, not in `make check` |
-| Goose proofs | [formal/chain/README.md](formal/chain/README.md#the-go-code) | since 2026-12-14, Go triples over Goose's translation of the Go source: `pqwire.ReadBigSize`, `ReadRecord` and `DecodeStream` against `PqChain.Wire`, and `pqscript.taggedHash`, `TapBranchHash` and `Tree.Root` against btclean, and `ledger.Ledger.offerOK` against the Lean model's `offerOk` while the sender's balance is in [0, 2^64), under named hypotheses for `fmt.Errorf`, `sha256.Sum256` and `Tree.LeafHash`; the encoders, leaf scripts, `pqtx` and the ledger above `offerOK` are not proved; `make goose`, not in `make check` or `make chain` |
+| Goose proofs | [formal/chain/README.md](formal/chain/README.md#the-go-code) | since 2026-12-14, Go triples over Goose's translation of the Go source: `pqwire.ReadBigSize`, `ReadRecord` and `DecodeStream` against `PqChain.Wire`, and `pqscript.taggedHash`, `TapBranchHash` and `Tree.Root` against btclean, and `ledger.Ledger.offerOK` against the Lean model's `offerOk` while the sender's balance is in [0, 2^64); since 2026-12-15 `New`, `Add`, `Fulfill`, `Fail`, `receiveUpdate` and `receiveRevocation` against `execA` under a relation `LedgerRel` of the whole ledger, given the model's `WF` and the amount bounds; under named hypotheses for `fmt.Errorf`, `sha256.Sum256` and `Tree.LeafHash`; the encoders, leaf scripts, `pqtx`, and the ledger's `Sign`, `receiveSig`, `Receive` and reestablishment are not proved; `make goose`, not in `make check` or `make chain` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
@@ -336,10 +336,16 @@ import (issue 22).
 7. **Extend the Goose proofs.** In order: `TapLeafHash` and
    `appendCompactSize`, which would discharge `LeafHashSpec` once the leaf
    scripts are proved; the `pqwire` encoders; the `pqtx` signature hash.
-   For the ledger, `offerOK` is proved against `offerOk` (2026-12-14); next
-   are `Add` and `receiveUpdate`, which need specs of `holderUpdates` (a
-   type switch over the `Turn` interface) and `appendUpdate`, then the turn
-   steps and the digest. Exit: each new theorem in `PqGoose/Audit.lean`'s
+   For the ledger, `offerOK` is proved against `offerOk` (2026-12-14), and
+   `New`, `Add`, `Fulfill`, `Fail`, `receiveUpdate` and
+   `receiveRevocation` against `execA` (2026-12-15). Next: `Sign` and
+   `receiveSig`, which need specs of `Commitment.digest` (`maps.Keys`,
+   `slices.SortFunc`, `fmt.Sprintf`, `strings.Join`) and an `enc` fixed by
+   its format; `RequestTurn`, `receiveNoop`, `receiveYield` and the
+   `Receive` dispatcher, which need no new library spec; and a lemma that
+   `f.amt` may be chosen again away from held keys, which would bring a
+   refused add retried at another amount, and a replayed id, under the
+   theorems. Exit: each new theorem in `PqGoose/Audit.lean`'s
    list and `make goose` green. One question for the owner: whether
    `Tree.Root` should refuse an empty tree rather than recurse. The
    question of `offerOK` and wrapped sums is settled (2026-12-15):
