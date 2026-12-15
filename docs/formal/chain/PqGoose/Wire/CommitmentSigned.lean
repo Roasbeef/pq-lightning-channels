@@ -190,7 +190,7 @@ theorem csig_als7 (e1 e2 e3 e4 e5 e6 e7 : Element) :
 theorem csig_kinds : (ks : List _root_.PqChain.Wire.EntryKind) →
     (t : _root_.PqChain.Wire.SigTuple ks) → (gs : List pqwire.HtlcSig) →
     List.Forall₂ HtlcRep gs (_root_.PqGoose.Wire.Sigs.toList ks t) →
-    gs.map (·.Kind') = ks.map kindByte
+    gs.map (·.Kind') = ks.map htlcKindByte
   | [], _, gs, h => by
     cases h; rfl
   | k :: ks, t, gs, h => by
@@ -208,7 +208,7 @@ records holding the Lean schema's records of the set the struct holds. -/
 theorem wpCsigRecords (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.Shape)
     (sh : GoSlice) (m : Loc) (v : pqwire.CommitmentSignedTlvs)
     (r : _root_.PqChain.Wire.CommitmentSignedTlvs shape) :
-    {{ (WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦□ v ∗ CsigRep shape v r : IProp GF) }}
+    {{ (WireEnv ∗ sh ↦*□ shape.1.map htlcKindByte ∗ m ↦□ v ∗ CsigRep shape v r : IProp GF) }}
       (App (Val #(methods pqwire.CommitmentSignedTlvs.ty.PointerType go!"records" #m)) (Val #sh))
     {{ (rsl : GoSlice) (err : GoInterface), RET (PairV #rsl #err);
         ⌜err = interface.nil⌝ ∗
@@ -570,7 +570,7 @@ theorem wpCsigRecords (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.
 theorem wpCsigEncode (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.Shape)
     (sh : GoSlice) (m : Loc) (v : pqwire.CommitmentSignedTlvs)
     (r : _root_.PqChain.Wire.CommitmentSignedTlvs shape) :
-    {{ (WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦□ v ∗ CsigRep shape v r : IProp GF) }}
+    {{ (WireEnv ∗ sh ↦*□ shape.1.map htlcKindByte ∗ m ↦□ v ∗ CsigRep shape v r : IProp GF) }}
       (App (Val (m @!! pqwire.CommitmentSignedTlvs.ty.PointerType @!! go!"Encode")) (Val #sh))
     {{ (out : GoSlice) (err : GoInterface), RET (PairV #out #err);
         ⌜err = interface.nil⌝ ∗
@@ -606,7 +606,7 @@ records, and returns the records of what it read. -/
 theorem wpCsigFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContract (GF := GF))
     (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice) (m : Loc) (rsl : GoSlice)
     (rds : List pqwire.Record) (rs : List _root_.PqChain.Wire.TlvRecord) :
-    {{ ((WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦ zero_val pqwire.CommitmentSignedTlvs) ∗
+    {{ ((WireEnv ∗ sh ↦*□ shape.1.map htlcKindByte ∗ m ↦ zero_val pqwire.CommitmentSignedTlvs) ∗
         rsl ↦*□ rds ∗ RecsRep rds rs : IProp GF) }}
       (App (App (Val #(methods pqwire.CommitmentSignedTlvs.ty.PointerType go!"fromRecords" #m))
         (Val #rsl)) (Val #sh))
@@ -1375,7 +1375,7 @@ strict or lenient decoder of the set for the shape, as `lenient` says. -/
 theorem wpCsigDecodeBy [bytes.Assumptions] (Errorf : ErrorfContract GF)
     (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
     (b : GoSlice) (bs : List w8) (lenient : Bool) :
-    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map htlcKindByte ∗ b ↦*□ bs : IProp GF) }}
       (App (App (App (Val #(functions pqwire.decodeCommitmentSignedTlvs [])) (Val #b)) (Val #sh))
         (Val #lenient))
     {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
@@ -1388,7 +1388,7 @@ theorem wpCsigDecodeBy [bytes.Assumptions] (Errorf : ErrorfContract GF)
   imod (typedPointsto_dfractional shape_ptr _).dfractional_persist (DFrac.own 1) $$ shape with #Hshp
   imod (typedPointsto_dfractional m_ptr _).dfractional_persist (DFrac.own 1) $$ m with #Hmp
   wp_apply (wpDecodeWith Errorf (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape)
-    iprop(WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ «$r0_ptr» ↦ zero_val pqwire.CommitmentSignedTlvs)
+    iprop(WireEnv ∗ sh ↦*□ shape.1.map htlcKindByte ∗ «$r0_ptr» ↦ zero_val pqwire.CommitmentSignedTlvs)
     (CsigQ shape «$r0_ptr») b bs ksl lenient _) $$ [«$r0»] as %err Hout
   · isplitr; iexact Henv
     isplitr; iexact Hb
@@ -1435,7 +1435,7 @@ decoder of the set for the shape. -/
 theorem wpDecodeCommitmentSignedTlvs [bytes.Assumptions] (Errorf : ErrorfContract GF)
     (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
     (b : GoSlice) (bs : List w8) :
-    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map htlcKindByte ∗ b ↦*□ bs : IProp GF) }}
       (App (App (Val #(functions pqwire.DecodeCommitmentSignedTlvs [])) (Val #b)) (Val #sh))
     {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
         DecodeResult (CsigQ shape mp)
@@ -1457,7 +1457,7 @@ decoder of the set for the shape. -/
 theorem wpDecodeCommitmentSignedTlvsLenient [bytes.Assumptions] (Errorf : ErrorfContract GF)
     (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
     (b : GoSlice) (bs : List w8) :
-    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map htlcKindByte ∗ b ↦*□ bs : IProp GF) }}
       (App (App (Val #(functions pqwire.DecodeCommitmentSignedTlvsLenient [])) (Val #b)) (Val #sh))
     {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
         DecodeResult (CsigQ shape mp)
@@ -1492,7 +1492,7 @@ theorem wpCsMsgEncode (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.
     (sh : GoSlice) (m : Loc) (v : pqwire.CommitmentSigned)
     (msg : _root_.PqChain.Wire.CommitmentSigned shape)
     (hlen : (_root_.PqChain.Wire.WholeCodec.encode msg).length < 2 ^ 63) :
-    {{ (WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦□ v ∗ CsMsgRep shape v msg : IProp GF) }}
+    {{ (WireEnv ∗ sh ↦*□ shape.1.map htlcKindByte ∗ m ↦□ v ∗ CsMsgRep shape v msg : IProp GF) }}
       (App (Val (m @!! pqwire.CommitmentSigned.ty.PointerType @!! go!"Encode")) (Val #sh))
     {{ (out : GoSlice) (err : GoInterface), RET (PairV #out #err);
         ⌜err = interface.nil⌝ ∗ out ↦* ofU8 (_root_.PqChain.Wire.WholeCodec.encode msg) ∗
@@ -1566,7 +1566,7 @@ decoder returns: the header codec, `ofWire`'s checks of the type and
 theorem wpDecodeCommitmentSigned [bytes.Assumptions] (Errorf : ErrorfContract GF)
     (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
     (b : GoSlice) (bs : List w8) :
-    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map htlcKindByte ∗ b ↦*□ bs : IProp GF) }}
       (App (App (Val #(functions pqwire.DecodeCommitmentSigned [])) (Val #b)) (Val #sh))
     {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
         DecodeResult (CsMsgQ shape mp)

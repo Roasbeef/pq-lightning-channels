@@ -1295,7 +1295,7 @@ theorem wpDecodePreSigNone (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List
   exact h
 
 /-- The byte Go stores for a kind. -/
-def kindByte : _root_.PqChain.Wire.EntryKind → w8
+def htlcKindByte : _root_.PqChain.Wire.EntryKind → w8
   | .plain => W8 0
   | .pre => W8 1
 
@@ -1313,7 +1313,7 @@ noncomputable def SigsOut (ks : List _root_.PqChain.Wire.EntryKind) (bs : List U
 returns, for a Go shape that holds the bytes of a Lean shape. -/
 theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UInt8)
     (ks : List _root_.PqChain.Wire.EntryKind) (hks : ks.length < 2 ^ 16) :
-    {{ (WireEnv ∗ s ↦*□ ofU8 bs ∗ sh ↦*□ ks.map kindByte : IProp GF) }}
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs ∗ sh ↦*□ ks.map htlcKindByte : IProp GF) }}
       (App (App (Val #(functions pqwire.decodeSigs [])) (Val #s)) (Val #sh))
     {{ (sigsl : GoSlice) (err : GoInterface), RET (PairV #sigsl #err);
         SigsOut ks bs sigsl err }} := by
@@ -1358,8 +1358,8 @@ theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UI
     wp_auto
     rw [ite_eq_left ⟨Hinv.1, live⟩]
     have hj : (sint.Z iv).toNat < ks.length := by omega
-    wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map kindByte) DFrac.discard
-      (kindByte ks[(sint.Z iv).toNat]) Hinv.1 $$ [] as -
+    wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map htlcKindByte) DFrac.discard
+      (htlcKindByte ks[(sint.Z iv).toNat]) Hinv.1 $$ [] as -
     · isplitr; iexact Hsh; ipureintro; simp [hj]
     try wp_auto
     have hdl := _root_.PqGoose.Wire.Sigs.decodeL_drop ks (sint.Z iv).toNat hj cur
@@ -1376,7 +1376,7 @@ theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UI
     rw [hk]
     cases k with
     | pre =>
-      rw [show kindByte _root_.PqChain.Wire.EntryKind.pre = W8 1 from rfl, decide_eq_true rfl]
+      rw [show htlcKindByte _root_.PqChain.Wire.EntryKind.pre = W8 1 from rfl, decide_eq_true rfl]
       try wp_auto
       cases hd : BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.PreSig) cur with
       | none =>
@@ -1423,7 +1423,7 @@ theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UI
         funext x
         simp
     | plain =>
-      rw [show kindByte _root_.PqChain.Wire.EntryKind.plain = W8 0 from rfl,
+      rw [show htlcKindByte _root_.PqChain.Wire.EntryKind.plain = W8 0 from rfl,
         decide_eq_false (by intro hh; have := congrArg (fun w : w8 => uint.Z w) hh; simp at this)]
       try wp_auto
       by_cases hshort : cur.length < 132
@@ -1528,10 +1528,10 @@ theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UI
 the shape's kinds, in order. -/
 theorem wpCheckShape (Errorf : ErrorfContract GF) (sl sh : GoSlice) (gs : List pqwire.HtlcSig)
     (ks : List _root_.PqChain.Wire.EntryKind) :
-    {{ (WireEnv ∗ sl ↦*□ gs ∗ sh ↦*□ ks.map kindByte : IProp GF) }}
+    {{ (WireEnv ∗ sl ↦*□ gs ∗ sh ↦*□ ks.map htlcKindByte : IProp GF) }}
       (App (App (Val #(functions pqwire.checkShape [])) (Val #sl)) (Val #sh))
     {{ (err : GoInterface), RET #err;
-        ⌜err = interface.nil ↔ gs.map (·.Kind') = ks.map kindByte⌝ }} := by
+        ⌜err = interface.nil ↔ gs.map (·.Kind') = ks.map htlcKindByte⌝ }} := by
   wp_start as ⟨#Henv, #Hsl, #Hsh⟩
   ihave %Hl := ownSlice_len $$ Hsl
   ihave %Hk := ownSlice_len $$ Hsh
@@ -1556,7 +1556,7 @@ theorem wpCheckShape (Errorf : ErrorfContract GF) (sl sh : GoSlice) (gs : List p
         "i" ∷ i_ptr ↦ iv ∗ "gi" ∷ gi_ptr ↦ gv ∗
         "%Hi" ∷ ⌜0 ≤ sint.Z iv ∧ sint.Z iv ≤ gs.length ∧
           (gs.take (sint.Z iv).toNat).map (·.Kind') =
-            (ks.take (sint.Z iv).toNat).map kindByte⌝) $$ [i Hgi]
+            (ks.take (sint.Z iv).toNat).map htlcKindByte⌝) $$ [i Hgi]
     · iexists W64 0, _
       iframe
       ipureintro
@@ -1580,13 +1580,13 @@ theorem wpCheckShape (Errorf : ErrorfContract GF) (sl sh : GoSlice) (gs : List p
       try wp_auto
       have live' : sint.Z iv < sint.Z sh.len := by omega
       rw [ite_eq_left ⟨Hi.1, live'⟩]
-      wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map kindByte)
-        DFrac.discard (kindByte ks[(sint.Z iv).toNat]) Hi.1 $$ [] as -
+      wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map htlcKindByte)
+        DFrac.discard (htlcKindByte ks[(sint.Z iv).toNat]) Hi.1 $$ [] as -
       · isplitr; iexact Hsh; ipureintro; simp [hj']
       try wp_auto
       have hsucc : sint.Z (iv + W64 1) = sint.Z iv + 1 := by word
       have hnext : (sint.Z (iv + W64 1)).toNat = (sint.Z iv).toNat + 1 := by rw [hsucc]; omega
-      by_cases heq : gs[(sint.Z iv).toNat].Kind' = kindByte ks[(sint.Z iv).toNat]
+      by_cases heq : gs[(sint.Z iv).toNat].Kind' = htlcKindByte ks[(sint.Z iv).toNat]
       · rw [decide_eq_true heq]
         simp only [Bool.not_true]
         try wp_auto
