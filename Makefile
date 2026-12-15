@@ -84,8 +84,8 @@ chain:
 # allowlist. The first run compiles Perennial from source. See
 # docs/formal/chain/README.md, "The Go code". Not part of check or chain.
 goose:
-	go run ./docs/formal/chain/gen/goose
 	cd docs/formal/chain && lake exe cache get
+	go run ./docs/formal/chain/gen/goose
 	cd docs/formal/chain && { lake build PqGoose > .lake/goose-build.log 2>&1; status=$$?; \
 		cat .lake/goose-build.log; test $$status -eq 0; }
 	@if grep -q "PqGoose/.*declaration uses .sorry." docs/formal/chain/.lake/goose-build.log; then \

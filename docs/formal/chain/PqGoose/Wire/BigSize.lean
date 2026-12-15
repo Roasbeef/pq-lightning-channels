@@ -151,9 +151,10 @@ macro "width_branch " b:num k:num m:num : tactic => `(tactic| (
       [eNon, interface.mkOk go.uint64 #nv, interface.mkOk go.int #iv]
     isplitr
     · ipureintro; rfl
-    iintro %args -
+    iintro %args ⟨Hargs, -⟩
     try wp_auto
-    wp_apply (Errorf _ _) as %e %He0
+    wp_apply (Errorf _ _ _ _) $$ [Hargs] as %e %He0
+    · iexact Hargs
     try wp_auto
     iapply HΦ
     have hmin : ¬ (uint.Z wm).toNat ≤ V := by omega
@@ -200,16 +201,17 @@ noncomputable def ReadBigSizeOut (bs : List w8) (n : w64) (rest : GoSlice) (err 
   | none => iprop(⌜err ≠ interface.nil⌝)
 
 /-- Given read access to a slice holding `bs` and the package variables
-`ErrShort` and `ErrNonMinimal` holding non-nil errors, the translated
+`ErrShort` holding a non-nil error and `ErrNonMinimal` holding any value,
+and package `fmt` initialised, the translated
 `ReadBigSize` returns what `BigSize.decode` returns. -/
 theorem wpReadBigSize (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
     (eShort eNon : GoInterface) (hShort : eShort ≠ interface.nil) :
     {{ (s ↦*□ bs ∗ globalAddr pqwire.ErrShort ↦□ eShort ∗
-        globalAddr pqwire.ErrNonMinimal ↦□ eNon : IProp GF) }}
+        globalAddr pqwire.ErrNonMinimal ↦□ eNon ∗ isPkgInit pkg_id.fmt : IProp GF) }}
       (App (Val #(functions pqwire.ReadBigSize [])) (Val #s))
     {{ (n : w64) (rest : GoSlice) (err : GoInterface), RET (PairV (PairV #n #rest) #err);
         ReadBigSizeOut bs n rest err }} := by
-  wp_start as ⟨#Hs, #HeS, #HeN⟩
+  wp_start as ⟨#Hs, #HeS, #HeN, #Hfmt⟩
   ihave %Hlen := ownSlice_len $$ Hs
   ihave %Hwf := ownSlice_wf $$ Hs
   wp_auto

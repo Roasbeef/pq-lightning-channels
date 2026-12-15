@@ -4,6 +4,7 @@ import PqGoose.GeneratedProof.github_com.roasbeef.pq_lightning_channels.pqscript
 import Perennial.Golang.Theory
 import Perennial.Golang.Theory.IfJoin
 import Perennial.Proof.ProofPrelude
+import Perennial.Proof.fmt.Base
 import BtcLean.Crypto.Sha256
 /-!
   # What every Goose proof of this package shares
@@ -14,10 +15,13 @@ import BtcLean.Crypto.Sha256
   every proof may take about code outside the three packages, each stated as
   a `Prop` and passed as an argument, never as an axiom:
 
-  * `ErrorfContract`: `fmt.Errorf` returns a non-nil error. It is the
-    statement of the same name in btclean's Goose proofs. Perennial proves a
-    stronger one (`fmt.Errorf.wp_proof`) from specifications of six functions
-    that `fmt` calls; this package does not import that proof.
+  * `ErrorfContract`: `fmt.Errorf` returns a non-nil error, given that `fmt`
+    is initialised and the caller owns the arguments' slice. btclean's
+    contract of the same name has the precondition `True`, which the
+    translated `fmt` does not meet, since it reads the slice and the
+    package's globals. Perennial's `fmt.Errorf.spec` has the same
+    precondition and also asks that the arguments suit the format, which
+    this contract leaves out; the two are not derived from each other.
   * `Sum256Contract`: `crypto/sha256.Sum256` returns btclean's
     `Sha256.sha256` of the slice's bytes. It is btclean's statement of the
     same name without the package-initialisation fact: Perennial's
@@ -119,10 +123,12 @@ theorem slice_arrayIndexRef_zero32 (l : Loc) :
       slice.mk l (W64 32) (W64 32) := by
   rw [show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]; rfl
 
-/-- `fmt.Errorf(format, args...)` returns a non-nil error. -/
+/-- `fmt.Errorf(format, args...)` returns a non-nil error, given that package
+`fmt` is initialised and the caller owns the arguments' slice. Go's `Errorf`
+returns a non-nil error for every format and arguments. -/
 def ErrorfContract : Prop :=
-  ∀ (f : GoString) (args : GoSlice),
-    {{ (True : IProp GF) }}
+  ∀ (f : GoString) (args : GoSlice) (xs : List GoInterface) (dq : DFrac),
+    {{ (isPkgInit pkg_id.fmt ∗ args ↦*{dq} xs : IProp GF) }}
       (App (App (Val #(functions fmt.Errorf [])) (Val #f)) (Val #args))
     {{ (e : GoInterface), RET #e; ⌜e ≠ interface.nil⌝ }}
 

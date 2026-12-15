@@ -5,9 +5,10 @@ import PqGoose.Script.TreePure
 
   Checked claims:
 
-  * `wpSubtree`: with no target in range, the translated `subtree` over
-    leaves `lo` to `hi - 1` returns `rootRange` of the leaf hashes and the
-    path it was given, given that `LeafHash` returns those leaf hashes.
+  * `wpSubtree`: with a negative target, as `Root` passes, the translated
+    `subtree` over leaves `lo` to `hi - 1` returns `rootRange` of the leaf
+    hashes and the path it was given, given that `LeafHash` returns those
+    leaf hashes under a resource `P` the caller holds under `□`.
   * `wpRoot`: the translated `Root` returns `rootRange` of the leaf hashes
     over all the leaves; with `rootRange_balanced`, that is the root of
     btclean's balanced tree when each leaf hash is its TapLeaf hash.
@@ -33,20 +34,24 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [go.Semantics] [pqscript.Assumptions] [bytes.Assumptions]
 
 variable (GF) in
-/-- `t.LeafHash(r, i)` returns `lh i` for each leaf index `i` below `n`. -/
-def LeafHashSpec (tv : pqscript.Tree) (rv : pqscript.Rule) (n : Nat)
+/-- `t.LeafHash(r, i)` returns `lh i` for each leaf index `i` below `n`,
+given the resource `P`. `LeafHash` reads `t.Leaves[i]` and the leaf's
+slices from the heap, so `P` is what grants that access, for example read
+access to the leaves; the trees' theorems take it under `□`, since they
+call `LeafHash` once per leaf. -/
+def LeafHashSpec (P : IProp GF) (tv : pqscript.Tree) (rv : pqscript.Rule) (n : Nat)
     (lh : Nat → List UInt8) : Prop :=
   ∀ i : w64, 0 ≤ sint.Z i → sint.Z i < n →
-    {{ (True : IProp GF) }}
+    {{ P }}
       (App (App (Val (tv @!! pqscript.Tree.ty @!! go!"LeafHash")) (Val #rv)) (Val #i))
     {{ RET #(array.mk 32 (ofU8 (lh (sint.Z i).toNat)) : GoArray w8 32); True }}
 
 theorem wpSubtree (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.Rule) (n : Nat)
     (lh : Nat → List UInt8) (hlh : ∀ i, (lh i).length = 32)
-    (HL : LeafHashSpec GF tv rv n lh) (hn63 : n < 2 ^ 62) (target : w64)
+    (P : IProp GF) (HL : LeafHashSpec GF P tv rv n lh) (hn63 : n < 2 ^ 62) (target : w64)
     (htarget : sint.Z target < 0) (lo hi : w64) (path : GoSlice)
     (hlo : 0 ≤ sint.Z lo) (hhi : sint.Z lo < sint.Z hi) (hn : sint.Z hi ≤ n) :
-    {{ (isPkgInit pkg_id.bytes : IProp GF) }}
+    {{ (isPkgInit pkg_id.bytes ∗ □ P : IProp GF) }}
       (App (App (App (App (App (Val (tv @!! pqscript.Tree.ty @!! go!"subtree")) (Val #rv))
         (Val #lo)) (Val #hi)) (Val #target)) (Val #path))
     {{ RET (PairV #(array.mk 32 (ofU8 (_root_.PqGoose.Script.rootRange lh (sint.Z lo).toNat
@@ -54,12 +59,13 @@ theorem wpSubtree (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.
   generalize hk : (sint.Z hi - sint.Z lo).toNat = k
   induction k using Nat.strong_induction_on generalizing lo hi path with
   | _ k ih =>
-  wp_start as #Hpkg
+  wp_start as #HP
   wp_auto
   wp_if_destruct
   · rw [method_unfold]
     wp_auto
     wp_apply (HL lo hlo (by omega))
+    · iexact HP
     try wp_auto
     have hk1 : k = 1 := by
       rw [← hk]; have : sint.Z (hi - lo) = sint.Z hi - sint.Z lo := by word
@@ -81,10 +87,12 @@ theorem wpSubtree (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.
   wp_auto
   wp_apply (ih (k / 2) (by omega) lo (lo + BitVec.sdiv (hi - lo) (W64 2)) slice.nil hlo
     (by omega) (by omega) (by omega))
+  · iexact HP
   rw [method_unfold]
   try wp_auto
   wp_apply (ih (k - k / 2) (by omega) (lo + BitVec.sdiv (hi - lo) (W64 2)) hi slice.nil
     (by omega) (by omega) hn (by omega))
+  · iexact HP
   try wp_auto
   wp_if_destruct
   · exfalso; omega
@@ -103,17 +111,18 @@ theorem wpSubtree (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.
 
 theorem wpRoot (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.Rule) (n : Nat)
     (lh : Nat → List UInt8) (hlh : ∀ i, (lh i).length = 32)
-    (HL : LeafHashSpec GF tv rv n lh) (hn63 : n < 2 ^ 62) (hn1 : 1 ≤ n)
+    (P : IProp GF) (HL : LeafHashSpec GF P tv rv n lh) (hn63 : n < 2 ^ 62) (hn1 : 1 ≤ n)
     (hlen : sint.Z tv.Leaves'.len = n) :
-    {{ (isPkgInit pkg_id.bytes : IProp GF) }}
+    {{ (isPkgInit pkg_id.bytes ∗ □ P : IProp GF) }}
       (App (Val (tv @!! pqscript.Tree.ty @!! go!"Root")) (Val #rv))
     {{ RET #(array.mk 32 (ofU8 (_root_.PqGoose.Script.rootRange lh 0 n)) : GoArray w8 32); True }} := by
-  wp_start as #Hpkg
+  wp_start as #HP
   wp_auto
   rw [method_unfold]
   wp_auto
-  wp_apply (wpSubtree Sum tv rv n lh hlh HL hn63 (W64 (-1)) (by decide) (W64 0) tv.Leaves'.len
+  wp_apply (wpSubtree Sum tv rv n lh hlh P HL hn63 (W64 (-1)) (by decide) (W64 0) tv.Leaves'.len
     slice.nil (by decide) (by simp; omega) (by omega))
+  · iexact HP
   try wp_auto
   have h0 : ((sint.Z tv.Leaves'.len - sint.Z (W64 0)).toNat) = n := by simp; omega
   rw [h0]

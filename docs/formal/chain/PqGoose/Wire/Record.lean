@@ -61,14 +61,14 @@ theorem ReadRecordOut_some {bs : List w8} {rd rest err r tl}
 theorem wpReadRecord (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
     (eShort eNon : GoInterface) (hShort : eShort ≠ interface.nil) :
     {{ (s ↦*□ bs ∗ globalAddr pqwire.ErrShort ↦□ eShort ∗
-        globalAddr pqwire.ErrNonMinimal ↦□ eNon : IProp GF) }}
+        globalAddr pqwire.ErrNonMinimal ↦□ eNon ∗ isPkgInit pkg_id.fmt : IProp GF) }}
       (App (Val #(functions pqwire.ReadRecord [])) (Val #s))
     {{ (rd : pqwire.Record) (rest : GoSlice) (err : GoInterface),
         RET (PairV (PairV #rd #rest) #err); ReadRecordOut bs rd rest err }} := by
-  wp_start as ⟨#Hs, #HeS, #HeN⟩
+  wp_start as ⟨#Hs, #HeS, #HeN, #Hfmt⟩
   wp_auto
   wp_apply (wpReadBigSize Errorf s bs eShort eNon hShort) as %t %r1 %e1 Hout1
-  · isplitr; iexact Hs; isplitr; iexact HeS; iexact HeN
+  · isplitr; iexact Hs; isplitr; iexact HeS; isplitr; iexact HeN; iexact Hfmt
   cases hd1 : _root_.PqChain.Wire.BigSize.decode (toU8 bs) with
   | none =>
     ihave %He1 := ReadBigSizeOut_none hd1 $$ Hout1
@@ -86,7 +86,7 @@ theorem wpReadRecord (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
     obtain ⟨rfl, rfl⟩ := He1
     wp_auto
     wp_apply (wpReadBigSize Errorf r1 (ofU8 tl1) eShort eNon hShort) as %n %r2 %e2 Hout2
-    · isplitr; iexact Hr1; isplitr; iexact HeS; iexact HeN
+    · isplitr; iexact Hr1; isplitr; iexact HeS; isplitr; iexact HeN; iexact Hfmt
     cases hd2 : _root_.PqChain.Wire.BigSize.decode tl1 with
     | none =>
       have hd2' : _root_.PqChain.Wire.BigSize.decode (toU8 (ofU8 tl1)) = none := by
@@ -122,9 +122,10 @@ theorem wpReadRecord (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
           [eShort, interface.mkOk go.uint64 #v2.toBitVec, interface.mkOk go.int #r2.len]
         isplitr
         · ipureintro; rfl
-        iintro %args -
+        iintro %args ⟨Hargs, -⟩
         try wp_auto
-        wp_apply (Errorf _ _) as %e %He0
+        wp_apply (Errorf _ _ _ _) $$ [Hargs] as %e %He0
+        · iexact Hargs
         try wp_auto
         iapply HΦ
         have hshort : tl2.length < v2.toNat := by omega

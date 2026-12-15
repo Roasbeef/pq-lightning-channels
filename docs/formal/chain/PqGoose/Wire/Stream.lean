@@ -83,11 +83,11 @@ macro "append_step" : tactic => `(tactic| (
 theorem wpDecodeStream (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
     (eShort eNon eOrd : GoInterface) (hShort : eShort ≠ interface.nil) :
     {{ (s ↦*□ bs ∗ globalAddr pqwire.ErrShort ↦□ eShort ∗
-        globalAddr pqwire.ErrNonMinimal ↦□ eNon ∗ globalAddr pqwire.ErrOrder ↦□ eOrd : IProp GF) }}
+        globalAddr pqwire.ErrNonMinimal ↦□ eNon ∗ globalAddr pqwire.ErrOrder ↦□ eOrd ∗ isPkgInit pkg_id.fmt : IProp GF) }}
       (App (Val #(functions pqwire.DecodeStream [])) (Val #s))
     {{ (rsl : GoSlice) (err : GoInterface), RET (PairV #rsl #err);
         DecodeStreamOut bs rsl err }} := by
-  wp_start as ⟨#Hs, #HeS, #HeN, #HeO⟩
+  wp_start as ⟨#Hs, #HeS, #HeN, #HeO, #Hfmt⟩
   wp_auto
   ihave Hnil := ownSlice_nil (V := pqwire.Record) (GF := GF) (DFrac.own 1)
   ihave Hcap := ownSliceCap_nil (V := pqwire.Record) (GF := GF)
@@ -122,7 +122,7 @@ theorem wpDecodeStream (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
   · simp only [decide_eq_true hc, ↓reduceIte]
     wp_auto
     wp_apply (wpReadRecord Errorf bcur (ofU8 cur) eShort eNon hShort) as %rd %rest %err Hout
-    · isplitr; iexact Hb; isplitr; iexact HeS; iexact HeN
+    · isplitr; iexact Hb; isplitr; iexact HeS; isplitr; iexact HeN; iexact Hfmt
     have hne : cur ≠ [] := by
       intro h; subst h
       have := Hlb.1
@@ -195,9 +195,10 @@ theorem wpDecodeStream (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
             [eOrd, interface.mkOk go.uint64 #rd.Type', interface.mkOk go.uint64 #rdl.Type']
           isplitr
           · ipureintro; rfl
-          iintro %args -
+          iintro %args ⟨Hargs, -⟩
           try wp_auto
-          wp_apply (Errorf _ _) as %e %He0
+          wp_apply (Errorf _ _ _ _) $$ [Hargs] as %e %He0
+          · iexact Hargs
           try wp_auto
           wp_for_post
           try wp_auto
