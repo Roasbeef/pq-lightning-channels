@@ -102,6 +102,45 @@ theorem msg_decode {shape : Shape} (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt
     simp only [Option.map_some, Option.bind_some, CommitmentSigned.ofWire, e1, e2]
     try split <;> rfl
 
+/-- An input of at least 100 bytes splits into the header's fields and the
+rest. -/
+theorem split100 (bs : List UInt8) (h : 100 ≤ bs.length) :
+    ∃ a0 a1 n0 n1 : UInt8, ∃ cid sig tl : List UInt8, cid.length = 32 ∧ sig.length = 64 ∧
+      bs = a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl) := by
+  match bs, h with
+  | a0 :: a1 :: rest, h =>
+    have hr : 98 ≤ rest.length := by simp at h; omega
+    match hd : rest.drop 96, (show 2 ≤ (rest.drop 96).length by simp; omega) with
+    | n0 :: n1 :: tl, _ =>
+      refine ⟨a0, a1, n0, n1, rest.take 32, (rest.drop 32).take 64, tl, by simp; omega,
+        by simp; omega, ?_⟩
+      rw [← hd, show (96 : Nat) = 32 + 64 from rfl, ← List.drop_drop, List.append_assoc,
+        List.take_append_drop, List.take_append_drop]
+
+/-- Bytes 2 to 34 of such an input are the channel id. -/
+theorem sub_cid (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt8) (hc : cid.length = 32)
+    (hs : sig.length = 64) :
+    _root_.Perennial.subslice 2 34 (_root_.Perennial.PqGoose.ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl))) = _root_.Perennial.PqGoose.ofU8 cid := by
+  simp [_root_.Perennial.subslice, _root_.Perennial.PqGoose.ofU8, List.take_append, List.drop_append, List.drop_eq_nil_of_le, List.take_of_length_le, hc, hs]
+
+/-- Bytes 34 to 98 of such an input are the signature. -/
+theorem sub_sig (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt8) (hc : cid.length = 32)
+    (hs : sig.length = 64) :
+    _root_.Perennial.subslice 34 98 (_root_.Perennial.PqGoose.ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl))) = _root_.Perennial.PqGoose.ofU8 sig := by
+  simp [_root_.Perennial.subslice, _root_.Perennial.PqGoose.ofU8, List.take_append, List.drop_append, List.drop_eq_nil_of_le, List.take_of_length_le, hc, hs]
+
+/-- Bytes 98 to 100 of such an input are `num_htlcs`. -/
+theorem sub_num (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt8) (hc : cid.length = 32)
+    (hs : sig.length = 64) :
+    _root_.Perennial.subslice 98 100 (_root_.Perennial.PqGoose.ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl))) =
+      [n0.toBitVec, n1.toBitVec] ++ [] := by
+  simp [_root_.Perennial.subslice, _root_.Perennial.PqGoose.ofU8, List.take_append, List.drop_append, List.drop_eq_nil_of_le, List.take_of_length_le, hc, hs]
+
+/-- The bytes after the first 100 of such an input are the stream. -/
+theorem drop_tl (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt8) (hc : cid.length = 32)
+    (hs : sig.length = 64) :
+    (_root_.Perennial.PqGoose.ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl))).drop 100 = _root_.Perennial.PqGoose.ofU8 tl := by
+  simp [_root_.Perennial.PqGoose.ofU8, List.drop_append, List.drop_eq_nil_of_le, hc, hs]
 end PqGoose.Wire.Csig
 
 namespace Perennial
@@ -1514,6 +1553,183 @@ theorem wpCsMsgEncode (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.
     (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).encode msg.tlvs from rfl]
   simp only [ofU8_append, e132, e0, ← hc, ← hs, List.replicate_zero, List.nil_append]
   iframe
+
+/-- What a decoded `CommitmentSigned` gives back: ownership of a fresh struct
+that holds the Lean message. -/
+noncomputable def CsMsgQ (shape : _root_.PqChain.Wire.Shape) (mp : Loc)
+    (msg : _root_.PqChain.Wire.CommitmentSigned shape) : IProp GF :=
+  iprop(∃ v, mp ↦ v ∗ CsMsgRep shape v msg)
+
+/-- `DecodeCommitmentSigned(b, shape)` returns what the Lean whole-message
+decoder returns: the header codec, `ofWire`'s checks of the type and
+`num_htlcs`, and the strict stream decoder for the shape. -/
+theorem wpDecodeCommitmentSigned [bytes.Assumptions] (Errorf : ErrorfContract GF)
+    (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
+    (b : GoSlice) (bs : List w8) :
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+      (App (App (Val #(functions pqwire.DecodeCommitmentSigned [])) (Val #b)) (Val #sh))
+    {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
+        DecodeResult (CsMsgQ shape mp)
+          (_root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.CommitmentSigned shape)
+            (toU8 bs)) err }} := by
+  wp_start as ⟨#Henv, #Hknown, #Hsh, #Hb⟩
+  ihave %Hl := ownSlice_len $$ Hb
+  ihave %Hwf := ownSlice_wf $$ Hb
+  ihave #Henv2 : (WireEnv (GF := GF)) $$ []
+  · iexact Henv
+  iunfold WireEnv at Henv2
+  icases Henv2 with ⟨%eS, %eN, %eO, %eU, %eM, %eB, %eC, %eT, %Hne, #HeS, -, -, -, -, #HeB, -, -, #Hfmt, -, #Hbin⟩
+  wp_auto
+  have hbl : (bs.length : Int) = sint.Z b.len := by
+    rw [Hl.1, show sint.nat b.len = (sint.Z b.len).toNat from rfl]; omega
+  by_cases hshort : bs.length < 100
+  · rw [decide_eq_true (by rw [← hbl, show sint.Z (W64 100) = 100 from rfl]; omega)]
+    try wp_auto
+    call_errorf
+    iapply HΦ
+    simp only [DecodeResult, _root_.PqGoose.Wire.Csig.msg_decode_short (shape := shape) (toU8 bs)
+      (by simpa using hshort)]
+    ipureintro; exact He0
+  rw [decide_eq_false (by rw [← hbl, show sint.Z (W64 100) = 100 from rfl]; omega)]
+  try wp_auto
+  obtain ⟨a0, a1, n0, n1, cid, sig, tl, hc, hs, hu⟩ :=
+    _root_.PqGoose.Wire.Csig.split100 (toU8 bs) (by simp; omega)
+  have hbs : bs = ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl)) := by rw [← hu, ofU8_toU8]
+  subst hbs
+  rw [toU8_ofU8, _root_.PqGoose.Wire.Csig.msg_decode a0 a1 n0 n1 cid sig tl hc hs]
+  wp_apply (wp_sigs_BigEndian_Uint16 b a0.toBitVec a1.toBitVec (ofU8 (cid ++ sig ++ n0 :: n1 :: tl))
+    DFrac.discard) $$ [] as %r ⟨%Hr, -⟩
+  · rw [show ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl)) =
+      [a0.toBitVec, a1.toBitVec] ++ ofU8 (cid ++ sig ++ n0 :: n1 :: tl) from rfl]
+    iexact Hb
+  have hrz : uint.Z r = (a0.toNat * 256 + a1.toNat : Nat) := by
+    rw [Hr]; simp [uint.Z]
+  try wp_auto
+  by_cases ht : a0.toNat * 256 + a1.toNat = 132
+  · rw [decide_eq_true (show r = W16 132 by
+      apply BitVec.eq_of_toNat_eq
+      have : (uint.Z r) = 132 := by rw [hrz, ht]; rfl
+      simp [uint.Z] at this; simp; omega)]
+    try wp_auto
+    have hlen : (ofU8 (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl))).length = tl.length + 100 := by
+      simp [hc, hs]; omega
+    have hbl2 : sint.Z b.len = tl.length + 100 := by
+      have := hbl; rw [hlen] at this; push_cast at this; omega
+    have Hb1 : 0 ≤ sint.Z (W64 98) ∧ sint.Z (W64 98) ≤ sint.Z (W64 100) ∧
+        sint.Z (W64 100) ≤ sint.Z b.cap := by
+      refine ⟨by decide, by decide, ?_⟩
+      rw [show sint.Z (W64 100) = 100 from rfl]; omega
+    rw [ite_eq_left_of_eq_true _ _ (eq_true Hb1)]
+    have hw := window_nat (GF := GF) b _ 98 100 (by norm_num) (by norm_num) (by rw [hlen]; omega)
+    rw [_root_.PqGoose.Wire.Csig.sub_num a0 a1 n0 n1 cid sig tl hc hs] at hw
+    ihave #Hw := hw $$ Hb
+    wp_apply (wp_sigs_BigEndian_Uint16 _ n0.toBitVec n1.toBitVec [] DFrac.discard) $$ [] as %r2 ⟨%Hr2, -⟩
+    · iexact Hw
+    have hrz2 : uint.Z r2 = (n0.toNat * 256 + n1.toNat : Nat) := by
+      rw [Hr2]; simp [uint.Z]
+    try wp_auto
+    by_cases hn : n0.toNat * 256 + n1.toNat = 0
+    · rw [decide_eq_true (show r2 = W16 0 by
+        apply BitVec.eq_of_toNat_eq
+        have : (uint.Z r2) = 0 := by rw [hrz2, hn]; rfl
+        simp [uint.Z] at this; simp; omega)]
+      try wp_auto
+      have Hb2 : 0 ≤ sint.Z (W64 100) ∧ sint.Z (W64 100) ≤ sint.Z b.len ∧
+          sint.Z b.len ≤ sint.Z b.cap := by
+        refine ⟨by decide, ?_, Hwf.2⟩
+        rw [show sint.Z (W64 100) = 100 from rfl]; omega
+      rw [ite_eq_left_of_eq_true _ _ (eq_true Hb2)]
+      have hsuf := suffix_nat (GF := GF) b _ 100 (by norm_num) (by rw [hlen]; omega)
+      rw [_root_.PqGoose.Wire.Csig.drop_tl a0 a1 n0 n1 cid sig tl hc hs] at hsuf
+      ihave #Hsuf := hsuf $$ Hb
+      try wp_auto
+      wp_apply (wpDecodeCommitmentSignedTlvs Errorf Sprintf shape sh _ (ofU8 tl)) $$ []
+        as %mp %err Hres
+      · isplitr; iexact Henv
+        isplitr; iexact Hknown; isplitr; iexact Hsh; iexact Hsuf
+      rw [if_pos ⟨ht, hn⟩, show _root_.PqChain.Wire.WholeCodec.decode
+        (α := _root_.PqChain.Wire.CommitmentSignedTlvs shape) tl =
+        (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).decode tl from rfl]
+      cases hd : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).decode tl with
+      | none =>
+        simp only [DecodeResult, toU8_ofU8, hd]
+        icases Hres with %He
+        cases err with
+        | nil => exact absurd rfl He
+        | ok ie => ?_
+        try wp_auto
+        iapply HΦ
+        simp only [Option.map_none]
+        ipureintro; exact He
+      | some tv =>
+        simp only [DecodeResult, toU8_ofU8, hd]
+        icases Hres with ⟨%He, HQ⟩
+        subst He
+        iunfold CsigQ at HQ
+        icases HQ with ⟨%v, #Hmp, #Hrep⟩
+        try wp_auto
+        have Hb3 : 0 ≤ sint.Z (W64 2) ∧ sint.Z (W64 2) ≤ sint.Z (W64 34) ∧
+            sint.Z (W64 34) ≤ sint.Z b.cap := by
+          refine ⟨by decide, by decide, ?_⟩
+          rw [show sint.Z (W64 34) = 34 from rfl]; omega
+        rw [ite_eq_left_of_eq_true _ _ (eq_true Hb3)]
+        have hw3 := window_nat (GF := GF) b _ 2 34 (by norm_num) (by norm_num) (by rw [hlen]; omega)
+        rw [_root_.PqGoose.Wire.Csig.sub_cid a0 a1 n0 n1 cid sig tl hc hs] at hw3
+        ihave #Hw3 := hw3 $$ Hb
+        icases (pqwire.CommitmentSigned.CommitmentSigned_access_store_ChannelID (GF := GF) «$r0_ptr» _
+          (array.mk 32 (ofU8 cid))).access_strict $$ «$r0» with ⟨Hfld, Hclose⟩
+        wp_apply (wpCopyArray (GF := GF) _ 32 (by norm_num) _ _ (ofU8 cid) (by simp [hc, hs]))
+          $$ [Hfld] as %k3 Hfld
+        · iframe; iexact Hw3
+        ihave «$r0» := Hclose $$ Hfld
+        try wp_auto
+        have Hb4 : 0 ≤ sint.Z (W64 34) ∧ sint.Z (W64 34) ≤ sint.Z (W64 98) ∧
+            sint.Z (W64 98) ≤ sint.Z b.cap := by
+          refine ⟨by decide, by decide, ?_⟩
+          rw [show sint.Z (W64 98) = 98 from rfl]; omega
+        rw [ite_eq_left_of_eq_true _ _ (eq_true Hb4)]
+        have hw4 := window_nat (GF := GF) b _ 34 98 (by norm_num) (by norm_num) (by rw [hlen]; omega)
+        rw [_root_.PqGoose.Wire.Csig.sub_sig a0 a1 n0 n1 cid sig tl hc hs] at hw4
+        ihave #Hw4 := hw4 $$ Hb
+        icases (pqwire.CommitmentSigned.CommitmentSigned_access_store_Signature (GF := GF) «$r0_ptr» _
+          (array.mk 64 (ofU8 sig))).access_strict $$ «$r0» with ⟨Hfld, Hclose⟩
+        wp_apply (wpCopyArray (GF := GF) _ 64 (by norm_num) _ _ (ofU8 sig) (by simp [hc, hs]))
+          $$ [Hfld] as %k4 Hfld
+        · iframe; iexact Hw4
+        ihave Hm := Hclose $$ Hfld
+        try wp_auto
+        iapply HΦ
+        simp only [DecodeResult, Option.map_some]
+        isplitr
+        · ipureintro; trivial
+        iunfold CsMsgQ
+        iexists _
+        isplitl [Hm]
+        · iexact Hm
+        iunfold CsMsgRep
+        isplitr
+        · ipureintro; exact ⟨rfl, rfl⟩
+        iexact Hrep
+    · rw [decide_eq_false (show ¬ r2 = W16 0 by
+        intro h0; apply hn
+        have h00 : uint.Z r2 = 0 := by
+          rw [h0]; exact (show uint.Z (W16 0) = 0 from by word)
+        have h01 := hrz2.symm.trans h00
+        exact_mod_cast h01)]
+      try wp_auto
+      call_errorf
+      iapply HΦ
+      rw [if_neg (fun h => hn h.2)]
+      simp only [DecodeResult]
+      ipureintro; exact He0
+  · rw [decide_eq_false (show ¬ r = W16 132 by
+      intro h0; apply ht; rw [h0] at hrz; simp [uint.Z] at hrz; omega)]
+    try wp_auto
+    call_errorf
+    iapply HΦ
+    rw [if_neg (fun h => ht h.1)]
+    simp only [DecodeResult]
+    ipureintro; exact He0
 
 end
 
