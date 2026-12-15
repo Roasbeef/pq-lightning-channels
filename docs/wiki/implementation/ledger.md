@@ -2,7 +2,7 @@
 title: The ledger package
 type: implementation
 updated: 2026-12-15
-sources: [ledger/doc.go, ledger/amounts.go, docs/formal/chain/PqGoose/Ledger/Offer.lean, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
+sources: [ledger/doc.go, ledger/amounts.go, docs/formal/chain/PqGoose/Ledger/Offer.lean, docs/formal/chain/PqGoose/Ledger/Rel.lean, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
 ---
 
 # The ledger package
@@ -83,5 +83,22 @@ through `Funding.Balance`, which is exact modulo 2^64, so the sums may wrap;
 `TestOfferBoundWrappedSums` checks an add after `paid` has wrapped and
 `out` has not, and fails against the old test. From a table whose balance
 is negative, which the Lean model proves unreachable, `Balance` wraps and
-`offerOK` would accept an add the model refuses. `Add`, `receiveUpdate`
-and the turn steps are not proved.
+`offerOK` would accept an add the model refuses.
+
+Since 2026-12-15 the steps of the whole ledger are proved against the
+model too. `LedgerRel` relates the Go `Ledger` struct to the Lean
+`Ledger`: both commitments, the turn and its updates, the limits and the
+opening balances. `wpNew` shows it holds of a new ledger, and `wpAdd`,
+`wpFulfill`, `wpFail`, `wpReceiveUpdate` and `wpReceiveRevocation` show
+that each of those methods returns what the model's `execA` returns, the
+reason of a refusal or violation included, and keeps the relation. They
+take the model's `WF`, the amount bounds and the error variables'
+values as hypotheses, so they do not chain over a run of the Go ledger
+without carrying the model's invariants across, which is not done. An
+add refused and retried at another amount for the same id, and a received
+add that replays a held id at another amount, are outside them, since the
+model's amounts are one function for the run. `Sign` and `receiveSig` are
+not proved: they compute the digest with `fmt.Sprintf` over sorted keys,
+and the Go string is not proved to encode the model's digest. `Receive`,
+`RequestTurn`, `receiveNoop`, `receiveYield` and `Reestablish` are not
+proved either.

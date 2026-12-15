@@ -1,6 +1,8 @@
 import PqGoose.Wire.Stream
 import PqGoose.Script.Tree
 import PqGoose.Ledger.Offer
+import PqGoose.Ledger.New
+import PqGoose.Ledger.Revoke
 import Lean
 
 /-!
@@ -17,8 +19,13 @@ import Lean
   contracts of `fmt.Errorf` and `sha256.Sum256` and the leaf hash of
   `Tree.LeafHash` are named hypotheses. The ledger's triples also take
   `maps.Assumptions`, the class of Perennial's `maps` package, whose
-  `maps.Clone` spec Perennial proves. None of them is an axiom, so each
-  appears in the type of the theorem that uses it rather than here.
+  `maps.Clone` spec Perennial proves, and the steps of the whole ledger
+  take `slices.Assumptions`, the class of Perennial's `slices` package,
+  whose `Clone` and `ContainsFunc` specs Perennial proves. Their `ErrVars`
+  premise stands for the package's error variables, which its unproved
+  initialisation sets, and the digest encoding `enc` is a parameter of
+  `LedgerRel`. None of them is an axiom, so each appears in the type of the
+  theorem that uses it rather than here.
 -/
 
 open Lean Elab Command in
@@ -61,7 +68,36 @@ run_cmd do
       ``Perennial.PqGoose.offerOk_add,
       ``Perennial.PqGoose.valid_get,
       ``Perennial.PqGoose.fresh_of_okUpd,
-      ``Perennial.PqGoose.remOk_of_valid] do
+      ``Perennial.PqGoose.remOk_of_valid,
+      ``Perennial.PqGoose.wpRefuse,
+      ``Perennial.PqGoose.wpViolate,
+      ``Perennial.PqGoose.wpHolderUpdates,
+      ``Perennial.PqGoose.wpAppendUpdate,
+      ``Perennial.PqGoose.execA_add,
+      ``Perennial.PqGoose.valid_of_holder,
+      ``Perennial.PqGoose.nextId_lsum,
+      ``Perennial.PqGoose.wpAdd,
+      ``Perennial.PqGoose.status_get,
+      ``Perennial.PqGoose.wpStatus,
+      ``Perennial.PqGoose.ofNat_beq,
+      ``Perennial.PqGoose.any_remPred,
+      ``Perennial.PqGoose.wpRemovable,
+      ``Perennial.PqGoose.wpRemove,
+      ``Perennial.PqGoose.execA_remove,
+      ``Perennial.PqGoose.wpFulfill,
+      ``Perennial.PqGoose.wpFail,
+      ``Perennial.PqGoose.execA_take,
+      ``Perennial.PqGoose.execA_receiveUpdate,
+      ``Perennial.PqGoose.okUpd_of_removable,
+      ``Perennial.PqGoose.wpReceiveUpdate,
+      ``Perennial.PqGoose.LimRel.of,
+      ``Perennial.PqGoose.FundRel.of,
+      ``Perennial.PqGoose.wpNew,
+      ``Perennial.PqGoose.execA_receiveRevocation,
+      ``Perennial.PqGoose.wpInFlight,
+      ``Perennial.PqGoose.wpRestore,
+      ``Perennial.PqGoose.wpPersisted,
+      ``Perennial.PqGoose.wpReceiveRevocation] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
