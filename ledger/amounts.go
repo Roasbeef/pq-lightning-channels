@@ -19,10 +19,9 @@ package ledger
 // HTLCs are each at most the capacity. The sums of fulfilled HTLCs are not:
 // a table keeps every fulfilled entry, so paid and out grow with everything
 // the channel has ever settled, and they wrap once that total passes 2^64
-// millisatoshis. Balance stays exact, as the true balance fits. offerOK
-// forms Init(sender) plus paid of the other party, which is wrong once it
-// wraps; the Goose proof of offerOK takes the absence of that wrap as a
-// precondition.
+// millisatoshis. Only Balance reads them, and offerOK reads only Balance.
+// Balance is exact modulo 2^64, so it is exact whenever the true balance is
+// in [0, 2^64), however far paid and out have wrapped.
 type Funding struct {
 	// InitLocal is the node's opening balance.
 	InitLocal uint64
@@ -49,9 +48,13 @@ func (f Funding) ForPeer() Funding {
 // Balance returns a party's balance in a commitment with the given table:
 // its opening balance, plus what the other party's fulfilled HTLCs paid it,
 // less what it offered and has not had failed back. It is Funding.balance
-// in the Lean model. The bound on offers keeps it not negative in every
-// table of a reachable state, which is the theorem nonneg_reachableA; for a
-// table no reachable state holds, the result is not meaningful.
+// in the Lean model. The sum is formed in uint64, so it is the Lean
+// balance modulo 2^64: exact when the true balance is in [0, 2^64), even
+// when paid and out have wrapped. The bound on offers keeps it not negative
+// in every table of a reachable state, which is the theorem
+// nonneg_reachableA, and it is at most the capacity, which fits. For a
+// table whose true balance is negative, which no reachable state holds, the
+// result wraps to a large value and is not meaningful.
 func (f Funding) Balance(t Table, p Party) uint64 {
 	return f.Init(p) + t.paid(p.Other()) - t.out(p)
 }
@@ -181,6 +184,14 @@ func covers(have, used, amt, keep uint64) bool {
 // one and its value in flight rises by the amount, and the other party's
 // payments to it are unchanged. The tests below are the Lean model's,
 // stated on the table before u in those terms.
+//
+// The reserve test reads the sender's balance, not the sums it is made of,
+// since those wrap after 2^64 millisatoshis of settlement while the balance
+// does not. It agrees with the Lean model whenever the sender's balance
+// before u is not negative, which nonneg_reachableA proves of every
+// reachable state. From a table with a negative balance, which no
+// reachable state holds, Balance wraps to a large value and the test would
+// pass an add the Lean model refuses.
 func (l Ledger) offerOK(sender Party, updates []Update, u Update) bool {
 	if u.Kind != Add {
 		return true
@@ -194,8 +205,8 @@ func (l Ledger) offerOK(sender Party, updates []Update, u Update) bool {
 	case u.Amount < l.limits.Minimum.Of(sender):
 		return false
 
-	case !covers(l.funding.Init(sender)+t.paid(sender.Other()),
-		t.out(sender), u.Amount, l.limits.Reserve.Of(sender)):
+	case !covers(l.funding.Balance(t, sender), 0, u.Amount,
+		l.limits.Reserve.Of(sender)):
 
 		return false
 

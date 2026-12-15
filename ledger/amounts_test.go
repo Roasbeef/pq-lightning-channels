@@ -235,6 +235,42 @@ func TestOfferBoundOverTurn(t *testing.T) {
 	require.Equal(t, uint64(4), a.Local().Table.locked(Remote))
 }
 
+// TestOfferBoundWrappedSums checks that the reserve test reads the sender's
+// balance and not the sums it is made of. A table keeps every fulfilled
+// HTLC, so after 2^64 millisatoshis of settlement what the peer has paid
+// the node wraps while what the node has sent need not. Here the node opened
+// with nothing, the peer has paid it 2^64 + 10 and it has sent 2^64 - 1, so
+// its balance is 11, and an add of 5 with a reserve of 6 is affordable. A
+// test that adds the opening balance to the wrapped payments sees 10 against
+// 2^64 - 1 sent, and refuses it.
+func TestOfferBoundWrappedSums(t *testing.T) {
+	t.Parallel()
+
+	const half = uint64(1) << 63
+	var tbl Table
+	for i, e := range []struct {
+		offerer Party
+		amount  uint64
+	}{
+		{Remote, half}, {Remote, half}, {Remote, 10},
+		{Local, half}, {Local, half - 1},
+	} {
+		tbl = tbl.set(HtlcKey{Offerer: e.offerer, ID: uint64(i)},
+			entry{status: Fulfilled, amount: e.amount})
+	}
+	require.Equal(t, uint64(10), tbl.paid(Remote))
+	require.Equal(t, uint64(math.MaxUint64), tbl.out(Local))
+
+	lim := looseLimits
+	lim.Reserve = PerParty{Local: 6, Remote: 6}
+	l := New(true, Funding{}, lim)
+	l.local.Table = tbl
+	require.Equal(t, uint64(11), l.funding.Balance(tbl, Local))
+
+	require.True(t, l.offerOK(Local, nil, Update{Kind: Add, Amount: 5}))
+	require.False(t, l.offerOK(Local, nil, Update{Kind: Add, Amount: 6}))
+}
+
 // TestOfferBoundAfterProtocolChecks checks that the bound is applied after
 // the protocol's own checks, as execA applies it after the ledger's step: an
 // add that breaks both reports the protocol's reason.
