@@ -7,6 +7,7 @@ import PqGoose.Wire.Lists
 import PqGoose.Wire.RevokeAndAck
 import PqGoose.Wire.OpenChannel
 import PqGoose.Wire.FundingCreated
+import PqGoose.Wire.ChannelReestablish
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -263,6 +264,12 @@ run_cmd do
       ``Perennial.PqGoose.wpFundDecodeBy,
       ``Perennial.PqGoose.wpDecodeFundingCreatedTlvs,
       ``Perennial.PqGoose.wpDecodeFundingCreatedTlvsLenient,
+      ``Perennial.PqGoose.wpReestRecords,
+      ``Perennial.PqGoose.wpReestEncode,
+      ``Perennial.PqGoose.wpReestFromRecords,
+      ``Perennial.PqGoose.wpReestDecodeBy,
+      ``Perennial.PqGoose.wpDecodeChannelReestablishTlvs,
+      ``Perennial.PqGoose.wpDecodeChannelReestablishTlvsLenient,
       ``PqGoose.Wire.decode_eq_readSetL,
       ``PqGoose.Wire.decodeLenient_eq_readSetL,
       ``PqGoose.Wire.decodeBy_eq,
