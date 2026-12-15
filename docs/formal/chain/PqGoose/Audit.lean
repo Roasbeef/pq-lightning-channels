@@ -1,4 +1,5 @@
 import PqGoose.Wire.Stream
+import PqGoose.Wire.Encode
 import PqGoose.Script.Tree
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
@@ -15,7 +16,8 @@ import Lean
   module fails to build if any listed theorem is unfinished.
 
   Perennial's Go semantics, the generated type layouts and the packages'
-  `Assumptions` classes are typeclass parameters of each theorem, and the
+  `Assumptions` classes, `encoding.binary.Assumptions` among them, are
+  typeclass parameters of each theorem, and the
   contracts of `fmt.Errorf` and `sha256.Sum256` and the leaf hash of
   `Tree.LeafHash` are named hypotheses. The ledger's triples also take
   `maps.Assumptions`, the class of Perennial's `maps` package, whose
@@ -34,6 +36,20 @@ run_cmd do
   for name in [``Perennial.PqGoose.wpReadBigSize,
       ``Perennial.PqGoose.wpReadRecord,
       ``Perennial.PqGoose.wpDecodeStream,
+      ``Perennial.PqGoose.wpBigEndianAppendUint16,
+      ``Perennial.PqGoose.wpBigEndianAppendUint32,
+      ``Perennial.PqGoose.wpBigEndianAppendUint64,
+      ``Perennial.PqGoose.wpLittleEndianAppendUint16,
+      ``Perennial.PqGoose.wpLittleEndianAppendUint32,
+      ``Perennial.PqGoose.wpLittleEndianAppendUint64,
+      ``Perennial.PqGoose.bigSize_one,
+      ``Perennial.PqGoose.bigSize_two,
+      ``Perennial.PqGoose.bigSize_four,
+      ``Perennial.PqGoose.bigSize_eight,
+      ``Perennial.PqGoose.wpAppendBigSize,
+      ``Perennial.PqGoose.wpAppendRecord,
+      ``Perennial.PqGoose.wpEncodeStream,
+      ``Perennial.PqGoose.wpEncodeDecodeStream,
       ``Perennial.PqGoose.wpTaggedHash,
       ``Perennial.PqGoose.wpTapBranchHash,
       ``Perennial.PqGoose.wpSubtree,
