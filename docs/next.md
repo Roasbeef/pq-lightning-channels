@@ -328,10 +328,18 @@ import (issue 22).
 5. **Forwarding (P9)** in the ledger, then in the models.
 6. **The rest of the unforgeability row.** Since 2026-12-14 `channel_power`
    has no hypothesis and `channel_derived` covers the additively tweaked
-   P-521 keys. Still open: the revocation key (a multiplicative tweak), the
-   shared `pk_seed` of the two SHRINCS paths in `channel_shrincs`, and one
-   SHA-256 in place of the stateless bound's three oracles. Exit: each is a
-   theorem in `docs/formal/vcvio` or a row of its README that says why not.
+   P-521 keys. Since 2026-12-15 `channel_shrincs` builds both SHRINCS paths
+   from one `pk_seed` (`keygenCouple_shared`) and `channel_revocation`
+   covers the revocation key as an affine tweak of its basepoint, a bound
+   that means something for spends after revocation. Still open, each with a row in `vcvio/README.md` that
+   says why: the closing `Join` layout in the stateful bound (needs GXMSS
+   over mixed leaf heights or a reduction for the hashes above complete
+   subtrees); one SHA-256 in place of the stateless bound's three oracles
+   (the hypothesis is named: disjoint inputs, nested `H_msg` and keyed HMAC
+   as random oracles); and MuSig2 under `P_agg` (libp521 has no
+   unforgeability reduction; the two-signer EUF-CMA hypothesis is named).
+   Exit: each is a theorem in `docs/formal/vcvio`, the MuSig2 one after
+   libp521's issue 3.
 
 7. **Extend the Goose proofs.** In order: `TapLeafHash` and
    `appendCompactSize`, which would discharge `LeafHashSpec` once the leaf

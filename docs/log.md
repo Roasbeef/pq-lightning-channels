@@ -1663,3 +1663,29 @@ table and the gap rows "The Go code" and "Amounts" in
 `hfit`, in `docs/formal/chain/README.md`; the paragraph on `offerOK` in
 `docs/formal/lean/README.md`; the handoff's Goose row and item 7; the
 ledger page, the overview and the verification layers page.
+
+## [2026-12-15] change | The revocation key and the shared pk_seed in the VCVio channel game
+
+Two limits of the channel game in `docs/formal/vcvio` are now reductions.
+`channel_shrincs` builds both SHRINCS paths from one `pk_seed`: the two-path
+game takes each path's key generation as a function of the other path's
+public key, under the hypothesis `KeygenCouple`, which
+`keygenCouple_shared` proves for SHRINCS in the random oracle model, so the
+bound is unchanged. The new module `PqVcv/Channel/Revocation.lean` covers
+BOLT 3's revocation key as an affine tweak of its basepoint:
+`advantage_unaffine` is an equality between the adversary's advantage and
+that of a forger that relabels the challenge oracle by the multiplicative
+tweak, and `channel_revocation` composes it with libp521's reduction to
+discrete logarithm at `qH + qS + 1` hash queries. The forger computes the
+additive tweak, which needs the per-commitment secret, so the bound means
+something only for spends after revocation, an argued reading stated in the
+gap row with the unit `h1`.
+Three limits were not closed and each now has a row that says why: the
+closing `Join` layout (GXMSS covers complete trees only), one SHA-256 for
+the stateless oracles (the hypothesis is named precisely: disjoint inputs
+across five kinds of call, nested `H_msg` and keyed HMAC as random oracles),
+and MuSig2 under `P_agg` (libp521 has no unforgeability reduction; the
+two-signer hypothesis is named). The axiom audit covers 87 theorems, and
+`make vcvio` built 8284 jobs. Pages changed: `formal/vcvio/README.md`, the
+unforgeability rows of `formal/README.md`, `next.md` item 6 and
+`wiki/concepts/verification-layers.md`.

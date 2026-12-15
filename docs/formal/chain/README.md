@@ -1957,7 +1957,8 @@ a bound on the probability that an adversary of its channel game breaks it:
 SHRINCS stateless path, and `PqVcv.Channel.channel_reduction` for both. For
 the keys derived from a basepoint by an additive tweak, such as
 `localDelayed` and the HTLC keys, the bound is
-`PqVcv.Channel.Derived.channel_derived`; no game covers the revocation key. The
+`PqVcv.Channel.Derived.channel_derived`, and for the revocation key, an affine
+tweak of its basepoint, `PqVcv.Channel.Revocation.channel_revocation`. The
 VCVio workspace runs on a newer Lean and cannot import this package, so the
 tie is by hand: the game's rule restates the shape of the leaf checks, and
 a spend that carries the holder's signature and falsifies `SignedSpend` for
