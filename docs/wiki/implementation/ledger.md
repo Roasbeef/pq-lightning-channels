@@ -1,8 +1,8 @@
 ---
 title: The ledger package
 type: implementation
-updated: 2026-12-12
-sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md]
+updated: 2026-12-14
+sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
 ---
 
 # The ledger package
@@ -12,7 +12,10 @@ update log, the two commitments and whose turn it is. An HTLC is an id with a
 status, a commitment is a height and a table of statuses, and a signature is
 the digest of what it signed plus one boolean that says whether the ECC half
 and the PQC half both verified. It holds no amounts, scripts, keys or
-signatures. The leaf of `pq_funding_key` that signs a commitment is that
+signatures, and it applies no bound on what a node offers; the Lean model
+adds amounts and BOLT 2's bound as a layer over its steps, outside the Go
+code ([Lean README](../../formal/lean/README.md#amounts)). The leaf of
+`pq_funding_key` that signs a commitment is that
 commitment's height ([why](../concepts/commitment-number-is-leaf.md)), so the
 ledger keeps no leaf index.
 

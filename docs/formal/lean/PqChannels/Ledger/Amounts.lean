@@ -11,12 +11,14 @@ against it.
 What this file does is fix one accounting of a table, given an amount for each
 HTLC and the two opening balances, and prove two things about it. The
 accounting conserves value for every table, reachable or not, so conservation
-does not depend on any rule of the protocol. And balances can go negative in
-reachable states, because no ledger rule looks at an amount: `Add` succeeds
-whatever the HTLC is worth. A rule that bounds what a node may offer is what
-BOLT 2's reserve and balance checks are for, and the turn protocol's spec
-leaves amounts out (`docs/spec/01-turn-protocol.md`, section 11, with the
-list in appendix B, section 3).
+does not depend on any rule of the protocol. And under the ledger's rules
+alone balances can go negative in reachable states, because no ledger rule
+looks at an amount: `Add` succeeds whatever the HTLC is worth.
+
+`Bounds.lean` adds BOLT 2's bound on an offer as a layer over the ledger and
+proves that with it no balance of a reachable state is negative. Against that
+layer, `negative_balance_reachable` is the mutant with the bound removed: its
+first step is the add that `refuses_negative` shows the bound refuses.
 -/
 
 namespace PqChannels.Ledger
@@ -84,10 +86,11 @@ theorem conservation (f : Funding) (t : Table) :
   simp only [Funding.balance, Funding.pending, Funding.init, Party.other]
   omega
 
-/-- **Balances are not kept non-negative by the ledger.** With an opening
-balance of 0 and HTLCs worth 1, the lesser node adds an HTLC, signs, and
-receives the revocation; the peer's commitment then has the node's balance at
--1. Every step is one the ledger accepts. -/
+/-- **Balances are not kept non-negative by the ledger's rules alone.** With
+an opening balance of 0 and HTLCs worth 1, the lesser node adds an HTLC,
+signs, and receives the revocation; the peer's commitment then has the node's
+balance at -1. Every step is one the ledger accepts. This is the mutant of
+`Bounds.lean` with the bound on an offer removed. -/
 theorem negative_balance_reachable :
     ∃ (f : Funding) (l : Ledger),
       Reachable l ∧ f.balance l.rem.table .local < 0 := by

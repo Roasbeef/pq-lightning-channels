@@ -1180,3 +1180,34 @@ differ only in case, which a case-insensitive file system holds as one. The
 SHRINCS file is now `docs/formal/chain/data/shrincs.csv`, its contents
 unchanged, and the Makefile, `ShrincsMain.lean`, the module comments and the
 READMEs name the new path.
+
+## [2026-12-14] change | Bound what a node offers, and tie the amounts to the transactions
+
+The "Amounts" row of the gap table in `docs/formal/README.md` said that the
+Go ledger holds no amounts, that the Lean model proves a negative balance
+reachable, and that the state machine has whole satoshis, no reserve and
+closing amounts tied to nothing.
+
+The Lean ledger model gains `PqChannels/Ledger/Bounds.lean`: BOLT 2's bounds
+on `update_add_htlc` (a positive amount, `htlc_minimum_msat`, the reserve at
+a fee rate of 0, `max_accepted_htlcs` and `max_htlc_value_in_flight_msat`)
+as a layer over the ledger's steps, each value a field of `Limits` because
+the spec leaves amounts out. `nonneg_reachableA` and `conserved_reachableA`
+prove that in every state reachable with the bound no balance of the node's
+commitment, its record of the peer's or its in-flight commitment is
+negative, and that the total is conserved. `negative_balance_reachable`
+stays as the mutant with the bound removed. Removing each test of the
+bound in turn fails the build (lean README, "Checks that the checks bite").
+
+In the chain package, `PqChain/Flow/Ledger.lean` reads the model's amounts in
+millisatoshis and rounds them down to satoshis, with conservation, the
+shortfall rounding leaves (less than the number of entries plus two
+satoshis) and dust trimming as theorems, and `solvent_of_reachableA`
+derives the conservation theorems' hypothesis from the bound.
+`Channel.Admits` now takes a total at most the funding amount, and `close`
+checks `ClosePays`: the closee is paid its balance and the closer at most
+its own. The rounded-off millisatoshis go to the miner, not to the anchor
+CT9 describes, and the closing split is BOLT 2's simple close as recalled;
+both are recorded as choices in the chain README. The Go ledger is
+unchanged and the recorded calls were not regenerated: the bound is not in
+`Ledger.exec`. `make lean` and `make chain` exit 0.
