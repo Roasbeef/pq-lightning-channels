@@ -129,13 +129,15 @@ func (s Status) String() string {
 type entry struct {
 	status Status
 	lock   LockKind
+	amount uint64
 }
 
 // Table is the set of HTLCs and PTLCs a commitment holds, with their
-// statuses and lock kinds. A removed entry keeps its terminal status,
-// Fulfilled or Failed, and its lock kind, so that two commitments that
-// differ only in how an entry was removed, or in how it was locked, have
-// different digests, as their transactions would. A Table is immutable:
+// statuses, lock kinds and amounts. A removed entry keeps its terminal
+// status, Fulfilled or Failed, its lock kind and its amount, so that two
+// commitments that differ only in how an entry was removed, how it was
+// locked or what it was worth have different digests, as their
+// transactions would. A Table is immutable:
 // every method that changes it returns a copy.
 type Table struct {
 	m map[HtlcKey]entry
@@ -150,6 +152,12 @@ func (t Table) Status(k HtlcKey) Status {
 // the table does not hold it.
 func (t Table) Lock(k HtlcKey) LockKind {
 	return t.m[k].lock
+}
+
+// Amount returns the amount in millisatoshis of the entry with the given
+// key, or 0 if the table does not hold it.
+func (t Table) Amount(k HtlcKey) uint64 {
+	return t.m[k].amount
 }
 
 // Len returns the number of HTLCs the table has ever held.
@@ -180,7 +188,7 @@ func (t Table) Keys() []HtlcKey {
 }
 
 // Equal reports whether two tables hold the same entries with the same
-// statuses and lock kinds.
+// statuses, lock kinds and amounts.
 func (t Table) Equal(o Table) bool {
 	return maps.Equal(t.m, o.m)
 }
@@ -199,9 +207,12 @@ func (t Table) NextID(p Party) uint64 {
 }
 
 // with returns a copy of the table with one entry's status set and its lock
-// kind kept.
+// kind and amount kept.
 func (t Table) with(k HtlcKey, s Status) Table {
-	return t.set(k, entry{status: s, lock: t.m[k].lock})
+	e := t.m[k]
+	e.status = s
+
+	return t.set(k, e)
 }
 
 // set returns a copy of the table with one entry replaced.
@@ -217,14 +228,15 @@ func (t Table) set(k HtlcKey, e entry) Table {
 
 // apply returns the table after the given updates, all sent by the given
 // party, are applied in order. An add creates the sender's entry with the
-// add's lock kind. A removal ends an entry the other party offered and keeps
-// its lock kind.
+// add's lock kind and amount. A removal ends an entry the other party
+// offered and keeps its lock kind and amount.
 func (t Table) apply(sender Party, updates []Update) Table {
 	for _, u := range updates {
 		switch u.Kind {
 		case Add:
 			t = t.set(HtlcKey{Offerer: sender, ID: u.ID},
-				entry{status: Live, lock: u.Lock})
+				entry{status: Live, lock: u.Lock,
+					amount: u.Amount})
 
 		case Fulfill:
 			t = t.with(HtlcKey{Offerer: sender.Other(), ID: u.ID},
@@ -244,8 +256,8 @@ func (t Table) apply(sender Party, updates []Update) Table {
 func (t Table) String() string {
 	parts := make([]string, 0, len(t.m))
 	for _, k := range t.Keys() {
-		parts = append(parts, fmt.Sprintf("%v/%d=%v:%v", k.Offerer,
-			k.ID, t.m[k].status, t.m[k].lock))
+		parts = append(parts, fmt.Sprintf("%v/%d=%v:%v:%d", k.Offerer,
+			k.ID, t.m[k].status, t.m[k].lock, t.m[k].amount))
 	}
 
 	return "{" + strings.Join(parts, " ") + "}"
@@ -282,9 +294,10 @@ func (k UpdateKind) String() string {
 }
 
 // Update is one update of a turn. The sender is always the turn holder, so
-// it is not recorded. For an add, ID is the sender's new id and Lock the new
-// entry's lock kind. For a removal, ID is the id of an entry the receiver
-// offered, and Lock is not used: the entry keeps the lock it was added with.
+// it is not recorded. For an add, ID is the sender's new id, Lock the new
+// entry's lock kind and Amount its amount_msat. For a removal, ID is the id
+// of an entry the receiver offered, and Lock and Amount are not used: the
+// entry keeps the lock and the amount it was added with.
 type Update struct {
 	// Kind is the kind of update.
 	Kind UpdateKind
@@ -295,12 +308,19 @@ type Update struct {
 	// Lock is the lock kind of the entry an add creates. A removal leaves
 	// it at its zero value, and nothing reads it.
 	Lock LockKind
+
+	// Amount is the amount in millisatoshis of the entry an add creates,
+	// update_add_htlc's amount_msat. A removal leaves it at zero, and
+	// nothing reads it.
+	Amount uint64
 }
 
-// String returns the update in a short form. An add shows its lock kind.
+// String returns the update in a short form. An add shows its lock kind and
+// its amount.
 func (u Update) String() string {
 	if u.Kind == Add {
-		return fmt.Sprintf("%v(%d,%v)", u.Kind, u.ID, u.Lock)
+		return fmt.Sprintf("%v(%d,%v,%d)", u.Kind, u.ID, u.Lock,
+			u.Amount)
 	}
 
 	return fmt.Sprintf("%v(%d)", u.Kind, u.ID)
@@ -322,8 +342,8 @@ func (c Commitment) Equal(o Commitment) bool {
 }
 
 // Digest is an opaque identifier of what a commitment_signed signs: the
-// commitment's owner, its height and its entries, each with its status and
-// lock kind. It stands for the message a
+// commitment's owner, its height and its entries, each with its status,
+// lock kind and amount. It stands for the message a
 // leaf of the signer's pq_funding_key signs. Both nodes compute the same
 // digest for the same commitment, because it names the nodes by node id
 // order and not as local and remote.
@@ -348,7 +368,9 @@ func (c Commitment) digest(owner Party, lesser bool) Digest {
 
 // canonical returns the commitment's height and entries with the parties
 // named in node id order, so that both nodes write the same commitment the
-// same way. Each entry is written as offerer/id=status:lock.
+// same way. Each entry is written as offerer/id=status:lock:amount. The
+// balances are not written: they follow from the entries and the opening
+// balances, which both nodes fixed when the channel opened.
 func (c Commitment) canonical(lesser bool) string {
 	parts := make([]string, 0, c.Table.Len())
 	keys := c.Table.Keys()
@@ -368,9 +390,9 @@ func (c Commitment) canonical(lesser bool) string {
 		}
 	})
 	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v",
+		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v:%d",
 			nodeName(k.Offerer, lesser), k.ID, c.Table.Status(k),
-			c.Table.Lock(k)))
+			c.Table.Lock(k), c.Table.Amount(k)))
 	}
 
 	return fmt.Sprintf("h=%d {%s}", c.Height, strings.Join(parts, " "))

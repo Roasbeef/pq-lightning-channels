@@ -13,7 +13,7 @@ import (
 
 // addWith returns the Add command for a lock kind.
 func addWith(lock LockKind) func(Ledger) (Ledger, Step, error) {
-	return func(l Ledger) (Ledger, Step, error) { return l.Add(lock) }
+	return func(l Ledger) (Ledger, Step, error) { return l.Add(lock, testAmount) }
 }
 
 // TestLockKindInDigest checks that two commitments that differ only in the
@@ -65,18 +65,20 @@ func TestLockKindMixedTable(t *testing.T) {
 		func(l Ledger) (Ledger, Step, error) { return l.Fail(0) })
 
 	want := map[HtlcKey]entry{
-		{Local, 0}:  {Failed, HashLock},
-		{Local, 1}:  {Fulfilled, PointLock},
-		{Remote, 0}: {Fulfilled, PointLock},
+		{Local, 0}:  {Failed, HashLock, testAmount},
+		{Local, 1}:  {Fulfilled, PointLock, testAmount},
+		{Remote, 0}: {Fulfilled, PointLock, testAmount},
 	}
 	for k, e := range want {
 		require.Equal(t, e.status, a.Local().Table.Status(k), "%v", k)
 		require.Equal(t, e.lock, a.Local().Table.Lock(k), "%v", k)
+		require.Equal(t, e.amount, a.Local().Table.Amount(k), "%v", k)
 
 		// B names the same entry from the other side.
 		kb := HtlcKey{Offerer: k.Offerer.Other(), ID: k.ID}
 		require.Equal(t, e.status, b.Local().Table.Status(kb), "%v", k)
 		require.Equal(t, e.lock, b.Local().Table.Lock(kb), "%v", k)
+		require.Equal(t, e.amount, b.Local().Table.Amount(kb), "%v", k)
 	}
 
 	// Each node's view of a commitment has the digest the other node
@@ -85,8 +87,8 @@ func TestLockKindMixedTable(t *testing.T) {
 		b.Remote().digest(Remote, false))
 	require.Equal(t, b.Local().digest(Local, false),
 		a.Remote().digest(Remote, true))
-	require.Equal(t, Digest("owner=first h=4 {first/0=failed:hash "+
-		"first/1=fulfilled:point second/0=fulfilled:point}"),
+	require.Equal(t, Digest("owner=first h=4 {first/0=failed:hash:1000 "+
+		"first/1=fulfilled:point:1000 second/0=fulfilled:point:1000}"),
 		a.Local().digest(Local, true))
 }
 
@@ -97,9 +99,9 @@ func TestLockKindRestoreAndReplay(t *testing.T) {
 	t.Parallel()
 
 	a, b := newPair()
-	a, s1 := must(t)(a.Add(PointLock))
+	a, s1 := must(t)(a.Add(PointLock, testAmount))
 	a, s2 := must(t)(a.Sign())
-	require.Equal(t, UpdateMsg{Update{Kind: Add, ID: 0, Lock: PointLock}},
+	require.Equal(t, UpdateMsg{Update{Kind: Add, ID: 0, Lock: PointLock, Amount: testAmount}},
 		s1.Send[0])
 
 	// B never received the turn. On reconnection A replays it as it was.
@@ -107,7 +109,7 @@ func TestLockKindRestoreAndReplay(t *testing.T) {
 	a, pa, b, _ := reconnect(t, ra, rb)
 	replay, ok := pa.(ReplayTurn)
 	require.True(t, ok)
-	require.Equal(t, []Update{{Kind: Add, ID: 0, Lock: PointLock}},
+	require.Equal(t, []Update{{Kind: Add, ID: 0, Lock: PointLock, Amount: testAmount}},
 		replay.Updates)
 	require.Equal(t, s2.Send[0], replay.Sig)
 	require.Equal(t, append(s1.Send, s2.Send...), pa.Messages())
