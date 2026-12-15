@@ -1,6 +1,7 @@
 import PqGoose.Wire.Stream
 import PqGoose.Wire.Encode
 import PqGoose.Script.Tree
+import PqGoose.Script.LeafHash
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -18,8 +19,9 @@ import Lean
   Perennial's Go semantics, the generated type layouts and the packages'
   `Assumptions` classes, `encoding.binary.Assumptions` among them, are
   typeclass parameters of each theorem, and the
-  contracts of `fmt.Errorf` and `sha256.Sum256` and the leaf hash of
-  `Tree.LeafHash` are named hypotheses. The ledger's triples also take
+  contracts of `fmt.Errorf` and `sha256.Sum256`, and the leaf hash of
+  `Tree.LeafHash` in `wpSubtree` and `wpRoot`, are named hypotheses;
+  `wpLeafHash` proves the last for the translated `LeafHash`. The ledger's triples also take
   `maps.Assumptions`, the class of Perennial's `maps` package, whose
   `maps.Clone` spec Perennial proves, and the steps of the whole ledger
   take `slices.Assumptions`, the class of Perennial's `slices` package,
@@ -56,6 +58,28 @@ run_cmd do
       ``Perennial.PqGoose.wpRoot,
       ``Perennial.PqGoose.bytesLe_iff,
       ``PqGoose.Script.rootRange_balanced,
+      ``Perennial.PqGoose.compactSize_one,
+      ``Perennial.PqGoose.compactSize_two,
+      ``Perennial.PqGoose.compactSize_four,
+      ``Perennial.PqGoose.compactSize_eight,
+      ``Perennial.PqGoose.wpAppendCompactSize,
+      ``Perennial.PqGoose.tapLeafTag,
+      ``Perennial.PqGoose.wpTapLeafHash,
+      ``Perennial.PqGoose.wpAppendPush,
+      ``Perennial.PqGoose.and128,
+      ``Perennial.PqGoose.wpScriptNum,
+      ``Perennial.PqGoose.wpAppendNum,
+      ``Perennial.PqGoose.wpAppendSizedHash,
+      ``Perennial.PqGoose.tok_step,
+      ``Perennial.PqGoose.wpLeafScript,
+      ``PqGoose.Script.leafTokensFrom_append,
+      ``PqGoose.Script.leafTokens_snoc,
+      ``PqGoose.Script.encodeToken_push,
+      ``PqGoose.Script.scriptNum_eq,
+      ``Perennial.PqGoose.wpLeafVersion,
+      ``Perennial.PqGoose.wpLeafHash,
+      ``Perennial.PqGoose.leafHashOf_length,
+      ``Perennial.PqGoose.wpRootLeaves,
       ``Perennial.PqGoose.wpCovers,
       ``Perennial.PqGoose.wpSum,
       ``Perennial.PqGoose.wpLiveCount,

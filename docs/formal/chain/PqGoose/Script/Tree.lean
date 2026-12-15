@@ -17,9 +17,9 @@ import PqGoose.Script.TreePure
   with `hi - lo = 0`, splits at `mid = lo`, and calls itself on the same
   range without end; btclean's `balanced` of no leaves is `none`.
 
-  Not covered: that `LeafHash` returns the TapLeaf hash of the leaf's
-  version and script. That needs `Leaf.Script`, which builds each kind of
-  leaf's script, and is a hypothesis here.
+  That `LeafHash` returns the TapLeaf hash of the leaf's version and script
+  is a hypothesis here; `PqGoose.Script.LeafHash` proves it (`wpLeafHash`)
+  and states `wpRoot` without it (`wpRootLeaves`).
 -/
 
 namespace Perennial
