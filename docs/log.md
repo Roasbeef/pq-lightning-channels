@@ -1937,3 +1937,25 @@ commitment's `Ordered`, `ObscuringFactor`, `Outputs`, `IndexOf` and `Tx`,
 fee-child builders. The nine new theorems are in the `pqtx` audit list.
 Updated `formal/README.md`, `formal/chain/README.md`, the lakefile comment
 and `wiki/implementation/pqtx.md`.
+
+## [2026-12-15] change | Goose proofs of commitment_signed
+
+Proved the last of the nine `pqwire` TLV sets and the whole
+`commitment_signed` against `PqChain.Wire`, in
+`PqGoose/Wire/Sigs.lean` and `PqGoose/Wire/CommitmentSigned.lean`. The
+value codecs first: `PreSig.encode` and `decodePreSig`, `encodePreSigs`
+and `decodePreSigs`, `encodeShrincsSigs` and `decodeShrincsSigs`, and
+`encodeSigs`, `decodeSigs` and `checkShape` by shape, with each loop
+proved as written under an invariant; no Go code changed. Then the set
+for a shape (`wpCsigRecords`, `wpCsigEncode`, `wpCsigFromRecords`, the
+strict and lenient decoders), with the two claim lists left out when
+empty and read as empty when absent, and the whole message
+(`wpCsMsgEncode`, `wpDecodeCommitmentSigned`) against `toWire`, `ofWire`
+and the header codec. The encoder takes that the whole encoding is
+shorter than 2^63 bytes. Renamed the HTLC kind byte to `htlcKindByte`,
+since `PqGoose.Script.TreeRep` has a `kindByte`. Added the theorems to
+the first allowlist of `PqGoose/Audit.lean`. Updated
+`docs/formal/README.md`, `docs/formal/chain/README.md`, `docs/next.md`
+and the wiki pages `pqwire`, `overview`, `verification-layers` and
+`chain-vectors`, which said `commitment_signed` was tied by the vectors
+only.

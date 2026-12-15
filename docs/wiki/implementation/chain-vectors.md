@@ -44,9 +44,7 @@ encoders, `TapLeafHash`, `Leaf.Script` (against a proof-local token list,
 not `PqChain.Script`'s leaves), `Tree.LeafHash`, `Tree.Proof`, and
 `pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form,
 and `pqtx.SigHash`, and the encoders and strict and lenient decoders of
-eight of the nine message TLV sets, all but `commitment_signed`.
-For the rest, the `commitment_signed` set and message and the value codecs
-only they use (pre-signatures, the P-521 HTLC signature list by shape, the
-SHRINCS signature list), the tie between `Leaf.Script` and
+all nine message TLV sets, and the whole `commitment_signed`.
+For the rest, the tie between `Leaf.Script` and
 `PqChain.Script`'s leaves, and the transaction builders,
 the vectors are still the only check.

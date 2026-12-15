@@ -59,9 +59,11 @@ provable, the field loops of `channel_ready`, `revoke_and_ack` and the two
 closing sets were unrolled into one block or helper call per field, and the
 closee readers copy a partial signature into an array instead of
 converting a slice to one, which Perennial's semantics has no rule for;
-behaviour is unchanged. The `commitment_signed` set, the whole
-`commitment_signed`, and the value codecs only they use are not proved and
-are tied to the Lean decoders by the vectors only
+behaviour is unchanged. Also since 2026-12-15 the `commitment_signed`
+set for a shape, the whole `commitment_signed` (encoder and decoder) and
+the value codecs only they use (pre-signatures and their list, the SHRINCS
+signature list, the HTLC signature list by shape and `checkShape`) are
+proved against `PqChain.Wire`, with their loops proved as written
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 
 The package does no I/O and starts no goroutines. It encodes the TLV
