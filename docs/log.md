@@ -1180,3 +1180,35 @@ differ only in case, which a case-insensitive file system holds as one. The
 SHRINCS file is now `docs/formal/chain/data/shrincs.csv`, its contents
 unchanged, and the Makefile, `ShrincsMain.lean`, the module comments and the
 READMEs name the new path.
+
+## [2026-12-14] change | What each party knows, and that a step exists
+
+New layer `PqChain.Know` in the Lean package on btclean, eight modules
+under `docs/formal/chain/PqChain/Know`. A party's view (`View`) is what it
+holds (P-521 secrets, SHRINCS secrets as a seed and layout, revocation
+basepoint secrets, preimages, adaptor scalars) and what it has received
+(signatures, pre-signatures, per-commitment secrets, preimages), and
+`View.material` computes the state machine's signing material from it with
+libp521's P-521 signer and btclean's reference SHRINCS signer. `Who.lean`
+proves, for every output of a published commitment, which party has a step
+that `fire` takes and whose witness the rule with the real verifiers
+accepts: `toLocal_owner`, `toLocal_revoked`, `toRemote_remote`,
+`entry_revoked`, `offeredHtlc_remote`, `receivedEntry_remote`,
+`secondLevel_owner`, `offeredPtlc_remote`, and `bump_exists` for the
+anchor. `Exclusive.lean` states who else can have signed an accepted spend
+(`toLocal_taken`, `toRemote_taken`, `entry_taken` and `_pq` forms) under the
+named hypotheses `NoForgeryP521` and `NoForgeryShrincs`, tied by hand to
+`channel_ecc`, `channel_pq` and `channel_reduction` of `docs/formal/vcvio`.
+Other named hypotheses: `SignsP521`, `SignsShrincs`, `Countersigned`, the
+outpoint not spent before, lock conditions on the spending transaction, and
+the hash to a scalar as a parameter. `Run.lean` runs the state machine with
+real P-521 signatures from each party's view: 13 transactions for the honest
+resolution of a commitment with six entries, 9 after a revocation, and four
+steps refused for want of material, all by `#guard`; no SHRINCS leaf is
+spent there. An axiom audit checks 29 theorems. `docs/formal/README.md`
+rewrites the rows "That a step exists" and "Knowledge and unforgeability",
+and gains a layer, three headline rows and diagram edges;
+`docs/formal/chain/README.md` gains a section; `docs/next.md`,
+`docs/wiki/overview.md` and `docs/wiki/concepts/verification-layers.md`
+are updated. `make chain` exited 0 in 3 minutes 16 seconds on arm64 macOS
+with a warm build directory (3357 jobs).

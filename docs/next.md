@@ -38,7 +38,10 @@ about the channel type's security is proven. The Lean models prove properties
 of one node's models, and the Lean package proves what a decoder accepts,
 which witnesses a model of the base-layer proposal accepts and what they
 contain, and properties of a state machine with no model of knowledge,
-forgery, the chain or the network. Stage two has had one independent review,
+forgery, the chain or the network. Since 2026-12-14 `PqChain.Know` adds a
+model of what each party knows and proves that the right party has a step
+for every output of a published commitment; that no other party has one is
+stated under named no-forgery hypotheses tied by hand to `docs/formal/vcvio`. Stage two has had one independent review,
 `PqChain.Flow` has had one, whose four findings are fixed (see the log), and
 stage one has had none.
 
@@ -67,8 +70,9 @@ stage one has had none.
 Not in the tree: any transaction, script, link or wallet code in Go;
 forwarding (P9); data loss recovery; a rule for the end of the tree. In Lean:
 the message flows over the wire codecs, the SHRINCS key derivations (KY4 to
-KY11), two nodes exchanging MuSig2 nonces, and a model of the chain or of what
-a party knows. The full list is in
+KY11), two nodes exchanging MuSig2 nonces, views of what a party knows derived
+from a run of two nodes (`PqChain.Know` takes them as given), and
+unforgeability other than as a named hypothesis. The full list is in
 [formal/README.md](formal/README.md#what-is-not-covered).
 
 ## What was verified, and how
