@@ -402,7 +402,7 @@ noncomputable def nodeName [GooseExts] [GoGlobalContext] : GoString :=
 
 /-- Init returns a party's opening balance.
 
-    go: amounts.go:35:18 -/
+    go: amounts.go:34:18 -/
 noncomputable def Funding.Init.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam "p"
@@ -431,7 +431,7 @@ noncomputable def Funding.Init.impl [GooseExts] [GoGlobalContext] : val :=
 /-- ForPeer returns the same funding as the peer's ledger holds it, with the
     parties exchanged.
 
-    go: amounts.go:45:18 -/
+    go: amounts.go:44:18 -/
 noncomputable def Funding.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam BAnon
@@ -451,11 +451,15 @@ noncomputable def Funding.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
 /-- Balance returns a party's balance in a commitment with the given table:
     its opening balance, plus what the other party's fulfilled HTLCs paid it,
     less what it offered and has not had failed back. It is Funding.balance
-    in the Lean model. The bound on offers keeps it not negative in every
-    table of a reachable state, which is the theorem nonneg_reachableA; for a
-    table no reachable state holds, the result is not meaningful.
+    in the Lean model. The sum is formed in uint64, so it is the Lean
+    balance modulo 2^64: exact when the true balance is in [0, 2^64), even
+    when paid and out have wrapped. The bound on offers keeps it not negative
+    in every table of a reachable state, which is the theorem
+    nonneg_reachableA, and it is at most the capacity, which fits. For a
+    table whose true balance is negative, which no reachable state holds, the
+    result wraps to a large value and is not meaningful.
 
-    go: amounts.go:55:18 -/
+    go: amounts.go:58:18 -/
 noncomputable def Funding.Balance.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam "t"
@@ -478,7 +482,7 @@ noncomputable def Funding.Balance.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Of returns a party's value.
 
-    go: amounts.go:70:19 -/
+    go: amounts.go:73:19 -/
 noncomputable def PerParty.Of.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam "p"
@@ -506,7 +510,7 @@ noncomputable def PerParty.Of.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- swap returns the values with the parties exchanged.
 
-    go: amounts.go:79:19 -/
+    go: amounts.go:82:19 -/
 noncomputable def PerParty.swap.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam BAnon
@@ -526,7 +530,7 @@ noncomputable def PerParty.swap.impl [GooseExts] [GoGlobalContext] : val :=
 /-- ForPeer returns the same limits as the peer's ledger holds them, with the
     parties exchanged.
 
-    go: amounts.go:108:17 -/
+    go: amounts.go:111:17 -/
 noncomputable def Limits.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "l"
   (Lam BAnon
@@ -548,7 +552,7 @@ noncomputable def Limits.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
 /-- sum returns the sum of the amounts of the party's entries that are live,
     if live is set, or fulfilled, if fulfilled is set.
 
-    go: amounts.go:119:16 -/
+    go: amounts.go:122:16 -/
 noncomputable def Table.sum.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -595,7 +599,7 @@ noncomputable def Table.sum.impl [GooseExts] [GoGlobalContext] : val :=
 /-- out returns what has left a party's balance: its live and fulfilled
     entries. It is Funding.out in the Lean model.
 
-    go: amounts.go:135:16 -/
+    go: amounts.go:138:16 -/
 noncomputable def Table.out.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -617,7 +621,7 @@ noncomputable def Table.out.impl [GooseExts] [GoGlobalContext] : val :=
 /-- locked returns what is locked in a party's live entries. It is
     Funding.locked in the Lean model.
 
-    go: amounts.go:141:16 -/
+    go: amounts.go:144:16 -/
 noncomputable def Table.locked.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -639,7 +643,7 @@ noncomputable def Table.locked.impl [GooseExts] [GoGlobalContext] : val :=
 /-- paid returns what a party's fulfilled entries paid the other party. It is
     Funding.paid in the Lean model.
 
-    go: amounts.go:147:16 -/
+    go: amounts.go:150:16 -/
 noncomputable def Table.paid.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -661,7 +665,7 @@ noncomputable def Table.paid.impl [GooseExts] [GoGlobalContext] : val :=
 /-- liveCount returns the number of a party's live entries. It is
     Table.liveCount in the Lean model.
 
-    go: amounts.go:153:16 -/
+    go: amounts.go:156:16 -/
 noncomputable def Table.liveCount.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -699,7 +703,7 @@ noncomputable def Table.liveCount.impl [GooseExts] [GoGlobalContext] : val :=
 /-- covers reports whether have is at least used + amt + keep, without
     forming the sum, which could overflow when amt comes from the peer.
 
-    go: amounts.go:166:6 -/
+    go: amounts.go:169:6 -/
 noncomputable def covers.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "have"
   (Lam "used"
@@ -734,7 +738,15 @@ noncomputable def covers.impl [GooseExts] [GoGlobalContext] : val :=
     payments to it are unchanged. The tests below are the Lean model's,
     stated on the table before u in those terms.
 
-    go: amounts.go:184:17 -/
+    The reserve test reads the sender's balance, not the sums it is made of,
+    since those wrap after 2^64 millisatoshis of settlement while the balance
+    does not. It agrees with the Lean model whenever the sender's balance
+    before u is not negative, which nonneg_reachableA proves of every
+    reachable state. From a table with a negative balance, which no
+    reachable state holds, Balance wraps to a large value and the test would
+    pass an add the Lean model refuses.
+
+    go: amounts.go:195:17 -/
 noncomputable def Ledger.offerOK.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "l"
   (Lam "sender"
@@ -775,11 +787,10 @@ noncomputable def Ledger.offerOK.impl [GooseExts] [GoGlobalContext] : val :=
   (Val #()))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.bool))) (Pair (Var "$res0") (Var "$r0"))))))
-  (If (App (Val (GoInstruction (GoOp GoEquals go.bool))) (Pair (Var "$sw") (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (Let "$a0" (App (Val (GoInstruction (GoOp GoPlus go.uint64))) (Pair (Let "$a0" (App (Val (GoInstruction (GoLoad Party.ty))) (Var "sender"))
-  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Funding.ty) go!"Init"))) (App (Val (GoInstruction (StructFieldRef Ledger.ty go!"funding"))) (Var "l"))) (Var "$a0"))) (Let "$a0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Party.ty) go!"Other"))) (Var "sender")) (Val #()))
-  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Table.ty) go!"paid"))) (Var "t")) (Var "$a0")))))
-  (Let "$a1" (Let "$a0" (App (Val (GoInstruction (GoLoad Party.ty))) (Var "sender"))
-  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Table.ty) go!"out"))) (Var "t")) (Var "$a0")))
+  (If (App (Val (GoInstruction (GoOp GoEquals go.bool))) (Pair (Var "$sw") (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (Let "$a0" (Let "$a0" (App (Val (GoInstruction (GoLoad Table.ty))) (Var "t"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad Party.ty))) (Var "sender"))
+  (App (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Funding.ty) go!"Balance"))) (App (Val (GoInstruction (StructFieldRef Ledger.ty go!"funding"))) (Var "l"))) (Var "$a0")) (Var "$a1"))))
+  (Let "$a1" (Val #(W64 0))
   (Let "$a2" (App (Val (GoInstruction (GoLoad go.uint64))) (App (Val (GoInstruction (StructFieldRef Update.ty go!"Amount"))) (Var "u")))
   (Let "$a3" (Let "$a0" (App (Val (GoInstruction (GoLoad Party.ty))) (Var "sender"))
   (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType PerParty.ty) go!"Of"))) (App (Val (GoInstruction (StructFieldRef Limits.ty go!"Reserve"))) (App (Val (GoInstruction (StructFieldRef Ledger.ty go!"limits"))) (Var "l")))) (Var "$a0")))
