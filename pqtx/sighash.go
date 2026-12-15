@@ -48,8 +48,9 @@ func validHashType(ht uint8) bool {
 // SigHash returns the BIP 341 signature hash of input index of tx, which
 // spends the outputs spent (one per input, in input order), under hashType,
 // with no annex and with BIP 342's extension for a leaf: its TapLeaf hash,
-// key version 0 and no code separator. It is btclean's sigMessage, which
-// the base layer's signature check signs (BL5).
+// key version 0 and no code separator. It is the TapSighash tagged hash of
+// btclean's Sighash.Taproot.preimage with that extension, which is what
+// btclean's sigMessage computes for the base layer's signature check (BL5).
 func SigHash(tx *Tx, spent []TxOut, index int, hashType uint8,
 	leafHash [32]byte) ([32]byte, error) {
 

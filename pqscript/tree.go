@@ -12,8 +12,9 @@ import (
 
 // Rule holds the parameters of the base layer that the proposal does not
 // fix: the witness version of the output script (2 to 16) and the leaf
-// version of each kind (rules BL1 and BL2). They are the non-signature fields
-// of btclean's Rule.
+// version of each kind (rules BL1 and BL2). They are the witness and leaf
+// version fields of btclean's Rule. Rule has no field for btclean's
+// eccDisabled, so code given a Rule cannot tell that it disables ECC leaves.
 type Rule struct {
 	// WitnessVersion is the output script's witness version.
 	WitnessVersion uint8

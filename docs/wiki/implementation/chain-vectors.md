@@ -40,11 +40,12 @@ triples under named hypotheses
 ([The Go code](../../formal/chain/README.md#the-go-code)): since
 2026-12-14 the `pqwire` decoders and `pqscript`'s `taggedHash`,
 `TapBranchHash` and `Tree.Root`, and since 2026-12-15 the `pqwire`
-encoders, `TapLeafHash`, `Leaf.Script` (against a proof-local token list,
-not `PqChain.Script`'s leaves), `Tree.LeafHash`, `Tree.Proof`, and
+encoders, `TapLeafHash`, `Leaf.Script` and every tree builder against
+`PqChain.Script`'s leaves and outputs, `Tree.LeafHash`, `Tree.Proof`,
+`pqtx`'s `TxOutFor`, `SpendPlan`, `Assemble`, `SpendTx`, `FundingTx` and
+four `Commitment` methods (the spend builders under `WitnesserSpec`), and
 `pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form,
 and `pqtx.SigHash`, and the encoders and strict and lenient decoders of
 all nine message TLV sets, and the whole `commitment_signed`.
-For the rest, the tie between `Leaf.Script` and
-`PqChain.Script`'s leaves, and the transaction builders,
+For the rest, `LeafWitness` and the transaction builders not listed,
 the vectors are still the only check.

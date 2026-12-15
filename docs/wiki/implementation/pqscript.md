@@ -44,10 +44,11 @@ a named hypothesis that `sha256.Sum256` computes btclean's SHA-256.
 Since 2026-12-15 `leafScript` of each of the 18 leaf shapes the builders
 make is proved equal to the script of the matching `LeanScript.Pq.Leaf` of
 `PqChain.Script`, and every builder of `trees.go` is proved: `Tree` of the
-funding and payment keys, `ToLocal`, `SecondLevel`, `ToRemote`, the two
-revocation leaves and the four HTLC and PTLC builders return a `Tree` that
-is the PqChain output (`TreeRep`), leaf for leaf in PqChain's order, given
-that the Go keys, payment hash and expiry hold PqChain's. Through
+funding and payment keys, `ToLocal`, `SecondLevel` and the four HTLC and
+PTLC builders return a `Tree` that is the PqChain output (`TreeRep`),
+leaf for leaf in PqChain's order, given that the Go keys, payment hash and
+expiry hold PqChain's; `ToRemote` returns PqChain's payment keys, and the
+two revocation helpers return its revocation leaves. Through
 `TreeRep`, `Tree.Root` and `Tree.ScriptPubKey` of such a tree return
 PqChain's root and output script. `Tree.Proof` is not restated through
 `TreeRep`, so the vectors remain the tie from Go's proofs to PqChain's. `Tree.Root` of a tree with no leaves recurses

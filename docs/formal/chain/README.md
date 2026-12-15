@@ -205,7 +205,7 @@ codecs (`PqGoose/Tx/CodecPure.lean` unfolds them field by field).
 | `wpSerialize`, `wpSerializeSegwit` | `Tx.Serialize` | Returns the BIP 144 bytes of the body and the witness stacks; for a `Tx.segwit`, `Codec.encode` of it. |
 | `wpWeightSegwit`, `wpVSizeSegwit` | `Tx.Weight`, `Tx.VSize` | Return `PqChain.Tx.weight` modulo 2^64 and `PqChain.Tx.vsize` of a `Tx.segwit`. |
 | `wpTxTaggedHash`, `wpValidHashType` | `pqtx.taggedHash`, `validHashType` | Return btclean's `taggedHash` of the tag and the message, and btclean's `isValidHashType`. |
-| `wpSigHash` | `pqtx.SigHash` | For a `Tx` held by `TxBodyRep`, spent outputs held by `SpentRep`, an index, a hash type and a leaf hash, **returns the value held in `ErrSigHash` exactly when `sigHashPreimage` is `none`, and otherwise the nil error and btclean's `taggedHash "TapSighash"` of its bytes**. `sigHashPreimage` is btclean's `Sighash.Taproot.preimage` with no annex and the BIP 342 extension of the leaf (key version 0, code separator position 0xffffffff), and `none` for a negative index. `PqGoose/Tx/SigHashPure.lean` gives each case in which it is `none` and `preimage_layout`, its bytes in the order Go appends them. |
+| `wpSigHash` | `pqtx.SigHash` | For a `Tx` held by `TxBodyRep`, spent outputs held by `SpentRep`, an index, a hash type and a leaf hash, **returns the value held in `ErrSigHash` when `sigHashPreimage` is `none`, and otherwise the nil error and btclean's `taggedHash "TapSighash"` of its bytes**. `sigHashPreimage` is btclean's `Sighash.Taproot.preimage` with no annex and the BIP 342 extension of the leaf (key version 0, code separator position 0xffffffff), and `none` for a negative index. `PqGoose/Tx/SigHashPure.lean` gives each case in which it is `none` and `preimage_layout`, its bytes in the order Go appends them. |
 
 Since 2026-12-15 the builders that assemble a transaction are proved too, in
 `PqGoose/Tx/Build.lean`, `Assemble.lean` and `Spend.lean`. Their results are
@@ -224,7 +224,7 @@ the commitment's methods that read only its numbers.
 | `wpSpendPlan` | `pqtx.SpendPlan` | Returns a plan with the given outpoint and sequence, the spent output of `wpTxOutFor`, and the `LeafSpend` of the rule, tree, leaf index and material as its witnesser. |
 | `wpAssemble` | `pqtx.Assemble` | **Returns what btclean's `assemble version lockTime plans outputs` returns**: when it returns a transaction, the nil error and a read-only Go `Tx` holding its body and its witness stacks; when it returns nothing, a non-nil error. Given each Go plan's fields under `PlanRep`, the outputs under `TxOutRep`, and each plan's witnesser under `WitnesserSpec` for the Lean plan's witness producer. `assemble_nil`, `assemble_none_witness`, `assemble_none_empty` and `assemble_some` in `AssemblePure.lean` are the four outcomes of `assemble`, unfolded. |
 | `wpCoinPlan` | `Coin.Plan` | Returns a plan holding `PqChain.Tx.Coin.plan rule c`, apart from the witness producer, whose witnesser is the coin's `LeafSpend`. |
-| `wpSpendTx` | `pqtx.SpendTx` | **Returns what `assemble` returns over the coins' plans**, which is `PqChain.Tx.spendTx` by its definition, given `CoinRep`, `TreeAssume` and `WitnesserSpec` for each coin. |
+| `wpSpendTx` | `pqtx.SpendTx` | **Returns what `assemble` returns over the coins' plans**, which is `PqChain.Tx.spendTx` by its definition, given `CoinRep`, `TreeAssume` and `WitnesserSpec` for each coin. `WitnesserSpec` is not proved of `LeafSpend`, and is false of it under a rule with `eccDisabled` or a signer that returns bad signatures, where Go builds a witness the Lean satisfier refuses. |
 | `wpFundingOut`, `wpFundingTx` | `pqtx.FundingOut`, `FundingTx` | Return `PqChain.Tx.fundingOut`, and what `spendTx` returns with the funding output first and then the change, which is `PqChain.Tx.fundingTx`, given `FundingTreeSpec` of the funding keys and the hypotheses of `wpSpendTx`. |
 | `treeAssume_of_treeRep` | `pqscript.Tree.ScriptPubKey` | **Joins PR 67's tree proofs to the builders**: a Go tree under `TreeRep` for a Lean output `d`, with a rule under `RuleRep`, meets `TreeAssume` for `d`, given that `bytes` and `encoding/binary` are initialised, the `Sum256` contract, and that `d` has fewer than 2^62 leaves, each with a script shorter than 2^62 bytes. The owned slice `wpScriptPubKeyTreeRep` returns is made read-only. |
 | `fundingTreeSpec_of` | `pqscript.FundingKeys.Tree` | Funding keys under `FundingKeysRep` meet `FundingTreeSpec`, from `wpFundingKeysTreeRep` and `treeAssume_of_treeRep`; the funding output's size bounds are proved (`funding_sizes`). |
@@ -307,8 +307,8 @@ so it appears in their types.
 
 | Name | What it says | Used by |
 |---|---|---|
-| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx`, and the TLV set triples (`wpReadSet`, `wpRequired`, `wpRequiredFixed`, `wpDecodeWith`, the `shutdown` decoders) |
-| `SprintfContract` | `fmt.Sprintf` returns a string, given that `fmt` is initialised and the caller owns the arguments' slice. Nothing is asked of the string, which `requiredFixed` only puts in an error message. Perennial's specification of `Sprintf`, which asks that the arguments suit the format verbs, is not used. | `wpRequiredFixed`, `wpShutdownFromRecords` and the `shutdown` decoders |
+| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx`, and the TLV set triples (`wpReadSet`, `wpRequired`, `wpRequiredFixed`, `wpDecodeWith`, and the `fromRecords`, encoders and decoders of every set and of `commitment_signed`) |
+| `SprintfContract` | `fmt.Sprintf` returns a string, given that `fmt` is initialised and the caller owns the arguments' slice. Nothing is asked of the string, which `requiredFixed` only puts in an error message. Perennial's specification of `Sprintf`, which asks that the arguments suit the format verbs, is not used. | `wpRequiredFixed`, and the `fromRecords` and decoders of every TLV set and `wpDecodeCommitmentSigned` |
 | `WireEnv` | All eight `pqwire` error variables hold fixed values, `ErrShort`, `ErrNotCanonical` and `ErrTooMany` non-nil, and `fmt`, `bytes` and `encoding/binary` are initialised, as persistent facts, in place of proving the package's initialisation. | the TLV set triples |
 | `ShutdownKnownVar` | The package variable `shutdownKnown` holds a read-only slice of `ShutdownTlvs.schema.known`, in place of proving the package's initialisation. | `wpDecodeShutdownTlvsBy`, `wpDecodeShutdownTlvs`, `wpDecodeShutdownTlvsLenient` |
 | `bytes.Assumptions` | The class of Perennial's translated `bytes` package. The `bytes.Equal` spec `wpSameRecords` uses is Perennial's proof. | `wpSameRecords` and the triples above it |
@@ -424,8 +424,8 @@ empty tree, which the vectors cannot show either way.
 
 ### Go rewritten for the translation
 
-Two functions were rewritten so that Goose translates them or so that the
-proof works on whole slices, with their behaviour unchanged and the Go
+Two functions of `pqscript` were rewritten so that Goose translates them
+or so that the proof works on whole slices, with their behaviour unchanged and the Go
 tests passing on the vectors. `taggedHash` builds the tagged-hash input in
 one slice and hashes it with one `sha256.Sum256` call, where it streamed
 the three parts through `sha256.New`: the translation of the streaming
@@ -434,6 +434,17 @@ form names the `hash.Hash` interface, whose module the translation of
 build. `pqtx`'s copy of it was rewritten the same way. `TapBranchHash` builds its message by
 appending the two children to an empty slice rather than by copying them
 into the halves of an array.
+
+Three `pqwire` changes of 2026-12-15 make the message codecs' loops
+provable as written, with the bytes encoded, the inputs accepted and the
+errors returned unchanged. The `fromRecords` of `channel_ready` and
+`revoke_and_ack` read their fixed fields in line rather than in a loop
+over a table of destinations. The closing sets' encoders and decoders are
+unrolled into helpers (`appendPartialSigWithNonce`, `appendPartialSig`,
+`appendHybridCloserSig`, `appendHybridCloseeSig`) and `encode` methods on
+`HybridCloserSig` and `HybridCloseeSig`. And the closee signature is
+copied into its array, after the length check, rather than converted
+from a slice. `docs/wiki/implementation/pqwire.md` lists them.
 
 ### The gate
 

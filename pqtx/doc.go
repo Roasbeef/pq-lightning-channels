@@ -15,8 +15,10 @@
 // goroutines, and its builders are plain functions over values, so that
 // they stay translatable to a model.
 //
-// Two things the Lean satisfier checks are not checked here, and the
-// package documents each where it applies. A signature the Signer returns
+// Three things the Lean satisfier checks are not checked here, and the
+// package documents each where it applies. An ECC leaf is not refused under
+// a rule that disables ECC, since pqscript.Rule has no such flag. A
+// signature the Signer returns
 // is not verified: the Lean satisfier asks the rule's verification
 // whether the item is accepted, and for a signer that signs correctly the
 // answer is always yes. And the stack bound of 1,000 items is not checked:

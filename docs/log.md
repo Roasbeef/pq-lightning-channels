@@ -1979,3 +1979,25 @@ hashes, and `RemoteSuccess` and `RevealsPreimage32` are where a preimage is
 checked, on chain. The third quotes the on-chain machine's `Channel`,
 `Revoked`, `Phase`, the action table, `Reveals` and `Revocation`, and lists
 the breach theorems with their files.
+
+## [2026-12-15] lint | Wave 5 review: stale claims and Go comments
+
+A review of wave 5 (64a20df to 2163196) found no claim of proof without a
+theorem and no vacuous headline triple. Fixed what it found: the
+verification-layers, overview, chain-vectors and next pages still said the
+leaf-script tie and the `pqtx` builders were not proved; the `wpSpendTx`
+row now says `WitnesserSpec` is unproved of `LeafSpend` and false of it
+under `eccDisabled`; the chain README records the three `pqwire` edits of
+2026-12-15; the `ErrorfContract` and `SprintfContract` rows name every set
+that uses them; `SigHash` returns `ErrSigHash` "when", not "exactly when",
+the preimage is undefined, since the theorem does not assume that value is
+non-nil; `ToRemote` and the revocation helpers are no longer said to return
+a `TreeRep` tree; and `definitions.md` cites `script_lengths` in
+`Outputs.lean`, quotes two doc comments as written and gives the `ch.Wf`
+hypothesis. Three Go comments that named a Lean function as equal to the Go
+one were corrected: `pqscript.Rule` (no `eccDisabled`), the `pqtx` package
+comment (three unchecked differences, not two) and `SigHash` (stated
+against `Sighash.Taproot.preimage`, as `wpSigHash` is). The snapshot was
+regenerated. Left as follow-ups: the Lean simplifications the review
+listed (one `slice_arrayIndexRef_zero` lemma, one `KnownVar`, `DecodeOut`
+by `DecodeResult`, `funding_sizes` from `funding_small`).

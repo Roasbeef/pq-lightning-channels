@@ -622,7 +622,7 @@ noncomputable def Leaf.Script.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- LeafVersion returns the leaf version of a kind.
 
-    go: tree.go:29:15 -/
+    go: tree.go:30:15 -/
 noncomputable def Rule.LeafVersion.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "r"
   (Lam "k"
@@ -653,7 +653,7 @@ noncomputable def Rule.LeafVersion.impl [GooseExts] [GoGlobalContext] : val :=
     streaming through sha256.New, so that its translation into Lean names no
     hash.Hash interface, which the Goose snapshot cannot resolve.
 
-    go: tree.go:41:6 -/
+    go: tree.go:42:6 -/
 noncomputable def taggedHash.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "tag"
   (Lam "msg"
@@ -704,7 +704,7 @@ noncomputable def taggedHash.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- appendCompactSize appends Bitcoin's CompactSize encoding of n.
 
-    go: tree.go:52:6 -/
+    go: tree.go:53:6 -/
 noncomputable def appendCompactSize.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "n"
@@ -775,7 +775,7 @@ noncomputable def appendCompactSize.impl [GooseExts] [GoGlobalContext] : val :=
 /-- TapLeafHash is BIP 341's leaf hash: the tagged hash "TapLeaf" of the leaf
     version, the script's CompactSize length and the script.
 
-    go: tree.go:73:6 -/
+    go: tree.go:74:6 -/
 noncomputable def TapLeafHash.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "version"
   (Lam "script"
@@ -824,7 +824,7 @@ noncomputable def TapLeafHash.impl [GooseExts] [GoGlobalContext] : val :=
     than by copying into halves of an array, so that its Goose proof works on
     whole slices.
 
-    go: tree.go:86:6 -/
+    go: tree.go:87:6 -/
 noncomputable def TapBranchHash.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "a"
   (Lam "b"
@@ -879,7 +879,7 @@ noncomputable def TapBranchHash.impl [GooseExts] [GoGlobalContext] : val :=
 /-- LeafHash returns the TapLeaf hash of leaf i under the rule's leaf version
     for its kind.
 
-    go: tree.go:109:15 -/
+    go: tree.go:110:15 -/
 noncomputable def Tree.LeafHash.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "r"
@@ -908,7 +908,7 @@ noncomputable def Tree.LeafHash.impl [GooseExts] [GoGlobalContext] : val :=
 /-- subtree returns the root of leaves lo to hi-1, and appends to path the
     sibling hashes from leaf target up to that root when target is in range.
 
-    go: tree.go:117:15 -/
+    go: tree.go:118:15 -/
 noncomputable def Tree.subtree.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "r"
@@ -1028,7 +1028,7 @@ noncomputable def Tree.subtree.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Root returns the tree's Merkle root: the 32-byte witness program.
 
-    go: tree.go:141:15 -/
+    go: tree.go:142:15 -/
 noncomputable def Tree.Root.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "r"
@@ -1065,7 +1065,7 @@ noncomputable def Tree.Root.impl [GooseExts] [GoGlobalContext] : val :=
 /-- Proof returns the proof of leaf i: its leaf version, then the sibling
     hashes from the leaf up to the root (rule BL8).
 
-    go: tree.go:149:15 -/
+    go: tree.go:150:15 -/
 noncomputable def Tree.Proof.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "r"
@@ -1133,7 +1133,7 @@ noncomputable def Tree.Proof.impl [GooseExts] [GoGlobalContext] : val :=
 /-- ScriptPubKey returns the output script `<version> <root>`: the witness
     version's opcode, OP_1 to OP_16, and a push of the 32-byte root (rule BL1).
 
-    go: tree.go:163:15 -/
+    go: tree.go:164:15 -/
 noncomputable def Tree.ScriptPubKey.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "r"

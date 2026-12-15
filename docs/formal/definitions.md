@@ -39,7 +39,7 @@ block.
 | Every output over a commitment's keys, one table | [`PqChain/Script/Core.lean`](chain/PqChain/Script/Core.lean) | `FundingKeys.output`, `CommitKeys.toLocalOutput`, `CommitKeys.offeredHtlc`, ... |
 | The HTLC and PTLC leaves, with lengths | [`PqChain/Script/HtlcLeaves.lean`](chain/PqChain/Script/HtlcLeaves.lean) | `timeoutEcc`, `claimHybrid`, ... |
 | Who can spend each output | [`PqChain/Script/Outputs.lean`](chain/PqChain/Script/Outputs.lean) | `offeredHtlc_spend_iff` and the others |
-| Script and witness sizes | [`PqChain/Script/Sizes.lean`](chain/PqChain/Script/Sizes.lean) | `FundingKeys.script_lengths` and the others |
+| Script and witness sizes | [`PqChain/Script/Sizes.lean`](chain/PqChain/Script/Sizes.lean), with each output's script lengths in [`Outputs.lean`](chain/PqChain/Script/Outputs.lean) | `witnessSize`, `FundingKeys.script_lengths` and the others |
 | Commitment, second-level, claim, closing and sweep transactions | [`PqChain/Tx/Channel.lean`](chain/PqChain/Tx/Channel.lean), [`PqChain/Tx/Build.lean`](chain/PqChain/Tx/Build.lean) | `Commitment`, `Entry`, `secondLevelTx`, `ptlcClaimTx`, `closingTx` |
 | TLV fields and value codecs | [`PqChain/Wire/Fields.lean`](chain/PqChain/Wire/Fields.lean) | `Field`, the type numbers |
 | The TLV sets of the messages | [`PqChain/Wire/Messages.lean`](chain/PqChain/Wire/Messages.lean), [`PqChain/Wire/CommitmentSigned.lean`](chain/PqChain/Wire/CommitmentSigned.lean) | `OpenChannelTlvs` to `CommitmentSignedTlvs` |
@@ -629,16 +629,17 @@ The actions, from the table at the top of `Machine.lean`:
 | `punish` | `published` | `spendTx` through a revocation leaf | `Revocation` |
 | `bump` | `published` | `feeChild` on the anchor | |
 
-A revocation is checked against the commitment it revokes, and a breach is
-answered through a revocation leaf:
+A revocation is checked against the commitment it revokes (`Channel.Reveals`
+in `Machine.lean`), and a breach is answered through a revocation leaf
+(`Revocation` in [`PqChain/Props/Paths.lean`](chain/PqChain/Props/Paths.lean)):
 
 ```lean4
-/-- A revocation the other node can check (rule MV3): the secret hashes
+/-- **A revocation the other node can check** (rule MV3): the secret hashes
 to the `per_commitment_hash` of the commitment it revokes (KY6). -/
 def Reveals (c : Commitment) (secret : List UInt8) : Prop :=
   Sha256.sha256 secret = c.keys.perCommitmentHash.1
 
-/-- A revocation spend of output `d`: through the ECC revocation leaf
+/-- **A revocation spend** of output `d`: through the ECC revocation leaf
 with the revocation key's signature, or through the hybrid revocation leaf
 with that signature, the remote node's SHRINCS signature and a preimage of
 `per_commitment_hash`. -/
@@ -656,8 +657,8 @@ noted:
 | Theorem | What it says |
 |---|---|
 | `update_hands_over` | After `update`, the channel holds, for each commitment the step revoked, a secret that hashes to its `per_commitment_hash` |
-| `publishRevoked_secret` | When a revoked commitment is published, every output of it with revocation leaves has the `per_commitment_hash` whose secret the channel holds |
-| `forceClose_unrevoked` | When a current commitment is published, no secret the channel holds hashes to its outputs' `per_commitment_hash` |
+| `publishRevoked_secret` | For a channel that satisfies the invariant `ch.Wf`, when a revoked commitment is published, every output of it with revocation leaves has the `per_commitment_hash` whose secret the channel holds |
+| `forceClose_unrevoked` | For a channel that satisfies `ch.Wf`, when a current commitment is published, no secret the channel holds hashes to its outputs' `per_commitment_hash` |
 | `punish_needs` | A `punish` step's witness verifies under `revocation_pubkey`, and through the hybrid leaf has a preimage of `per_commitment_hash` |
 | `Kind.paths` | Any accepted spend of a channel output, whoever built it, is on one of that output's paths |
 | `revocation_first` ([`PqChain/Chain/Timing.lean`](chain/PqChain/Chain/Timing.lean)) | On a valid chain, a revocation spend included before `to_self_delay` runs out takes `to_local` first, and every spend of it carries the revocation key's signature |
