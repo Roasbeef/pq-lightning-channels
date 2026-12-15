@@ -1593,3 +1593,22 @@ only. The rows for the ledger model and the Go code now name the Goose
 theorems and `make goose`, and the diagram has three solid arrows into the
 Go code: the decoders from the wire codecs, the hashes and tree root from
 the base layer, and `offerOK` from the ledger model.
+
+## [2026-12-15] lint | Review of the formal gap rows
+
+One independent review read the rows of `docs/formal/README.md` against the
+Lean statements they name, at 3f1079c. It found no theorem stated wrongly
+and no axiom or `sorry` behind a cited theorem. It found hypotheses the top
+page left out, each stated in a lower page or the Lean source but not here:
+`NoForgeryP521` and `NoForgeryShrincs` are false of any real scheme as
+statements about every signature (`PqChain/Know/Exclusive.lean`), and what
+VCVio bounds is the chance of a counterexample; each HTLC's amount is one
+value for the run (`Funding.amt`), so an id the Go ledger re-offers at
+another amount after a dropped turn is outside the amount theorems; no game
+covers a forgery under the MuSig2 key `P_agg`; `wpOfferOK_valid` takes a
+`Valid` turn over a `Clean` table, proved of the model and not of Go, and
+every Goose triple is relative to Perennial's semantics and the packages'
+`Assumptions` classes; no behaviour meeting `Fair` is constructed. Each is
+now in the headline table or the gap rows, and `make goose` is in the
+"Check it yourself" block. Three suggested trims of the longest rows were
+not applied, since they move detail rather than correct it.
