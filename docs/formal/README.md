@@ -128,7 +128,7 @@ its name in the spec and its requirements in script order. Read it beside
 [document 3, section 4.5](../spec/03-transactions-and-scripts.md#45-received-htlc-outputs).
 This is the received HTLC output:
 
-```lean
+```lean4
 merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
     (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
     (paymentHash revHash : Hash256) (cltvExpiry : LockValue) where
@@ -146,7 +146,7 @@ The funding block is one of three that btclean defines and this package
 imports. In btclean's `LeanScript/Examples/PqFunding.lean`, at the pinned
 commit, it is:
 
-```lean
+```lean4
 merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
   | ecc    funding_ecc    => sig pAgg
   | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
@@ -155,7 +155,7 @@ merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
 After each block `Trees.lean` prints the scripts of its leaves, and the
 build fails if the output changes. For the funding output:
 
-```lean
+```lean4
 /--
 info: leaf funding_ecc (ECC): <pAgg> OP_CHECKSIG
 leaf funding_hybrid (PQC): <pAgg> OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
@@ -171,7 +171,7 @@ rule of each. The definition below is that table as a function: the move of
 an action from a phase, or `none` when the action is not a step from that
 phase.
 
-```lean
+```lean4
 def step (rule : Rule) : Phase → Action → Option Move
   | .unfunded, .fund version lockTime coins keys value factor change opener acceptor =>
     openChannel rule version lockTime coins keys value factor change opener acceptor
@@ -211,7 +211,7 @@ nor the revocation key's has the 32-byte preimage in its witness. Its
 hypotheses are the tree's binding hypothesis and `Active`, both described
 under [What is not covered](#what-is-not-covered).
 
-```lean
+```lean4
 theorem offeredHtlc_preimage (hbind : (k.offeredHtlc hash).Binding rule)
     (hact : Active rule flags) (h : Accepts rule flags ctx wit (k.offeredHtlc hash))
     (howner : ¬ Carries rule ctx (k.offeredHtlc hash) wit k.localHtlc.1)
@@ -224,7 +224,7 @@ theorem offeredHtlc_preimage (hbind : (k.offeredHtlc hash).Binding rule)
 theorems about runs are here. This one has no hypothesis beyond the run
 itself:
 
-```lean
+```lean4
 theorem Run.no_double_spend {s : State} {ms : List Move} (h : Run rule .start ms s) :
     (ms.flatMap Move.inputs).Nodup := by
 ```

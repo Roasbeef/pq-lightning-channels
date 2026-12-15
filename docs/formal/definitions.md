@@ -1,8 +1,10 @@
 # The channel format in Lean: where each definition is
 
 This page collects, in one place, the Lean definitions of the channel's keys,
-output scripts, transactions and wire messages, with the definitions
-themselves quoted and a link to each file. It is a map for readers who want
+output scripts, transactions and wire messages, and of what adding, settling
+and failing an HTLC does, how the payment hash enters, and how a breach is
+answered, with the definitions themselves quoted and a link to each file.
+Quotes leave out `deriving` clauses and some doc comments. It is a map for readers who want
 to point at the formal form of a part of the channel. What is proved about
 these definitions is in [the formal README](README.md#headline-results), and
 what no layer covers is in
@@ -52,7 +54,7 @@ A commitment's trees are built from one bundle of keys, named from the side
 of the commitment's owner. From
 [`PqChain/Script/Keys.lean`](chain/PqChain/Script/Keys.lean):
 
-```lean
+```lean4
 structure FundingKeys where
   /-- `P_agg`, the MuSig2 aggregate of the two `funding_pubkey`s (FO1). The
   model does not know it is an aggregate. -/
@@ -103,7 +105,7 @@ scalar is a parameter `H`, since the specification does not choose it, and
 the per-commitment SHRINCS HTLC keys are inputs, since SHRINCS key generation
 is not modelled there:
 
-```lean
+```lean4
 def commitKeys (owner signer : NodeKeys) (point : J) (hash : Hash256)
     (localPqHtlc remotePqHtlc : ShrincsKey) (toSelfDelay : LockValue) : CommitKeys where
   localDelayed := xonlyJ (derivePubJ H owner.basepoints.delayed point)
@@ -133,7 +135,7 @@ fails if a leaf's script changes.
 From btclean
 [`LeanScript/Examples/PqFunding.lean`](https://github.com/Roasbeef/btclean/blob/79d6c2a6864491799cf9309040c455bb70215169/LeanScript/Examples/PqFunding.lean#L57):
 
-```lean
+```lean4
 merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
   | ecc    funding_ecc    => sig pAgg
   | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
@@ -151,7 +153,7 @@ From btclean
 The output of an HTLC-timeout or HTLC-success transaction is this tree over
 the same keys (`CommitKeys.secondLevel`).
 
-```lean
+```lean4
 merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
     (delay : LockValue) (revHash : Hash256) where
   | ecc    delay_ecc     => sig delayed, older delay
@@ -172,7 +174,7 @@ leaf revoke_hybrid (PQC): <revocation> OP_CHECKSIGVERIFY OP_SHA256 <revHash> OP_
 From [`PqChain/Script/Trees.lean`](chain/PqChain/Script/Trees.lean). The
 output of a PTLC-claim transaction is this tree over the same keys.
 
-```lean
+```lean4
 merkleroot toRemote (remote : P521Key) (remotePqPayment : ShrincsKey) where
   | ecc    to_remote_ecc    => sig remote
   | hybrid to_remote_hybrid => sig remote, sig remotePqPayment
@@ -188,7 +190,7 @@ leaf to_remote_hybrid (PQC): <remote> OP_CHECKSIGVERIFY <remotePqPayment> OP_CHE
 From btclean
 [`LeanScript/Examples/PqOfferedHtlc.lean`](https://github.com/Roasbeef/btclean/blob/79d6c2a6864491799cf9309040c455bb70215169/LeanScript/Examples/PqOfferedHtlc.lean#L60):
 
-```lean
+```lean4
 merkleroot offeredHtlc (localHtlc remoteHtlc revocation : P521Key)
     (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
     (paymentHash revHash : Hash256) where
@@ -216,7 +218,7 @@ From [`PqChain/Script/Trees.lean`](chain/PqChain/Script/Trees.lean).
 which the same file defines because the success leaves check the preimage
 first.
 
-```lean
+```lean4
 merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
     (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
     (paymentHash revHash : Hash256) (cltvExpiry : LockValue) where
@@ -245,7 +247,7 @@ From [`PqChain/Script/Trees.lean`](chain/PqChain/Script/Trees.lean). To the
 script rule a completed adaptor signature is an ordinary P-521 signature, so
 no leaf holds the point.
 
-```lean
+```lean4
 merkleroot offeredPtlc (localHtlc remoteHtlc revocation : P521Key)
     (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
     (revHash : Hash256) where
@@ -272,7 +274,7 @@ leaf offered_ptlc_claim_hybrid (PQC): <remoteHtlc> OP_CHECKSIGVERIFY <remotePqPa
 
 From [`PqChain/Script/Trees.lean`](chain/PqChain/Script/Trees.lean):
 
-```lean
+```lean4
 merkleroot receivedPtlc (localHtlc remoteHtlc revocation : P521Key)
     (localPqHtlc remotePqHtlc remotePqPayment remotePqRevocation : ShrincsKey)
     (revHash : Hash256) (cltvExpiry : LockValue) where
@@ -319,7 +321,7 @@ From [`PqChain/Tx/Channel.lean`](chain/PqChain/Tx/Channel.lean). A commitment
 is built from this state, and each HTLC or PTLC entry gets the tree of its
 kind:
 
-```lean
+```lean4
 inductive Lock where
   /-- An HTLC, with its `payment_hash`. -/
   | hash (paymentHash : Hash256)
@@ -397,7 +399,7 @@ The fields and their TLV types are in
 [`PqChain/Wire/Fields.lean`](chain/PqChain/Wire/Fields.lean). For example,
 `shutdown` is:
 
-```lean
+```lean4
 structure ShutdownTlvs where
   /-- Type 8. -/
   shutdownNonce : ShutdownNonce
@@ -405,6 +407,264 @@ structure ShutdownTlvs where
   shutdownHybridNonce : ShutdownHybridNonce
   deriving DecidableEq
 ```
+
+## Adding, settling and failing HTLCs
+
+The off-chain updates are defined by the ledger model in
+[`lean/PqChannels/Ledger`](lean/PqChannels/Ledger), which mirrors the Go
+`ledger` package. This section quotes what an update does to a commitment's
+table and to the balances. How the turn protocol orders and signs the
+updates (`Ledger.sign`, `Ledger.receiveSig`, `Ledger.receiveRevocation`,
+`Trans`) is in [`Ledger/Model.lean`](lean/PqChannels/Ledger/Model.lean) and
+[`Ledger/Trans.lean`](lean/PqChannels/Ledger/Trans.lean) and is not quoted.
+
+A commitment's table holds, for each party, the status of every HTLC or PTLC
+it offered, by id. From [`Ledger/Types.lean`](lean/PqChannels/Ledger/Types.lean):
+
+```lean4
+inductive Status
+  | absent
+  | live
+  | fulfilled
+  | failed
+
+structure HtlcKey where
+  offerer : Party
+  id : Nat
+
+inductive LockKind
+  | hash
+  | point
+
+inductive UpdateKind
+  | add
+  | fulfill
+  | fail
+```
+
+An update applies to the table as follows. An add makes a new entry of the
+sender's live; a fulfill or a fail settles an entry the other party offered:
+
+```lean4
+def Table.apply1 (sender : Party) (t : Table) (u : Update) : Table :=
+  match u.kind with
+  | .add => (t.set ⟨sender, u.id⟩ .live).setLock ⟨sender, u.id⟩ u.lock
+  | .fulfill => t.set ⟨sender.other, u.id⟩ .fulfilled
+  | .fail => t.set ⟨sender.other, u.id⟩ .failed
+
+def Table.apply (t : Table) (sender : Party) (us : List Update) : Table :=
+  us.foldl (Table.apply1 sender) t
+```
+
+A node adds with the next id of its own sequence, and may remove only an
+entry the peer offered that is live in both commitments and not already
+removed this turn (rules U1 to U3 and U6 of the turn protocol). From
+[`Ledger/Model.lean`](lean/PqChannels/Ledger/Model.lean):
+
+```lean4
+def Ledger.removable (l : Ledger) (k : HtlcKey) (us : List Update) :
+    Except Reason Unit :=
+  if l.loc.table.status k ≠ .live ∨ l.rem.table.status k ≠ .live then
+    .error .notRemovable
+  else if removedIn us k.id then .error .alreadyRemoved
+  else .ok ()
+
+def Ledger.add (l : Ledger) (lock : LockKind) : Result :=
+  match l.holderUpdates with
+  | .error e => .error e
+  | .ok us =>
+    let u : Update :=
+      ⟨.add, (l.loc.table.apply .local us).nextId .local, lock⟩
+    .ok ({ l with turn := .building (us ++ [u]) }, ⟨none, [.update u]⟩)
+
+def Ledger.remove (l : Ledger) (kind : UpdateKind) (id : Nat) : Result :=
+  match l.holderUpdates with
+  | .error e => .error e
+  | .ok us =>
+    match l.removable ⟨.remote, id⟩ us with
+    | .error r => .error (.refuse r)
+    | .ok () =>
+      let u : Update := ⟨kind, id, .hash⟩
+      .ok ({ l with turn := .building (us ++ [u]) }, ⟨none, [.update u]⟩)
+```
+
+The balances follow from the table. An offered entry leaves the offerer's
+balance while it is live or fulfilled, returns when it is failed, and is
+paid to the other party when it is fulfilled. From
+[`Ledger/Amounts.lean`](lean/PqChannels/Ledger/Amounts.lean):
+
+```lean4
+structure Funding where
+  amt : HtlcKey → Nat
+  initLocal : Nat
+  initRemote : Nat
+
+/-- What has left the offerer's balance: its live and fulfilled HTLCs. -/
+def Funding.out (f : Funding) (t : Table) (p : Party) : Nat :=
+  sumFrom (fun i => f.amt ⟨p, i⟩) (fun s => s == .live || s == .fulfilled) 0
+    (t.col p)
+
+/-- What the offerer's fulfilled HTLCs paid to the other party. -/
+def Funding.paid (f : Funding) (t : Table) (p : Party) : Nat :=
+  sumFrom (fun i => f.amt ⟨p, i⟩) (fun s => s == .fulfilled) 0 (t.col p)
+
+def Funding.balance (f : Funding) (t : Table) (p : Party) : Int :=
+  (f.init p : Int) - f.out t p + f.paid t p.other
+```
+
+The theorems about these are listed in
+[the formal README](README.md#headline-results). Among them, in every state
+reachable within the channel's limits, the two balances and the amount
+locked in live HTLCs add up to the two opening balances
+(`conserved_reachableA`), and no balance is negative (`nonneg_reachableA`),
+both in [`Ledger/Bounds.lean`](lean/PqChannels/Ledger/Bounds.lean).
+
+## The payment hash
+
+The ledger holds no payment hashes, amounts or expiries, and off chain a
+fulfill carries no preimage: the pair model's frame for
+`update_fulfill_htlc` has only `channel_id` and `id`
+([`PqChain/Pair/Frame.lean`](chain/PqChain/Pair/Frame.lean)). So no Lean
+definition checks a preimage when an HTLC is settled off chain.
+
+The payment hash enters when a ledger commitment becomes a commitment
+transaction. `Terms` supplies each entry's payment hash, amount and expiry,
+and `entryOf` makes the commitment's entry, whose tree is then the offered
+or received HTLC tree over that hash. From
+[`PqChain/Flow/Ledger.lean`](chain/PqChain/Flow/Ledger.lean):
+
+```lean4
+structure Terms where
+  /-- The ledger model's amounts: each entry's amount and the two opening
+  balances, in satoshis. `local` is the node the ledger belongs to. -/
+  funding : Ledger.Funding
+  /-- The payment hash of an entry locked by a hash. -/
+  paymentHash : Ledger.HtlcKey → Hash256
+  /-- The `cltv_expiry` of an entry. -/
+  expiry : Ledger.HtlcKey → LockValue
+
+def entryOf (terms : Terms) (t : Ledger.Table) (owner : Ledger.Party) (key : Ledger.HtlcKey) :
+    Entry where
+  offered := key.offerer = owner
+  lock :=
+    match t.lock key with
+    | .hash => .hash (terms.paymentHash key)
+    | .point => .point
+  amount := UInt64.ofNat (msatToSat (terms.funding.amt key))
+  expiry := terms.expiry key
+```
+
+`commitmentOf` in the same file builds the whole commitment: the balances are
+`Funding.balance` of each party and the entries are the table's live ones.
+
+On chain, the preimage is what the success leaves check. A success spend
+must carry a 32-byte SHA-256 preimage of the payment hash. From
+[`PqChain/Props/Paths.lean`](chain/PqChain/Props/Paths.lean):
+
+```lean4
+def RevealsPreimage32 (wit : List (List UInt8)) (hash : List UInt8) : Prop :=
+  ∃ x ∈ wit, x.length = 32 ∧ Sha256.sha256 x = hash
+
+def RemoteSuccess (hash : Digest) : Prop :=
+  ((rule.eccDisabled = false ∧
+      SignedThrough rule ctx d wit (k.offeredSuccessEcc hash) k.remoteHtlc.1) ∨
+    (SignedThrough rule ctx d wit (k.offeredSuccessHybrid hash) k.remoteHtlc.1 ∧
+      SignedThrough rule ctx d wit (k.offeredSuccessHybrid hash) k.remotePqPayment.1)) ∧
+  RevealsPreimage32 wit hash.1
+```
+
+`offeredHtlc_preimage` in [`PqChain/Props/Htlc.lean`](chain/PqChain/Props/Htlc.lean)
+is the theorem: an accepted spend of an offered HTLC output that carries
+neither the owner's HTLC signature nor the revocation key's signature shows
+the preimage. `receivedHtlc_preimage` is the same for the owner's success
+spend of a received HTLC.
+
+## The channel on chain, and breaches
+
+[`PqChain/Flow/Machine.lean`](chain/PqChain/Flow/Machine.lean) is the
+channel's life as transactions: its phases, and one action for each step,
+with the transaction the step publishes. `update` is one whole turn, both
+commitments replaced and both old ones revoked; the states inside a turn
+belong to the turn protocol.
+
+```lean4
+structure Revoked where
+  /-- The commitment. -/
+  commitment : Commitment
+  /-- Its per-commitment secret. -/
+  secret : List UInt8
+
+structure Channel where
+  funding : OutPoint
+  keys : FundingKeys
+  value : UInt64
+  factor : Nat
+  opener : Commitment
+  acceptor : Commitment
+  /-- Every revoked commitment of either node, the latest first. -/
+  revoked : List Revoked
+
+inductive Phase where
+  | unfunded
+  | funded (ch : Channel)
+  | closed
+  | published (unspent : List Slot)
+```
+
+The actions, from the table at the top of `Machine.lean`:
+
+| Action | From | Transaction | Spending path |
+|---|---|---|---|
+| `fund` | `unfunded` | `fundingTx` | |
+| `update` | `funded` | none; each node hands over the secret of the commitment it revokes | |
+| `close` | `funded` | `closingTx`, when nothing is pending | funding |
+| `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | funding |
+| `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment: a breach | funding |
+| `sweepLocal` | `published` | `toLocalSweep`, after `to_self_delay` | `Delayed` |
+| `sweepRemote` | `published` | `toRemoteSweep` | `Payment` |
+| `secondLevel` | `published` | `secondLevelTx` | `TwoKey`, or `OwnerSuccess` for a received HTLC |
+| `remoteSuccess` | `published` | `spendTx` with the preimage | `RemoteSuccess` |
+| `remoteTimeout` | `published` | `spendTx` after `cltv_expiry` | `RemoteTimeout` |
+| `ptlcClaim` | `published` | `ptlcClaimTx` | `Claim` |
+| `punish` | `published` | `spendTx` through a revocation leaf | `Revocation` |
+| `bump` | `published` | `feeChild` on the anchor | |
+
+A revocation is checked against the commitment it revokes, and a breach is
+answered through a revocation leaf:
+
+```lean4
+/-- A revocation the other node can check (rule MV3): the secret hashes
+to the `per_commitment_hash` of the commitment it revokes (KY6). -/
+def Reveals (c : Commitment) (secret : List UInt8) : Prop :=
+  Sha256.sha256 secret = c.keys.perCommitmentHash.1
+
+/-- A revocation spend of output `d`: through the ECC revocation leaf
+with the revocation key's signature, or through the hybrid revocation leaf
+with that signature, the remote node's SHRINCS signature and a preimage of
+`per_commitment_hash`. -/
+def Revocation : Prop :=
+  (rule.eccDisabled = false ∧ SignedThrough rule ctx d wit k.revokeEcc k.revocation.1) ∨
+  (SignedThrough rule ctx d wit k.revokeHybrid k.revocation.1 ∧
+    SignedThrough rule ctx d wit k.revokeHybrid k.remotePqRevocation.1 ∧
+    RevealsPreimage wit k.perCommitmentHash.1)
+```
+
+The theorems that tie these together, in
+[`PqChain/Flow/Resolution.lean`](chain/PqChain/Flow/Resolution.lean) unless
+noted:
+
+| Theorem | What it says |
+|---|---|
+| `update_hands_over` | After `update`, the channel holds, for each commitment the step revoked, a secret that hashes to its `per_commitment_hash` |
+| `publishRevoked_secret` | When a revoked commitment is published, every output of it with revocation leaves has the `per_commitment_hash` whose secret the channel holds |
+| `forceClose_unrevoked` | When a current commitment is published, no secret the channel holds hashes to its outputs' `per_commitment_hash` |
+| `punish_needs` | A `punish` step's witness verifies under `revocation_pubkey`, and through the hybrid leaf has a preimage of `per_commitment_hash` |
+| `Kind.paths` | Any accepted spend of a channel output, whoever built it, is on one of that output's paths |
+| `revocation_first` ([`PqChain/Chain/Timing.lean`](chain/PqChain/Chain/Timing.lean)) | On a valid chain, a revocation spend included before `to_self_delay` runs out takes `to_local` first, and every spend of it carries the revocation key's signature |
+
+What these do not say is listed in `Resolution.lean`'s header: nothing says a
+step can be taken, the hand-off is data, and the ECC revocation key is not
+derived from the secret, since rule KY1 is not modelled.
 
 ## The Go code
 

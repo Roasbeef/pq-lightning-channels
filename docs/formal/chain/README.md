@@ -715,7 +715,7 @@ syntax for a base-layer output, the `merkleroot` command: one line per
 leaf, with the leaf's kind, its name in the specification and its
 requirements in script order. Two of the blocks of this package:
 
-```lean
+```lean4
 merkleroot toRemote (remote : P521Key) (remotePqPayment : ShrincsKey) where
   | ecc    to_remote_ecc    => sig remote
   | hybrid to_remote_hybrid => sig remote, sig remotePqPayment
@@ -735,7 +735,7 @@ merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
 
 and one of the three that are btclean's worked examples, used by import:
 
-```lean
+```lean4
 merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
     (delay : LockValue) (revHash : Hash256) where
   | ecc    delay_ecc     => sig delayed, older delay

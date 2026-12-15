@@ -1959,3 +1959,23 @@ the first allowlist of `PqGoose/Audit.lean`. Updated
 and the wiki pages `pqwire`, `overview`, `verification-layers` and
 `chain-vectors`, which said `commitment_signed` was tied by the vectors
 only.
+
+## [2026-12-15] change | Lean 4 code fences
+
+Retagged the Lean code blocks of `docs/formal/definitions.md`,
+`docs/formal/README.md` and `docs/formal/chain/README.md` from `lean` to
+`lean4`. In GitHub's linguist registry `lean` selects the Lean 3 grammar
+(`source.lean`) and `lean4` the Lean 4 grammar (`source.lean4`), so the
+blocks were highlighted with the wrong grammar.
+
+## [2026-12-15] change | The definitions page: updates, payment hash, breaches
+
+Added three sections to `docs/formal/definitions.md`. The first quotes the
+ledger model's statuses, update kinds, `Table.apply1`, `Ledger.add`,
+`Ledger.remove`, `Ledger.removable` and the balance functions. The second
+says where the payment hash enters: the ledger and the pair model carry no
+hash or preimage, `Terms` and `entryOf` give a commitment's entries their
+hashes, and `RemoteSuccess` and `RevealsPreimage32` are where a preimage is
+checked, on chain. The third quotes the on-chain machine's `Channel`,
+`Revoked`, `Phase`, the action table, `Reveals` and `Revocation`, and lists
+the breach theorems with their files.
