@@ -201,6 +201,20 @@ theorem countP_lsum (pred : Status → Bool) (c : Col) :
     rfl
 
 
+
+/-- **The abstraction holds of a new ledger.** The Go table of a new
+ledger has a nil map, which is the empty map, and the Lean table is
+`Table.empty`; so `TableRel` is satisfiable. -/
+theorem TableRel.empty (f : Funding) : TableRel f ∅ Table.empty where
+  lookup p i _ := by
+    unfold entryOf
+    have : Table.empty.status ⟨p, i⟩ = .absent := by
+      cases p <;> rfl
+    rw [if_pos this]; rfl
+  wide p i _ := by cases p <;> rfl
+  keys k hk := by simp at hk
+  amt p i h := by exact absurd (by cases p <;> rfl) h
+
 /-! ## Writing to a Lean table -/
 
 theorem col_get_put (c : Col) (i : Nat) (s : Status) (j : Nat) :

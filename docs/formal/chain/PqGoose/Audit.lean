@@ -48,6 +48,7 @@ run_cmd do
       ``Perennial.PqGoose.wpInit,
       ``Perennial.PqGoose.wpOfferOK,
       ``Perennial.PqGoose.wpOfferOK_valid,
+      ``Perennial.PqGoose.TableRel.empty,
       ``Perennial.PqGoose.TableRel.add,
       ``Perennial.PqGoose.TableRel.with,
       ``Perennial.PqGoose.keys_sum,
