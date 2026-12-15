@@ -1754,3 +1754,23 @@ or under-listed, now corrected. Updated `docs/formal/README.md`,
 `docs/formal/chain/README.md`, `docs/next.md`, the `lakefile.toml` comment,
 and the wiki pages `overview`, `verification-layers`, `pqwire`,
 `pqscript` and `pqtx`.
+
+## [2026-12-15] lint | Review of wave 4
+
+One independent review read the four wave 4 pull requests (62 to 65) and
+the docs rows merged by hand between them, at 6b044a8. It found no theorem
+stated wrongly, no axiom outside its audit list, and no caveat lost in a
+merge. It found that the non-negativity in `hfit` was credited to
+`nonneg_reachableA`, which covers the commitment tables only; the table
+`hfit` names is the one in the middle of a turn, whose non-negativity is
+the turn clause of `AInv`, proved by `ainv_reachableA`. The citation is
+corrected in `formal/README.md`, `formal/chain/README.md`, `next.md`,
+`PqGoose/Ledger/Offer.lean` and two comments in `ledger/amounts.go`. It
+also found the named-hypotheses table missing `isPkgInit` of
+`encoding/binary`, which the encoder, leaf and `pqtx` triples take, now
+added; the `pqtx` size results stated without their SegWit restriction in
+four summaries, now qualified; the revocation row missing that the hash is
+never zero is unproved, now added; and `wiki/implementation/chain-vectors.md`
+stale on what Goose proves, now current. Suggested trims of the longest
+rows and moving three helper lemmas to the first audit list were not
+applied.

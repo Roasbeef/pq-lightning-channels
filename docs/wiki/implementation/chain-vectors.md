@@ -1,7 +1,7 @@
 ---
 title: The chain vectors
 type: implementation
-updated: 2026-12-14
+updated: 2026-12-15
 sources: [docs/formal/chain/README.md, docs/formal/chain/Vectors/Main.lean, docs/formal/chain/Vectors/Wire.lean, docs/formal/chain/Vectors/Script.lean, docs/formal/chain/Vectors/Tx.lean, docs/formal/chain/lakefile.toml, Makefile, testdata/vectors/wire.json, testdata/vectors/script.json, testdata/vectors/tx.json]
 ---
 
@@ -35,10 +35,14 @@ a Lean definition that the vectors depend on fails `make chain` until the
 vectors are regenerated and the Go tests pass on them again.
 
 What the vectors show is agreement on the inputs they hold: a sample, not a
-proof. Since 2026-12-14 a few of the functions the vectors test are also
-proved: the `pqwire` decoders `ReadBigSize`, `ReadRecord` and
-`DecodeStream`, and `pqscript`'s `taggedHash`, `TapBranchHash` and
-`Tree.Root`, by Go triples under named hypotheses
-([The Go code](../../formal/chain/README.md#the-go-code)). For the rest,
-the encoders, the message codecs, the leaf scripts and all of `pqtx`, the
-vectors are still the only check.
+proof. Some of the functions the vectors test are also proved, by Go
+triples under named hypotheses
+([The Go code](../../formal/chain/README.md#the-go-code)): since
+2026-12-14 the `pqwire` decoders and `pqscript`'s `taggedHash`,
+`TapBranchHash` and `Tree.Root`, and since 2026-12-15 the `pqwire`
+encoders, `TapLeafHash`, `Leaf.Script` (against a proof-local token list,
+not `PqChain.Script`'s leaves), `Tree.LeafHash`, `Tree.Proof`, and
+`pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form.
+For the rest, the nine message codecs, the tie between `Leaf.Script` and
+`PqChain.Script`'s leaves, `pqtx.SigHash` and the transaction builders,
+the vectors are still the only check.

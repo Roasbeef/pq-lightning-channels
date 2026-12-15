@@ -209,8 +209,8 @@ theorem wpBalance (f : Funding) (fv : ledger.Funding) (hf : FundRel f fv) (tv : 
   iapply HΦ; itrivial
 
 /-- **Where the bounds of `wpOfferOK` come from.** If both balances of a
-table are not negative, which `nonneg_reachableA` proves of the tables of
-every reachable state, and the opening balances add up to less than 2^64,
+table are not negative, which `ainv_reachableA` proves of the tables of
+every reachable state, the tables in the middle of a turn included, and the opening balances add up to less than 2^64,
 then each balance and what each party has locked in live HTLCs are below
 2^64, by conservation. -/
 theorem fit_of_nonneg (f : Funding) (t : Table) (hn : NonNeg f t)
@@ -380,7 +380,8 @@ turn's updates passed their checks (`Valid`), the new update passed its own
 add follow. What remains a precondition, for an add, is `hfit` of
 `wpOfferOK`: in the table before the add, the sender's balance is in
 `[0, 2^64)`, and what it has locked in live HTLCs and their number fit in a
-uint64. Non-negativity is what `nonneg_reachableA` proves of the model's
+uint64. Non-negativity of this table, in the middle of a turn, is the turn
+clause of `AInv`, which `ainv_reachableA` proves of the model's
 reachable states. The upper bounds on the balance and on what is locked
 follow from both balances being not negative and the opening balances
 fitting in a uint64 (`fit_of_nonneg`). None of these follows from the

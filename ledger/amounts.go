@@ -52,7 +52,7 @@ func (f Funding) ForPeer() Funding {
 // balance modulo 2^64: exact when the true balance is in [0, 2^64), even
 // when paid and out have wrapped. The bound on offers keeps it not negative
 // in every table of a reachable state, which is the theorem
-// nonneg_reachableA, and it is at most the capacity, which fits. For a
+// ainv_reachableA, and it is at most the capacity, which fits. For a
 // table whose true balance is negative, which no reachable state holds, the
 // result wraps to a large value and is not meaningful.
 func (f Funding) Balance(t Table, p Party) uint64 {
@@ -188,8 +188,8 @@ func covers(have, used, amt, keep uint64) bool {
 // The reserve test reads the sender's balance, not the sums it is made of,
 // since those wrap after 2^64 millisatoshis of settlement while the balance
 // does not. It agrees with the Lean model whenever the sender's balance
-// before u is not negative, which nonneg_reachableA proves of every
-// reachable state. From a table with a negative balance, which no
+// before u is not negative, which ainv_reachableA proves of every
+// reachable state's tables. From a table with a negative balance, which no
 // reachable state holds, Balance wraps to a large value and the test would
 // pass an add the Lean model refuses.
 func (l Ledger) offerOK(sender Party, updates []Update, u Update) bool {
