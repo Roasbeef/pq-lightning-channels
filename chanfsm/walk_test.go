@@ -24,7 +24,7 @@ func TestFigure1Turn(t *testing.T) {
 	requireState(t, a, "HoldIdle")
 	requireState(t, b, "WaitIdle")
 
-	require.Equal(t, []string{"Send"}, outTypes(a.apply(AddHTLC{})))
+	require.Equal(t, []string{"Send"}, outTypes(a.apply(AddHTLC{Amount: testAmount})))
 	requireState(t, a, "Building")
 
 	out := a.apply(SignCommitment{})
@@ -33,7 +33,7 @@ func TestFigure1Turn(t *testing.T) {
 	sig := sentMsgs(out)[0].(ledger.CommitmentSigned)
 	require.EqualValues(t, 1, sig.Height)
 	require.Equal(t, ledger.HolderSigned{
-		Updates: []ledger.Update{{Kind: ledger.Add, ID: 0}},
+		Updates: []ledger.Update{{Kind: ledger.Add, ID: 0, Amount: testAmount}},
 		Pending: a.ledger().Turn().(ledger.Signed).Pending,
 	}, a.disk.Turn())
 
@@ -81,13 +81,13 @@ func TestFigure2Yield(t *testing.T) {
 
 	// A wants the turn back while B starts a turn: the two cross.
 	a.apply(RequestTurn{})
-	b.apply(AddHTLC{})
+	b.apply(AddHTLC{Amount: testAmount})
 	require.Empty(t, w.deliver(a))
 	requireState(t, b, "Building")
 	w.deliver(b)
 	requireState(t, a, "Following")
 	require.Equal(t, ledger.Following{Updates: []ledger.Update{{
-		Kind: ledger.Add,
+		Kind: ledger.Add, Amount: testAmount,
 	}}}, a.ledger().Turn())
 
 	// B's turn ends as usual and hands A the turn.
@@ -105,7 +105,7 @@ func TestFigure3LostAnswer(t *testing.T) {
 	w := newWorld(t, nil)
 	a, b := w.a, w.b
 
-	a.apply(AddHTLC{})
+	a.apply(AddHTLC{Amount: testAmount})
 	a.apply(SignCommitment{})
 	w.deliver(a)
 	w.deliver(a)
@@ -149,7 +149,7 @@ func turnPoints(t *testing.T) ([]ledger.Restored, []ledger.Restored) {
 	as := []ledger.Restored{a.disk}
 	bs := []ledger.Restored{b.disk}
 
-	a.apply(AddHTLC{})
+	a.apply(AddHTLC{Amount: testAmount})
 	a.apply(SignCommitment{})
 	as = append(as, a.disk)
 	w.deliver(a)
@@ -189,7 +189,7 @@ func TestReconnectionTable(t *testing.T) {
 		stateB: "WaitIdle",
 		sendA: []any{
 			ledger.UpdateMsg{Update: ledger.Update{
-				Kind: ledger.Add,
+				Kind: ledger.Add, Amount: testAmount,
 			}},
 			as[1].Turn().(ledger.HolderSigned).Pending.Commitment.
 				Height,
@@ -304,11 +304,12 @@ func TestLockKindCarried(t *testing.T) {
 	w := newWorld(t, nil)
 	a, b := w.a, w.b
 
-	out := a.apply(AddHTLC{Lock: ledger.PointLock})
+	out := a.apply(AddHTLC{Lock: ledger.PointLock, Amount: testAmount})
 	require.Equal(t, []ledger.Message{ledger.UpdateMsg{Update: ledger.Update{
 		Kind: ledger.Add, ID: 0, Lock: ledger.PointLock,
+		Amount: testAmount,
 	}}}, sentMsgs(out))
-	a.apply(AddHTLC{})
+	a.apply(AddHTLC{Amount: testAmount})
 	a.apply(SignCommitment{})
 	w.flush()
 	requireState(t, a, "WaitIdle")

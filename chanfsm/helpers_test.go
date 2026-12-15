@@ -138,6 +138,40 @@ type node struct {
 	failed  error
 }
 
+// testAmount is the amount of every HTLC the tests offer, unless a test
+// says otherwise.
+const testAmount = 1000
+
+// testFunding and testLimits are the channel the tests open: the same for
+// both parties, so that they are their own ForPeer, with room for every
+// sequence of adds a run makes.
+var (
+	testFunding = ledger.Funding{
+		InitLocal:  1_000_000_000_000,
+		InitRemote: 1_000_000_000_000,
+	}
+
+	testLimits = ledger.Limits{
+		Reserve:     ledger.PerParty{Local: 10_000, Remote: 10_000},
+		Minimum:     ledger.PerParty{Local: 1, Remote: 1},
+		MaxAccepted: ledger.PerParty{Local: 483, Remote: 483},
+		MaxInFlight: ledger.PerParty{
+			Local:  1_000_000_000_000,
+			Remote: 1_000_000_000_000,
+		},
+	}
+)
+
+// newTest returns the first state of a node of the channel the tests open.
+func newTest(lesser bool) ChanState {
+	return New(lesser, testFunding, testLimits)
+}
+
+// newLedger returns the ledger of a node of the channel the tests open.
+func newLedger(lesser bool) ledger.Ledger {
+	return ledger.New(lesser, testFunding, testLimits)
+}
+
 // newNode returns the driver of a fresh channel's node.
 func newNode(t testing.TB, lesser bool, cov coverage) *node {
 	name, peer := "A", "B"
@@ -148,8 +182,8 @@ func newNode(t testing.TB, lesser bool, cov coverage) *node {
 	return &node{
 		t:     t,
 		name:  name,
-		state: New(lesser),
-		disk:  ledger.New(lesser).Restore(),
+		state: newTest(lesser),
+		disk:  newLedger(lesser).Restore(),
 		key:   newFakeKey(name),
 		peer:  fakeVerifier(peer),
 		cov:   cov,

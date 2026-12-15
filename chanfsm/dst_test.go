@@ -205,11 +205,11 @@ func newSimWorld(t testing.TB, keys *simKeys, seed uint64,
 
 	for i := range 2 {
 		lesser := i == 0
-		l := ledger.New(lesser)
+		l := newLedger(lesser)
 		n := &simNode{
 			name:     [2]string{"A", "B"}[i],
 			lesser:   lesser,
-			state:    New(lesser),
+			state:    newTest(lesser),
 			disk:     l.Restore(),
 			verifier: keys.verifiers[i],
 		}
@@ -276,9 +276,9 @@ func simCanonical(c ledger.Commitment, lesser bool) string {
 	})
 	parts := make([]string, 0, len(keys))
 	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v",
+		parts = append(parts, fmt.Sprintf("%s/%d=%v:%v:%d",
 			simNodeName(k.Offerer, lesser), k.ID, c.Table.Status(k),
-			c.Table.Lock(k)))
+			c.Table.Lock(k), c.Table.Amount(k)))
 	}
 
 	return fmt.Sprintf("h=%d {%s}", c.Height, strings.Join(parts, " "))
@@ -755,7 +755,7 @@ func (w *simWorld) command(i int) Event {
 	case ledger.PhaseHoldIdle, ledger.PhaseBuilding:
 		switch w.rng.IntN(6) {
 		case 0, 1:
-			return AddHTLC{Lock: w.lock()}
+			return AddHTLC{Lock: w.lock(), Amount: w.amount()}
 		case 2:
 			return FulfillHTLC{ID: id}
 		case 3:
@@ -770,7 +770,7 @@ func (w *simWorld) command(i int) Event {
 
 	switch w.rng.IntN(5) {
 	case 0:
-		return AddHTLC{Lock: w.lock()}
+		return AddHTLC{Lock: w.lock(), Amount: w.amount()}
 	case 1:
 		return FulfillHTLC{ID: id}
 	case 2:
@@ -785,6 +785,12 @@ func (w *simWorld) command(i int) Event {
 // lock draws the lock kind of an add: a hash lock or a point lock, evenly.
 func (w *simWorld) lock() ledger.LockKind {
 	return ledger.LockKind(w.rng.IntN(2))
+}
+
+// amount draws the amount of an add: one to four times testAmount, which
+// the tests' funding and limits always allow.
+func (w *simWorld) amount() uint64 {
+	return testAmount * uint64(1+w.rng.IntN(4))
 }
 
 // actions lists what may happen next, with weights.
@@ -1188,7 +1194,7 @@ func TestSimulationLastLeaf(t *testing.T) {
 		if a.HoldsTurn() {
 			holder = 0
 		}
-		w.apply(holder, AddHTLC{}, simHonest)
+		w.apply(holder, AddHTLC{Amount: testAmount}, simHonest)
 		w.settle()
 	}
 

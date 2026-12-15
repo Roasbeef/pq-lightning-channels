@@ -87,9 +87,10 @@ func updatesSent(s ChanState) []chanEntry {
 			"update_fulfill_htlc.", Send{}),
 		to(FailHTLC{}, &Building{}, "U1, U3: send update_fail_htlc.",
 			Send{}),
-	}, refused(s, "U3: the HTLC is not the peer's, not irrevocably "+
-		"committed, or already removed in this turn.",
-		FulfillHTLC{}, FailHTLC{})...)
+	}, append(refused(s, "U3: the HTLC is not the peer's, not "+
+		"irrevocably committed, or already removed in this turn.",
+		FulfillHTLC{}, FailHTLC{}), refused(s, "Bound on offers: the "+
+		"node cannot afford the add.", AddHTLC{})...)...)
 }
 
 // reestablished lists where the peer's channel_reestablish leads, one entry
@@ -199,7 +200,8 @@ var Transitions = chanTable{
 			"the turn.", AddHTLC{}, FulfillHTLC{}, FailHTLC{},
 			SignCommitment{}), refused(&WaitIdle{}, "N1: a "+
 			"request is outstanding.", RequestTurn{}),
-			violations("U5, U6, C8, R3, N5: a bad update, an "+
+			violations("U5, U6, C8, R3, N5: a bad update or "+
+				"one that breaks the bound on offers, an "+
 				"empty turn, an unexpected revoke_and_ack "+
 				"or yield.", PeerUpdate{}, PeerCommitSig{},
 				PeerRevokeAndAck{}, PeerYield{})),
@@ -217,8 +219,9 @@ var Transitions = chanTable{
 			"the turn.", AddHTLC{}, FulfillHTLC{}, FailHTLC{},
 			SignCommitment{}), refused(&Following{}, "N1: the "+
 			"peer's turn is under way.", RequestTurn{}),
-			violations("U5, U6, C7, R3, N5: a bad update or "+
-				"signature, an unexpected revoke_and_ack "+
+			violations("U5, U6, C7, R3, N5: a bad update, "+
+				"one that breaks the bound on offers, or a "+
+				"bad signature, an unexpected revoke_and_ack "+
 				"or yield.", PeerUpdate{}, PeerCommitSig{},
 				PeerRevokeAndAck{}, PeerYield{})),
 	}, {

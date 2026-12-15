@@ -187,6 +187,7 @@ if the two differ.
 | *HoldIdle | FailHTLC | *Building | Send | U1, U3: send update_fail_htlc. |
 | *HoldIdle | FulfillHTLC | *HoldIdle | Refused | U3: the HTLC is not the peer's, not irrevocably committed, or already removed in this turn. |
 | *HoldIdle | FailHTLC | *HoldIdle | Refused | U3: the HTLC is not the peer's, not irrevocably committed, or already removed in this turn. |
+| *HoldIdle | AddHTLC | *HoldIdle | Refused | Bound on offers: the node cannot afford the add. |
 | *HoldIdle | PeerNoop | *WaitIdle | Send | N2: hand over the idle turn with yield. |
 | *HoldIdle | SignCommitment | *HoldIdle | Refused | C1: no empty turns. |
 | *HoldIdle | RequestTurn | *HoldIdle | Refused | N1: the node holds the turn. |
@@ -200,6 +201,7 @@ if the two differ.
 | *Building | FailHTLC | *Building | Send | U1, U3: send update_fail_htlc. |
 | *Building | FulfillHTLC | *Building | Refused | U3: the HTLC is not the peer's, not irrevocably committed, or already removed in this turn. |
 | *Building | FailHTLC | *Building | Refused | U3: the HTLC is not the peer's, not irrevocably committed, or already removed in this turn. |
+| *Building | AddHTLC | *Building | Refused | Bound on offers: the node cannot afford the add. |
 | *Building | SignCommitment | *Signed | Persist, Send | C1, C5, S2: persist the turn, then send commitment_signed. |
 | *Building | PeerNoop | *Building |  | N3: the turn has started; ignore the request. |
 | *Building | RequestTurn | *Building | Refused | N1: the node holds the turn. |
@@ -241,10 +243,10 @@ if the two differ.
 | *WaitIdle | FailHTLC | *WaitIdle | Refused | U1, C3: the node does not hold the turn. |
 | *WaitIdle | SignCommitment | *WaitIdle | Refused | U1, C3: the node does not hold the turn. |
 | *WaitIdle | RequestTurn | *WaitIdle | Refused | N1: a request is outstanding. |
-| *WaitIdle | PeerUpdate | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
-| *WaitIdle | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
-| *WaitIdle | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
-| *WaitIdle | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update, an empty turn, an unexpected revoke_and_ack or yield. |
+| *WaitIdle | PeerUpdate | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update or one that breaks the bound on offers, an empty turn, an unexpected revoke_and_ack or yield. |
+| *WaitIdle | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update or one that breaks the bound on offers, an empty turn, an unexpected revoke_and_ack or yield. |
+| *WaitIdle | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update or one that breaks the bound on offers, an empty turn, an unexpected revoke_and_ack or yield. |
+| *WaitIdle | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C8, R3, N5: a bad update or one that breaks the bound on offers, an empty turn, an unexpected revoke_and_ack or yield. |
 | *WaitIdle | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Following | PeerUpdate | *Following |  | U5, U6: another update of the peer's turn. |
 | *Following | PeerCommitSig | *Answered | Persist, Send | C2, C7, R1, S2: accept, persist, then send revoke_and_ack and commitment_signed. |
@@ -254,10 +256,10 @@ if the two differ.
 | *Following | FailHTLC | *Following | Refused | U1, C3: the node does not hold the turn. |
 | *Following | SignCommitment | *Following | Refused | U1, C3: the node does not hold the turn. |
 | *Following | RequestTurn | *Following | Refused | N1: the peer's turn is under way. |
-| *Following | PeerUpdate | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
-| *Following | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
-| *Following | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
-| *Following | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update or signature, an unexpected revoke_and_ack or yield. |
+| *Following | PeerUpdate | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update, one that breaks the bound on offers, or a bad signature, an unexpected revoke_and_ack or yield. |
+| *Following | PeerCommitSig | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update, one that breaks the bound on offers, or a bad signature, an unexpected revoke_and_ack or yield. |
+| *Following | PeerRevokeAndAck | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update, one that breaks the bound on offers, or a bad signature, an unexpected revoke_and_ack or yield. |
+| *Following | PeerYield | *Failed (terminal) | FailChannel | U5, U6, C7, R3, N5: a bad update, one that breaks the bound on offers, or a bad signature, an unexpected revoke_and_ack or yield. |
 | *Following | PeerReestablish | *Failed (terminal) | FailChannel | G4: channel_reestablish outside reconnection. |
 | *Answered | PeerRevokeAndAck | *HoldIdle | Persist | R3, S2: the peer's turn ends; persist and take the turn. |
 | *Answered | PeerNoop | *Answered |  | N3: ignore the request. |

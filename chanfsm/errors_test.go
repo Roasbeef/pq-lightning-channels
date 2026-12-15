@@ -38,7 +38,7 @@ func TestRefusalsKeepState(t *testing.T) {
 	t.Parallel()
 
 	w := newWorld(t, nil)
-	w.a.apply(AddHTLC{})
+	w.a.apply(AddHTLC{Amount: testAmount})
 	w.deliver(w.a)
 
 	tests := []struct {
@@ -47,16 +47,16 @@ func TestRefusalsKeepState(t *testing.T) {
 		ev     Event
 		reason error
 	}{
-		{"empty turn", New(true), SignCommitment{},
+		{"empty turn", newTest(true), SignCommitment{},
 			ledger.ErrNothingToSign},
-		{"holder asks for the turn", New(true), RequestTurn{},
+		{"holder asks for the turn", newTest(true), RequestTurn{},
 			ledger.ErrHolder},
-		{"fulfill of nothing", New(true), FulfillHTLC{ID: 0},
+		{"fulfill of nothing", newTest(true), FulfillHTLC{ID: 0},
 			ledger.ErrNotRemovable},
-		{"add out of turn", New(false), AddHTLC{},
+		{"add out of turn", newTest(false), AddHTLC{Amount: testAmount},
 			ledger.ErrNotHolder},
 		{"second request", stateOf(func() ledger.Ledger {
-			l, _, err := ledger.New(false).RequestTurn()
+			l, _, err := newLedger(false).RequestTurn()
 			require.NoError(t, err)
 			return l
 		}()), RequestTurn{}, ledger.ErrRequestOutstanding},
@@ -90,18 +90,18 @@ func TestViolationsFail(t *testing.T) {
 		ev     Event
 		reason error
 	}{
-		{"update to the holder", New(true), PeerUpdate{},
+		{"update to the holder", newTest(true), PeerUpdate{},
 			ledger.ErrOutOfTurn},
-		{"empty turn", New(false), PeerCommitSig{},
+		{"empty turn", newTest(false), PeerCommitSig{},
 			ledger.ErrEmptyTurn},
-		{"wrong htlc id", New(false), PeerUpdate{Msg: ledger.UpdateMsg{
-			Update: ledger.Update{Kind: ledger.Add, ID: 4},
+		{"wrong htlc id", newTest(false), PeerUpdate{Msg: ledger.UpdateMsg{
+			Update: ledger.Update{Kind: ledger.Add, ID: 4, Amount: testAmount},
 		}}, ledger.ErrBadHtlcID},
-		{"unrequested yield", New(false), PeerYield{},
+		{"unrequested yield", newTest(false), PeerYield{},
 			ledger.ErrUnexpectedYield},
-		{"stray revocation", New(false), PeerRevokeAndAck{},
+		{"stray revocation", newTest(false), PeerRevokeAndAck{},
 			ledger.ErrUnexpectedRevocation},
-		{"reestablish while open", New(true), PeerReestablish{},
+		{"reestablish while open", newTest(true), PeerReestablish{},
 			ledger.ErrUnexpectedReestablish},
 	}
 
@@ -128,7 +128,7 @@ func TestBadSignatureFails(t *testing.T) {
 	t.Parallel()
 
 	w := newWorld(t, nil)
-	w.a.apply(AddHTLC{})
+	w.a.apply(AddHTLC{Amount: testAmount})
 	w.a.apply(SignCommitment{})
 	w.deliver(w.a)
 
@@ -171,7 +171,7 @@ func TestFailedAbsorbs(t *testing.T) {
 func TestOffline(t *testing.T) {
 	t.Parallel()
 
-	disc := Restart(ledger.New(true).Restore())
+	disc := Restart(newLedger(true).Restore())
 	reest, out := process(t, disc, Connect{})
 	require.Equal(t, []ledger.Message{ledger.ChannelReestablish{
 		NextCommitmentNumber: 1,
@@ -199,7 +199,7 @@ func TestOffline(t *testing.T) {
 	}{
 		{disc, PeerNoop{}},
 		{reest, Connect{}},
-		{New(true), Connect{}},
+		{newTest(true), Connect{}},
 	}
 	for _, b := range bad {
 		_, err := b.from.ProcessEvent(t.Context(), b.ev, &Env{})
