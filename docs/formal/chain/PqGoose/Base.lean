@@ -4,6 +4,7 @@ import PqGoose.GeneratedProof.github_com.roasbeef.pq_lightning_channels.pqscript
 import Perennial.Golang.Theory
 import Perennial.Golang.Theory.IfJoin
 import Perennial.Proof.ProofPrelude
+import BtcLean.Crypto.Sha256
 /-!
   # What every Goose proof of this package shares
 
@@ -17,6 +18,12 @@ import Perennial.Proof.ProofPrelude
     statement of the same name in btclean's Goose proofs. Perennial proves a
     stronger one (`fmt.Errorf.wp_proof`) from specifications of six functions
     that `fmt` calls; this package does not import that proof.
+  * `Sum256Contract`: `crypto/sha256.Sum256` returns btclean's
+    `Sha256.sha256` of the slice's bytes. It is btclean's statement of the
+    same name without the package-initialisation fact: Perennial's
+    `Sum256` is a trusted primitive returning an opaque hash, and this
+    contract names that hash as the FIPS 180-4 function btclean checks
+    against the NIST vectors.
 
   The packages' error variables are package state. A theorem that reads one
   takes its value as a persistent points-to fact in its precondition and
@@ -96,6 +103,15 @@ def ErrorfContract : Prop :=
     {{ (True : IProp GF) }}
       (App (App (Val #(functions fmt.Errorf [])) (Val #f)) (Val #args))
     {{ (e : GoInterface), RET #e; ⌜e ≠ interface.nil⌝ }}
+
+/-- `crypto/sha256.Sum256(data)` returns, by value, the SHA-256 digest of
+the slice's bytes, and gives the slice back. -/
+def Sum256Contract : Prop :=
+  ∀ (s : GoSlice) (data : List w8) (dq : DFrac),
+    {{ (s ↦*{dq} data : IProp GF) }}
+      (App (Val #(functions crypto.sha256.Sum256 [])) (Val #s))
+    {{ RET #(array.mk 32 (ofU8 (BtcLean.Sha256.sha256 (toU8 data))) : GoArray w8 32);
+        s ↦*{dq} data }}
 
 end
 
