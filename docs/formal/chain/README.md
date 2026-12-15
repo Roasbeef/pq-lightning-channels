@@ -155,6 +155,14 @@ change.
 | `wpAppendRecord` | `pqwire.AppendRecord` | Appends the record codec's encoding of the Lean record the Go record holds. |
 | `wpEncodeStream` | `pqwire.EncodeStream` | Given read access to the Go records, returns their encodings one after another. It does not check their order; for strictly increasing types this is `PqChain.Wire`'s stream encoding. |
 | `wpEncodeDecodeStream` | `EncodeStream`, then `DecodeStream` | For records with strictly increasing types, decoding the encoded stream returns the nil error and Go records holding the same Lean records, in order. This is the stream layer the message codecs use, run through the two Go functions. |
+| `wpReadSet` | `pqwire.readSet` | Returns the stream's records with a nil error exactly when `readSetL` does: `TlvStream.decode`, then, if lenient, an error on an unknown even type and otherwise the known records. `decode_eq_readSetL` and `decodeLenient_eq_readSetL` show `Schema.decode` and `Schema.decodeLenient` are `readSetL` followed by `ofList`, the schema's `ofRecords` and its canonical check. |
+| `wpSameRecords`, `wpCheckCanonical` | `pqwire.sameRecords`, `checkCanonical` | `sameRecords` returns whether the two record lists hold the same Lean records; `checkCanonical` returns nil exactly when they do. |
+| `wpLookup`, `wpRequired`, `wpRequiredFixed` | `pqwire.lookup`, `required`, `requiredFixed` | Return the first record of the type, its value, and its value if it has the fixed length (`fixedLookup`), with a non-nil error otherwise. `lookup_fixed` ties `fixedLookup` to `Field.lookup` of a fixed-size byte string. |
+| `wpDecodeWith` | `pqwire.decodeWith` | Given that `known` holds the schema's types and the `read` closure meets `ReadSpec` (from a resource `P`, it returns an error when the schema's `ofRecords` fails, and otherwise the records of what it read and `Q` of it), returns nil and `Q r` exactly when `decodeBy S lenient` returns `r`, and a non-nil error when it returns `none`. |
+| `wpShutdownEncode` | `pqwire.(*ShutdownTlvs).Encode` | For a struct holding a Lean `ShutdownTlvs` (`ShutdownRep`, read-only), returns `ShutdownTlvs.schema.encode r`. `wpShutdownRecords` gives its records. |
+| `wpShutdownFromRecords` | `(*ShutdownTlvs).fromRecords` | Meets `ReadSpec` for `ShutdownTlvs.schema`, from ownership of the struct; on success the struct holds what `ofRecords` returns and is given back read-only. |
+| `wpDecodeShutdownTlvs`, `wpDecodeShutdownTlvsLenient` | `DecodeShutdownTlvs`, `DecodeShutdownTlvsLenient` | Return the nil error and a struct holding `r` exactly when `ShutdownTlvs.schema.decode`, respectively `decodeLenient`, returns `r`, and a non-nil error when it returns `none`. `wpDecodeShutdownTlvsBy` is the shared `decodeShutdownTlvs`. |
+| `wpChannelReadyEncode` | `(*ChannelReadyTlvs).Encode` | For a struct holding a Lean `ChannelReadyTlvs`, returns `ChannelReadyTlvs.schema.encode r`. Its decoders are not proved. |
 | `wpTaggedHash` | `pqscript.taggedHash` | Returns btclean's `taggedHash` of the tag and the message's bytes, for a message under 2^63 - 64 bytes. |
 | `wpTapBranchHash` | `pqscript.TapBranchHash` | Returns btclean's `tapBranchHash` of the two arrays' bytes. `bytesLe_iff` shows Go's byte order, which Perennial's proved `bytes.Compare` uses, is btclean's `bytesLe`. |
 | `wpSubtree` | `pqscript.Tree.subtree` | For a range of leaves and a negative target, as `Root` passes, returns `rootRange` of the leaf hashes over the range, and the path it was given. |
@@ -279,7 +287,12 @@ so it appears in their types.
 
 | Name | What it says | Used by |
 |---|---|---|
-| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
+| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx`, and the TLV set triples (`wpReadSet`, `wpRequired`, `wpRequiredFixed`, `wpDecodeWith`, the `shutdown` decoders) |
+| `SprintfContract` | `fmt.Sprintf` returns a string, given that `fmt` is initialised and the caller owns the arguments' slice. Nothing is asked of the string, which `requiredFixed` only puts in an error message. Perennial's specification of `Sprintf`, which asks that the arguments suit the format verbs, is not used. | `wpRequiredFixed`, `wpShutdownFromRecords` and the `shutdown` decoders |
+| `WireEnv` | All eight `pqwire` error variables hold fixed values, `ErrShort` and `ErrNotCanonical` non-nil, and `fmt`, `bytes` and `encoding/binary` are initialised, as persistent facts, in place of proving the package's initialisation. | the TLV set triples |
+| `ShutdownKnownVar` | The package variable `shutdownKnown` holds a read-only slice of `ShutdownTlvs.schema.known`, in place of proving the package's initialisation. | `wpDecodeShutdownTlvsBy`, `wpDecodeShutdownTlvs`, `wpDecodeShutdownTlvsLenient` |
+| `bytes.Assumptions` | The class of Perennial's translated `bytes` package. The `bytes.Equal` spec `wpSameRecords` uses is Perennial's proof. | `wpSameRecords` and the triples above it |
+| `ShutdownRep`, `ChannelReadyRep` | A Go set struct holds a Lean one: each byte array holds the Lean field's bytes. | the `shutdown` and `channel_ready` triples |
 | `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`, `wpRootTreeRep`, `wpScriptPubKeyTreeRep`), and `wpTxID`, `wpTxTaggedHash` and `wpSigHash`. The builder triples do not hash and take no contract |
 | `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. The hash is a parameter of those two; `wpLeafHash` proves the hypothesis for the translated `LeafHash`, with `leafScript` as the script, and `wpRootLeaves` and `wpProof` use it. | `wpSubtree`, `wpRoot`, `wpSubtreePath` |
 | the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. `ErrSigHash` holds a value `eSig` the same way; `wpSigHash` says `SigHash` returns that value and does not assume it is non-nil, which `errors.New` makes it, by the package initialisation the proofs do not cover. | the three `pqwire` decoders, `wpEncodeDecodeStream`, and `wpSigHash` for `ErrSigHash` |
@@ -313,11 +326,15 @@ the specifications say the decoders do not write to their input.
 
 ### What is not proved
 
-The message codecs of `pqwire` built on the stream layer: each one's
-encoder and decoder goes through a method value per field, formats an
-error with `fmt.Sprintf` on its success path and copies arrays, and the
-nine sets of fields would each need their own spec; the stream round trip
-`wpEncodeDecodeStream` is what is proved under them. `Tree.Proof` is not
+The message codecs of `pqwire` built on the stream layer, except, since
+2026-12-15, the `shutdown` set (encoder, strict and lenient decoder) and
+`channel_ready`'s encoder. The other seven sets, `channel_ready`'s
+decoders and the field value codecs of `values.go` are tied to the Lean
+decoders by the vectors only. `channel_ready`'s `fromRecords` copies its
+fields in a loop over `(type, destination)` pairs whose destinations
+alias the struct's arrays, and no invariant for that loop is proved. The
+other sets carry fields encoded by the value codecs of `values.go`, which
+are not proved. `Tree.Proof` is not
 restated through `TreeRep`, so Go's Merkle proofs are tied to PqChain's
 output trees only by the vectors, although `wpProof` gives them over the
 leaves `leafScript` describes. The builder theorems relate Go keys to

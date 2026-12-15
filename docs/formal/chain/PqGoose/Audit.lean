@@ -1,5 +1,7 @@
 import PqGoose.Wire.Stream
 import PqGoose.Wire.Encode
+import PqGoose.Wire.Shutdown
+import PqGoose.Wire.ChannelReady
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -199,7 +201,33 @@ run_cmd do
       ``Perennial.PqGoose.wpInFlight,
       ``Perennial.PqGoose.wpRestore,
       ``Perennial.PqGoose.wpPersisted,
-      ``Perennial.PqGoose.wpReceiveRevocation] do
+      ``Perennial.PqGoose.wpReceiveRevocation,
+      ``Perennial.PqGoose.wpLookup,
+      ``Perennial.PqGoose.wpFixed,
+      ``Perennial.PqGoose.wpRequired,
+      ``Perennial.PqGoose.wpRequiredFixed,
+      ``Perennial.PqGoose.wpIsKnown,
+      ``Perennial.PqGoose.wpSameRecords,
+      ``Perennial.PqGoose.wpCheckCanonical,
+      ``Perennial.PqGoose.wpReadSet,
+      ``Perennial.PqGoose.wpDecodeWith,
+      ``Perennial.PqGoose.wpShutdownRecords,
+      ``Perennial.PqGoose.wpShutdownEncode,
+      ``Perennial.PqGoose.wpShutdownFromRecords,
+      ``Perennial.PqGoose.wpDecodeShutdownTlvsBy,
+      ``Perennial.PqGoose.wpDecodeShutdownTlvs,
+      ``Perennial.PqGoose.wpDecodeShutdownTlvsLenient,
+      ``Perennial.PqGoose.wpChannelReadyRecords,
+      ``Perennial.PqGoose.wpChannelReadyEncode,
+      ``PqGoose.Wire.decode_eq_readSetL,
+      ``PqGoose.Wire.decodeLenient_eq_readSetL,
+      ``PqGoose.Wire.decodeBy_eq,
+      ``PqGoose.Wire.lookup_fixed,
+      ``PqGoose.Wire.lenient_step,
+      ``PqGoose.Wire.lenient_skip,
+      ``PqGoose.Wire.lenient_fail,
+      ``PqGoose.Wire.lenient_done,
+      ``PqGoose.Wire.records_eq_iff] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

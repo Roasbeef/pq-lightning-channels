@@ -44,8 +44,15 @@ accept, given read access to the input, the package's error variables and
 the named hypothesis that `fmt.Errorf` returns a non-nil error. The
 encoders `AppendBigSize`, `AppendRecord` and `EncodeStream` are proved to
 return `PqChain.Wire`'s encodings, and `wpEncodeDecodeStream` runs the
-stream round trip through the two Go functions. The message codecs above
-the stream layer are not proved
+stream round trip through the two Go functions. Since 2026-12-15 the
+`shutdown` set is proved end to end: `Encode` returns
+`ShutdownTlvs.schema.encode`, and `DecodeShutdownTlvs` and
+`DecodeShutdownTlvsLenient` return what `Schema.decode` and
+`Schema.decodeLenient` return, through triples for `readSet`,
+`requiredFixed`, `checkCanonical` and `decodeWith` that the other sets can
+reuse. `channel_ready`'s encoder is proved too. Its decoders, the other
+seven sets and the value codecs of `values.go` are not proved and are tied
+to the Lean decoders by the vectors only
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 
 The package does no I/O and starts no goroutines. It encodes the TLV
