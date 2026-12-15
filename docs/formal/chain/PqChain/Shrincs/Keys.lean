@@ -192,6 +192,9 @@ inductive OwnLog : PqChannels.Ledger.Ledger → List PqChannels.Ledger.Commitmen
       {h : List PqChannels.Ledger.Commitment} (op : PqChannels.Ledger.Op) :
       OwnLog l h → l.exec op = .ok (l', s) → OwnLog l' (l'.loc :: h)
 
+/-- The invariant of `OwnLog`: every held commitment is at most as high as
+the current one and equal to it at its height, and the held commitments
+have one commitment per height. -/
 theorem ownLog_inv {l : PqChannels.Ledger.Ledger} {h : List PqChannels.Ledger.Commitment}
     (hr : OwnLog l h) :
     (∀ c ∈ h, c.height ≤ l.loc.height ∧ (c.height = l.loc.height → c = l.loc)) ∧
@@ -227,11 +230,11 @@ theorem ownLog_inv {l : PqChannels.Ledger.Ledger} {h : List PqChannels.Ledger.Co
         · have := (hb c hc).1; omega
         · exact hu c hc c' hc' hcc
 
-/-- **Rule C7, from the ledger model: one own commitment per number.** Over
+/-- **One own commitment per number, from the ledger model.** Over
 every run of a node, under any peer messages and with a restart at any
 point, two commitments the node has held as its own at the same number are
-the same commitment. This is what KY10 rests on: "a node accepts one
-commitment for each of its own commitment numbers". -/
+the same commitment. This is what KY10 takes from rule C7: "a node accepts
+one commitment for each of its own commitment numbers". -/
 theorem own_unique {l : PqChannels.Ledger.Ledger} {h : List PqChannels.Ledger.Commitment}
     (hr : OwnLog l h) {c c' : PqChannels.Ledger.Commitment} (hc : c ∈ h) (hc' : c' ∈ h)
     (hh : c.height = c'.height) : c = c' :=
@@ -364,6 +367,8 @@ def SignerSeparates (s : List UInt8) (cs : List (Nat × Contents)) : Prop :=
     (a.1, P.contentHash a.2) ≠ (b.1, P.contentHash b.2) →
       (k.leafSeed, k.pkSeed) ≠ (k'.leafSeed, k'.pkSeed)
 
+/-- An event of the signer's HTLC keys is counter `i` of the commitment's
+key, for an HTLC output `i`, with that output's message. -/
 theorem mem_signerEvents {s : List UInt8} {msg : Nat → Contents → Nat → List UInt8} {n : Nat}
     {c : Contents} {x : LeafId} {m : List UInt8} (h : (x, m) ∈ P.signerEvents s msg n c) :
     ∃ k i, P.signerKey s n c = some k ∧ i < c.htlcs.length ∧ leafId k i = some x ∧

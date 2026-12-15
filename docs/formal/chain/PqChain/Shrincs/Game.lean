@@ -77,6 +77,7 @@ theorem game_hypothesis (F : Funding) {l : Ledger} {log : List Entry} (h : F.Rea
 def firstAt {D : Type} (log : List (Nat × D)) (n : Nat) : Option D :=
   (log.find? fun e => e.1 = n).map Prod.snd
 
+/-- Under `NoReuse`, the first entry at a counter is every entry there. -/
 theorem firstAt_of_noReuse {D : Type} {log : List (Nat × D)}
     (hnr : PqChannels.Leaf.NoReuse log) {n : Nat} {d : D} (hm : (n, d) ∈ log) :
     firstAt log n = some d := by

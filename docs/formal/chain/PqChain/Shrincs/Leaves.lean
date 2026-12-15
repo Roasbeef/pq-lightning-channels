@@ -10,8 +10,8 @@ import PqChannels.Leaf.Counter
   the counter model over abstract counters (`PqChannels.Leaf.no_leaf_reuse`).
   Neither knows what a leaf is. This module says what a leaf is in
   btclean's model of btcd's signer, and proves that the map from a state
-  counter to a leaf loses nothing, so a property over counters is the same
-  property over leaves.
+  counter to a leaf is injective, so a log with no counter used for two
+  messages has no leaf used for two messages.
 
   **A leaf is the input of its one-time secret.** `LayoutKey.signStateful`
   derives the WOTS+C chain secrets of the leaf at `(index, depth)` as
@@ -233,6 +233,8 @@ An entry whose counter selects no leaf signs statelessly and is dropped. -/
 def leafLog {D : Type} (k : LayoutKey) (log : List (Nat × D)) : List (LeafId × D) :=
   log.filterMap fun e => (leafId k e.1).map (·, e.2)
 
+/-- An entry of a leaf log comes from an entry of the counter log whose
+counter selects that leaf. -/
 theorem mem_leafLog {D : Type} {k : LayoutKey} {log : List (Nat × D)} {x : LeafId} {d : D} :
     (x, d) ∈ leafLog k log ↔ ∃ c, (c, d) ∈ log ∧ leafId k c = some x := by
   simp only [leafLog, List.mem_filterMap, Option.map_eq_some_iff, Prod.mk.injEq]

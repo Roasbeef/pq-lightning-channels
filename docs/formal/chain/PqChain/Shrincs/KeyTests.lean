@@ -4,7 +4,8 @@ import PqChain.Shrincs.Game
   # The key model's parameters can be met
 
   A structure of parameters whose requirements no value meets would make
-  every theorem about it vacuous. `specShaped` is one value of
+  every theorem about it vacuous. `specShaped` shows `Params` is inhabited:
+  it is one value of
   `PqChain.Shrincs.Keys.Params`, with the trees the spec and its size tables
   describe: a balanced funding tree of depth 20 (rule LF6), fixed keys of
   depth 1 (appendix A), and per-commitment HTLC trees of depth 7 for the

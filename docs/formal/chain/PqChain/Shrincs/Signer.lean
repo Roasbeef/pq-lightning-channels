@@ -26,7 +26,7 @@ import PqChannels.Ledger.Properties
   |---|---|
   | `reach_log` | the signer's log is the signatures of the ledger's log of released `(height, digest)` pairs |
   | `same_counter` | two signatures of a run at the same counter are the same entry: the same message and the same signature bytes |
-  | `funding_no_leaf_reuse` | **in every reachable state, no one-time leaf of the funding key signs two different messages** |
+  | `funding_no_leaf_reuse` | **in every reachable state, no one-time leaf of the funding key signs two different commitment messages** |
   | `same_leaf` | two signatures of a run made with the same one-time leaf are the same bytes |
   | `stateful_at_leaf` | below the number of commitment leaves, every signature is `signStateful` at the leaf its height selects |
   | `unguarded_closing` | why the signer refuses heights at and past the number of commitment leaves: with `pqsig`'s closing layout, height `2 ^ d` would select closing leaf 0 |
@@ -41,16 +41,22 @@ import PqChannels.Ledger.Properties
   - `Funding.bound`, the number of commitment leaves: `2 ^ d - R` for a
     balanced tree of depth `d` with a reserve of `R` (rules LF3 and LF4),
     or `2 ^ d` for `pqsig`'s closing layout. At and past it the signer
-    makes no signature. Whether a channel there splices or signs
-    statelessly is open (rule LF7, open point 4) and is not modelled.
+    makes no signature. Rule LF7 allows a splice or stateless signing
+    there; how the nodes agree is open point 4, and neither is modelled.
+    The theorems hold for any `bound`; that the counters below it are
+    commitment leaves, and so disjoint from the closing leaves, is the
+    caller's choice of `bound` (`unguarded_closing`).
 
   ## What is not covered
 
   A step of the ledger is atomic here, as in `ledger_no_leaf_reuse`: the
   write and the send happen together. The record model of
-  `docs/formal/lean` is what covers a crash between them. Stateless
-  signatures after a lost counter (rule LF8) and the reserve of rule LF5
-  are not modelled. Nothing here says a signature cannot be forged.
+  `docs/formal/lean` is what covers a crash between them. The log holds
+  commitment signatures only: closing signatures and the reserve of rules
+  LF3 and LF5 also use funding-key leaves and are not in it. This signer
+  never signs statelessly; that a funding key can (rule LF8) is
+  `PqChain.Shrincs.Keys.Params.lost_stateless`. Nothing here says a
+  signature cannot be forged.
 -/
 
 namespace PqChain.Shrincs.Signer
@@ -120,6 +126,8 @@ theorem reach_log {l : Ledger} {log : List Entry} (h : F.Reach l log) :
     simp only [ofLog, signStep, released, List.filterMap_append, List.filterMap_map]
     rfl
 
+/-- An entry of the signer's log over a ledger log is the signature of a
+released pair below `bound`. -/
 theorem mem_ofLog {g : List (Nat × Digest)} {e : Entry} :
     e ∈ F.ofLog g ↔ ∃ d, (e.counter, d) ∈ g ∧ e.counter < F.bound ∧
       e = ⟨e.counter, F.msg d, F.key.sign (F.msg d) F.ctx (some e.counter)⟩ := by
@@ -195,8 +203,7 @@ closing layout the counter after the last commitment leaf, `2 ^ d`, is
 closing leaf 0's counter, so a signer that signed commitment `2 ^ d` would
 use the leaf that a closing signature uses. -/
 theorem unguarded_closing (d c : Nat) (hc : 2 ≤ c) :
-    (closingLayout d c).leaf (2 ^ d) = some (3, 2) ∧
-      (closingLayout d c).leaf (2 ^ d + 0) = some (3, 2) := by
+    (closingLayout d c).leaf (2 ^ d) = some (3, 2) := by
   have hpos := Nat.two_pow_pos d
   have h : (closingLayout d c).leaf (2 ^ d) = some (3, 2) := by
     have hn : ¬ (((Layout.balanced d).join (Layout.unbalanced (c - 1))).depth = 0 ∨
@@ -206,6 +213,6 @@ theorem unguarded_closing (d c : Nat) (hc : 2 ≤ c) :
     simp only [Nat.add_zero, closingLayout] at this
     simp only [Layout.leaf, closingLayout, hn, ↓reduceIte, this]
     rfl
-  exact ⟨h, h⟩
+  exact h
 
 end PqChain.Shrincs.Signer

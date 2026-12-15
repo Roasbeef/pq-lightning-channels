@@ -23,8 +23,9 @@ import PqChain.Shrincs.Closing
   see the layout, and the sizes of the spec's depths are proved in
   `PqChain.Shrincs.Sizes`. The funding keys are `ModeBoth` keys; the others
   are stateful-only, which skips the SLH-DSA root that key generation would
-  otherwise compute, and makes a signature at a counter the schedule does
-  not name fail rather than fall back to the stateless path.
+  otherwise compute, and makes a signature by one of them at a place the
+  schedule does not name fail rather than fall back to the stateless path.
+  The funding keys have both paths, so for them it would fall back.
 
   **Every key signs at successive leaves.** The oracle a `Keyring` holds
   sees a key and a message, not a state counter, so the counter comes from
@@ -36,6 +37,9 @@ import PqChain.Shrincs.Closing
   counter selects a leaf of the key's layout; `leafId_injective` turns
   distinct counters of a key into distinct one-time leaves, and the run
   checks that no two keys share their leaves' seeds (`distinctLeaves`). The
+  guards check the schedule, not that each transaction is built with its
+  own place: two transactions built with one `Site` would share counters,
+  which no check here would see. The
   funding keys sign a hand-made spend at commitment leaf 2, the commitment
   at commitment leaf 3 and the cooperative close at closing leaf 0 (counter
   `2 ^ 2 + 0`); the HTLC keys sign the second-level transaction of the
@@ -48,9 +52,9 @@ import PqChain.Shrincs.Closing
   - the closing signature in the closing transaction passes
     `verifyClosing` and fails `verifyCommitment` at every height, and the
     commitment signature in the commitment transaction the reverse;
-  - a commitment transaction whose first SHRINCS funding signature is made
-    by another key, and one whose signature has one byte changed, are
-    refused;
+  - a hand-made spend of the funding output whose first SHRINCS funding
+    signature is made by another key, and one whose signature has one byte
+    changed, are refused;
   - no two keys share the seeds their one-time leaves are derived from.
 -/
 
@@ -123,7 +127,22 @@ def closingCounter : Nat := 2 ^ fundingDepth + 0
 
 /-- The keys of the run, by role. -/
 inductive KeyRole where
-  | f1 | f2 | localHtlc | remoteHtlc | localDelayed | remoteRevocation | remotePayment | wallet
+  /-- The first funding key. -/
+  | f1
+  /-- The second funding key. -/
+  | f2
+  /-- The local node's HTLC key. -/
+  | localHtlc
+  /-- The remote node's HTLC key. -/
+  | remoteHtlc
+  /-- The local node's delayed key. -/
+  | localDelayed
+  /-- The remote node's revocation key. -/
+  | remoteRevocation
+  /-- The remote node's payment key. -/
+  | remotePayment
+  /-- The wallet's key. -/
+  | wallet
   deriving DecidableEq, Repr
 
 /-- Every role. -/
