@@ -5,6 +5,7 @@ import PqGoose.Wire.ChannelReady
 import PqGoose.Wire.Values
 import PqGoose.Wire.Lists
 import PqGoose.Wire.RevokeAndAck
+import PqGoose.Wire.OpenChannel
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -244,6 +245,15 @@ run_cmd do
       ``Perennial.PqGoose.wpRevokeDecodeBy,
       ``Perennial.PqGoose.wpDecodeRevokeAndAckTlvs,
       ``Perennial.PqGoose.wpDecodeRevokeAndAckTlvsLenient,
+      ``Perennial.PqGoose.wpPswnDecodeU8,
+      ``Perennial.PqGoose.wpP521KeysDecodeU8,
+      ``Perennial.PqGoose.wpPqKeysDecodeU8,
+      ``Perennial.PqGoose.wpOpenRecords,
+      ``Perennial.PqGoose.wpOpenEncode,
+      ``Perennial.PqGoose.wpOpenFromRecords,
+      ``Perennial.PqGoose.wpOpenDecodeBy,
+      ``Perennial.PqGoose.wpDecodeOpenChannelTlvs,
+      ``Perennial.PqGoose.wpDecodeOpenChannelTlvsLenient,
       ``PqGoose.Wire.decode_eq_readSetL,
       ``PqGoose.Wire.decodeLenient_eq_readSetL,
       ``PqGoose.Wire.decodeBy_eq,

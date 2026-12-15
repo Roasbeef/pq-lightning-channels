@@ -559,6 +559,36 @@ theorem wpPqKeysEncodePtr (m : Loc) (v : pqwire.PqChannelKeys)
   iapply HΦ
   iframe
 
+/-- `decodePartialSigWithNonce` on the bytes of a Lean value, as the set decoders call it on a
+record's value. -/
+theorem wpPswnDecodeU8 (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodePartialSigWithNonce [])) (Val #s))
+    {{ (gv : pqwire.PartialSigWithNonce) (err : GoInterface), RET (PairV #gv #err);
+        ⌜ValOut PswnRep bs gv err⌝ }} := by
+  have h := wpPswnDecode Errorf s (ofU8 bs)
+  rwa [toU8_ofU8] at h
+
+/-- `decodeP521ChannelKeys` on the bytes of a Lean value, as the set decoders call it on a
+record's value. -/
+theorem wpP521KeysDecodeU8 (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodeP521ChannelKeys [])) (Val #s))
+    {{ (gv : pqwire.P521ChannelKeys) (err : GoInterface), RET (PairV #gv #err);
+        ⌜ValOut P521KeysRep bs gv err⌝ }} := by
+  have h := wpP521KeysDecode Errorf s (ofU8 bs)
+  rwa [toU8_ofU8] at h
+
+/-- `decodePqChannelKeys` on the bytes of a Lean value, as the set decoders call it on a
+record's value. -/
+theorem wpPqKeysDecodeU8 (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodePqChannelKeys [])) (Val #s))
+    {{ (gv : pqwire.PqChannelKeys) (err : GoInterface), RET (PairV #gv #err);
+        ⌜ValOut PqKeysRep bs gv err⌝ }} := by
+  have h := wpPqKeysDecode Errorf s (ofU8 bs)
+  rwa [toU8_ofU8] at h
+
 end
 
 end PqGoose
