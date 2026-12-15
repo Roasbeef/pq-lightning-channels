@@ -1211,3 +1211,33 @@ CT9 describes, and the closing split is BOLT 2's simple close as recalled;
 both are recorded as choices in the chain README. The Go ledger is
 unchanged and the recorded calls were not regenerated: the bound is not in
 `Ledger.exec`. `make lean` and `make chain` exit 0.
+
+## [2026-12-14] change | Both SHRINCS paths and several keys in the VCVio channel game
+
+`docs/formal/vcvio` gained six modules. `Channel/Commute.lean` proves that an
+ordinary signing oracle and VCVio's synchronized signing oracle commute.
+`Channel/TwoPath.lean` states the channel game for a holder with an ordinary
+scheme and a synchronized one, and `channel_reduction_two` bounds it by the
+two forgers' advantages and the collision finder's probability, given the
+hypothesis `KeygenSwap`. `Channel/RomSync.lean` removes the random oracles
+from a forger against a synchronized scheme over uniform sampling, so that
+the standard-model `fxmss_bound` applies to it. `Channel/Budget.lean` carries
+the query budgets. `Channel/Shrincs.lean` proves `KeygenSwap` in the random
+oracle model when one key is drawn without the oracle (`keygenSwap_rom`) and
+`channel_shrincs`: with both SHRINCS paths in the game and the synchronized
+oracle answering only the first request at each leaf (LF1), the advantage is
+at most `securityBound params.params (256 ^ 16) 2 1 qh qs` plus
+`fxmssTerm d K qf (romSim (reductionY X r adv))` plus the collision term.
+
+`Channel/Keys.lean` defines the product `power X N` of `N` independent keys
+and proves, in the random oracle model and given the hypothesis `Resample`,
+`unforgeableAdvantage_power_le` (the advantage against the product is at most
+the sum over `i` of the advantages of `embed X i adv`) and `channel_power`.
+Keys derived by public tweaks (KY1, KY2) are in no game. The one-oracle step
+for SHRINCS's stateless hashes is not taken: VCVio's `RandomOracleEncoding`
+and `RandomOracleRouting.evalDist_route_sum` need each typed oracle to be one
+query of the single oracle, and `H_msg` (MGF1) and `PRF_msg` (HMAC) are not;
+the vcvio README now states what the step assumes. The axiom audit checks 52
+theorems. `lake build` in `docs/formal/vcvio` built 8274 jobs on an existing
+build directory. The vcvio README, the formal README, the verification-layers
+page and the module comment of `Channel/Instances.lean` were updated.
