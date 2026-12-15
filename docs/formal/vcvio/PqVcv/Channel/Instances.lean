@@ -30,13 +30,16 @@ the game twice.
   (`PqVcv.Shrincs.Binding.verify`), so a forgery on the stateful path is a
   spend that rule accepts and this game does not count; it is bounded by
   `PqVcv.Shrincs.fxmss_bound` in its own game, not here.
+  `PqVcv.Channel.Shrincs.channel_shrincs` is the statement for a rule that
+  accepts both paths.
 
 In both, the game's verification of the holder's signature uses the
 scheme's random-oracle model, while the base layer uses SHA-256; and the
 collision term is about SHA-256 itself, with no oracle. The holder's stateful
-SHRINCS signatures are not in either instance: the stateful path's
-reduction is in VCVio's synchronized game (`PqVcv.Shrincs.fxmss_bound`), and
-the channel game here takes a scheme with an ordinary signing oracle.
+SHRINCS signatures are not in either instance: the channel game here takes a
+scheme with an ordinary signing oracle. `PqVcv.Channel.TwoPath` gives the
+game a second, synchronized scheme, and `PqVcv.Channel.Shrincs` instantiates
+it with both SHRINCS paths.
 -/
 
 namespace PqVcv.Channel
