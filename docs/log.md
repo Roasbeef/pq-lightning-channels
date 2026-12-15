@@ -1275,3 +1275,49 @@ and gains a layer, three headline rows and diagram edges;
 `docs/wiki/overview.md` and `docs/wiki/concepts/verification-layers.md`
 are updated. `make chain` exited 0 in 3 minutes 16 seconds on arm64 macOS
 with a warm build directory (3357 jobs).
+
+## [2026-12-14] change | Two nodes in Lean, the message flows on the wire codecs, and the MuSig2 exchange
+
+The chain package has a new layer, `PqChain.Pair`, which closes three rows of
+the gap table in `docs/formal/README.md`. It puts two ledger models of
+`docs/formal/lean` side by side, unchanged, over a network that delivers each
+direction in order, interleaves the two, drops everything in flight on a
+disconnection or crash, and reconnects through `channel_reestablish`. The
+states inside a turn are states of this world. Over every behaviour, with no
+bound on its length, Lean proves `agreement` (P2), `one_holder` (P6) and
+`never_fails` (P8), and `liveness` (P7) under the named hypothesis `Fair`:
+weak fairness of each node's receive and sign, of the waiting node's request
+and of reconnection, with finitely many disconnections. No step corrupts a
+message, so P8 is about honest nodes; P9 stays open, since the spec leaves
+forwarding out of the turn protocol.
+
+The same world runs on bytes: each message is a typed TLV stream encoded by
+`PqChain.Wire`, and `wreach_sim` proves that every world it reaches is the
+encoding of one the message-level world reaches, under the parameter
+`Material` with its law `Material.Opens` and the 2^64 bound `Msg.Fits`. The
+funding and closing flows run on bytes (`fund_agrees`, `close_agrees`), and
+`PqChain.Pair.Nonces` runs both nodes' sides of the MuSig2 nonce exchange
+over libp521's session functions (`same_pairs`, and `exchange_verifies`,
+which holds by libp521's checking `combine`), with
+the nonce seed derivation kept as the parameter `NonceSeed`. The axiom audit
+fixes the axioms of 19 theorems, each a subset of Lean's three, and 13
+`#guard` runs check concrete turns, a reconnection mid-turn, both flows and
+the exchange with libp521 keys.
+
+Updated: the gap rows, the layer table and the headline results of
+`docs/formal/README.md`; a new section "Two nodes" and the MuSig2 limits in
+`docs/formal/chain/README.md`; "Not proved" in `docs/formal/lean/README.md`;
+the Lean column of the properties table in `docs/spec/01-turn-protocol.md`;
+the overview, the verification layers page, the P-521 page, the index and
+the handoff.
+
+One independent review was run before the pull request. It found that
+`Material.Opens` as first stated asked the receiver to read back any height
+from a finite message, which no material can do, so the byte-level theorems
+held vacuously. The law now covers signatures at their digest's height,
+which every signature a ledger accepts is (`SigOk`), and
+`testMaterial_opens` proves a material that meets it. It also found that
+the pages overstated `Fair` against the TLA+ hypothesis, `exchange_verifies`,
+and the funding and closing flows; the pages now say what each proves, and
+`fund_opens`, which proved only that the world starts at `World.init`, was
+removed.

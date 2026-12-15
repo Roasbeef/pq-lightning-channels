@@ -178,11 +178,18 @@ says a step releases only its new state's in-flight record, and
 
 ### Not proved
 
-P2 between the two nodes, P6 (one holder), P7 (liveness), P8 (honest runs do
-not fail) and P9 (forwarding) are about two nodes or about progress, and are
-not stated here. The TLA+ and P models check P1 to P8 on bounded instances. The
-part of P5 that says a replayed turn carries the same updates is not proved.
-Nothing is proved about `chanfsm`, the driver, `chansig` or `pqsig`.
+P2 between the two nodes, P6 (one holder), P7 (liveness) and P8 (honest runs
+do not fail) are about two nodes or about progress, and are not stated in this
+package. Since 2026-12-14 they are proved in the chain package's
+`PqChain.Pair` ([Two nodes](../chain/README.md#two-nodes)), which imports this
+model and puts two of its ledgers side by side over a network: `agreement`,
+`one_holder` and `never_fails` over every behaviour, and `liveness` under the
+named fairness hypothesis `Fair`. No step there corrupts a message, so P8 is
+about honest nodes only. P9 (forwarding) is stated nowhere: the spec leaves
+forwarding out of the turn protocol. The TLA+ and P models check P1 to P8 on
+bounded instances. The part of P5 that says a replayed turn carries the same
+updates is not proved. Nothing is proved about `chanfsm`, the driver,
+`chansig` or `pqsig`.
 
 ### Amounts
 
