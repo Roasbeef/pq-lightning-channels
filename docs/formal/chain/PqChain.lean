@@ -51,9 +51,10 @@ import PqChain.Shrincs.Run
 import PqChain.Shrincs.Axioms
 import PqChain.Shrincs.Leaves
 import PqChain.Shrincs.Signer
-import PqChain.Shrincs.Game
 import PqChain.Shrincs.Keys
+import PqChain.Shrincs.Game
 import PqChain.Shrincs.KeyTests
+import PqChain.Shrincs.KeyAxioms
 import PqChain.Ecc.Verify
 import PqChain.Ecc.Points
 import PqChain.Ecc.Adaptor
