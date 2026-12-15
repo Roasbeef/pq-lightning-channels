@@ -2,7 +2,7 @@
 title: The pqtx package
 type: implementation
 updated: 2026-12-14
-sources: [pqtx/doc.go, pqtx/tx.go, pqtx/sighash.go, pqtx/witness.go, pqtx/channel.go, pqtx/vectors_test.go, docs/formal/chain/PqChain/Tx/Channel.lean, docs/formal/chain/PqChain/Tx/Build.lean, testdata/vectors/tx.json]
+sources: [docs/formal/chain/README.md, pqtx/doc.go, pqtx/tx.go, pqtx/sighash.go, pqtx/witness.go, pqtx/channel.go, pqtx/vectors_test.go, docs/formal/chain/PqChain/Tx/Channel.lean, docs/formal/chain/PqChain/Tx/Build.lean, testdata/vectors/tx.json]
 ---
 
 # The pqtx package
@@ -37,6 +37,10 @@ the virtual size and the signature hashes of 141 inputs under
 the toy schemes of `PqChain/Tx/Tests.lean`, so a matching witness means
 every signature hash in it matched. See
 [the chain vectors page](chain-vectors.md).
+Nothing in this package is proved: Goose translates it, and `make goose`
+checks that translation is current, but no Go triple is stated about the
+signature hashes or the builders
+([The Go code](../../formal/chain/README.md#the-go-code)).
 Unit tests cover what the vectors do not reach: the satisfier's signature,
 preimage and lock rules, the assembler's refusals, the hash types BIP 341
 leaves undefined, a balance equal to the dust limit, two entries ordered by

@@ -26,17 +26,18 @@ const (
 // inputs, or SIGHASH_SINGLE at an index with no output.
 var ErrSigHash = errors.New("pqtx: signature message undefined")
 
-// taggedHash is BIP 340's tagged hash.
+// taggedHash is BIP 340's tagged hash. It hashes one concatenation with
+// sha256.Sum256 rather than streaming through sha256.New, so that its
+// translation into Lean names no hash.Hash interface, which the Goose
+// snapshot cannot resolve.
 func taggedHash(tag string, msg []byte) [32]byte {
 	t := sha256.Sum256([]byte(tag))
-	h := sha256.New()
-	h.Write(t[:])
-	h.Write(t[:])
-	h.Write(msg)
+	buf := make([]byte, 0, 64+len(msg))
+	buf = append(buf, t[:]...)
+	buf = append(buf, t[:]...)
+	buf = append(buf, msg...)
 
-	var out [32]byte
-	copy(out[:], h.Sum(nil))
-	return out
+	return sha256.Sum256(buf)
 }
 
 // validHashType reports whether BIP 341 accepts a hash type.

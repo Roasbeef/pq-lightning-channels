@@ -1493,3 +1493,47 @@ the verification layers page and the index.
 
 Gates, run on this branch: `make vcvio` exits 0, `Build completed
 successfully (8276 jobs).`; `make check` exits 0, with `doc-check: ok`.
+
+## [2026-12-14] change | Goose proofs of the pqwire decoders and the pqscript tree root
+
+`make goose` is a new gate, outside `make check` and `make chain`. It checks
+that the Goose snapshot of `pqwire`, `pqscript` and `pqtx` under
+`docs/formal/chain/PqGoose` matches the Go source (`gen/goose`, built from
+the Perennial commit btclean pins), builds the `PqGoose` library of the Lean
+package on btclean, and fails on a `sorry` in it or on an axiom outside
+`propext`, `Classical.choice` and `Quot.sound` (`PqGoose/Audit.lean`).
+
+Proved, as Go triples checked by the package's kernel: `pqwire.ReadBigSize`,
+`ReadRecord` and `DecodeStream` against `PqChain.Wire`'s decoders;
+`pqscript.taggedHash` and `TapBranchHash` against btclean's hashes; and
+`pqscript.Tree.subtree` and `Tree.Root` against `rootRange`, which
+`rootRange_balanced` shows is the root of btclean's balanced tree. Named
+hypotheses: `ErrorfContract`, `Sum256Contract` and `LeafHashSpec`. Not
+proved: the `pqwire` encoders and message codecs, `TapLeafHash`, the leaf
+scripts, `Tree.Proof` and all of `pqtx`.
+
+Two Go functions were rewritten with their bytes unchanged, each in its own
+commit: `taggedHash` in `pqscript` and `pqtx` hashes one concatenation with
+`sha256.Sum256`, and `TapBranchHash` appends its children to a slice. The
+proof of `Tree.Root` found that the Go function recurses without end on a
+tree with no leaves; `wpRoot` assumes at least one, and the change to the
+Go is left to the owner.
+
+Pages changed: the gap row "The Go code", a headline row and the gates
+table in `docs/formal/README.md`; the section "The Go code" and the note on
+Perennial in `docs/formal/chain/README.md`; `AGENTS.md`; the root README;
+the overview, the verification layers page, the chain vectors page and the
+`pqwire`, `pqscript` and `pqtx` pages; and the handoff.
+
+One independent review was run before the pull request. It found that two
+named hypotheses, as first stated with the precondition `True`, could not
+hold of the translated Go, so the theorems that took them held vacuously:
+`fmt.Errorf` reads its arguments' slice and its package's globals, and
+`Tree.LeafHash` reads the leaves from the heap. `ErrorfContract` now asks
+for `fmt`'s initialisation and the arguments' slice, which the `pqwire`
+proofs supply, and `LeafHashSpec` is given a resource `P` that `wpSubtree`
+and `wpRoot` take under `□`. It also found that the README said Perennial
+has no model of `fmt`, which is false, that `wpSubtree`'s target was
+described as outside the range where the theorem asks for a negative one,
+and that `make goose` ran the generator before Lake had fetched Perennial.
+All were fixed.

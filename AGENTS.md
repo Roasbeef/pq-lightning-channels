@@ -44,7 +44,9 @@ docs/formal/lean/  The Lean models of the leaf-reuse rule and of the ledger,
                    and the check of the ledger model against Go. make lean.
 docs/formal/chain/ The Lean package on btclean: message codecs and sizes,
                    output trees, transactions, witness-content properties and
-                   the channel's state machine. make chain.
+                   the channel's state machine. make chain. Its PqGoose
+                   library proves Go triples about Goose's translation of
+                   pqwire and pqscript. make goose.
 docs/
   next.md          The handoff.
   stack-handoff.md The handoff for the whole stack of four repositories.
@@ -165,7 +167,9 @@ runs `make lean`, which fails if the recorded calls in the Lean model are
 stale; `make lean-vectors` rewrites them and is run on purpose, never to make
 `make lean` pass. In the same way `make chain` fails if `testdata/vectors`
 is stale (`make vectors-check`), and `make vectors`, which rewrites it from
-the Lean package on btclean, is run on purpose, never to make a test pass. The Lean theorems are about models of one node and prove
+the Lean package on btclean, is run on purpose, never to make a test pass. A change to `pqwire`,
+`pqscript` or `pqtx` makes `make goose` fail until `make goose-snapshot`
+rewrites the Goose snapshot and the proofs it breaks are repaired. The Lean theorems are about models of one node and prove
 nothing about the channel type's security.
 
 When a change alters a fact a document states (a state count, a coverage

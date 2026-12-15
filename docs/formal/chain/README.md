@@ -74,9 +74,9 @@ lake exe pqchain-shrincs data/shrincs.csv
 | mathlib | `v4.34.1`, commit `d13f23b723b8a846827a245b89c10fc7d3f11612`, through btclean |
 | libp521 | `https://github.com/Roasbeef/libp521.git` at `b14f9b7194f038236ec570092e85e9f7ea1f81bc`, its `lean` directory, on the same toolchain and mathlib. The sync rule is in [its section](#libp521) |
 
-btclean's manifest also requires Perennial and Iris, so Lake clones them, but
-nothing here imports the module of btclean that uses them, and they are not
-built.
+btclean's manifest also requires Perennial and Iris, so Lake clones them.
+`make chain` does not build them: only the Goose proofs of
+[the Go code](#the-go-code) import them, and `make goose` builds those.
 
 Run on 2026-12-12 on arm64 macOS, from a fresh `git clone` of the branch with
 mathlib's cache files already in `~/.cache/mathlib` from earlier runs:
@@ -117,6 +117,105 @@ change to a definition the vectors depend on therefore fails `make chain`
 until `make vectors` is run and the Go tests pass on the new files. The
 emitter only builds inputs and calls the definitions; it changes nothing in
 `PqChain`. See [the chain vectors page](../../wiki/implementation/chain-vectors.md).
+
+## The Go code
+
+`PqGoose` is a library of this package, not a default target, that proves
+Go triples about the Go packages `pqwire` and `pqscript`: that the function
+Goose translated from the Go source returns what a definition of this
+package, or of btclean, returns. The proofs are checked by the same kernel
+that checks those definitions, with no second workspace and no replay
+between kernels. The approach and the Perennial commit are btclean's
+(`Verification/Btcd` in btclean): Perennial
+`4b18a8f4bb14e57a2eec31007f881afa45711f2e`, the commit btclean's manifest
+pins, gives the translator, the Go semantics and the standard library
+models.
+
+`gen/goose` writes the snapshot: Goose's translation of the three packages
+under `PqGoose/Code` and proofgen's struct instances under
+`PqGoose/GeneratedProof`, verbatim. `make goose` runs it first in check
+mode, so the gate fails if the snapshot is older than the Go source, and
+`make goose-snapshot` rewrites it on purpose. `pqtx` is in the snapshot,
+but nothing about it is proved yet.
+
+### What is proved
+
+| Theorem | Go function | Statement |
+|---|---|---|
+| `wpReadBigSize` | `pqwire.ReadBigSize` | Given read access to a slice of `bs`, returns the value and the rest with a nil error exactly when `PqChain.Wire.BigSize.decode` returns them, and a non-nil error exactly when it returns nothing. Which error is not stated. |
+| `wpReadRecord` | `pqwire.ReadRecord` | Returns a record and the rest with a nil error exactly when btclean's `Codec.decode` of `PqChain.Wire.TlvRecord` returns them, type for type and value for value, and a non-nil error otherwise. |
+| `wpDecodeStream` | `pqwire.DecodeStream` | Returns the records with a nil error exactly when `PqChain.Wire.TlvStream.decode` returns a stream, in order and value for value, and a non-nil error exactly when it returns nothing. |
+| `wpTaggedHash` | `pqscript.taggedHash` | Returns btclean's `taggedHash` of the tag and the message's bytes, for a message under 2^63 - 64 bytes. |
+| `wpTapBranchHash` | `pqscript.TapBranchHash` | Returns btclean's `tapBranchHash` of the two arrays' bytes. `bytesLe_iff` shows Go's byte order, which Perennial's proved `bytes.Compare` uses, is btclean's `bytesLe`. |
+| `wpSubtree` | `pqscript.Tree.subtree` | For a range of leaves and a negative target, as `Root` passes, returns `rootRange` of the leaf hashes over the range, and the path it was given. |
+| `wpRoot` | `pqscript.Tree.Root` | For a tree of `n` leaves, `1 ≤ n < 2^62`, returns `rootRange` of the leaf hashes over all of them. |
+| `rootRange_balanced` | none | `rootRange` of the TapLeaf hashes of leaves `0` to `n - 1` is the root of btclean's `TapTree.balanced` of those leaves, the shape a `merkleroot` block of `PqChain.Script` builds. |
+
+### Named hypotheses and preconditions
+
+None of these is an axiom. Each is a parameter of the theorems that use it,
+so it appears in their types.
+
+| Name | What it says | Used by |
+|---|---|---|
+| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` theorems |
+| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the four `pqscript` theorems |
+| `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. `LeafHash` calls `Leaf.Script`, which is not proved, so the hash is a parameter: with `rootRange_balanced`, the root is the balanced tree's when that hash is the TapLeaf hash of the leaf's version and script. | `wpSubtree`, `wpRoot` |
+| the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` theorems |
+| `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot` |
+| `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` theorems |
+
+The slices the `pqwire` decoders read are given with read access only, so
+the specifications say the decoders do not write to their input.
+
+### What is not proved
+
+The encoders of `pqwire` (`AppendBigSize`, `AppendRecord`, `EncodeStream`),
+the message codecs built on the stream layer, `pqscript.TapLeafHash` and
+`appendCompactSize`, the leaf scripts (`Leaf.Script` and the builders of
+`trees.go`), `Tree.LeafHash` and `Tree.Proof`, and every function of
+`pqtx`, the signature hashes and the transaction builders among them. The
+vectors of [the section above](#vectors-for-the-go-packages) remain the
+only check on those.
+
+`Tree.Root` of a tree with no leaves does not return in Go: `subtree` is
+called with `hi - lo = 0`, splits at `mid = lo` and calls itself on the
+same range without end. btclean's `balanced` of no leaves is `none`, so
+`wpRoot` assumes at least one leaf. No caller in the repository builds an
+empty tree, which the vectors cannot show either way.
+
+### Go rewritten for the translation
+
+Two functions were rewritten so that Goose translates them or so that the
+proof works on whole slices, with their behaviour unchanged and the Go
+tests passing on the vectors. `taggedHash` builds the tagged-hash input in
+one slice and hashes it with one `sha256.Sum256` call, where it streamed
+the three parts through `sha256.New`: the translation of the streaming
+form names the `hash.Hash` interface, whose module the translation of
+`crypto/sha256` does not import, so the snapshot of `pqscript` did not
+build. `pqtx`'s copy of it was rewritten the same way. `TapBranchHash` builds its message by
+appending the two children to an empty slice rather than by copying them
+into the halves of an array.
+
+### The gate
+
+`make goose` at the repository root checks the snapshot, builds `PqGoose`
+and fails on any `sorry` in it. `PqGoose/Audit.lean` fails the build if a
+listed theorem uses an axiom outside `propext`, `Classical.choice` and
+`Quot.sound`, as btclean's `GoAudit.lean` does. It is not part of
+`make check` or `make chain`.
+
+Run on 2026-12-14 on an Apple M4 Max, with btclean and mathlib already
+built in the worktree and Perennial's and `PqGoose`'s build outputs
+deleted: `make goose` exited 0 after 119 seconds of wall time, and the
+build's last line was `Build completed successfully (3582 jobs).` Most of
+that is Perennial's modules, compiled from source because Perennial has no
+build cache. A second run with nothing changed exited 0 after 7 seconds.
+A build from a fresh clone, which also compiles btclean's modules, was not
+timed. With a `sorry` in place of the end of `wpRoot`, the audit failed
+the build with `wpRoot uses unexpected axioms [sorryAx]`, and with one
+line added to a snapshot file the generator failed with the snapshot
+stale.
 
 ## Layout
 

@@ -2,7 +2,7 @@
 # docs/formal/README.md says what each one checks.
 
 .PHONY: check fmt-check vet test doc-check tla pmodel lean lean-vectors chain chain-vectors \
-	vectors vectors-check vcvio
+	vectors vectors-check vcvio goose goose-snapshot
 
 # The full gate. Run before calling any change done.
 check: fmt-check vet test doc-check
@@ -75,6 +75,26 @@ chain:
 		&& exit 1)
 	cd docs/formal/chain && lake exe pqchain-shrincs data/shrincs.csv
 	@$(MAKE) --no-print-directory vectors-check
+
+# The Goose proofs: Go triples, checked by the kernel that checks the PqChain
+# definitions, that the translated decoders of pqwire and the hash and tree
+# builders of pqscript return what those definitions return. Fails if the
+# Goose snapshot under docs/formal/chain/PqGoose is older than the Go source,
+# if a proof uses sorry, or if PqGoose/Audit.lean finds an axiom outside the
+# allowlist. The first run compiles Perennial from source. See
+# docs/formal/chain/README.md, "The Go code". Not part of check or chain.
+goose:
+	cd docs/formal/chain && lake exe cache get
+	go run ./docs/formal/chain/gen/goose
+	cd docs/formal/chain && { lake build PqGoose > .lake/goose-build.log 2>&1; status=$$?; \
+		cat .lake/goose-build.log; test $$status -eq 0; }
+	@if grep -q "PqGoose/.*declaration uses .sorry." docs/formal/chain/.lake/goose-build.log; then \
+		echo "a proof in docs/formal/chain/PqGoose uses sorry"; exit 1; fi
+
+# Rewrite the Goose snapshot from the Go source. Run on purpose, when the Go
+# changed, and then repair the proofs that make goose reports broken.
+goose-snapshot:
+	go run ./docs/formal/chain/gen/goose -write
 
 # Rewrite the SHRINCS vectors from btcd's Go, at the btcd revision go.mod
 # pins. Run on purpose, when that pin or the generator changed, never to make

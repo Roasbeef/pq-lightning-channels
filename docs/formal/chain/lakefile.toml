@@ -45,3 +45,15 @@ roots = ["Vectors.Main"]
 # The emitter's other modules, which Lake builds only if a library claims
 # them. Without this a clean build has no object files for them.
 globs = ["Vectors.+"]
+
+# The Goose proofs: Go triples saying that translated functions of packages
+# pqwire and pqscript return what the PqChain and btclean definitions
+# return, checked by the same kernel as those definitions. The snapshot
+# also holds pqtx, about which nothing is proved yet. PqGoose/Code and
+# PqGoose/GeneratedProof are the snapshot that gen/goose writes. Not a
+# default target: Perennial has no build cache, so the first build compiles
+# its imported modules from source. `make goose` at the repository root builds
+# it. See README.md, "The Go code".
+[[lean_lib]]
+name = "PqGoose"
+globs = ["PqGoose.+"]

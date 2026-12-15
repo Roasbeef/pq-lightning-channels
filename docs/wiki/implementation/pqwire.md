@@ -2,7 +2,7 @@
 title: The pqwire package
 type: implementation
 updated: 2026-12-14
-sources: [pqwire/doc.go, pqwire/tlv.go, pqwire/values.go, pqwire/messages.go, pqwire/commitment_signed.go, pqwire/vectors_test.go, docs/formal/chain/PqChain/Wire/Messages.lean, testdata/vectors/wire.json]
+sources: [docs/formal/chain/README.md, pqwire/doc.go, pqwire/tlv.go, pqwire/values.go, pqwire/messages.go, pqwire/commitment_signed.go, pqwire/vectors_test.go, docs/formal/chain/PqChain/Wire/Messages.lean, testdata/vectors/wire.json]
 ---
 
 # The pqwire package
@@ -35,6 +35,15 @@ BigSize, invalid SHRINCS lengths, empty claim lists, a non-empty
 exactly what the Lean decoders accept, strict and lenient, and that what
 they accept encodes back to the bytes Lean gives. How the vectors are made
 and kept current is on [the chain vectors page](chain-vectors.md).
+
+The stream layer's decoders are also proved. `make goose` checks Go
+triples that Goose's translation of `ReadBigSize`, `ReadRecord` and
+`DecodeStream` returns, on every input, the value, record or records
+`PqChain.Wire`'s decoders return, with a nil error exactly when they
+accept, given read access to the input, the package's error variables and
+the named hypothesis that `fmt.Errorf` returns a non-nil error. The
+encoders and the message codecs above the stream layer are not proved
+([The Go code](../../formal/chain/README.md#the-go-code)).
 
 The package does no I/O and starts no goroutines. It encodes the TLV
 sets, not BOLT 2's own fields of these messages beyond the fixed fields of
