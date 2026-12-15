@@ -1524,6 +1524,118 @@ theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UI
       simp only [SigsOut, h0]
       ipureintro; exact He0
 
+/-- `checkShape` returns the nil error exactly when the entries' kinds are
+the shape's kinds, in order. -/
+theorem wpCheckShape (Errorf : ErrorfContract GF) (sl sh : GoSlice) (gs : List pqwire.HtlcSig)
+    (ks : List _root_.PqChain.Wire.EntryKind) :
+    {{ (WireEnv ∗ sl ↦*□ gs ∗ sh ↦*□ ks.map kindByte : IProp GF) }}
+      (App (App (Val #(functions pqwire.checkShape [])) (Val #sl)) (Val #sh))
+    {{ (err : GoInterface), RET #err;
+        ⌜err = interface.nil ↔ gs.map (·.Kind') = ks.map kindByte⌝ }} := by
+  wp_start as ⟨#Henv, #Hsl, #Hsh⟩
+  ihave %Hl := ownSlice_len $$ Hsl
+  ihave %Hk := ownSlice_len $$ Hsh
+  have hgl : sint.Z sl.len = gs.length := by
+    rw [Hl.1, show sint.nat sl.len = (sint.Z sl.len).toNat from rfl]; have := Hl.2; omega
+  have hkl : sint.Z sh.len = ks.length := by
+    have := Hk.1
+    rw [List.length_map, show sint.nat sh.len = (sint.Z sh.len).toNat from rfl] at this
+    have := Hk.2; omega
+  iunfold WireEnv at Henv
+  icases Henv with ⟨%eS, %eN, %eO, %eU, %eM, %eB, %eC, %eT, %Hne, -, -, -, -, -, #HeB, -, -,
+    #Hfmt, -, -⟩
+  wp_auto
+  by_cases hlen : gs.length = ks.length
+  · rw [show sl.len = sh.len from by word]
+    rw [decide_eq_true rfl]
+    simp only [Bool.not_true]
+    wp_auto
+    rename_i gi_ptr
+    irename : (gi_ptr ↦ (zero_val w64 : w64) : IProp GF) => Hgi
+    ihave IH : iprop(∃ (iv gv : w64),
+        "i" ∷ i_ptr ↦ iv ∗ "gi" ∷ gi_ptr ↦ gv ∗
+        "%Hi" ∷ ⌜0 ≤ sint.Z iv ∧ sint.Z iv ≤ gs.length ∧
+          (gs.take (sint.Z iv).toNat).map (·.Kind') =
+            (ks.take (sint.Z iv).toNat).map kindByte⌝) $$ [i Hgi]
+    · iexists W64 0, _
+      iframe
+      ipureintro
+      exact ⟨le_refl 0, by simp, by simp⟩
+    wp_for IH
+    by_cases live : sint.Z iv < sint.Z sl.len
+    · simp only [decide_eq_true live, ↓reduceIte, _root_.decide_true]
+      wp_auto
+      rw [ite_eq_left ⟨Hi.1, live⟩]
+      have hj : (sint.Z iv).toNat < gs.length := by omega
+      have hj' : (sint.Z iv).toNat < ks.length := by omega
+      wp_apply wp_load_slice_index sl (sint.Z iv) gs DFrac.discard gs[(sint.Z iv).toNat] Hi.1
+        $$ [] as -
+      · isplitr; iexact Hsl; ipureintro; exact List.getElem?_eq_getElem hj
+      try wp_auto
+      rw [ite_eq_left ⟨Hi.1, live⟩]
+      icases ownSlice_elem_acc (sint.Z iv) gs[(sint.Z iv).toNat] sl DFrac.discard gs Hi.1
+        (List.getElem?_eq_getElem hj) $$ Hsl with ⟨#Hel, -⟩
+      icases (pqwire.HtlcSig.HtlcSig_access_load_Kind (GF := GF) _ _
+        DFrac.discard).access_strict $$ Hel with ⟨#Hk, -⟩
+      try wp_auto
+      have live' : sint.Z iv < sint.Z sh.len := by omega
+      rw [ite_eq_left ⟨Hi.1, live'⟩]
+      wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map kindByte)
+        DFrac.discard (kindByte ks[(sint.Z iv).toNat]) Hi.1 $$ [] as -
+      · isplitr; iexact Hsh; ipureintro; simp [hj']
+      try wp_auto
+      have hsucc : sint.Z (iv + W64 1) = sint.Z iv + 1 := by word
+      have hnext : (sint.Z (iv + W64 1)).toNat = (sint.Z iv).toNat + 1 := by rw [hsucc]; omega
+      by_cases heq : gs[(sint.Z iv).toNat].Kind' = kindByte ks[(sint.Z iv).toNat]
+      · rw [decide_eq_true heq]
+        simp only [Bool.not_true]
+        try wp_auto
+        wp_for_post
+        iframe
+        iexists _, _
+        iframe
+        ipureintro
+        refine ⟨by rw [hsucc]; omega, by rw [hsucc]; omega, ?_⟩
+        rw [hnext, List.take_add_one, List.take_add_one, List.getElem?_eq_getElem hj,
+          List.getElem?_eq_getElem hj']
+        simp only [Option.toList_some, List.map_append, List.map_cons, List.map_nil]
+        rw [Hi.2.2, heq]
+      · rw [decide_eq_false heq]
+        simp only [Bool.not_false]
+        try wp_auto
+        call_errorf
+        wp_for_post
+        try wp_auto
+        iapply HΦ
+        ipureintro
+        constructor
+        · intro h0; exact absurd h0 He0
+        · intro hm
+          exfalso; apply heq
+          have := congrArg (fun l => l[(sint.Z iv).toNat]?) hm
+          simp [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] at this
+          exact this
+    · simp only [decide_eq_false live, ↓reduceIte, _root_.decide_false, Bool.false_eq_true]
+      wp_auto
+      iapply HΦ
+      ipureintro
+      have hall : (sint.Z iv).toNat = gs.length := by omega
+      have h2 := Hi.2.2
+      rw [hall, List.take_length, hlen, List.take_length] at h2
+      exact ⟨fun _ => h2, fun _ => rfl⟩
+  · rw [decide_eq_false (by intro h0; apply hlen; rw [h0] at hgl; omega)]
+    simp only [Bool.not_false]
+    wp_auto
+    call_errorf
+    iapply HΦ
+    ipureintro
+    constructor
+    · intro h0; exact absurd h0 He0
+    · intro hm
+      exfalso; apply hlen
+      have := congrArg List.length hm
+      simpa using this
+
 end
 
 end PqGoose
