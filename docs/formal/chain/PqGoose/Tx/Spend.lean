@@ -224,6 +224,91 @@ theorem wpSpendTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.Rul
   iapply HΦ
   iexact Hout
 
+/-- `FundingOut(r, f, value)` returns the Lean funding output (FO6), given
+`FundingTreeSpec`: that `f.Tree()` returns a tree holding `f.output`. -/
+theorem wpFundingOut (rv : pqscript.Rule) (rule : BtcLean.Script.Pq.Rule)
+    (fv : pqscript.FundingKeys) (f : _root_.PqChain.Script.FundingKeys)
+    (hF : FundingTreeSpec GF fv rv rule f) (value : w64) :
+    {{ (emp : IProp GF) }}
+      (App (App (App (Val #(functions pqtx.FundingOut [])) (Val #rv)) (Val #fv)) (Val #value))
+    {{ (g : pqtx.TxOut), RET #g;
+        TxOutRep g (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩) }} := by
+  obtain ⟨tv, htree, hT⟩ := hF
+  wp_start as -
+  wp_auto
+  rw [method_unfold]
+  wp_auto
+  wp_apply htree as -
+  try wp_auto
+  wp_apply (wpTxOutFor iprop(emp) rv tv rule f.output hT value) as %g #Hg
+  try wp_auto
+  iapply HΦ
+  iExactEq Hg
+  rfl
+
+/-- `FundingTx(r, version, lockTime, coins, f, value, change)` returns what
+`PqChain.Tx.fundingTx` returns: `spendTx` with the funding output first and
+then the change. The hypotheses are `wpSpendTx`'s and `FundingTreeSpec`. -/
+theorem wpFundingTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.Rule)
+    (rule : BtcLean.Script.Pq.Rule) (ver lkt : w32)
+    (cs : GoSlice) (gcoins : List pqtx.Coin) (lcoins : List _root_.PqChain.Tx.Coin)
+    (fv : pqscript.FundingKeys) (f : _root_.PqChain.Script.FundingKeys) (value : w64)
+    (chs : GoSlice) (gch : List pqtx.TxOut) (lch : List BtcLean.TxOut)
+    (eNoIn eNoWit : GoInterface) (hNoIn : eNoIn ≠ interface.nil)
+    (hNoWit : eNoWit ≠ interface.nil)
+    (hC : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length), CoinRep gcoins[k] lcoins[k])
+    (hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      TreeAssume GF iprop(emp) gcoins[k].Tree' rv rule lcoins[k].tree)
+    (hW : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      WitnesserSpec GF R (coinWitnesser rv gcoins[k]) (lcoins[k].plan rule).witness)
+    (hF : FundingTreeSpec GF fv rv rule f) :
+    {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
+        globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ R ∗
+        cs ↦*□ gcoins ∗ ⌜gcoins.length = lcoins.length⌝ ∗
+        chs ↦*□ gch ∗ ⌜gch.length = lch.length⌝ ∗
+        ([∗list] p ∈ gch.zip lch, TxOutRep p.1 p.2) : IProp GF) }}
+      (App (App (App (App (App (App (App (Val #(functions pqtx.FundingTx [])) (Val #rv))
+        (Val #ver)) (Val #lkt)) (Val #cs)) (Val #fv)) (Val #value)) (Val #chs))
+    {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
+        AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule))
+          (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) tp err }} := by
+  wp_start as ⟨#HeI, #HeW, #HR, #Hcs, %hcl, #Hch, %hchl, #Hchr⟩
+  wp_auto
+  wp_apply (wpFundingOut rv rule fv f hF value) as %g #Hg
+  try wp_auto
+  wp_apply wp_slice_literal (V := pqtx.TxOut) [g]
+  isplitr
+  · ipureintro; rfl
+  iintro %lp ⟨Hl, Hlc⟩
+  try wp_auto
+  wp_apply (wp_slice_append (V := pqtx.TxOut) (t := pqtx.TxOut.ty) _ [g] chs gch DFrac.discard)
+    $$ [Hl Hlc] as %os ⟨Hos, -, -⟩
+  · isplitl [Hl]
+    · iexact Hl
+    isplitl [Hlc]
+    · iexact Hlc
+    · iexact Hch
+  ipersist Hos
+  try wp_auto
+  wp_apply (wpSpendTx Errorf R rv rule ver lkt cs gcoins lcoins os (g :: gch)
+    (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) eNoIn eNoWit hNoIn hNoWit hC hT hW)
+    as %tp %err Hout
+  · isplitl []; · iexact HeI
+    isplitl []; · iexact HeW
+    isplitl []; · iexact HR
+    isplitl []; · iexact Hcs
+    isplitl []; · ipureintro; exact hcl
+    isplitl []; · iExactEq Hos; rfl
+    isplitl []; · ipureintro; simp [hchl]
+    rw [List.zip_cons_cons]
+    iapply BigSepL.bigSepL_cons.2
+    isplitl []
+    · iexact Hg
+    · iexact Hchr
+  try wp_auto
+  iapply HΦ
+  iexact Hout
+
 end
 
 end PqGoose

@@ -1,4 +1,5 @@
 import PqGoose.Tx.Serialize
+import PqChain.Script.Core
 /-!
   # What pqtx's builders need from a `pqscript` tree
 
@@ -14,6 +15,8 @@ import PqGoose.Tx.Serialize
     BL1 for the Lean output `d`.
   * `TreeAssume`: a Go tree holds a Lean output under a resource `P`, for
     now the `ScriptPubKey` fact alone.
+  * `FundingTreeSpec`: `f.Tree()` on Go funding keys returns a tree that
+    holds the Lean funding output `FundingKeys.output`.
 
   The facts the existing proofs already give: `wpRootLeaves` says `Root`
   returns `rootRange` of the leaves' TapLeaf hashes and `wpProof` that
@@ -48,6 +51,16 @@ structure TreeAssume (P : IProp GF) (tv : pqscript.Tree) (rv : pqscript.Rule)
     (rule : BtcLean.Script.Pq.Rule) (d : LeanScript.Pq.Output) : Prop where
   /-- The output script is the Lean output's (rule BL1). -/
   scriptPubKey : ScriptPubKeySpec GF P tv rv (d.scriptPubKey rule)
+
+/-- The Go funding keys `fv` hold the Lean funding keys `f`: `fv.Tree()`
+returns a tree that holds `f.output` under the Go rule `rv`. -/
+def FundingTreeSpec (fv : pqscript.FundingKeys) (rv : pqscript.Rule)
+    (rule : BtcLean.Script.Pq.Rule) (f : _root_.PqChain.Script.FundingKeys) : Prop :=
+  ∃ tv : pqscript.Tree,
+    {{ (emp : IProp GF) }}
+      (App (Val (fv @!! pqscript.FundingKeys.ty @!! go!"Tree")) (Val #()))
+    {{ RET #tv; emp }} ∧
+    TreeAssume GF iprop(emp) tv rv rule f.output
 
 end
 
