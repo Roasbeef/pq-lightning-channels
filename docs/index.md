@@ -10,6 +10,7 @@ describe them.
 
 - [Overview](wiki/overview.md): what the channel type is, how it fits the stack, what exists, and where to read next.
 - [The formal README](formal/README.md): what is specified, what a machine checks, how the layers are tied to each other, the headline results, what is not covered, and the commands that check each layer.
+- [The channel format in Lean](formal/definitions.md): the Lean and LeanScript definitions of the keys, every output tree with its leaf scripts, the commitment transaction and the wire messages' TLV sets, quoted, with a link to each file.
 - [Open questions](wiki/open-questions.md): what is undecided, built or unverified, with the issue that tracks each, and the contradictions found.
 
 ## Handoffs and record

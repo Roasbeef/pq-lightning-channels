@@ -413,6 +413,7 @@ repository uses `bv_decide`.
 | For | Read |
 |---|---|
 | The rules | [The spec README](../spec/README.md), which gives the reading order of its documents |
+| The Lean definitions of the keys, scripts, transactions and messages, quoted, with links | [`definitions.md`](definitions.md) |
 | Every theorem of the Lean package on btclean, with hypotheses | [`chain/README.md`](chain/README.md) |
 | The leaf-reuse models and the ledger model | [`lean/README.md`](lean/README.md) |
 | The signature reductions and their bounds | [`vcvio/README.md`](vcvio/README.md) |

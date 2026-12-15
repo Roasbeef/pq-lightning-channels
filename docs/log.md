@@ -1899,3 +1899,15 @@ encoders and strict and lenient decoders of eight of the nine TLV sets are
 proved, and `commitment_signed` and the value codecs only it uses
 (pre-signatures, the P-521 HTLC signature list by shape, the SHRINCS
 signature list) are tied by the vectors only.
+
+## [2026-12-15] change | A page of the channel's Lean definitions
+
+Added `docs/formal/definitions.md`, one page to link to for the formal form
+of the channel: the key bundles and their derivation, all seven output trees
+as `merkleroot` blocks with the script of every leaf as `#script` prints it,
+the commitment's `Entry` and `Commitment`, and the nine TLV sets, each with
+a link to its file. Three of the blocks are btclean's worked examples and
+are linked at the pinned revision `79d6c2a`; the other four are in
+`PqChain/Script/Trees.lean`. The leaf listings are copied from the
+`#guard_msgs` blocks of those files, which the build checks. Linked from
+the formal README's table of where to go next and from the index.
