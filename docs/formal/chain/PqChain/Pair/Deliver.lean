@@ -87,6 +87,25 @@ theorem cmd_cases {l l' : Ledger} {s : PqChannels.Ledger.Step} (c : Cmd)
       | (rename_i ht; exact Or.inr (Or.inl ⟨_, ht, rfl, rfl⟩))
       | (rename_i ht; exact Or.inr (Or.inr ⟨ht, rfl, rfl⟩))
 
+/-- `cmd_cases` with which command gave each outcome. -/
+theorem cmd_cases' {l l' : Ledger} {s : PqChannels.Ledger.Step} (c : Cmd)
+    (h : l.exec c.op = .ok (l', s)) :
+    (c ≠ .sign ∧ c ≠ .requestTurn ∧ ∃ us u, (l.turn = .holdIdle ∧ us = [] ∨ l.turn = .building us) ∧
+      OkUpd .local l.loc.table us u ∧ l' = { l with turn := .building (us ++ [u]) } ∧
+      s.send = [.update u]) ∨
+    (c = .sign ∧ ∃ us, l.turn = .building us ∧ l' = afterSign l us ∧
+      s.send = [.commitSig (pendingSign l us).sig]) ∨
+    (c = .requestTurn ∧ l.turn = .waitIdle false ∧ l' = { l with turn := .waitIdle true } ∧
+      s.send = [.noop]) := by
+  have ht := exec_trans h
+  cases c <;> simp only [Cmd.op] at ht
+  all_goals
+    cases ht
+    all_goals first
+      | (rename_i ht hu hop; exact Or.inl ⟨by first | (simp at hop; done) | simp, by first | (simp at hop; done) | simp, _, _, ht, hu, rfl, rfl⟩)
+      | (rename_i ht; exact Or.inr (Or.inl ⟨rfl, _, ht, rfl, rfl⟩))
+      | (rename_i ht; exact Or.inr (Or.inr ⟨rfl, ht, rfl, rfl⟩))
+
 /-! ## Messages -/
 
 /-- `update_noop` to an idle holder: it yields (rule N2). -/
