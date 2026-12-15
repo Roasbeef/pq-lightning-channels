@@ -152,6 +152,120 @@ theorem prefixed_ok (a b : UInt8) (rest : List UInt8) (hv : ShrincsSig.ValidLen 
   simp only [hu, hv, dite_true]
   rw [dif_pos hle]
 
+/-- An entry of a signature list with its kind. -/
+abbrev Entry := Σ k : EntryKind, k.Sig
+
+/-- The entries of a tuple, with their kinds, in order. -/
+def toList : (ks : List EntryKind) → SigTuple ks → List Entry
+  | [], _ => []
+  | k :: ks, t => ⟨k, t.1⟩ :: toList ks t.2
+
+/-- The tuple decoder read entry by entry, as Go's loop reads it. -/
+def decodeL : List EntryKind → List UInt8 → Option (List Entry × List UInt8)
+  | [], bs => some ([], bs)
+  | k :: ks, bs =>
+    match Codec.decode (α := k.Sig) bs with
+    | none => none
+    | some (x, r) => (decodeL ks r).map (fun p => (⟨k, x⟩ :: p.1, p.2))
+
+/-- `decodeL` is the tuple decoder, up to `toList`. -/
+theorem decodeL_eq : (ks : List EntryKind) → (bs : List UInt8) →
+    decodeL ks bs = (Codec.decode (α := SigTuple ks) bs).map (fun p => (toList ks p.1, p.2))
+  | [], bs => rfl
+  | k :: ks, bs => by
+    show _ = (decodeProd (α := k.Sig) (β := SigTuple ks) bs).map _
+    unfold decodeL decodeProd
+    cases h : Codec.decode (α := k.Sig) bs with
+    | none => rfl
+    | some p =>
+      obtain ⟨x, r⟩ := p
+      simp only [decodeL_eq ks r]
+      cases h2 : Codec.decode (α := SigTuple ks) r <;> simp [h2, toList] <;> rfl
+
+/-- A tuple encodes as its entries' encodings one after another. -/
+theorem encode_toList : (ks : List EntryKind) → (t : SigTuple ks) →
+    Codec.encode t = (toList ks t).flatMap (fun e => @Codec.encode e.1.Sig (instCodecEntryKindSig e.1) e.2)
+  | [], _ => rfl
+  | k :: ks, t => by
+    show Codec.encode t.1 ++ Codec.encode (α := SigTuple ks) t.2 = _
+    rw [encode_toList ks t.2]
+    simp [toList]
+
+/-- The kinds after `i` are the `i`th kind and those after it. -/
+theorem decodeL_drop (ks : List EntryKind) (i : Nat) (hi : i < ks.length) (bs : List UInt8) :
+    decodeL (ks.drop i) bs = decodeL (ks[i] :: ks.drop (i + 1)) bs := by
+  rw [List.drop_eq_getElem_cons hi]
+
+/-- `decodeL` fails when the front entry does not decode. -/
+theorem decodeL_cons_none (k : EntryKind) (ks : List EntryKind) (bs : List UInt8)
+    (h : Codec.decode (α := k.Sig) bs = none) : decodeL (k :: ks) bs = none := by
+  simp only [decodeL, h]
+
+/-- `decodeL` reads the front entry, then the rest. -/
+theorem decodeL_cons_some (k : EntryKind) (ks : List EntryKind) (bs : List UInt8) (x : k.Sig)
+    (r : List UInt8) (h : Codec.decode (α := k.Sig) bs = some (x, r)) :
+    decodeL (k :: ks) bs = (decodeL ks r).map (fun p => (⟨k, x⟩ :: p.1, p.2)) := by
+  simp only [decodeL, h]
+
+/-- The Lean decoder of `n` bytes takes the first `n`. -/
+theorem bytes_decode_long (n : Nat) (cur : List UInt8) (h : n ≤ cur.length) :
+    Codec.decode (α := Bytes n) cur = some (⟨cur.take n, by simp; omega⟩, cur.drop n) := by
+  have := Codec.decode_encode (α := Bytes n) ⟨cur.take n, by simp; omega⟩ (cur.drop n)
+  rwa [show Codec.encode (α := Bytes n) ⟨cur.take n, by simp; omega⟩ = cur.take n from rfl,
+    List.take_append_drop] at this
+
+/-- The Lean decoder of `n` bytes rejects a shorter input. -/
+theorem bytes_decode_short (n : Nat) (cur : List UInt8) (h : cur.length < n) :
+    Codec.decode (α := Bytes n) cur = none := by
+  cases hd : Codec.decode (α := Bytes n) cur with
+  | none => rfl
+  | some p =>
+    obtain ⟨a, rest⟩ := p
+    have := congrArg List.length (Codec.decode_canonical _ a rest hd)
+    rw [List.length_append, Bytes.encode_length a] at this
+    omega
+
+/-- When `decodeL` reads every kind and nothing is left, the whole-value
+decoder returns the tuple. -/
+theorem decodeExact_of_decodeL (ks : List EntryKind) (bs : List UInt8) (acc : List Entry)
+    (h : decodeL ks bs = some (acc, [])) :
+    ∃ t, decodeExact (α := SigTuple ks) bs = some t ∧ toList ks t = acc := by
+  rw [decodeL_eq] at h
+  cases hd : Codec.decode (α := SigTuple ks) bs with
+  | none => rw [hd] at h; cases h
+  | some p =>
+    obtain ⟨t, r⟩ := p
+    rw [hd] at h
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨h1, rfl⟩ := h
+    exact ⟨t, by simp [decodeExact, hd], h1⟩
+
+/-- When bytes are left after the last kind, the whole-value decoder
+rejects the input. -/
+theorem decodeExact_none_rest (ks : List EntryKind) (bs : List UInt8) (acc : List Entry)
+    (cur : List UInt8) (hc : cur ≠ []) (h : decodeL ks bs = some (acc, cur)) :
+    decodeExact (α := SigTuple ks) bs = none := by
+  rw [decodeL_eq] at h
+  cases hd : Codec.decode (α := SigTuple ks) bs with
+  | none => rw [hd] at h; cases h
+  | some p =>
+    obtain ⟨t, r⟩ := p
+    rw [hd] at h
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    simp only [decodeExact, hd]
+    split
+    · rename_i h3; simp at h3; exact absurd h3.2 hc
+    · rfl
+
+/-- When `decodeL` fails, so does the whole-value decoder. -/
+theorem decodeExact_none (ks : List EntryKind) (bs : List UInt8)
+    (h : decodeL ks bs = none) : decodeExact (α := SigTuple ks) bs = none := by
+  rw [decodeL_eq] at h
+  cases hd : Codec.decode (α := SigTuple ks) bs with
+  | none => simp [decodeExact, hd]
+  | some p => rw [hd] at h; cases h
+
 end PqGoose.Wire.Sigs
 
 namespace Perennial
@@ -1025,6 +1139,390 @@ theorem wpDecodeShrincsSigs (Errorf : ErrorfContract GF) (s : GoSlice) (bs : Lis
       iapply HΦ
       simp only [hbig, ↓reduceDIte]
       ipureintro; exact Hne.2.2
+
+/-- A Go `HtlcSig` holds a Lean entry: its kind byte is the entry's kind, and
+the field of that kind holds the entry. The other field is not read. -/
+def HtlcRep (g : pqwire.HtlcSig) : _root_.PqGoose.Wire.Sigs.Entry → Prop
+  | ⟨.plain, x⟩ => g.Kind' = W8 0 ∧ g.Sig'.arr = ofU8 (show _root_.PqChain.Wire.Sig521 from x).1
+  | ⟨.pre, x⟩ => g.Kind' = W8 1 ∧ PreSigRep g.Pre' x
+
+/-- The bytes of an entry, as the list encoder writes them. -/
+noncomputable def entryBytes (e : _root_.PqGoose.Wire.Sigs.Entry) : List UInt8 :=
+  @BtcLean.Serialize.Codec.encode e.1.Sig (_root_.PqChain.Wire.instCodecEntryKindSig e.1) e.2
+
+/-- `encodeSigs` returns the bytes of the Lean tuple's encoding. -/
+theorem wpEncodeSigs (sl : GoSlice) (gs : List pqwire.HtlcSig)
+    (ks : List _root_.PqChain.Wire.EntryKind) (t : _root_.PqChain.Wire.SigTuple ks)
+    (h : List.Forall₂ HtlcRep gs (_root_.PqGoose.Wire.Sigs.toList ks t)) :
+    {{ (sl ↦*□ gs : IProp GF) }}
+      (App (Val #(functions pqwire.encodeSigs [])) (Val #sl))
+    {{ (b : GoSlice), RET #b;
+        b ↦* ofU8 (BtcLean.Serialize.Codec.encode t) ∗ ownSliceCap w8 b (DFrac.own 1) }} := by
+  wp_start as #Hns
+  ihave %Hl := ownSlice_len $$ Hns
+  wp_auto
+  have hgl : gs.length = (_root_.PqGoose.Wire.Sigs.toList ks t).length := h.length_eq
+  have hnl : sint.Z sl.len = gs.length := by
+    rw [Hl.1, show sint.nat sl.len = (sint.Z sl.len).toNat from rfl]
+    have := Hl.2; omega
+  ihave Hsl := ownSlice_nil (V := w8) (GF := GF) (DFrac.own 1)
+  ihave Hcap := ownSliceCap_nil (V := w8) (GF := GF)
+  ihave IH : iprop(∃ (iv : w64) (bcur : GoSlice),
+      "i" ∷ i_ptr ↦ iv ∗ "b" ∷ b_ptr ↦ bcur ∗
+      "Hsl" ∷ bcur ↦* ofU8 (((_root_.PqGoose.Wire.Sigs.toList ks t).take (sint.Z iv).toNat).flatMap
+        entryBytes) ∗
+      "Hcap" ∷ ownSliceCap w8 bcur (DFrac.own 1) ∗
+      "%Hi" ∷ ⌜0 ≤ sint.Z iv ∧ sint.Z iv ≤ gs.length⌝) $$ [i b Hsl Hcap]
+  · iexists W64 0, slice.nil
+    rw [show zero_val GoSlice = slice.nil from rfl]
+    iframe
+    have e0 : ofU8 (((_root_.PqGoose.Wire.Sigs.toList ks t).take (sint.Z (W64 0)).toNat).flatMap
+        entryBytes) = [] := by simp [ofU8]
+    rw [e0]
+    isplitl [Hsl]
+    · iexact Hsl
+    isplitl [Hcap]
+    · iexact Hcap
+    ipureintro
+    exact ⟨le_refl 0, by simp⟩
+  wp_for IH
+  by_cases live : sint.Z iv < sint.Z sl.len
+  · simp only [decide_eq_true live, ↓reduceIte]
+    wp_auto
+    rw [ite_eq_left ⟨Hi.1, live⟩]
+    have hj : (sint.Z iv).toNat < gs.length := by omega
+    have hj' : (sint.Z iv).toNat < (_root_.PqGoose.Wire.Sigs.toList ks t).length := by omega
+    have hrep : HtlcRep gs[(sint.Z iv).toNat] (_root_.PqGoose.Wire.Sigs.toList ks t)[(sint.Z iv).toNat] := by
+      have := h.get hj hj'
+      simpa using this
+    wp_apply wp_load_slice_index sl (sint.Z iv) gs DFrac.discard gs[(sint.Z iv).toNat] Hi.1
+      $$ [] as -
+    · isplitr; iexact Hns; ipureintro; exact List.getElem?_eq_getElem hj
+    try wp_auto
+    imod (typedPointsto_dfractional s_ptr _).dfractional_persist (DFrac.own 1) $$ s with #Hs
+    icases (pqwire.HtlcSig.HtlcSig_access_load_Kind (GF := GF) s_ptr _
+      DFrac.discard).access_strict $$ Hs with ⟨#Hk, -⟩
+    try wp_auto
+    have hnext : (sint.Z (iv + W64 1)).toNat = (sint.Z iv).toNat + 1 := by word
+    have htk : (_root_.PqGoose.Wire.Sigs.toList ks t).take ((sint.Z iv).toNat + 1) =
+        (_root_.PqGoose.Wire.Sigs.toList ks t).take (sint.Z iv).toNat ++
+          [(_root_.PqGoose.Wire.Sigs.toList ks t)[(sint.Z iv).toNat]] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem hj']; rfl
+    obtain ⟨⟨k, x⟩, he⟩ : ∃ e, (_root_.PqGoose.Wire.Sigs.toList ks t)[(sint.Z iv).toNat] = e :=
+      ⟨_, rfl⟩
+    rw [he] at hrep htk
+    cases k with
+    | plain =>
+      obtain ⟨h1, h2⟩ := hrep
+      rw [h1, decide_eq_false (by intro hh; have := congrArg (fun w : w8 => uint.Z w) hh; simp at this)]
+      try wp_auto
+      icases (pqwire.HtlcSig.HtlcSig_access_load_Sig (GF := GF) s_ptr _
+        DFrac.discard).access_strict $$ Hs with ⟨#Hf, -⟩
+      try wp_auto
+      have hx : (show _root_.PqChain.Wire.Sig521 from x).1.length = 132 := x.2
+      have hlen : gs[(sint.Z iv).toNat].Sig'.arr.length < 2 ^ 63 := by
+        rw [h2, ofU8, List.length_map]; simp only at hx ⊢; rw [hx]; norm_num
+      wp_apply (wpAppendArray (GF := GF) bcur _ _ 132 _ hlen)
+        $$ [Hsl Hcap] as %b1 ⟨Hsl, Hcap⟩
+      · iframe; iexact Hf
+      try wp_auto
+      wp_for_post
+      iframe
+      iexists _, _
+      iframe
+      rw [hnext, htk]
+      simp only [List.flatMap_append, List.flatMap_singleton, ofU8_append]
+      rw [show entryBytes ⟨_root_.PqChain.Wire.EntryKind.plain, x⟩ = x.1 from rfl, ← h2]
+      isplitl [Hsl]
+      · iexact Hsl
+      ipureintro
+      constructor <;> word
+    | pre =>
+      obtain ⟨h1, h2⟩ := hrep
+      rw [h1, decide_eq_true rfl]
+      try wp_auto
+      icases (pqwire.HtlcSig.HtlcSig_access_load_Pre (GF := GF) s_ptr _
+        DFrac.discard).access_strict $$ Hs with ⟨#Hf, -⟩
+      wp_apply (wpPreSigEncodePtr _ _ _ h2) $$ [] as %out ⟨Hout, -⟩
+      · iexact Hf
+      try wp_auto
+      wp_apply (wp_slice_append (V := w8) (t := go.byte) bcur _ out _ (DFrac.own 1))
+        $$ [Hsl Hcap Hout] as %b1 ⟨Hsl, Hcap, -⟩
+      · iframe
+      try wp_auto
+      wp_for_post
+      iframe
+      iexists _, _
+      iframe
+      rw [hnext, htk]
+      simp only [List.flatMap_append, List.flatMap_singleton, ofU8_append]
+      rw [show entryBytes ⟨_root_.PqChain.Wire.EntryKind.pre, x⟩ =
+        BtcLean.Serialize.Codec.encode (α := _root_.PqChain.Wire.PreSig) x from rfl]
+      isplitl [Hsl]
+      · iexact Hsl
+      ipureintro
+      constructor <;> word
+  · simp only [decide_eq_false live, Bool.false_eq_true, ↓reduceIte]
+    wp_auto
+    iapply HΦ
+    have hall : (sint.Z iv).toNat = (_root_.PqGoose.Wire.Sigs.toList ks t).length := by omega
+    rw [hall, List.take_length, show List.flatMap entryBytes (_root_.PqGoose.Wire.Sigs.toList ks t) =
+      BtcLean.Serialize.Codec.encode t from (_root_.PqGoose.Wire.Sigs.encode_toList ks t).symm]
+    iframe
+
+/-- `decodePreSig` on an input the Lean decoder reads. -/
+theorem wpDecodePreSigSome (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8)
+    (p : _root_.PqChain.Wire.PreSig) (r : List UInt8)
+    (hd : BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.PreSig) bs = some (p, r)) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodePreSig [])) (Val #s))
+    {{ (pv : pqwire.PreSig) (rest : GoSlice) (err : GoInterface),
+        RET (PairV (PairV #pv #rest) #err);
+        ⌜err = interface.nil ∧ PreSigRep pv p⌝ ∗ rest ↦*□ ofU8 r }} := by
+  have h := wpDecodePreSig (GF := GF) Errorf s bs
+  simp only [PreSigOut, hd] at h
+  exact h
+
+/-- `decodePreSig` on an input the Lean decoder rejects. -/
+theorem wpDecodePreSigNone (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8)
+    (hd : BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.PreSig) bs = none) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodePreSig [])) (Val #s))
+    {{ (pv : pqwire.PreSig) (rest : GoSlice) (err : GoInterface),
+        RET (PairV (PairV #pv #rest) #err); ⌜err ≠ interface.nil⌝ }} := by
+  have h := wpDecodePreSig (GF := GF) Errorf s bs
+  simp only [PreSigOut, hd] at h
+  exact h
+
+/-- The byte Go stores for a kind. -/
+def kindByte : _root_.PqChain.Wire.EntryKind → w8
+  | .plain => W8 0
+  | .pre => W8 1
+
+/-- What `decodeSigs` returns against the Lean decoder of a tuple of a
+shape: on success the nil error and a slice of Go entries holding the
+tuple's entries, and otherwise a non-nil error. -/
+noncomputable def SigsOut (ks : List _root_.PqChain.Wire.EntryKind) (bs : List UInt8)
+    (sigsl : GoSlice) (err : GoInterface) : IProp GF :=
+  match _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple ks) bs with
+  | some t => iprop(⌜err = interface.nil⌝ ∗ ∃ gs, sigsl ↦*□ gs ∗
+      ⌜List.Forall₂ HtlcRep gs (_root_.PqGoose.Wire.Sigs.toList ks t)⌝)
+  | none => iprop(⌜err ≠ interface.nil⌝)
+
+/-- `decodeSigs` returns what the Lean decoder of the shape's tuple
+returns, for a Go shape that holds the bytes of a Lean shape. -/
+theorem wpDecodeSigs (Errorf : ErrorfContract GF) (s sh : GoSlice) (bs : List UInt8)
+    (ks : List _root_.PqChain.Wire.EntryKind) (hks : ks.length < 2 ^ 16) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs ∗ sh ↦*□ ks.map kindByte : IProp GF) }}
+      (App (App (Val #(functions pqwire.decodeSigs [])) (Val #s)) (Val #sh))
+    {{ (sigsl : GoSlice) (err : GoInterface), RET (PairV #sigsl #err);
+        SigsOut ks bs sigsl err }} := by
+  wp_start as ⟨#Henv, #Hs, #Hsh⟩
+  ihave %Hl := ownSlice_len $$ Hsh
+  have hnl : sint.Z sh.len = ks.length := by
+    have := Hl.1
+    rw [List.length_map, show sint.nat sh.len = (sint.Z sh.len).toNat from rfl] at this
+    have := Hl.2; omega
+  wp_auto
+  rw [decide_eq_false (by rw [hnl, show sint.Z (W64 65536) = 65536 from rfl]; omega)]
+  wp_auto
+  wp_apply (wp_slice_make3 (V := pqwire.HtlcSig) (W64 0) sh.len ⟨by decide, by
+    rw [hnl, show sint.Z (W64 0) = 0 from rfl]; omega⟩) as %sl0 ⟨Hsl, Hcap, -⟩
+  try wp_auto
+  ihave IH : iprop(∃ (iv : w64) (kv : w8) (vcur sigsl : GoSlice) (cur : List UInt8)
+      (gs : List pqwire.HtlcSig) (acc : List _root_.PqGoose.Wire.Sigs.Entry),
+      "i" ∷ i_ptr ↦ iv ∗ "k" ∷ k_ptr ↦ kv ∗ "v" ∷ v_ptr ↦ vcur ∗ "#Hv" ∷ vcur ↦*□ ofU8 cur ∗
+      "sigs" ∷ sigs_ptr ↦ sigsl ∗ "Hns" ∷ sigsl ↦* gs ∗
+      "Hcap" ∷ ownSliceCap pqwire.HtlcSig sigsl (DFrac.own 1) ∗
+      "%Hinv" ∷ ⌜0 ≤ sint.Z iv ∧ sint.Z iv ≤ ks.length ∧ List.Forall₂ HtlcRep gs acc ∧
+        _root_.PqGoose.Wire.Sigs.decodeL ks bs =
+          (_root_.PqGoose.Wire.Sigs.decodeL (ks.drop (sint.Z iv).toNat) cur).map
+            (fun p => (acc ++ p.1, p.2))⌝) $$ [i k v sigs Hsl Hcap]
+  · iexists W64 0, _, s, sl0, bs, [], []
+    rw [List.replicate_zero]
+    iframe
+    isplitr
+    · iexact Hs
+    ipureintro
+    refine ⟨le_refl 0, by simp, List.Forall₂.nil, ?_⟩
+    simp
+  wp_for IH
+  ihave %Hlv := ownSlice_len $$ Hv
+  ihave %Hwv := ownSlice_wf $$ Hv
+  have hcl : (cur.length : Int) = sint.Z vcur.len := by
+    have := Hlv.1
+    rw [length_ofU8, show sint.nat vcur.len = (sint.Z vcur.len).toNat from rfl] at this
+    omega
+  by_cases live : sint.Z iv < sint.Z sh.len
+  · simp only [decide_eq_true live, ↓reduceIte, _root_.decide_true]
+    wp_auto
+    rw [ite_eq_left ⟨Hinv.1, live⟩]
+    have hj : (sint.Z iv).toNat < ks.length := by omega
+    wp_apply wp_load_slice_index (t := pqwire.EntryKind.ty) sh (sint.Z iv) (ks.map kindByte) DFrac.discard
+      (kindByte ks[(sint.Z iv).toNat]) Hinv.1 $$ [] as -
+    · isplitr; iexact Hsh; ipureintro; simp [hj]
+    try wp_auto
+    have hdl := _root_.PqGoose.Wire.Sigs.decodeL_drop ks (sint.Z iv).toNat hj cur
+    have hsucc : sint.Z (iv + W64 1) = sint.Z iv + 1 := by word
+    have hnext : (sint.Z (iv + W64 1)).toNat = (sint.Z iv).toNat + 1 := by rw [hsucc]; omega
+    have hbad : _root_.PqGoose.Wire.Sigs.decodeL
+        (ks[(sint.Z iv).toNat] :: ks.drop ((sint.Z iv).toNat + 1)) cur = none →
+        _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple ks) bs = none := by
+      intro hn
+      apply _root_.PqGoose.Wire.Sigs.decodeExact_none
+      rw [Hinv.2.2.2, hdl, hn]; rfl
+    obtain ⟨k, hk⟩ : ∃ k, ks[(sint.Z iv).toNat] = k := ⟨_, rfl⟩
+    rw [hk] at hdl hbad
+    rw [hk]
+    cases k with
+    | pre =>
+      rw [show kindByte _root_.PqChain.Wire.EntryKind.pre = W8 1 from rfl, decide_eq_true rfl]
+      try wp_auto
+      cases hd : BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.PreSig) cur with
+      | none =>
+        wp_apply (wpDecodePreSigNone Errorf vcur cur hd) $$ [] as %pv %rest %err %Herr
+        · isplitr; iexact Henv; iexact Hv
+        try wp_auto
+        cases err with
+        | nil => exact absurd rfl Herr
+        | ok ie =>
+          wp_auto
+          wp_for_post
+          try wp_auto
+          iapply HΦ
+          have h0 := hbad (_root_.PqGoose.Wire.Sigs.decodeL_cons_none _ _ cur hd)
+          simp only [SigsOut, h0]
+          ipureintro; exact Herr
+      | some pr =>
+        obtain ⟨p, r⟩ := pr
+        wp_apply (wpDecodePreSigSome Errorf vcur cur p r hd) $$ [] as %pv %rest %err ⟨%Herr, #Hr⟩
+        · isplitr; iexact Henv; iexact Hv
+        obtain ⟨rfl, hrep⟩ := Herr
+        try wp_auto
+        wp_apply wp_slice_literal (V := pqwire.HtlcSig)
+        isplitr
+        · ipureintro; rfl
+        iintro %lit ⟨Hlit, -⟩
+        try wp_auto
+        wp_apply (wp_slice_append (V := pqwire.HtlcSig) (t := pqwire.HtlcSig.ty) sigsl gs _ _
+          (DFrac.own 1)) $$ [Hns Hcap Hlit] as %sigsl' ⟨Hns, Hcap, -⟩
+        · iframe
+        try wp_auto
+        wp_for_post
+        iframe
+        iexists _, _, _, _, r, _, acc ++ [⟨_root_.PqChain.Wire.EntryKind.pre, p⟩]
+        iframe
+        isplitr
+        · iexact Hr
+        ipureintro
+        refine ⟨by rw [hsucc]; omega, by rw [hsucc]; omega, List.rel_append Hinv.2.2.1
+          (List.Forall₂.cons ⟨rfl, hrep⟩ List.Forall₂.nil), ?_⟩
+        rw [Hinv.2.2.2, hdl, _root_.PqGoose.Wire.Sigs.decodeL_cons_some _root_.PqChain.Wire.EntryKind.pre _ cur p r hd, hnext,
+          Option.map_map]
+        congr 1
+        funext x
+        simp
+    | plain =>
+      rw [show kindByte _root_.PqChain.Wire.EntryKind.plain = W8 0 from rfl,
+        decide_eq_false (by intro hh; have := congrArg (fun w : w8 => uint.Z w) hh; simp at this)]
+      try wp_auto
+      by_cases hshort : cur.length < 132
+      · rw [decide_eq_true (by rw [show sint.Z (W64 132) = 132 from rfl]; omega)]
+        try wp_auto
+        wp_apply (wpBadLen Errorf) $$ [] as %e %He
+        · iexact Henv
+        try wp_auto
+        wp_for_post
+        try wp_auto
+        iapply HΦ
+        have h0 := hbad (_root_.PqGoose.Wire.Sigs.decodeL_cons_none _ _ cur
+          (_root_.PqGoose.Wire.Sigs.bytes_decode_short 132 cur hshort))
+        simp only [SigsOut, h0]
+        ipureintro; exact He
+      · rw [decide_eq_false (by rw [show sint.Z (W64 132) = 132 from rfl]; omega)]
+        try wp_auto
+        have hlong : 132 ≤ cur.length := by omega
+        have hcap : 132 ≤ sint.Z vcur.cap := by omega
+        rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨by decide, by decide, by
+          rw [show sint.Z (W64 132) = 132 from rfl]; omega⟩)]
+        icases (pqwire.HtlcSig.HtlcSig_access_store_Sig (GF := GF) s_ptr _
+          (array.mk 132 (subslice 0 132 (ofU8 cur)))).access_strict $$ s with ⟨Hfld, Hclose⟩
+        wp_apply (wpCopyArray (GF := GF) _ 132 (by norm_num) _ _ (subslice 0 132 (ofU8 cur))
+          (by simp [subslice]; omega)) $$ [Hfld] as %k1 Hfld
+        · iframe
+          iapply (window_nat vcur (ofU8 cur) 0 132 (by norm_num) (by norm_num) (by simp; omega))
+          iexact Hv
+        ihave s := Hclose $$ Hfld
+        try wp_auto
+        rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨by decide, by
+          rw [show sint.Z (W64 132) = 132 from rfl]; omega, Hwv.2⟩)]
+        try wp_auto
+        wp_apply wp_slice_literal (V := pqwire.HtlcSig)
+        isplitr
+        · ipureintro; rfl
+        iintro %lit ⟨Hlit, -⟩
+        try wp_auto
+        wp_apply (wp_slice_append (V := pqwire.HtlcSig) (t := pqwire.HtlcSig.ty) sigsl gs _ _
+          (DFrac.own 1)) $$ [Hns Hcap Hlit] as %sigsl' ⟨Hns, Hcap, -⟩
+        · iframe
+        try wp_auto
+        wp_for_post
+        iframe
+        ihave #Hv' := suffix_nat vcur (ofU8 cur) 132 (by norm_num) (by simp; omega) $$ Hv
+        have hd := _root_.PqGoose.Wire.Sigs.bytes_decode_long 132 cur hlong
+        iexists _, _, _, _, cur.drop 132, _,
+          acc ++ [⟨_root_.PqChain.Wire.EntryKind.plain, ⟨cur.take 132, by simp; omega⟩⟩]
+        iframe
+        rw [← ofU8_drop]
+        isplitr
+        · iexact Hv'
+        ipureintro
+        refine ⟨by rw [hsucc]; omega, by rw [hsucc]; omega, List.rel_append Hinv.2.2.1
+          (List.Forall₂.cons ⟨rfl, ?_⟩ List.Forall₂.nil), ?_⟩
+        · show subslice 0 132 (ofU8 cur) = ofU8 (cur.take 132)
+          simp [subslice, ofU8_take]
+        rw [Hinv.2.2.2, hdl, _root_.PqGoose.Wire.Sigs.decodeL_cons_some
+          _root_.PqChain.Wire.EntryKind.plain _ cur _ _ hd, hnext, Option.map_map]
+        congr 1
+        funext x
+        simp
+  · simp only [decide_eq_false live, ↓reduceIte, _root_.decide_false, Bool.false_eq_true]
+    have hall : (sint.Z iv).toNat = ks.length := by omega
+    have hdl : _root_.PqGoose.Wire.Sigs.decodeL ks bs = some (acc, cur) := by
+      rw [Hinv.2.2.2, hall, List.drop_length]
+      simp [_root_.PqGoose.Wire.Sigs.decodeL]
+    iunfold WireEnv at Henv
+    icases Henv with ⟨%eS, %eN, %eO, %eU, %eM, %eB, %eC, %eT, %Hne, -, -, -, -, -, #HeB, -, -,
+      #Hfmt, -, -⟩
+    wp_auto
+    by_cases hc : cur = []
+    · subst hc
+      have hv0 : sint.Z vcur.len = 0 := by simp at hcl; omega
+      rw [show vcur.len = W64 0 from by word]
+      rw [decide_eq_true rfl]
+      simp only [Bool.not_true]
+      imod ownSlice_persist $$ Hns with #Hns
+      wp_auto
+      obtain ⟨t, ht, htl⟩ := _root_.PqGoose.Wire.Sigs.decodeExact_of_decodeL ks bs acc hdl
+      iapply HΦ
+      simp only [SigsOut, ht]
+      isplitr
+      · ipureintro; trivial
+      iexists gs
+      isplitr
+      · iexact Hns
+      ipureintro
+      rw [htl]; exact Hinv.2.2.1
+    · have hv0 : sint.Z vcur.len ≠ 0 := by
+        intro h0; apply hc; apply List.eq_nil_of_length_eq_zero; omega
+      rw [decide_eq_false (by intro h0; apply hv0; rw [h0]; rfl)]
+      simp only [Bool.not_false]
+      wp_auto
+      call_errorf
+      iapply HΦ
+      have h0 := _root_.PqGoose.Wire.Sigs.decodeExact_none_rest ks bs acc cur hc hdl
+      simp only [SigsOut, h0]
+      ipureintro; exact He0
 
 end
 
