@@ -182,6 +182,30 @@ info: 'PqChain.Flow.admits_commitmentOf' depends on axioms: [propext, Quot.sound
 #print axioms PqChain.Flow.admits_commitmentOf
 
 /--
+info: 'PqChain.Flow.shortfall_commitmentOf' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Flow.shortfall_commitmentOf
+
+/--
+info: 'PqChain.Flow.solvent_of_reachableA' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Flow.solvent_of_reachableA
+
+/--
+info: 'PqChain.Flow.closePays_le' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Flow.closePays_le
+
+/--
+info: 'PqChain.Flow.trimmed_entryOf' depends on axioms: [propext]
+-/
+#guard_msgs in
+#print axioms PqChain.Flow.trimmed_entryOf
+
+/--
 info: 'PqChain.Flow.runFrom_run' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -264,3 +288,9 @@ info: 'PqChannels.Ledger.conservation' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs in
 #print axioms PqChannels.Ledger.conservation
+
+/--
+info: 'PqChannels.Ledger.nonneg_reachableA' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChannels.Ledger.nonneg_reachableA

@@ -1,5 +1,5 @@
 import PqChain.Flow.Sound
-import PqChannels.Ledger.Amounts
+import PqChannels.Ledger.Bounds
 import PqChannels.Ledger.Invariants
 
 /-!
@@ -21,18 +21,21 @@ import PqChannels.Ledger.Invariants
   kind (hash or point). The height is the commitment number. **The Go
   ledger holds no amounts.** The Lean model's `Funding` adds them, an
   amount for each entry and an opening balance for each party, and proves
-  `conservation` for that accounting. No Go code has it. Neither has a
+  `conservation` for that accounting; `PqChannels.Ledger.Bounds` adds
+  BOLT 2's bound on what a node offers and proves that with it no balance
+  of a reachable state is negative. No Go code has either. Neither has a
   payment hash or an expiry.
 
   So the function takes, beside the ledger commitment:
 
-  * `Terms`: the ledger model's `Funding`, read in satoshis, and each
+  * `Terms`: the ledger model's `Funding`, read in millisatoshis, and each
     entry's payment hash and `cltv_expiry`;
   * `Params`: the funding outpoint, keys and amount, each owner's dust
     limit, and the obscuring factor;
   * the `CommitKeys` of the commitment, which hold the per-commitment data.
 
   `commitmentOf` is the commitment of an owner over a ledger commitment,
+  each amount rounded down to whole satoshis as BOLT 3 does (`msatToSat`),
   and `ofLedger` picks the ledger commitment: a node's ledger has its own
   commitment and its peer's, so `ofLedger .. .local l` is the node's
   commitment and `ofLedger .. .remote l` is the peer's.
@@ -42,24 +45,29 @@ import PqChannels.Ledger.Invariants
   | Theorem | Statement |
   |---|---|
   | `mem_entries_iff`, `entryOf` | The commitment's entries are exactly the live entries of the table. Each has the ledger model's amount, the ledger's lock kind (a hash lock with its payment hash, or a point lock), its expiry, and is offered exactly when its offerer is the owner. |
-  | `outputs_iff` | **The outputs of the commitment transaction are exactly**: `to_local` with the owner's ledger balance and `to_remote` with the other party's, each when at or above the owner's dust limit; for each live entry at or above the dust limit, its amount to the tree of its lock kind and direction; and the anchor. |
+  | `outputs_iff` | **The outputs of the commitment transaction are exactly**: `to_local` with the owner's ledger balance and `to_remote` with the other party's, each rounded down to satoshis and present when at or above the owner's dust limit; for each live entry whose rounded amount is at or above the dust limit, that amount to the tree of its lock kind and direction; and the anchor. |
+  | `trimmed_entryOf` | **Dust trimming (CT4)**: an entry is trimmed exactly when its amount, rounded down to satoshis, is below the owner's dust limit. |
   | `commitmentNumber_tx` | **The commitment number in the transaction is the ledger's height**: the number read back from the built transaction's sequence and lock time, with the obscuring factor removed, is the height. |
-  | `total_commitmentOf` | **Totals are conserved.** The balances and the entries of the commitment add up to the funding amount. This is the ledger model's `conservation`. |
-  | `outputs_conserved` | The outputs of the commitment transaction and its fee add up to the funding amount. |
+  | `total_commitmentOf` | **Totals are conserved, up to rounding.** A thousand times the balances and the entries of the commitment, in satoshis, and the millisatoshis rounding leaves out (`residue`) add up to the funding amount in millisatoshis. This is the ledger model's `conservation`. |
+  | `shortfall_commitmentOf`, `total_exact` | The balances and entries are at most the funding amount, short of it by the residue divided by 1,000, which is less than the number of entries plus two; with no residue they are the funding amount exactly. |
+  | `outputs_conserved` | The outputs of the commitment transaction, its fee (a balance below the dust limit and the trimmed amounts beyond the anchor's cap) and the rounding add up to the funding amount. |
+  | `solvent_of_reachableA` | **The bound on offers gives `Solvent`**: every commitment of a ledger state reachable with the bound is solvent, when the opening balances are the funding amount. |
+  | `closePays_le` | **A cooperative close pays at most the ledger's balances**, rounded down: the closee its own and the closer at most its own, the rest being fee (`ClosePays`). |
   | `admits_commitmentOf` | The commitment is a commitment of the channel, so it passes that guard of the `fund` and `update` steps of `PqChain/Flow/Machine.lean`. |
   | `number_commitmentOf` | The commitment's number, as the channel reads it, is the ledger's height, so heights that advance by one pass the `update` step's guard on numbers. |
   | `mirror_commitmentOf`, `mirror_ofLedger_idle` | The two parties' commitments over one ledger commitment are the two sides of one state (`Mirror`), and so are the two commitments of a ledger that satisfies the ledger model's invariant and is between turns. |
 
   ## Hypotheses, and what they stand for
 
-  `Solvent` is the hypothesis of the last three rows: both balances of the
-  table are not negative, and the two opening balances add up to the
-  funding amount. **No rule of the ledger gives the first.** The ledger
-  model proves that a negative balance is reachable
-  (`PqChannels.Ledger.negative_balance_reachable`), because no ledger
-  rule looks at an amount. BOLT 2's reserve and balance checks are what
-  would give it, and the turn protocol leaves amounts out. The worked run
-  of `PqChain/Flow/Tests.lean` evaluates `Solvent` at each of its states.
+  `Solvent` is the hypothesis of the conservation rows and of
+  `admits_commitmentOf`: both balances of the table are not negative, and
+  the two opening balances add up to the funding amount in millisatoshis.
+  The ledger's own rules do not give the first
+  (`PqChannels.Ledger.negative_balance_reachable`). The bound on offers of
+  `PqChannels.Ledger.Bounds` does: `solvent_of_reachableA` derives
+  `Solvent` from `ReachableA`, with the values of the bound (`Limits`)
+  left as parameters. The worked run of `PqChain/Flow/Tests.lean`
+  evaluates `Solvent` at each of its states.
 
   `commitmentNumber_tx` takes the height and the obscuring factor below
   `2 ^ 48`, the width of BOLT 3's commitment number.
@@ -69,8 +77,11 @@ import PqChannels.Ledger.Invariants
   * **The two nodes' ledgers.** A ledger is one node's state. Nothing here
     says that the peer's ledger holds the same table, which is the turn
     protocol's property P2 between nodes and is model checked, not proved.
-  * **Millisatoshis.** Amounts are whole satoshis, as in
-    `PqChain/Tx/Channel.lean`.
+  * **Where the rounding goes.** The millisatoshis rounding leaves out
+    are in no output, so they go to the miner. Rule CT9 says the anchor
+    holds "the trimmed and rounded value", and the rule it cites was not
+    read; `PqChain/Tx/Channel.lean` puts only the trimmed amounts in the
+    anchor.
   * **The digest.** The ledger signs a digest of the table and the height
     as a stand-in for the transactions (document 2, rule SG1). That the
     digest determines the transactions `commitmentOf` builds is not
@@ -110,6 +121,10 @@ structure Params where
   /-- The obscuring factor of the commitment number (CT2). -/
   obscuringFactor : Nat
 
+/-- **Millisatoshis to satoshis** (BOLT 3): the amount of an output is the
+millisatoshi amount divided by 1,000 and rounded down. -/
+def msatToSat (msat : Nat) : Nat := msat / 1000
+
 /-- The live entries a party offered, by key, in the order of their ids. -/
 def liveKeys (t : Ledger.Table) (p : Ledger.Party) : List Ledger.HtlcKey :=
   ((t.col p).zipIdx.filter fun x => x.1 == .live).map fun x => ⟨p, x.2⟩
@@ -125,7 +140,7 @@ def entryOf (terms : Terms) (t : Ledger.Table) (owner : Ledger.Party) (key : Led
     match t.lock key with
     | .hash => .hash (terms.paymentHash key)
     | .point => .point
-  amount := UInt64.ofNat (terms.funding.amt key)
+  amount := UInt64.ofNat (msatToSat (terms.funding.amt key))
   expiry := terms.expiry key
 
 /-- **The commitment of an owner over a ledger commitment.** The balances
@@ -139,8 +154,8 @@ def commitmentOf (params : Params) (terms : Terms) (keys : CommitKeys) (owner : 
   fundingKeys := params.fundingKeys
   funding := params.funding
   fundingValue := params.fundingValue
-  toLocal := UInt64.ofNat (terms.funding.balance c.table owner).toNat
-  toRemote := UInt64.ofNat (terms.funding.balance c.table owner.other).toNat
+  toLocal := UInt64.ofNat (msatToSat (terms.funding.balance c.table owner).toNat)
+  toRemote := UInt64.ofNat (msatToSat (terms.funding.balance c.table owner.other).toNat)
   dustLimit := params.dustLimit owner
   entries := (liveKeys c.table .local ++ liveKeys c.table .remote).map
     (entryOf terms c.table owner)
@@ -213,16 +228,18 @@ CT4, CT9). An output of the transaction is one of:
 And each of those is an output. -/
 theorem outputs_iff {out : TxOut} :
     out ∈ (commitmentOf params terms keys owner c).outputs rule ↔
-      (params.dustLimit owner ≤ UInt64.ofNat (terms.funding.balance c.table owner).toNat ∧
+      (params.dustLimit owner ≤
+          UInt64.ofNat (msatToSat (terms.funding.balance c.table owner).toNat) ∧
         out = txOut rule keys.toLocalOutput
-          (UInt64.ofNat (terms.funding.balance c.table owner).toNat)) ∨
-      (params.dustLimit owner ≤ UInt64.ofNat (terms.funding.balance c.table owner.other).toNat ∧
+          (UInt64.ofNat (msatToSat (terms.funding.balance c.table owner).toNat))) ∨
+      (params.dustLimit owner ≤
+          UInt64.ofNat (msatToSat (terms.funding.balance c.table owner.other).toNat) ∧
         out = txOut rule keys.toRemote.output
-          (UInt64.ofNat (terms.funding.balance c.table owner.other).toNat)) ∨
+          (UInt64.ofNat (msatToSat (terms.funding.balance c.table owner.other).toNat))) ∨
       (∃ key, c.table.status key = .live ∧
-        ¬ UInt64.ofNat (terms.funding.amt key) < params.dustLimit owner ∧
+        ¬ UInt64.ofNat (msatToSat (terms.funding.amt key)) < params.dustLimit owner ∧
         out = txOut rule ((entryOf terms c.table owner key).tree keys)
-          (UInt64.ofNat (terms.funding.amt key))) ∨
+          (UInt64.ofNat (msatToSat (terms.funding.amt key)))) ∨
       out = anchorOut (commitmentOf params terms keys owner c).anchorValue := by
   rw [Commitment.mem_outputs_iff]
   refine or_congr Iff.rfl (or_congr Iff.rfl (or_congr ?_ Iff.rfl))
@@ -270,18 +287,39 @@ theorem commitmentNumber_tx {leaf : Nat} {material : Mat} {t : Tx}
   rw [obscuredOf_tx h (Nat.xor_lt_two_pow hh hf)]
   simp [commitmentOf, Nat.xor_xor_cancel_right]
 
-/-! ## Conservation -/
+/-! ## Conservation, with rounding -/
 
 /-- **The amounts the commitment needs of the ledger.** Neither balance of
-the table is negative, and the two opening balances add up to the funding
-amount. The ledger's rules do not give the first: see the header. -/
+the table is negative, and the two opening balances, in millisatoshis, add
+up to the funding amount. `solvent_of_reachableA` gives the first for every
+commitment of a ledger state reachable with the bound on offers. -/
 structure Solvent (params : Params) (terms : Terms) (c : Ledger.Commitment) : Prop where
   /-- The node's balance is not negative. -/
   loc : 0 ≤ terms.funding.balance c.table .local
   /-- The peer's balance is not negative. -/
   rem : 0 ≤ terms.funding.balance c.table .remote
-  /-- The opening balances are the funding amount. -/
-  funded : terms.funding.initLocal + terms.funding.initRemote = params.fundingValue.toNat
+  /-- The opening balances are the funding amount, in millisatoshis. -/
+  funded : terms.funding.initLocal + terms.funding.initRemote = 1000 * params.fundingValue.toNat
+
+/-- **The bound on offers gives `Solvent`.** In a ledger state reachable
+with the bound of `PqChannels.Ledger.Bounds`, the node's commitment, its
+record of the peer's and its in-flight commitment are each `Solvent`, when
+the opening balances are the funding amount. -/
+theorem solvent_of_reachableA {lim : Ledger.Limits} {l : Ledger.Ledger}
+    (h : Ledger.ReachableA lim terms.funding l)
+    (hf : terms.funding.initLocal + terms.funding.initRemote = 1000 * params.fundingValue.toNat) :
+    Solvent params terms l.loc ∧ Solvent params terms l.rem ∧
+      ∀ p, l.inFlight = some p → Solvent params terms p.commitment := by
+  obtain ⟨h₁, h₂, h₃⟩ := Ledger.nonneg_reachableA h
+  exact ⟨⟨h₁ _, h₁ _, hf⟩, ⟨h₂ _, h₂ _, hf⟩, fun p hp => ⟨h₃ p hp _, h₃ p hp _, hf⟩⟩
+
+/-- **What rounding down leaves out**, in millisatoshis: the remainders of
+the two balances and of every live entry's amount below a whole satoshi. -/
+def residue (terms : Terms) (owner : Ledger.Party) (c : Ledger.Commitment) : Nat :=
+  (terms.funding.balance c.table owner).toNat % 1000 +
+    (terms.funding.balance c.table owner.other).toNat % 1000 +
+    ((liveKeys c.table .local ++ liveKeys c.table .remote).map
+      fun key => terms.funding.amt key % 1000).sum
 
 /-- The amounts of a party's live keys add up to what the ledger model
 counts as locked in that party's live entries. -/
@@ -311,51 +349,124 @@ theorem sum_ofNat_toNat {α : Type} (l : List α) (g : α → Nat) (h : (l.map g
     have hsz : UInt64.size = 2 ^ 64 := rfl
     rw [ih (by omega), UInt64.toNat_ofNat_of_lt' (by omega)]
 
-/-- **Totals are conserved.** The two balances and the entries of the
-commitment add up to the funding amount. This is the ledger model's
-`conservation` for the table, carried to the commitment.
+/-- A sum splits into its whole thousands and its remainders. -/
+theorem sum_div_mod {α : Type} (l : List α) (g : α → Nat) :
+    1000 * (l.map fun a => g a / 1000).sum + (l.map fun a => g a % 1000).sum = (l.map g).sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have := Nat.div_add_mod (g a) 1000
+    rw [Nat.mul_add]
+    omega
+
+/-- **Totals are conserved, up to rounding.** A thousand times the two
+balances and the entries of the commitment, in satoshis, and the
+millisatoshis that rounding down leaves out add up to the funding amount in
+millisatoshis. This is the ledger model's `conservation` for the table,
+carried to the commitment.
 
 Hypothesis: `Solvent`. -/
 theorem total_commitmentOf (hs : Solvent params terms c) :
-    (commitmentOf params terms keys owner c).total = params.fundingValue.toNat := by
+    1000 * (commitmentOf params terms keys owner c).total + residue terms owner c =
+      1000 * params.fundingValue.toNat := by
   have hcons := Ledger.conservation terms.funding c.table
   have hl := hs.loc
   have hr := hs.rem
   have hf := hs.funded
   have hlt : params.fundingValue.toNat < 2 ^ 64 := params.fundingValue.toNat_lt
   have hsz : UInt64.size = 2 ^ 64 := rfl
-  have hpend : terms.funding.pending c.table ≤ params.fundingValue.toNat := by omega
+  have hraw : ((liveKeys c.table .local ++ liveKeys c.table .remote).map
+      terms.funding.amt).sum = terms.funding.pending c.table := by
+    simp [List.map_append, List.sum_append, sum_liveKeys, Ledger.Funding.pending]
+  have hdm := sum_div_mod (liveKeys c.table .local ++ liveKeys c.table .remote) terms.funding.amt
+  have hpend : terms.funding.pending c.table ≤ 1000 * params.fundingValue.toNat := by omega
   have hsum : (((liveKeys c.table .local ++ liveKeys c.table .remote).map
       (entryOf terms c.table owner)).map (·.amount.toNat)).sum =
-      terms.funding.pending c.table := by
+      ((liveKeys c.table .local ++ liveKeys c.table .remote).map
+        fun key => terms.funding.amt key / 1000).sum := by
     have hmap : ((liveKeys c.table .local ++ liveKeys c.table .remote).map
         (entryOf terms c.table owner)).map (·.amount.toNat) =
         (liveKeys c.table .local ++ liveKeys c.table .remote).map
-          fun key => (UInt64.ofNat (terms.funding.amt key)).toNat := by
-      simp [entryOf, Function.comp_def]
-    have hraw : ((liveKeys c.table .local ++ liveKeys c.table .remote).map
-        terms.funding.amt).sum = terms.funding.pending c.table := by
-      simp [List.map_append, List.sum_append, sum_liveKeys, Ledger.Funding.pending]
-    rw [hmap, sum_ofNat_toNat _ _ (by omega), hraw]
-  have hbal : (UInt64.ofNat (terms.funding.balance c.table owner).toNat).toNat +
-      (UInt64.ofNat (terms.funding.balance c.table owner.other).toNat).toNat +
-      terms.funding.pending c.table = params.fundingValue.toNat := by
-    cases owner <;>
-      simp only [Ledger.Party.other] <;>
-      rw [UInt64.toNat_ofNat_of_lt' (by omega), UInt64.toNat_ofNat_of_lt' (by omega)] <;>
-      omega
-  simp only [Commitment.total, commitmentOf, hsum]
-  exact hbal
+          fun key => (UInt64.ofNat (terms.funding.amt key / 1000)).toNat := by
+      simp [entryOf, msatToSat, Function.comp_def]
+    rw [hmap, sum_ofNat_toNat _ _ (by omega)]
+  have hA := Nat.div_add_mod (terms.funding.balance c.table owner).toNat 1000
+  have hB := Nat.div_add_mod (terms.funding.balance c.table owner.other).toNat 1000
+  have hbal : (terms.funding.balance c.table owner).toNat +
+      (terms.funding.balance c.table owner.other).toNat + terms.funding.pending c.table =
+      1000 * params.fundingValue.toNat := by
+    cases owner <;> simp only [Ledger.Party.other] <;> omega
+  have hA' : (terms.funding.balance c.table owner).toNat / 1000 < 2 ^ 64 := by omega
+  have hB' : (terms.funding.balance c.table owner.other).toNat / 1000 < 2 ^ 64 := by omega
+  simp only [Commitment.total, commitmentOf, hsum, residue, msatToSat,
+    UInt64.toNat_ofNat_of_lt' hA', UInt64.toNat_ofNat_of_lt' hB']
+  omega
 
-/-- **The outputs and the fee of the commitment transaction add up to the
-funding amount.** The fee is `Commitment.fee`: a balance below the dust
-limit and the trimmed amounts beyond the anchor's cap.
+/-- **The rounding is less than a satoshi per amount.** What the
+commitment's balances and entries fall short of the funding amount, in
+satoshis, is the residue divided by 1,000, which is less than the number of
+its entries plus two. -/
+theorem shortfall_commitmentOf (hs : Solvent params terms c) :
+    (commitmentOf params terms keys owner c).total ≤ params.fundingValue.toNat ∧
+      1000 * (params.fundingValue.toNat - (commitmentOf params terms keys owner c).total) =
+        residue terms owner c ∧
+      params.fundingValue.toNat - (commitmentOf params terms keys owner c).total <
+        (commitmentOf params terms keys owner c).entries.length + 2 := by
+  have ht := total_commitmentOf (keys := keys) (owner := owner) hs
+  have hlen : (commitmentOf params terms keys owner c).entries.length =
+      (liveKeys c.table .local ++ liveKeys c.table .remote).length := by
+    simp [commitmentOf]
+  have hres : residue terms owner c <
+      1000 * ((liveKeys c.table .local ++ liveKeys c.table .remote).length + 2) := by
+    have hl : ∀ (l : List Ledger.HtlcKey),
+        (l.map fun key => terms.funding.amt key % 1000).sum ≤ 999 * l.length := by
+      intro l
+      induction l with
+      | nil => simp
+      | cons a l ih =>
+        simp only [List.map_cons, List.sum_cons, List.length_cons]
+        have := Nat.mod_lt (terms.funding.amt a) (by decide : 1000 > 0)
+        omega
+    have h1 := Nat.mod_lt (terms.funding.balance c.table owner).toNat (by decide : 1000 > 0)
+    have h2 := Nat.mod_lt (terms.funding.balance c.table owner.other).toNat
+      (by decide : 1000 > 0)
+    have h3 := hl (liveKeys c.table .local ++ liveKeys c.table .remote)
+    simp only [residue]
+    omega
+  rw [hlen]
+  refine ⟨by omega, by omega, by omega⟩
+
+/-- **Whole satoshis round to nothing.** When the residue is 0, as it is
+when the opening balances and every amount are whole satoshis, the balances
+and entries add up to the funding amount exactly. -/
+theorem total_exact (hs : Solvent params terms c) (h0 : residue terms owner c = 0) :
+    (commitmentOf params terms keys owner c).total = params.fundingValue.toNat := by
+  have := total_commitmentOf (keys := keys) (owner := owner) hs
+  omega
+
+/-- **The outputs, the fee and the rounding of the commitment transaction
+add up to the funding amount.** The fee is `Commitment.fee`: a balance
+below the dust limit and the trimmed amounts beyond the anchor's cap. The
+rounding is what the balances and entries fall short of the funding amount
+(`shortfall_commitmentOf`), which no output holds either.
 
 Hypothesis: `Solvent`. -/
 theorem outputs_conserved (hs : Solvent params terms c) :
     outSum ((commitmentOf params terms keys owner c).outputs rule) +
-      (commitmentOf params terms keys owner c).fee = params.fundingValue.toNat := by
-  rw [Commitment.outSum_outputs, total_commitmentOf hs]
+      (commitmentOf params terms keys owner c).fee +
+      (params.fundingValue.toNat - (commitmentOf params terms keys owner c).total) =
+      params.fundingValue.toNat := by
+  have h₁ := Commitment.outSum_outputs rule (commitmentOf params terms keys owner c)
+  have h₂ := (shortfall_commitmentOf (keys := keys) (owner := owner) hs).1
+  omega
+
+/-- **An entry is trimmed when its amount, rounded down to satoshis, is
+below the owner's dust limit** (CT4). -/
+theorem trimmed_entryOf (key : Ledger.HtlcKey) :
+    (commitmentOf params terms keys owner c).trimmed (entryOf terms c.table owner key) =
+      decide (UInt64.ofNat (msatToSat (terms.funding.amt key)) < params.dustLimit owner) := by
+  simp [Commitment.trimmed, commitmentOf, entryOf]
 
 /-- **A commitment from the ledger is a commitment of the channel.** It
 passes the guard of the `fund` and `update` steps.
@@ -365,7 +476,7 @@ Hypotheses: the channel is the one the parameters describe, and
 theorem admits_commitmentOf {ch : Channel} (hf : ch.funding = params.funding)
     (hk : ch.keys = params.fundingKeys) (hv : ch.value = params.fundingValue)
     (hs : Solvent params terms c) : ch.Admits (commitmentOf params terms keys owner c) :=
-  ⟨hf.symm, hk.symm, hv.symm, by rw [total_commitmentOf hs, hv]⟩
+  ⟨hf.symm, hk.symm, hv.symm, by rw [hv]; exact (shortfall_commitmentOf hs).1⟩
 
 /-! ## The other guards of the machine -/
 
@@ -408,5 +519,60 @@ theorem mirror_ofLedger_idle {keys' : CommitKeys} {l : Ledger.Ledger} (hw : Ledg
   apply mirror_ofLedger
   obtain ⟨-, h⟩ := hw
   rcases hidle with hi | ⟨requested, hi⟩ <;> simpa [hi] using h
+
+/-! ## The closing amounts -/
+
+/-- A split `closeSplit` allows pays at most the two balances. -/
+theorem closeSplit_le {closer closee dust : UInt64} {vs : List UInt64}
+    (h : Channel.closeSplit closer closee dust vs = true) :
+    (vs.map (·.toNat)).sum ≤ closer.toNat + closee.toNat := by
+  match vs, h with
+  | [], _ => simp
+  | [x], h =>
+    simp only [Channel.closeSplit, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true,
+      decide_eq_true_eq] at h
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rcases h with rfl | ⟨hx, -⟩
+    · omega
+    · have := UInt64.le_iff_toNat_le.mp hx; omega
+  | [x, y], h =>
+    simp only [Channel.closeSplit, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true,
+      decide_eq_true_eq] at h
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    rcases h with ⟨hx, rfl⟩ | ⟨rfl, hx⟩
+    · have := UInt64.le_iff_toNat_le.mp hx; omega
+    · have := UInt64.le_iff_toNat_le.mp hx; omega
+  | _ :: _ :: _ :: _, h => simp [Channel.closeSplit] at h
+
+/-- **A cooperative close pays at most the ledger's balances.** When the
+channel's two commitments are the two sides of a ledger commitment, a
+closing transaction that passes `ClosePays` pays out at most the two
+ledger balances, rounded down to satoshis; the closee is paid its balance
+exactly unless it is below its dust limit, and the rest of the closer's
+balance is the fee. With `shortfall_commitmentOf`, the balances themselves
+fall short of the funding amount only by the rounding.
+
+Hypotheses: the channel's commitments are the ledger's, and the ledger
+commitment has no live entry, which `close` requires of the channel. -/
+theorem closePays_le {ch : Channel} {keys' : CommitKeys} {outputs : List TxOut}
+    (ho : ch.opener = commitmentOf params terms keys .local c)
+    (ha : ch.acceptor = commitmentOf params terms keys' .remote c)
+    (hp : ch.ClosePays outputs = true) :
+    outSum outputs ≤ msatToSat (terms.funding.balance c.table .local).toNat +
+      msatToSat (terms.funding.balance c.table .remote).toNat := by
+  have hle : outSum outputs ≤ ch.opener.toLocal.toNat + ch.acceptor.toLocal.toNat := by
+    simp only [Channel.ClosePays, Bool.or_eq_true] at hp
+    have hsum : outSum outputs = ((outputs.map (·.value)).map (·.toNat)).sum := by
+      simp [outSum, List.map_map, Function.comp_def]
+    rcases hp with h | h
+    · rw [hsum]; exact closeSplit_le h
+    · rw [hsum]; have := closeSplit_le h; omega
+  have hv : ∀ n : Nat, (UInt64.ofNat n).toNat ≤ n := fun n => by
+    rw [UInt64.toNat_ofNat']; exact Nat.mod_le _ _
+  have h₁ := hv (msatToSat (terms.funding.balance c.table .local).toNat)
+  have h₂ := hv (msatToSat (terms.funding.balance c.table .remote).toNat)
+  rw [ho, ha] at hle
+  simp only [commitmentOf, Ledger.Party.other] at hle
+  omega
 
 end PqChain.Flow

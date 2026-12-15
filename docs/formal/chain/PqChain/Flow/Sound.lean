@@ -400,7 +400,7 @@ theorem closed_sound {ch : Channel} {version lockTime sequence : UInt32} {leaf :
   · rename_i hg
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨t, ht, rfl⟩ := h
-    refine ⟨sound_of_single ht (by simp [Phase.slots]) rfl rfl ?_ (by simp) hg.2.2 (by simp [total])
+    refine ⟨sound_of_single ht (by simp [Phase.slots]) rfl rfl ?_ (by simp) hg.2.2.1 (by simp [total])
       (by simp [Phase.slots]) (by simp [Phase.value, Phase.slots, total]), by simp [Phase.Wf]⟩
     intro d hd
     cases hd

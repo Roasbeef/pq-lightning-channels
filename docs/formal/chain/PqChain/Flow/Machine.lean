@@ -39,7 +39,7 @@ import BtcLean.Transaction.Txid
   |---|---|---|---|---|
   | `fund` | `unfunded` | `fundingTx`. Both first commitments have number 0 and are the two sides of one state | `funded` | FO6, MF1 |
   | `update` | `funded` | none: both commitments are replaced off chain by the two sides of one new state, each with the next commitment number and a `per_commitment_hash` not used before, and each node hands over the secret of the commitment it revokes | `funded` | C1, C2, R1 to R3, MV1, MV3, KY6. C7 in part: what a commitment's content must be, beyond its total and its agreement with the other node's, is not checked |
-  | `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending. The closing amounts are not tied to the balances | `closed` | CL1 and CL3 for the leaf spent. The amounts are not checked |
+  | `close` | `funded` | `closingTx`, when no HTLC or PTLC is pending, paying the closee its balance and the closer at most its own (`ClosePays`) | `closed` | CL1 and CL3 for the leaf spent; the amounts are BOLT 2's simple close, recalled |
   | `forceClose who` | `funded` | `Commitment.tx` of the current commitment of `who` | `published` | FC1, FC2 |
   | `publishRevoked n` | `funded` | `Commitment.tx` of the `n`th revoked commitment | `published` | none: a violation, which FC6 answers |
   | `sweepLocal` | `published` | `toLocalSweep` of a `to_local` or second-level output, by its owner after `to_self_delay`: path `Delayed` | `published` | CT6, HT5 |
@@ -264,13 +264,16 @@ def current : Node → Commitment
   | .acceptor => ch.acceptor
 
 /-- **A commitment of this channel.** It spends the channel's funding
-output, and its balances and pending entries add up to the funding amount,
-so it moves no value in or out of the channel. What its transaction leaves
-as fee is `Commitment.fee` of `PqChain/Flow/Commit.lean`: a balance below
-the dust limit and the trimmed amounts beyond the anchor's cap. -/
+output, and its balances and pending entries add up to at most the funding
+amount, so it moves no value into the channel. They fall short of it by
+the millisatoshis that rounding to satoshis leaves out (BOLT 3), which
+`PqChain.Flow.shortfall_commitmentOf` bounds for a commitment from the
+ledger. What its transaction leaves as fee is `Commitment.fee` of
+`PqChain/Flow/Commit.lean`: a balance below the dust limit and the trimmed
+amounts beyond the anchor's cap. -/
 def Admits (c : Commitment) : Prop :=
   c.funding = ch.funding ∧ c.fundingKeys = ch.keys ∧ c.fundingValue = ch.value ∧
-    c.total = ch.value.toNat
+    c.total ≤ ch.value.toNat
 
 instance (c : Commitment) : Decidable (ch.Admits c) := by
   unfold Admits
@@ -447,17 +450,41 @@ def updated (opener acceptor : Commitment) (openerSecret acceptorSecret : List U
       revoked := ⟨ch.opener, openerSecret⟩ :: ⟨ch.acceptor, acceptorSecret⟩ :: ch.revoked }⟩
   else none
 
+/-- **The amounts of a cooperative close, for one closer.** Given the
+closer's balance, the closee's balance and the closee's dust limit, the
+outputs' amounts in transaction order are one of: the closee's balance and
+at most the closer's, in either order; the closee's balance alone, the
+closer leaving its own output out; at most the closer's balance alone,
+when the closee's balance is below its dust limit; or nothing, on the same
+condition. The closer pays the fee from its own balance. -/
+def closeSplit (closer closee closeeDust : UInt64) : List UInt64 → Bool
+  | [] => closee < closeeDust
+  | [x] => x == closee || (x ≤ closer && closee < closeeDust)
+  | [x, y] => (x ≤ closer && y == closee) || (x == closee && y ≤ closer)
+  | _ => false
+
+/-- **The closing amounts are the balances.** The outputs of a closing
+transaction pay the two nodes' balances as `closeSplit` allows, with
+either node as the closer. A node's balance is `to_local` of its own
+commitment, and a node's dust limit is that of its own commitment. -/
+def ClosePays (outputs : List TxOut) : Bool :=
+  closeSplit ch.opener.toLocal ch.acceptor.toLocal ch.acceptor.dustLimit
+      (outputs.map (·.value)) ||
+    closeSplit ch.acceptor.toLocal ch.opener.toLocal ch.opener.dustLimit
+      (outputs.map (·.value))
+
 /-- **`close`: the cooperative close** (CL1, CL3). The closing transaction
 spends the funding output through `funding_ecc` (leaf 0) or
 `funding_hybrid` (leaf 1) to the outputs the nodes agreed on.
 
 Requires: neither commitment has a pending HTLC or PTLC, which is BOLT
 2's condition for closing and one this specification does not restate,
-and the outputs do not exceed the funding amount. -/
+the outputs do not exceed the funding amount, and their amounts are the
+balances, the closer paying the fee (`ClosePays`). -/
 def closed (rule : Rule) (version lockTime sequence : UInt32) (leaf : Nat) (material : Mat)
     (outputs : List TxOut) : Option Move :=
   if ch.opener.entries.isEmpty ∧ ch.acceptor.entries.isEmpty ∧
-      outSum outputs ≤ ch.value.toNat then
+      outSum outputs ≤ ch.value.toNat ∧ ch.ClosePays outputs = true then
     (closingTx rule version lockTime sequence ch.keys ch.funding ch.value leaf material
       outputs).map fun t => ⟨some t, [ch.slot], [], [], .closed⟩
   else none

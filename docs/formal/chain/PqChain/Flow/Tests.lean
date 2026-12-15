@@ -73,11 +73,11 @@ def keysOf (s : Setup) (owner : Ledger.Party) (height : Nat) : CommitKeys :=
 /-- The amount of each entry, in satoshis. The opener's third entry is
 below the dust limit. -/
 def amounts : Ledger.HtlcKey → Nat
-  | ⟨.local, 0⟩ => 5000
-  | ⟨.local, 1⟩ => 4000
-  | ⟨.local, 2⟩ => 300
-  | ⟨.remote, 0⟩ => 3000
-  | ⟨.remote, 1⟩ => 2000
+  | ⟨.local, 0⟩ => 5000000
+  | ⟨.local, 1⟩ => 4000000
+  | ⟨.local, 2⟩ => 300000
+  | ⟨.remote, 0⟩ => 3000000
+  | ⟨.remote, 1⟩ => 2000000
   | _ => 0
 
 /-- The `cltv_expiry` of each entry. -/
@@ -90,9 +90,10 @@ def expiries : Ledger.HtlcKey → LockValue
   | _ => ⟨500050, by decide⟩
 
 /-- What the ledger does not hold: the opener starts with 60,000 satoshis
-and the acceptor with 40,000, and every hash lock is of the one toy
-preimage. -/
-def terms : Terms := ⟨⟨amounts, 60000, 40000⟩, fun _ => digest preimage, expiries⟩
+and the acceptor with 40,000, in millisatoshis, and every hash lock is of
+the one toy preimage. Every amount is a whole number of satoshis, so
+nothing is rounded. -/
+def terms : Terms := ⟨⟨amounts, 60000000, 40000000⟩, fun _ => digest preimage, expiries⟩
 
 /-- The channel's parameters, given its funding outpoint. -/
 def params (s : Setup) (funding : OutPoint) : Params :=
@@ -169,11 +170,12 @@ def toFour (s : Setup) (o : OutPoint) : List Action :=
 `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY`. -/
 def htlcMat (s : Setup) : Mat := mat s.remoteHtlcKeys [preimage]
 
-/-- **Run 1: a cooperative life.** The closing transaction pays each node
-its ledger balance less 500 satoshis of fee. -/
+/-- **Run 1: a cooperative life.** The closing transaction pays the
+acceptor its ledger balance of 42,000 and the opener, the closer, its
+balance of 58,000 less 1,000 satoshis of fee. -/
 def cooperative (s : Setup) (o : OutPoint) : List Action :=
   [opening s o, turn s o 0 t1, turn s o 1 t2, turn s o 2 tDone,
-    .close 2 0 0xfffffffd s.pairLeaf (mat [] []) [pay s 57500, pay s 41500]]
+    .close 2 0 0xfffffffd s.pairLeaf (mat [] []) [pay s 57000, pay s 42000]]
 
 /-- **Run 2: the opener closes unilaterally.** The outputs of its
 commitment, in order of amount, are the anchor, a received HTLC of 2,000,
@@ -564,10 +566,54 @@ def aliasCoin (st : State) : Option Tx.Coin :=
     .update (commitOf eccSetup o .local 1 t1) (commitOf eccSetup o .remote 1 t0)
       (secretOf .local 0) (secretOf .remote 0)]
 
--- Not refused, and not tied to anything: a closing transaction that pays
--- the whole funding amount to one output. `close` checks only that the
--- outputs do not exceed the funding amount.
-#guard !refused eccSetup fun o =>
+-- A closing transaction that pays the whole funding amount to one
+-- output: the opener's balance is 60,000 and the acceptor's 40,000, above
+-- its dust limit, so the acceptor must be paid (`ClosePays`).
+#guard refused eccSetup fun o =>
   [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 100000]]
+
+-- A closing transaction that pays the closee less than its balance.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 59000, pay eccSetup 39000]]
+
+-- The same amounts with the closer paying the fee, either node closing.
+#guard !refused eccSetup fun o =>
+  [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 59000, pay eccSetup 40000]]
+#guard !refused eccSetup fun o =>
+  [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 60000, pay eccSetup 39000]]
+
+-- The closer may leave its own output out.
+#guard !refused eccSetup fun o =>
+  [opening eccSetup o, .close 2 0 0xfffffffd 0 (mat [] []) [pay eccSetup 40000]]
+
+/-! ## Millisatoshis, rounded down -/
+
+/-- Amounts that are not whole satoshis: the opener starts with 60,000.5
+satoshis and the acceptor with 39,999.5, the opener's first HTLC is
+5,000.7 satoshis and the acceptor's first PTLC 2,999.9. -/
+def msatTerms : Terms :=
+  ⟨⟨fun k => match k with
+      | ⟨.local, 0⟩ => 5000700
+      | ⟨.remote, 0⟩ => 2999900
+      | _ => 0, 60000500, 39999500⟩, fun _ => digest preimage, expiries⟩
+
+/-- The opener's commitment over table `t2`, with those amounts. -/
+def msatCommit : Commitment :=
+  commitmentOf (params eccSetup ⟨1, 0⟩) msatTerms (keysOf eccSetup .local 2) .local ⟨2, t2⟩
+
+example : Solvent (params eccSetup ⟨1, 0⟩) msatTerms ⟨2, t2⟩ := ⟨by decide, by decide, rfl⟩
+
+-- The balances are 54,999.8 and 36,999.6 satoshis, and the entries
+-- 5,000.7 and 2,999.9: each amount is rounded down.
+#guard (msatCommit.toLocal, msatCommit.toRemote) == (54999, 36999)
+#guard msatCommit.entries.map (·.amount) == [5000, 2999]
+
+-- The rounding leaves out 800 + 600 + 700 + 900 = 3,000 millisatoshis, so
+-- the balances and entries are 3 satoshis short of the funding amount
+-- (`total_commitmentOf`, `shortfall_commitmentOf`), and that goes to the
+-- miner with the fee (`outputs_conserved`).
+#guard residue msatTerms .local ⟨2, t2⟩ == 3000
+#guard msatCommit.total == 99997
+#guard outSum (msatCommit.outputs rule) + msatCommit.fee + (100000 - msatCommit.total) == 100000
 
 end PqChain.Flow.Tests
