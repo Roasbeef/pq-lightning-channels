@@ -1,4 +1,4 @@
-import PqChannels.Ledger.Amounts
+import PqChannels.Ledger.Bounds
 import PqChannels.Leaf.Record
 
 /-!
@@ -78,3 +78,23 @@ the three of Lean's own logic: `propext`, `Quot.sound` and `Classical.choice`.
 #guard_msgs in
 #print axioms PqChannels.Ledger.negative_balance_reachable
 
+
+/-- info: 'PqChannels.Ledger.ReachableA.reachable' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms PqChannels.Ledger.ReachableA.reachable
+
+/-- info: 'PqChannels.Ledger.balance_snoc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChannels.Ledger.balance_snoc
+
+/-- info: 'PqChannels.Ledger.nonneg_reachableA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChannels.Ledger.nonneg_reachableA
+
+/-- info: 'PqChannels.Ledger.conserved_reachableA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms PqChannels.Ledger.conserved_reachableA
+
+/-- info: 'PqChannels.Ledger.refuses_negative' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms PqChannels.Ledger.refuses_negative

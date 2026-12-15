@@ -6,6 +6,7 @@ import PqChannels.Ledger.Trans
 import PqChannels.Ledger.Invariants
 import PqChannels.Ledger.Properties
 import PqChannels.Ledger.Amounts
+import PqChannels.Ledger.Bounds
 import PqChannels.Vectors.Check
 import PqChannels.Axioms
 
