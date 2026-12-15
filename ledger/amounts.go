@@ -19,9 +19,9 @@ package ledger
 // HTLCs are each at most the capacity. The sums of fulfilled HTLCs are not:
 // a table keeps every fulfilled entry, so paid and out grow with everything
 // the channel has ever settled, and they wrap once that total passes 2^64
-// millisatoshis. Balance is still right modulo 2^64. offerOK forms
-// Init(sender) plus paid of the other party, which is wrong once it wraps;
-// the Goose proof of offerOK takes the absence of that wrap as a
+// millisatoshis. Balance stays exact, as the true balance fits. offerOK
+// forms Init(sender) plus paid of the other party, which is wrong once it
+// wraps; the Goose proof of offerOK takes the absence of that wrap as a
 // precondition.
 type Funding struct {
 	// InitLocal is the node's opening balance.

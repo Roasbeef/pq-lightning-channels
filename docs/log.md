@@ -1559,7 +1559,8 @@ wrap past 2^64. That is not true of every reachable state: a table keeps
 its fulfilled entries, so `paid` and `out` grow with everything the channel
 has settled. The comment on `Funding` in `ledger/amounts.go`, which said no
 sum over a reachable table overflows, is corrected; the code is not
-changed, and whether to change it is left to the owner. Not proved: `Add`,
+changed, and whether to change it is left to the owner. Argued in prose,
+not proved: after a wrap Go only refuses adds the model accepts. Not proved: `Add`,
 `receiveUpdate`, the turn steps, the digest, `Restore` and `Reestablish`.
 
 Gates on 2026-12-14: `make goose` exited 0 after 141 seconds with
@@ -1572,3 +1573,11 @@ Pages changed: the headline row, the gap rows "The Go code" and "Amounts"
 and the gates table in `docs/formal/README.md`; the section "The Go code"
 in `docs/formal/chain/README.md`; the handoff's Goose row and item 7; the
 verification layers page, the overview and the ledger page.
+
+One independent review was run before the pull request. It found no
+overstated theorem and no unsatisfiable precondition. It found that the
+`wpOfferOK` row omitted `RemOk`, that the `wpSet` row described the old map
+as unchanged where the triple only keeps read access to it, that the
+no-wrap row called the hypothesis true of a new ledger when it is about the
+table after the turn's earlier adds, and that the comment called `Balance`
+right modulo 2^64 where it is exact. All were fixed.

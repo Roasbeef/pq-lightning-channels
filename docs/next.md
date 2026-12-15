@@ -344,7 +344,11 @@ import (issue 22).
    `Tree.Root` should refuse an empty tree rather than recurse, and whether
    `offerOK` should be safe against `paid` and `out` wrapping past 2^64
    millisatoshis, which a long-lived channel reaches after settling that
-   much; `wpOfferOK` assumes they do not.
+   much; `wpOfferOK` assumes they do not. Argued in prose, after a wrap Go
+   only refuses adds the model accepts. Testing
+   `covers(Balance(t, sender), 0, amt, reserve)` instead would remove the
+   assumption, at the cost of proving the balance invariant for the Go
+   table.
 
 ## Hazards
 
