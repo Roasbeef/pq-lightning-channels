@@ -102,8 +102,10 @@ a scheme `X`, given `Resample`:
 channelAdvantage r adv ≤ Σ_{i < N} Adv^EUF-CMA_X(embed X i (reduction r adv)) + Pr[collisionFinder r adv finds a SHA-256 collision]
 ```
 
-The sum has `N` terms, so the loss against one key is at most a factor of
-`N`.
+The sum has `N` terms. Each is the advantage of a different forger, which
+also draws `N` key pairs and signs at the other indices, so reading it as a
+loss of a factor of `N` bounds each term by the best advantage of a forger
+with that extra work.
 
 The collision term replaces the chain package's hypothesis
 `Output.Binding`. That hypothesis says no tagged-hash input of a tree has a

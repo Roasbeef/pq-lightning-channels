@@ -15,17 +15,17 @@ needs a signature under key `i` asks for one on the message `(i, sighash)`, so
 `unforgeableAdvantage_power_le` reduces the product to the scheme: an
 adversary against `power X N` forges with probability at most the sum over
 `i` of the advantages of the named forgers `embed X i adv`. The forger
-`embed X i adv` receives a public key, draws the other `N` keys itself, puts
-the received key at index `i`, answers the adversary's signing queries at
+`embed X i adv` receives a public key, draws `N` key pairs itself, replaces
+the `i`-th public key with the received one, answers the adversary's signing queries at
 index `i` with its own signing oracle and the others with the keys it drew,
-and outputs the adversary's forgery. The loss is the number of keys: the sum
-has `N` terms.
+and outputs the adversary's forgery. The sum has `N` terms, each the
+advantage of a different forger, and each forger also draws `N` key pairs
+and signs at the other indices.
 
 The step from the product experiment to the forger at index `i` needs the
 received key to be distributed as the `i`-th key of the product, with the
-other keys independent of it. `Resample` states this for a runtime, and
-`resample_probComp` proves it when the key generation is a uniform sampler
-run as such.
+other keys independent of it. `Resample` states this for a runtime. It is a
+hypothesis of the theorems here and is not proved for any scheme.
 
 ## What is not covered
 
