@@ -2,8 +2,16 @@
 // ledger and the Lean model in docs/formal/lean: it runs two ledgers against
 // each other from a fixed seed, records every call on either of them as the
 // ledger before, the input and what the Go method returned, and prints the
-// records as a Lean module. The Lean build then runs the model on each
-// record's ledger and input and compares.
+// records as a Lean module. The Lean build then runs the model with the
+// bound on offers, Ledger.execA, on each record's ledger and input and
+// compares.
+//
+// The Lean model takes an HTLC's amount as a function of its key, fixed for
+// the whole run, and not as a field of the add. So each channel draws an
+// amount for every id each node may offer, and every add of that id, sent
+// or received, carries it; an add a node replays or offers again after a
+// restart takes the same amount. The generator checks this on every ledger
+// it records.
 //
 // The program lives here, and not in a test, so that the data is a file the
 // Lean build reads and `make lean` can tell when it is stale.
@@ -24,7 +32,7 @@ import (
 
 const (
 	// worlds is the number of channels run from the seed.
-	worlds = 30
+	worlds = 36
 
 	// actions is the number of actions taken on each channel.
 	actions = 60
@@ -57,17 +65,29 @@ var reasons = []struct {
 	{ledger.ErrCannotSync, "cannotSync"},
 }
 
-// leanErr returns the Lean term for an error a ledger method returned.
-func leanErr(err error) string {
+// leanErr returns the Lean term for an error a ledger method returned: an
+// AmtErr. The bound's refusal is AmtErr.cannotAfford, which does not say
+// whether the add was local or received, so it panics unless a local add was
+// refused and a received one was a violation.
+func leanErr(err error, local bool) string {
 	kind := "violate"
 	var refusal *ledger.Refusal
 	if errors.As(err, &refusal) {
 		kind = "refuse"
 	}
 
+	if errors.Is(err, ledger.ErrCannotAfford) {
+		if (kind == "refuse") != local {
+			panic(fmt.Sprintf("gen: %v from the wrong side", err))
+		}
+
+		return ".error .cannotAfford"
+	}
+
 	for _, r := range reasons {
 		if errors.Is(err, r.err) {
-			return fmt.Sprintf(".error (.%s .%s)", kind, r.name)
+			return fmt.Sprintf(".error (.ledger (.%s .%s))", kind,
+				r.name)
 		}
 	}
 
@@ -136,14 +156,18 @@ var (
 	// digestRE matches the string form of a ledger.Digest.
 	digestRE = regexp.MustCompile(`^owner=(first|second) h=(\d+) \{(.*)\}$`)
 
-	// entryRE matches one entry of a digest: offerer/id=status:lock.
-	entryRE = regexp.MustCompile(`^(first|second)/(\d+)=(\w+):(hash|point)$`)
+	// entryRE matches one entry of a digest:
+	// offerer/id=status:lock:amount.
+	entryRE = regexp.MustCompile(
+		`^(first|second)/(\d+)=(\w+):(hash|point):(\d+)$`)
 )
 
 // leanDigest returns the Lean term for a digest. The Go digest is a string
 // that names the owner, the height and each HTLC by node id order; the Lean
 // structure holds the same facts, with the statuses and the lock kinds in
-// separate columns.
+// separate columns, and without the amounts, which the Lean model takes from
+// the channel's Funding. The tables the digests are computed from are
+// checked against that Funding (checkAmounts).
 func leanDigest(d ledger.Digest) string {
 	m := digestRE.FindStringSubmatch(string(d))
 	if m == nil {
@@ -174,7 +198,7 @@ func leanDigest(d ledger.Digest) string {
 		leanCol(locks["second"], ".hash"))
 }
 
-// leanUpdate returns the Lean term for an update.
+// leanUpdate returns the Lean term for an update, without its amount.
 func leanUpdate(u ledger.Update) string {
 	return fmt.Sprintf("⟨.%v, %d, %s⟩", u.Kind, u.ID, leanLock(u.Lock))
 }
@@ -268,50 +292,146 @@ type node struct {
 	disk ledger.Restored
 }
 
-// world is a channel: two nodes and the messages in flight to each.
+// world is a channel: two nodes, the messages in flight to each, the names
+// of the Lean definitions of each node's limits and funding, and the amount
+// of each id each node offers.
 type world struct {
 	nodes [2]node
 	queue [2][]ledger.Message
+	names [2]string
+	amts  [2][]uint64
+}
+
+// maxID is one more than the greatest id a node offers in a channel: at most
+// one add per action, and a strange update's id is below 4.
+const maxID = actions + 4
+
+// amount returns the amount of the add with the given id offered by node i.
+func (w *world) amount(i int, id uint64) uint64 {
+	if id >= maxID {
+		panic(fmt.Sprintf("gen: id %d past maxID", id))
+	}
+
+	return w.amts[i][id]
+}
+
+// checkUpdates panics unless every add among us, sent by node i, carries the
+// amount of its id.
+func (w *world) checkUpdates(i int, us []ledger.Update) {
+	for _, u := range us {
+		if u.Kind == ledger.Add && u.Amount != w.amount(i, u.ID) {
+			panic(fmt.Sprintf("gen: %v from node %d", u, i))
+		}
+	}
+}
+
+// checkTable panics unless every entry of a table of node i carries the
+// amount of its key.
+func (w *world) checkTable(i int, t ledger.Table) {
+	for _, k := range t.Keys() {
+		j := i
+		if k.Offerer == ledger.Remote {
+			j = 1 - i
+		}
+		if t.Amount(k) != w.amount(j, k.ID) {
+			panic(fmt.Sprintf("gen: %v=%d in a table of node %d", k,
+				t.Amount(k), i))
+		}
+	}
+}
+
+// checkAmounts panics unless every entry and every update of a ledger of
+// node i carries the amount the Lean side's Funding gives its key, so that
+// leaving the amounts out of the Lean terms loses nothing.
+func (w *world) checkAmounts(i int, l ledger.Ledger) {
+	w.checkTable(i, l.Local().Table)
+	w.checkTable(i, l.Remote().Table)
+	if p, ok := l.InFlight(); ok {
+		w.checkTable(i, p.Commitment.Table)
+	}
+
+	switch t := l.Turn().(type) {
+	case ledger.Building:
+		w.checkUpdates(i, t.Updates)
+	case ledger.Signed:
+		w.checkUpdates(i, t.Updates)
+	case ledger.Revoked:
+		w.checkUpdates(i, t.Updates)
+	case ledger.Following:
+		w.checkUpdates(1-i, t.Updates)
+	}
+}
+
+// balances returns the Lean term for Case.bal: the balances Go gives for a
+// ledger's commitment, its record of the peer's and its in-flight
+// commitment, if any.
+func balances(l ledger.Ledger) string {
+	tables := []ledger.Table{l.Local().Table, l.Remote().Table}
+	if p, ok := l.InFlight(); ok {
+		tables = append(tables, p.Commitment.Table)
+	}
+
+	f := l.Funding()
+	var parts []string
+	for _, t := range tables {
+		parts = append(parts,
+			strconv.FormatUint(f.Balance(t, ledger.Local), 10),
+			strconv.FormatUint(f.Balance(t, ledger.Remote), 10))
+	}
+
+	return "[" + strings.Join(parts, ", ") + "]"
 }
 
 // gen holds the generator's state: the source of choices, the output and
 // the counts printed at the end, by kind of call and by reconnection plan.
 type gen struct {
-	rng   *rand.Rand
-	out   *bufio.Writer
-	cases int
-	oks   int
-	kinds map[string]int
-	plans map[string]int
+	rng          *rand.Rand
+	out          *bufio.Writer
+	cases        int
+	oks          int
+	unaffordable int
+	kinds        map[string]int
+	plans        map[string]int
 }
 
-// record prints one case: the ledger before, the input, and the result. A
+// record prints one case of node i of w: the node's limits and funding, the
+// ledger before, the input, the result, and the balances after. A
 // successful result is the next ledger, whether the step wrote, and what it
 // sent. It panics if a step that writes does not write the next ledger's
-// persisted state, since the Lean side reconstructs the write from that.
-func (g *gen) record(kind string, before ledger.Ledger, op string,
-	next ledger.Ledger, persist *ledger.Restored, send []ledger.Message,
-	err error) {
+// persisted state, since the Lean side reconstructs the write from that, and
+// if a ledger carries an amount other than its key's.
+func (g *gen) record(w *world, i int, kind string, before ledger.Ledger,
+	op string, next ledger.Ledger, persist *ledger.Restored,
+	send []ledger.Message, err error) {
 
-	want := ""
+	w.checkAmounts(i, before)
+
+	want, bal := "", "[]"
 	switch {
 	case err != nil:
-		want = leanErr(err)
+		want = leanErr(err, kind == "add")
 		g.kinds[kind+" error"]++
+		if errors.Is(err, ledger.ErrCannotAfford) {
+			g.unaffordable++
+			g.kinds[kind+" unaffordable"]++
+		}
 
 	default:
 		if persist != nil && !persist.Equal(next.Restore()) {
 			panic("gen: a step wrote a state other than its own")
 		}
+		w.checkAmounts(i, next)
 
 		want = fmt.Sprintf(".ok (%s, %s, %s)", leanLedger(next),
 			leanBool(persist != nil), leanMsgs(send))
+		bal = balances(next)
 		g.oks++
 		g.kinds[kind+" ok"]++
 	}
 
-	fmt.Fprintf(g.out, "def c%d : Case :=\n  ⟨%s,\n   %s,\n   %s⟩\n\n",
-		g.cases, leanLedger(before), op, want)
+	fmt.Fprintf(g.out, "def c%d : Case :=\n  ⟨l%s, f%s,\n   %s,\n   "+
+		"%s,\n   %s,\n   %s⟩\n\n", g.cases, w.names[i], w.names[i],
+		leanLedger(before), op, want, bal)
 	g.cases++
 }
 
@@ -322,7 +442,7 @@ func (g *gen) call(w *world, i int, kind, op string,
 
 	n := &w.nodes[i]
 	next, step, err := f(n.l)
-	g.record(kind, n.l, op, next, step.Persist, step.Send, err)
+	g.record(w, i, kind, n.l, op, next, step.Persist, step.Send, err)
 	if err != nil {
 		return false
 	}
@@ -343,7 +463,7 @@ func (g *gen) probe(w *world, i int, kind, op string,
 
 	l := w.nodes[i].l
 	next, step, err := f(l)
-	g.record(kind, l, op, next, step.Persist, step.Send, err)
+	g.record(w, i, kind, l, op, next, step.Persist, step.Send, err)
 }
 
 // receive returns the call that delivers m.
@@ -377,9 +497,11 @@ func (g *gen) reconnect(disk ledger.Restored,
 	}
 }
 
-// strange returns a message an honest peer might not send now: one of the
-// messages in flight in either direction, or a fixed one.
-func (g *gen) strange(w *world) ledger.Message {
+// strange returns a message an honest peer might not send now to node i:
+// one of the messages in flight in either direction, or a fixed one. An add
+// is given the amount of its id as an add of node i's peer, which is how
+// node i reads it.
+func (g *gen) strange(w *world, i int) ledger.Message {
 	var pool []ledger.Message
 	pool = append(pool, w.queue[0]...)
 	pool = append(pool, w.queue[1]...)
@@ -391,9 +513,51 @@ func (g *gen) strange(w *world) ledger.Message {
 			Lock: ledger.LockKind(g.rng.IntN(2)),
 		}},
 		ledger.ChannelReestablish{},
+
+		// An add with the id node i expects next, which is
+		// refused only if the bound refuses it.
+		ledger.UpdateMsg{Update: ledger.Update{
+			Kind: ledger.Add,
+			ID:   expectedID(w.nodes[i].l),
+			Lock: ledger.LockKind(g.rng.IntN(2)),
+		}},
 	)
 
-	return pool[g.rng.IntN(len(pool))]
+	m := pool[g.rng.IntN(len(pool))]
+	if um, ok := m.(ledger.UpdateMsg); ok && um.Update.Kind == ledger.Add {
+		um.Update.Amount = w.amount(1-i, um.Update.ID)
+		m = um
+	}
+
+	return m
+}
+
+// expectedID returns the id a ledger expects of the peer's next add.
+func expectedID(l ledger.Ledger) uint64 {
+	id := l.Local().Table.NextID(ledger.Remote)
+	if t, ok := l.Turn().(ledger.Following); ok {
+		for _, u := range t.Updates {
+			if u.Kind == ledger.Add {
+				id++
+			}
+		}
+	}
+
+	return id
+}
+
+// nextID returns the id node i's next add takes, if it may add now.
+func nextID(l ledger.Ledger) uint64 {
+	id := l.Local().Table.NextID(ledger.Local)
+	if t, ok := l.Turn().(ledger.Building); ok {
+		for _, u := range t.Updates {
+			if u.Kind == ledger.Add {
+				id++
+			}
+		}
+	}
+
+	return id
 }
 
 // removalID returns the id for a removal by node n: mostly an HTLC of the
@@ -447,16 +611,17 @@ func (g *gen) act(w *world) bool {
 		i = 1 - i
 	}
 
-	switch g.rng.IntN(16) {
+	switch g.rng.IntN(17) {
 	case 0, 1, 2:
 		// An add draws its lock kind, so that tables mix HTLCs and
 		// PTLCs.
 		lock := ledger.LockKind(g.rng.IntN(2))
+		amt := w.amount(i, nextID(w.nodes[i].l))
 		g.call(w, i, "add", ".add "+leanLock(lock),
 			func(l ledger.Ledger) (ledger.Ledger, ledger.Step,
 				error) {
 
-				return l.Add(lock)
+				return l.Add(lock, amt)
 			})
 
 	case 3, 4:
@@ -502,8 +667,25 @@ func (g *gen) act(w *world) bool {
 
 	case 13, 14:
 		// A message the peer should not send now. Not installed.
-		m := g.strange(w)
+		m := g.strange(w, i)
 		g.probe(w, i, "strange receive",
+			fmt.Sprintf(".receive (%s)", leanMsg(m)), receive(m))
+
+	case 16:
+		// An add the node that does not hold the turn expects next,
+		// with its id's amount, which the peer may not be able to
+		// afford. Not installed.
+		j := i
+		if w.nodes[j].l.HoldsTurn() {
+			j = 1 - j
+		}
+		id := expectedID(w.nodes[j].l)
+		m := ledger.UpdateMsg{Update: ledger.Update{
+			Kind: ledger.Add, ID: id,
+			Lock:   ledger.LockKind(g.rng.IntN(2)),
+			Amount: w.amount(1-j, id),
+		}}
+		g.probe(w, j, "strange receive",
 			fmt.Sprintf(".receive (%s)", leanMsg(m)), receive(m))
 
 	default:
@@ -522,6 +704,104 @@ func (g *gen) act(w *world) bool {
 	return true
 }
 
+// newWorld returns channel n, with its funding, limits and amounts drawn,
+// and prints the Lean definitions of each node's limits and funding. One
+// channel in three is tight, so that each test of the bound refuses adds.
+// The others are roomy: large balances and limits, so that most adds pass
+// and their runs reach deep into the turn protocol.
+func (g *gen) newWorld(n int) *world {
+	w := &world{}
+	roomy := n%3 != 2
+
+	// draw returns a value in [lo, hi].
+	draw := func(lo, hi int) uint64 {
+		return uint64(lo + g.rng.IntN(hi-lo+1))
+	}
+
+	var (
+		init                         [2]uint64
+		reserve, minimum, cnt, value [2]uint64
+	)
+	for i := range 2 {
+		if roomy {
+			init[i] = draw(500_000, 1_000_000)
+			reserve[i] = draw(0, 10_000)
+			minimum[i] = draw(0, 1)
+			cnt[i] = draw(30, 483)
+			value[i] = draw(500_000, 1_000_000)
+		} else {
+			init[i] = draw(0, 20_000)
+			reserve[i] = draw(0, 3_000)
+			minimum[i] = draw(0, 1_000)
+			cnt[i] = draw(1, 5)
+			value[i] = draw(0, 15_000)
+		}
+
+		w.amts[i] = make([]uint64, maxID)
+		for id := range w.amts[i] {
+			switch g.rng.IntN(16) {
+			case 0:
+				w.amts[i][id] = 0
+			case 1:
+				w.amts[i][id] = draw(1, 1_000)
+			case 2:
+				w.amts[i][id] = draw(10_000, 30_000)
+			default:
+				w.amts[i][id] = draw(1, 5_000)
+			}
+		}
+	}
+
+	// Node 0 is the lesser node. Node 1 holds the same channel with the
+	// parties exchanged.
+	f := ledger.Funding{InitLocal: init[0], InitRemote: init[1]}
+	lim := ledger.Limits{
+		Reserve:     ledger.PerParty{Local: reserve[0], Remote: reserve[1]},
+		Minimum:     ledger.PerParty{Local: minimum[0], Remote: minimum[1]},
+		MaxAccepted: ledger.PerParty{Local: cnt[0], Remote: cnt[1]},
+		MaxInFlight: ledger.PerParty{Local: value[0], Remote: value[1]},
+	}
+	for i := range 2 {
+		l := ledger.New(true, f, lim)
+		if i == 1 {
+			l = ledger.New(false, f.ForPeer(), lim.ForPeer())
+		}
+		w.nodes[i] = node{l: l, disk: l.Restore()}
+		w.names[i] = fmt.Sprintf("%d%c", n, 'a'+i)
+		g.printChannel(w, i)
+	}
+
+	return w
+}
+
+// leanNats returns the Lean term for a list of natural numbers.
+func leanNats(ns []uint64) string {
+	parts := make([]string, len(ns))
+	for i, n := range ns {
+		parts[i] = strconv.FormatUint(n, 10)
+	}
+
+	return "[" + strings.Join(parts, ", ") + "]"
+}
+
+// leanPair returns the Lean term for a per-party value.
+func leanPair(v ledger.PerParty) string {
+	return fmt.Sprintf("(%d, %d)", v.Local, v.Remote)
+}
+
+// printChannel prints the Lean definitions of node i's limits and funding,
+// from its own point of view.
+func (g *gen) printChannel(w *world, i int) {
+	l := w.nodes[i].l
+	lim, f := l.Limits(), l.Funding()
+	fmt.Fprintf(g.out, "def l%s : Limits :=\n  mkLimits %s %s %s %s\n\n",
+		w.names[i], leanPair(lim.Reserve), leanPair(lim.Minimum),
+		leanPair(lim.MaxAccepted), leanPair(lim.MaxInFlight))
+	fmt.Fprintf(g.out, "def f%s : Funding :=\n  mkFunding\n    %s\n    "+
+		"%s\n    %d %d\n\n", w.names[i], leanNats(w.amts[i]),
+		leanNats(w.amts[1-i]), f.InitLocal, f.InitRemote)
+}
+
 func main() {
 	g := &gen{
 		rng:   rand.New(rand.NewPCG(4, 2026)),
@@ -537,23 +817,20 @@ func main() {
 # Recorded calls of the Go ledger
 
 Generated by docs/formal/lean/gen from package ledger. Do not edit: run
-`+"`make lean-vectors`"+`. Each case is a ledger, an input, and what the Go method
-returned for them.
+`+"`make lean-vectors`"+`. Each case is a channel's limits and amounts, a
+ledger, an input, what the Go method returned for them, and the balances Go
+gives for the ledger after.
 -/
 
 namespace PqChannels.Ledger.Vectors
 
 `)
 
-	for range worlds {
-		var w world
-		for i := range 2 {
-			l := ledger.New(i == 0)
-			w.nodes[i] = node{l: l, disk: l.Restore()}
-		}
+	for n := range worlds {
+		w := g.newWorld(n)
 
 		for range actions {
-			if !g.act(&w) {
+			if !g.act(w) {
 				break
 			}
 		}
@@ -572,14 +849,18 @@ namespace PqChannels.Ledger.Vectors
 		"-/\ndef count : Nat := %d\n\n"+
 		"/-- The number of cases in which the Go method succeeded. -/\n"+
 		"def okCount : Nat := %d\n\n"+
-		"end PqChannels.Ledger.Vectors\n", g.cases, g.oks)
+		"/-- The number of cases the bound on offers refused. -/\n"+
+		"def unaffordableCount : Nat := %d\n\n"+
+		"end PqChannels.Ledger.Vectors\n", g.cases, g.oks,
+		g.unaffordable)
 
 	// The counts by kind go to standard error, for the README.
 	for _, r := range []string{"add", "fulfill", "fail", "sign", "request",
 		"receive", "reconnect", "strange receive", "strange reconnect"} {
 
-		fmt.Fprintf(os.Stderr, "%-18s ok %4d  error %4d\n", r,
-			g.kinds[r+" ok"], g.kinds[r+" error"])
+		fmt.Fprintf(os.Stderr, "%-18s ok %4d  error %4d  "+
+			"unaffordable %4d\n", r, g.kinds[r+" ok"],
+			g.kinds[r+" error"], g.kinds[r+" unaffordable"])
 	}
 	fmt.Fprintf(os.Stderr, "%-18s ok %4d  total %4d\n", "all", g.oks,
 		g.cases)
