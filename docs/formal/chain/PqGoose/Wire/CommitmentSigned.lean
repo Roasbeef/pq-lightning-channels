@@ -11,6 +11,26 @@ import PqGoose.Wire.Closing
   read as empty when absent, as `Field.lookupList` reads them.
 -/
 
+namespace PqGoose.Wire.Csig
+
+open PqChain.Wire
+
+/-- An optional list's lookup is `List.find?` on the type, then the list's
+decoder, with an absent record read as the empty list. -/
+theorem lookupList_eq (t : UInt64) (β : Type) [TlvValue (BList β)] (rs : List TlvRecord) :
+    Field.lookupList t β rs =
+      match rs.find? (fun r => r.type == t) with
+      | some r => (WholeCodec.decode (α := BList β) r.value.1).map fun a => ⟨a⟩
+      | none => some ⟨⟨[], by simp⟩⟩ := by
+  unfold Field.lookupList
+  cases h : rs.find? (fun r => r.type == t) with
+  | none => rfl
+  | some r =>
+    have ht : r.type = t := by simpa using List.find?_some h
+    simp [Field.ofRecord, ht]
+
+end PqGoose.Wire.Csig
+
 namespace Perennial
 namespace PqGoose
 
@@ -432,6 +452,801 @@ theorem wpCsigRecords (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.
           _root_.PqChain.Wire.Field.optRecord r.claimSigs ++
           _root_.PqChain.Wire.Field.optRecord r.hybridClaimSigs from rfl]
       iexact Hrecs
+
+/-- `(*CommitmentSignedTlvs).Encode(shape)` returns the bytes of
+`PqChain.Wire`'s encoding of the set the struct holds, and the nil error. -/
+theorem wpCsigEncode (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.Shape)
+    (sh : GoSlice) (m : Loc) (v : pqwire.CommitmentSignedTlvs)
+    (r : _root_.PqChain.Wire.CommitmentSignedTlvs shape) :
+    {{ (WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦□ v ∗ CsigRep shape v r : IProp GF) }}
+      (App (Val (m @!! pqwire.CommitmentSignedTlvs.ty.PointerType @!! go!"Encode")) (Val #sh))
+    {{ (out : GoSlice) (err : GoInterface), RET (PairV #out #err);
+        ⌜err = interface.nil⌝ ∗
+        out ↦* ofU8 ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).encode r) ∗
+          ownSliceCap w8 out (DFrac.own 1) }} := by
+  wp_start as ⟨#Henv, #Hsh, #Hm, #Hrep⟩
+  wp_auto
+  wp_apply (wpCsigRecords Errorf shape sh m v r) $$ [] as %rsl %e ⟨%He, %rds, #Hrs, #Hrecs⟩
+  · isplitr; iexact Henv; isplitr; iexact Hsh; isplitr; iexact Hm; iexact Hrep
+  subst He
+  try wp_auto
+  ihave #Henv2 : (WireEnv (GF := GF)) $$ []
+  · iexact Henv
+  iunfold WireEnv at Henv2
+  icases Henv2 with ⟨%eS, %eN, %eO, %eU, %eM, %eB, %eC, %eT, -, -, -, -, -, -, -, -, -, -, -, #Hbin⟩
+  wp_apply (wpEncodeStream rsl DFrac.discard rds _) $$ [] as %out ⟨Hout, Hcap, -⟩
+  · isplitr; iexact Hrs; iexact Hrecs
+  try wp_auto
+  iapply HΦ
+  isplitr
+  · ipureintro; trivial
+  iframe
+
+/-- What a decoded `CommitmentSignedTlvs` gives back: read access to a struct
+that holds the Lean set. -/
+noncomputable def CsigQ (shape : _root_.PqChain.Wire.Shape) (m : Loc)
+    (r : _root_.PqChain.Wire.CommitmentSignedTlvs shape) : IProp GF :=
+  iprop(∃ v, m ↦□ v ∗ CsigRep shape v r)
+
+/-- `(*CommitmentSignedTlvs).fromRecords(rs, shape)`, on a fresh struct, reads
+the set as `PqChain.Wire`'s schema for the shape reads it from the same
+records, and returns the records of what it read. -/
+theorem wpCsigFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContract (GF := GF))
+    (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice) (m : Loc) (rsl : GoSlice)
+    (rds : List pqwire.Record) (rs : List _root_.PqChain.Wire.TlvRecord) :
+    {{ ((WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦ zero_val pqwire.CommitmentSignedTlvs) ∗
+        rsl ↦*□ rds ∗ RecsRep rds rs : IProp GF) }}
+      (App (App (Val #(methods pqwire.CommitmentSignedTlvs.ty.PointerType go!"fromRecords" #m))
+        (Val #rsl)) (Val #sh))
+    {{ (enc : GoSlice) (err : GoInterface), RET (PairV #enc #err);
+        ReadOut (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape) (CsigQ shape m) rs enc err }} := by
+  wp_start as ⟨⟨#Henv, #Hsh, Hm⟩, #Hrs, #Hrep⟩
+  try wp_auto
+  have hr2 := wpRequired Errorf rsl rds rs 2
+  rw [show UInt64.toBitVec 2 = W64 2 from rfl] at hr2
+  wp_apply hr2 $$ [] as %s2 %e2 Hr2
+  · isplitr; iexact Henv
+    isplitr; iexact Hrs; iexact Hrep
+  cases hf2 : rs.find? (fun r => r.type == 2) with
+  | none =>
+    simp only [RequiredOut, hf2]
+    icases Hr2 with %He2
+    cases e2 with
+    | nil => exact absurd rfl He2
+    | ok ie => ?_
+    try wp_auto
+    iapply HΦ
+
+    have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+      simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+      rw [_root_.PqGoose.Wire.lookup_eq 2 _ rs, hf2]
+      try rfl
+
+    simp only [ReadOut, hn]
+    ipureintro; exact He2
+  | some q2 =>
+    simp only [RequiredOut, hf2]
+    icases Hr2 with ⟨%He2, #Hv2⟩
+    subst He2
+    try wp_auto
+    wp_apply (wpPswnDecodeU8 Errorf s2 q2.value.1) $$ [] as %x2 %f2 %Hx2
+    · isplitr; iexact Henv; iexact Hv2
+    cases hd2 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.PartialSigWithNonce) q2.value.1 with
+    | none =>
+      simp only [ValOut, hd2] at Hx2
+      cases f2 with
+      | nil => exact absurd rfl Hx2
+      | ok ie => ?_
+      try wp_auto
+      iapply HΦ
+
+      have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+        simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+        rw [_root_.PqGoose.Wire.lookup_eq 2 _ rs, hf2]
+        simp only [hd2, Option.map_none]
+        try rfl
+
+      simp only [ReadOut, hn]
+      ipureintro; exact Hx2
+    | some a2 =>
+      simp only [ValOut, hd2] at Hx2
+      obtain ⟨Hf2, Hrep2⟩ := Hx2
+      subst Hf2
+      have hlk2 : _root_.PqChain.Wire.Field.lookup 2 (_root_.PqChain.Wire.PartialSigWithNonce) rs = some ⟨a2⟩ := by
+        rw [_root_.PqGoose.Wire.lookup_eq 2 _ rs, hf2]
+        simp only [hd2, Option.map_some]
+        try rfl
+      try wp_auto
+      have hr50 := wpRequired Errorf rsl rds rs 50
+      rw [show UInt64.toBitVec 50 = W64 50 from rfl] at hr50
+      wp_apply hr50 $$ [] as %s50 %e50 Hr50
+      · isplitr; iexact Henv
+        isplitr; iexact Hrs; iexact Hrep
+      cases hf50 : rs.find? (fun r => r.type == 50) with
+      | none =>
+        simp only [RequiredOut, hf50]
+        icases Hr50 with %He50
+        cases e50 with
+        | nil => exact absurd rfl He50
+        | ok ie => ?_
+        try wp_auto
+        iapply HΦ
+
+        have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+          simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+          rw [hlk2, _root_.PqGoose.Wire.lookup_eq 50 _ rs, hf50]
+          try rfl
+
+        simp only [ReadOut, hn]
+        ipureintro; exact He50
+      | some q50 =>
+        simp only [RequiredOut, hf50]
+        icases Hr50 with ⟨%He50, #Hv50⟩
+        subst He50
+        try wp_auto
+        wp_apply (wpNewShrincsSig Errorf s50 q50.value.1) $$ [] as %x50 %f50 %Hx50
+        · isplitr; iexact Henv; iexact Hv50
+        cases hd50 : _root_.PqChain.Wire.ShrincsSig.decodeBare q50.value.1 with
+        | none =>
+          simp only [hd50] at Hx50
+          cases f50 with
+          | nil => exact absurd rfl Hx50
+          | ok ie => ?_
+          try wp_auto
+          iapply HΦ
+
+          have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+            simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+            rw [hlk2, _root_.PqGoose.Wire.lookup_eq 50 _ rs, hf50]
+            simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.ShrincsSig) q50.value.1 = _root_.PqChain.Wire.ShrincsSig.decodeBare q50.value.1 from rfl, hd50, Option.map_none]
+            try rfl
+
+          simp only [ReadOut, hn]
+          ipureintro; exact Hx50
+        | some a50 =>
+          simp only [hd50] at Hx50
+          obtain ⟨Hf50, Hrep50⟩ := Hx50
+          subst Hf50
+          have hlk50 : _root_.PqChain.Wire.Field.lookup 50 (_root_.PqChain.Wire.ShrincsSig) rs = some ⟨a50⟩ := by
+            rw [_root_.PqGoose.Wire.lookup_eq 50 _ rs, hf50]
+            simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.ShrincsSig) q50.value.1 = _root_.PqChain.Wire.ShrincsSig.decodeBare q50.value.1 from rfl, hd50, Option.map_some]
+            try rfl
+          try wp_auto
+          have hrf52 := wpRequiredFixed Errorf Sprintf rsl rds rs 52 48 (by norm_num)
+          rw [show UInt64.toBitVec 52 = W64 52 from rfl, show ((48 : Nat) : Int) = 48 from rfl] at hrf52
+          wp_apply hrf52 $$ [] as %s52 %e52 Hfx52
+          · isplitr; iexact Henv
+            isplitr; iexact Hrs; iexact Hrep
+          cases hl52 : _root_.PqGoose.Wire.fixedLookup rs 52 48 with
+          | none =>
+            simp only [FixedOut, hl52]
+            icases Hfx52 with %He52
+            cases e52 with
+            | nil => exact absurd rfl He52
+            | ok ie => ?_
+            try wp_auto
+            iapply HΦ
+
+            have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+              simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+              rw [hlk2, hlk50, _root_.PqGoose.Wire.lookup_fixed_none 52 48 _root_.PqGoose.Wire.enc48 rs hl52]
+              try rfl
+
+            simp only [ReadOut, hn]
+            ipureintro; exact He52
+          | some b52 =>
+            simp only [FixedOut, hl52]
+            icases Hfx52 with ⟨%He52, #Hv52⟩
+            subst He52
+            obtain ⟨hb52, hlk52⟩ :=
+              _root_.PqGoose.Wire.lookup_fixed_some 52 48 _root_.PqGoose.Wire.enc48 rs b52 hl52
+            try wp_auto
+            icases (pqwire.CommitmentSignedTlvs.CommitmentSignedTlvs_access_store_PqHtlcKey (GF := GF) m _
+              (array.mk 48 (ofU8 b52))).access_strict $$ Hm with ⟨Hfld, Hclose⟩
+            icases array_len _ _ 48 (zero_val pqwire.CommitmentSignedTlvs).PqHtlcKey'.arr $$ Hfld with %Hal52
+            have hz52 : (zero_val pqwire.CommitmentSignedTlvs).PqHtlcKey'.arr.length = 48 := by
+              first | rfl | exact_mod_cast Hal52.symm
+            rw [slice_arrayIndexRef_zeroW]
+            ihave Hsl := slice_array (GF := GF) _ 48 (zero_val pqwire.CommitmentSignedTlvs).PqHtlcKey'
+              (by omega) $$ Hfld
+            wp_apply (wp_slice_copy (V := w8) _ _ s52 (ofU8 b52) DFrac.discard) $$ [Hsl] as %k52 ⟨-, Hsl, -⟩
+            · isplitl [Hsl]; iexact Hsl; iexact Hv52
+            rw [List.drop_eq_nil_of_le (by simp [hb52, hz52]), List.append_nil,
+              List.take_of_length_le (by simp [hb52, hz52])]
+            ihave Hfld := array_of_slice_n (GF := GF) _ 48 (by norm_num) (by norm_num) _ $$ Hsl
+            ihave Hm := Hclose $$ [Hfld]
+            · rw [show ((48 : Nat) : Int) = 48 from rfl]; iexact Hfld
+            try wp_auto
+            have hr54 := wpRequired Errorf rsl rds rs 54
+            rw [show UInt64.toBitVec 54 = W64 54 from rfl] at hr54
+            wp_apply hr54 $$ [] as %s54 %e54 Hr54
+            · isplitr; iexact Henv
+              isplitr; iexact Hrs; iexact Hrep
+            cases hf54 : rs.find? (fun r => r.type == 54) with
+            | none =>
+              simp only [RequiredOut, hf54]
+              icases Hr54 with %He54
+              cases e54 with
+              | nil => exact absurd rfl He54
+              | ok ie => ?_
+              try wp_auto
+              iapply HΦ
+
+              have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                rw [hlk2, hlk50, hlk52, _root_.PqGoose.Wire.lookup_eq 54 _ rs, hf54]
+                try rfl
+
+              simp only [ReadOut, hn]
+              ipureintro; exact He54
+            | some q54 =>
+              simp only [RequiredOut, hf54]
+              icases Hr54 with ⟨%He54, #Hv54⟩
+              subst He54
+              try wp_auto
+              wp_apply (wpDecodeSigs Errorf s54 sh q54.value.1 shape.1 shape.2) $$ [] as %x54 %f54 Hx54
+              · isplitr; iexact Henv; isplitr; iexact Hv54; iexact Hsh
+              cases hd54 : _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q54.value.1 with
+              | none =>
+                simp only [SigsOut, hd54]
+                icases Hx54 with %Hf54
+                cases f54 with
+                | nil => exact absurd rfl Hf54
+                | ok ie => ?_
+                try wp_auto
+                iapply HΦ
+
+                have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                  simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                  rw [hlk2, hlk50, hlk52, _root_.PqGoose.Wire.lookup_eq 54 _ rs, hf54]
+                  simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.Sigs shape) q54.value.1 = _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q54.value.1 from rfl, hd54, Option.map_none]
+                  try rfl
+
+                simp only [ReadOut, hn]
+                ipureintro; exact Hf54
+              | some a54 =>
+                simp only [SigsOut, hd54]
+                icases Hx54 with ⟨%Hf54, %g54, #Hg54, %Hfa54⟩
+                subst Hf54
+                have hlk54 : _root_.PqChain.Wire.Field.lookup 54 (_root_.PqChain.Wire.Sigs shape) rs = some ⟨a54⟩ := by
+                  rw [_root_.PqGoose.Wire.lookup_eq 54 _ rs, hf54]
+                  simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.Sigs shape) q54.value.1 = _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q54.value.1 from rfl, hd54, Option.map_some]
+                  try rfl
+                try wp_auto
+                have hr56 := wpRequired Errorf rsl rds rs 56
+                rw [show UInt64.toBitVec 56 = W64 56 from rfl] at hr56
+                wp_apply hr56 $$ [] as %s56 %e56 Hr56
+                · isplitr; iexact Henv
+                  isplitr; iexact Hrs; iexact Hrep
+                cases hf56 : rs.find? (fun r => r.type == 56) with
+                | none =>
+                  simp only [RequiredOut, hf56]
+                  icases Hr56 with %He56
+                  cases e56 with
+                  | nil => exact absurd rfl He56
+                  | ok ie => ?_
+                  try wp_auto
+                  iapply HΦ
+
+                  have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                    simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                    rw [hlk2, hlk50, hlk52, hlk54, _root_.PqGoose.Wire.lookup_eq 56 _ rs, hf56]
+                    try rfl
+
+                  simp only [ReadOut, hn]
+                  ipureintro; exact He56
+                | some q56 =>
+                  simp only [RequiredOut, hf56]
+                  icases Hr56 with ⟨%He56, #Hv56⟩
+                  subst He56
+                  try wp_auto
+                  wp_apply (wpDecodeShrincsSigs Errorf s56 q56.value.1) $$ [] as %x56 %f56 Hx56
+                  · isplitr; iexact Henv; iexact Hv56
+                  cases hd56 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.BList _root_.PqChain.Wire.ShrincsSig) q56.value.1 with
+                  | none =>
+                    simp only [ShsOut, hd56]
+                    icases Hx56 with %Hf56
+                    cases f56 with
+                    | nil => exact absurd rfl Hf56
+                    | ok ie => ?_
+                    try wp_auto
+                    iapply HΦ
+
+                    have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                      simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                      rw [hlk2, hlk50, hlk52, hlk54, _root_.PqGoose.Wire.lookup_eq 56 _ rs, hf56]
+                      simp only [hd56, Option.map_none]
+                      try rfl
+
+                    simp only [ReadOut, hn]
+                    ipureintro; exact Hf56
+                  | some a56 =>
+                    simp only [ShsOut, hd56]
+                    icases Hx56 with ⟨%Hf56, %g56, #Hg56, #Hr56⟩
+                    subst Hf56
+                    have hlk56 : _root_.PqChain.Wire.Field.lookup 56 (_root_.PqChain.Wire.BList _root_.PqChain.Wire.ShrincsSig) rs = some ⟨a56⟩ := by
+                      rw [_root_.PqGoose.Wire.lookup_eq 56 _ rs, hf56]
+                      simp only [hd56, Option.map_some]
+                      try rfl
+                    try wp_auto
+                    have hr58 := wpRequired Errorf rsl rds rs 58
+                    rw [show UInt64.toBitVec 58 = W64 58 from rfl] at hr58
+                    wp_apply hr58 $$ [] as %s58 %e58 Hr58
+                    · isplitr; iexact Henv
+                      isplitr; iexact Hrs; iexact Hrep
+                    cases hf58 : rs.find? (fun r => r.type == 58) with
+                    | none =>
+                      simp only [RequiredOut, hf58]
+                      icases Hr58 with %He58
+                      cases e58 with
+                      | nil => exact absurd rfl He58
+                      | ok ie => ?_
+                      try wp_auto
+                      iapply HΦ
+
+                      have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                        simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                        rw [hlk2, hlk50, hlk52, hlk54, hlk56, _root_.PqGoose.Wire.lookup_eq 58 _ rs, hf58]
+                        try rfl
+
+                      simp only [ReadOut, hn]
+                      ipureintro; exact He58
+                    | some q58 =>
+                      simp only [RequiredOut, hf58]
+                      icases Hr58 with ⟨%He58, #Hv58⟩
+                      subst He58
+                      try wp_auto
+                      wp_apply (wpPswnDecodeU8 Errorf s58 q58.value.1) $$ [] as %x58 %f58 %Hx58
+                      · isplitr; iexact Henv; iexact Hv58
+                      cases hd58 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.PartialSigWithNonce) q58.value.1 with
+                      | none =>
+                        simp only [ValOut, hd58] at Hx58
+                        cases f58 with
+                        | nil => exact absurd rfl Hx58
+                        | ok ie => ?_
+                        try wp_auto
+                        iapply HΦ
+
+                        have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                          simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                          rw [hlk2, hlk50, hlk52, hlk54, hlk56, _root_.PqGoose.Wire.lookup_eq 58 _ rs, hf58]
+                          simp only [hd58, Option.map_none]
+                          try rfl
+
+                        simp only [ReadOut, hn]
+                        ipureintro; exact Hx58
+                      | some a58 =>
+                        simp only [ValOut, hd58] at Hx58
+                        obtain ⟨Hf58, Hrep58⟩ := Hx58
+                        subst Hf58
+                        have hlk58 : _root_.PqChain.Wire.Field.lookup 58 (_root_.PqChain.Wire.PartialSigWithNonce) rs = some ⟨a58⟩ := by
+                          rw [_root_.PqGoose.Wire.lookup_eq 58 _ rs, hf58]
+                          simp only [hd58, Option.map_some]
+                          try rfl
+                        try wp_auto
+                        have hr64 := wpRequired Errorf rsl rds rs 64
+                        rw [show UInt64.toBitVec 64 = W64 64 from rfl] at hr64
+                        wp_apply hr64 $$ [] as %s64 %e64 Hr64
+                        · isplitr; iexact Henv
+                          isplitr; iexact Hrs; iexact Hrep
+                        cases hf64 : rs.find? (fun r => r.type == 64) with
+                        | none =>
+                          simp only [RequiredOut, hf64]
+                          icases Hr64 with %He64
+                          cases e64 with
+                          | nil => exact absurd rfl He64
+                          | ok ie => ?_
+                          try wp_auto
+                          iapply HΦ
+
+                          have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                            simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                            rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, _root_.PqGoose.Wire.lookup_eq 64 _ rs, hf64]
+                            try rfl
+
+                          simp only [ReadOut, hn]
+                          ipureintro; exact He64
+                        | some q64 =>
+                          simp only [RequiredOut, hf64]
+                          icases Hr64 with ⟨%He64, #Hv64⟩
+                          subst He64
+                          try wp_auto
+                          wp_apply (wpDecodeSigs Errorf s64 sh q64.value.1 shape.1 shape.2) $$ [] as %x64 %f64 Hx64
+                          · isplitr; iexact Henv; isplitr; iexact Hv64; iexact Hsh
+                          cases hd64 : _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q64.value.1 with
+                          | none =>
+                            simp only [SigsOut, hd64]
+                            icases Hx64 with %Hf64
+                            cases f64 with
+                            | nil => exact absurd rfl Hf64
+                            | ok ie => ?_
+                            try wp_auto
+                            iapply HΦ
+
+                            have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                              simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                              rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, _root_.PqGoose.Wire.lookup_eq 64 _ rs, hf64]
+                              simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.Sigs shape) q64.value.1 = _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q64.value.1 from rfl, hd64, Option.map_none]
+                              try rfl
+
+                            simp only [ReadOut, hn]
+                            ipureintro; exact Hf64
+                          | some a64 =>
+                            simp only [SigsOut, hd64]
+                            icases Hx64 with ⟨%Hf64, %g64, #Hg64, %Hfa64⟩
+                            subst Hf64
+                            have hlk64 : _root_.PqChain.Wire.Field.lookup 64 (_root_.PqChain.Wire.Sigs shape) rs = some ⟨a64⟩ := by
+                              rw [_root_.PqGoose.Wire.lookup_eq 64 _ rs, hf64]
+                              simp only [show _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.Sigs shape) q64.value.1 = _root_.PqChain.Wire.decodeExact (α := _root_.PqChain.Wire.SigTuple shape.1) q64.value.1 from rfl, hd64, Option.map_some]
+                              try rfl
+                            try wp_auto
+                            have hlu70 := wpLookup (GF := GF) rsl rds rs 70
+                            rw [show UInt64.toBitVec 70 = W64 70 from rfl] at hlu70
+                            wp_apply hlu70 $$ [] as %rd70 %ok70 Hlu70
+                            · isplitr; iexact Hrs; iexact Hrep
+                            cases hf70 : rs.find? (fun r => r.type == 70) with
+                            | none =>
+                              simp only [LookupOut, hf70]
+                              icases Hlu70 with %Hok70
+                              subst Hok70
+                              try wp_auto
+                              have hlk70 : _root_.PqChain.Wire.Field.lookupList 70 _root_.PqChain.Wire.PreSig rs = some ⟨⟨[], by simp⟩⟩ := by
+                                rw [_root_.PqGoose.Wire.Csig.lookupList_eq 70 _ rs, hf70]
+                              ihave #Hg70 := ownSlice_nil (V := pqwire.PreSig) (GF := GF) DFrac.discard
+                              have hlu72 := wpLookup (GF := GF) rsl rds rs 72
+                              rw [show UInt64.toBitVec 72 = W64 72 from rfl] at hlu72
+                              wp_apply hlu72 $$ [] as %rd72 %ok72 Hlu72
+                              · isplitr; iexact Hrs; iexact Hrep
+                              cases hf72 : rs.find? (fun r => r.type == 72) with
+                              | none =>
+                                simp only [LookupOut, hf72]
+                                icases Hlu72 with %Hok72
+                                subst Hok72
+                                try wp_auto
+                                have hlk72 : _root_.PqChain.Wire.Field.lookupList 72 _root_.PqChain.Wire.PreSig rs = some ⟨⟨[], by simp⟩⟩ := by
+                                  rw [_root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                ihave #Hg72 := ownSlice_nil (V := pqwire.PreSig) (GF := GF) DFrac.discard
+                                have Hfa70 : List.Forall₂ PreSigRep ([] : List pqwire.PreSig) ([] : List _root_.PqChain.Wire.PreSig) := List.Forall₂.nil
+                                have Hfa72 : List.Forall₂ PreSigRep ([] : List pqwire.PreSig) ([] : List _root_.PqChain.Wire.PreSig) := List.Forall₂.nil
+                                imod (typedPointsto_dfractional m _).dfractional_persist (DFrac.own 1) $$ Hm with #Hm
+                                try wp_auto
+                                let r : _root_.PqChain.Wire.CommitmentSignedTlvs shape :=
+                                  ⟨⟨a2⟩, ⟨a50⟩, ⟨⟨b52, hb52⟩⟩, ⟨a54⟩, ⟨a56⟩, ⟨a58⟩, ⟨a64⟩, ⟨⟨[], by simp⟩⟩, ⟨⟨[], by simp⟩⟩⟩
+                                have hs : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = some r := by
+                                  simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                  rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, hlk72]
+                                  rfl
+                                wp_apply (wpCsigRecords Errorf shape sh m _ r) $$ [] as %enc %ee ⟨%Hee, %eds, #Henc, #Herep⟩
+                                · isplitr; iexact Henv
+                                  isplitr; iexact Hsh
+                                  isplitr; iexact Hm
+                                  iunfold CsigRep
+                                  isplitr
+                                  · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                  isplitr
+                                  · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                  isplitr
+                                  · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                  isplitr
+                                  · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                  isplitr
+                                  · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                  isplitr
+                                  · iexists []; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                  iexists []; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                                subst Hee
+                                try wp_auto
+                                iapply HΦ
+                                simp only [ReadOut, hs]
+                                isplitr
+                                · ipureintro; trivial
+                                isplitr
+                                · iexists eds
+                                  isplitr; iexact Henc
+                                  rw [show _root_.PqChain.Wire.CommitmentSignedTlvs.records r =
+                                    ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).toStream r).1 from rfl]
+                                  iexact Herep
+                                iunfold CsigQ
+                                iexists _
+                                isplitr
+                                · iexact Hm
+                                iunfold CsigRep
+                                isplitr
+                                · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                isplitr
+                                · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                isplitr
+                                · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                isplitr
+                                · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                isplitr
+                                · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                isplitr
+                                · iexists []; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                iexists []; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                              | some q72 =>
+                                simp only [LookupOut, hf72]
+                                icases Hlu72 with ⟨⟨%Hok72, %Hty72⟩, #Hv72⟩
+                                subst Hok72
+                                try wp_auto
+                                wp_apply (wpDecodePreSigs Errorf rd72.Value' q72.value.1) $$ [] as %x72 %f72 Hx72
+                                · isplitr; iexact Henv; iexact Hv72
+                                cases hd72 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.BList _root_.PqChain.Wire.PreSig) q72.value.1 with
+                                | none =>
+                                  simp only [PreSigsOut, hd72]
+                                  icases Hx72 with %Hf72
+                                  cases f72 with
+                                  | nil => exact absurd rfl Hf72
+                                  | ok ie => ?_
+                                  try wp_auto
+                                  iapply HΦ
+
+                                  have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                                    simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                    rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, _root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                    simp only [hd72, Option.map_none]
+                                    try rfl
+                                  simp only [ReadOut, hn]
+                                  ipureintro; exact Hf72
+                                | some l72 =>
+                                  simp only [PreSigsOut, hd72]
+                                  icases Hx72 with ⟨%Hf72, %g72, #Hg72, %Hfa72⟩
+                                  subst Hf72
+                                  have hlk72 : _root_.PqChain.Wire.Field.lookupList 72 _root_.PqChain.Wire.PreSig rs = some ⟨l72⟩ := by
+                                    rw [_root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                    simp only [hd72, Option.map_some]
+                                    try rfl
+                                  try wp_auto
+                                  have Hfa70 : List.Forall₂ PreSigRep ([] : List pqwire.PreSig) ([] : List _root_.PqChain.Wire.PreSig) := List.Forall₂.nil
+                                  imod (typedPointsto_dfractional m _).dfractional_persist (DFrac.own 1) $$ Hm with #Hm
+                                  try wp_auto
+                                  let r : _root_.PqChain.Wire.CommitmentSignedTlvs shape :=
+                                    ⟨⟨a2⟩, ⟨a50⟩, ⟨⟨b52, hb52⟩⟩, ⟨a54⟩, ⟨a56⟩, ⟨a58⟩, ⟨a64⟩, ⟨⟨[], by simp⟩⟩, ⟨l72⟩⟩
+                                  have hs : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = some r := by
+                                    simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                    rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, hlk72]
+                                    rfl
+                                  wp_apply (wpCsigRecords Errorf shape sh m _ r) $$ [] as %enc %ee ⟨%Hee, %eds, #Henc, #Herep⟩
+                                  · isplitr; iexact Henv
+                                    isplitr; iexact Hsh
+                                    isplitr; iexact Hm
+                                    iunfold CsigRep
+                                    isplitr
+                                    · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                    isplitr
+                                    · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                    isplitr
+                                    · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                    isplitr
+                                    · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                    isplitr
+                                    · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                    isplitr
+                                    · iexists []; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                    iexists g72; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                                  subst Hee
+                                  try wp_auto
+                                  iapply HΦ
+                                  simp only [ReadOut, hs]
+                                  isplitr
+                                  · ipureintro; trivial
+                                  isplitr
+                                  · iexists eds
+                                    isplitr; iexact Henc
+                                    rw [show _root_.PqChain.Wire.CommitmentSignedTlvs.records r =
+                                      ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).toStream r).1 from rfl]
+                                    iexact Herep
+                                  iunfold CsigQ
+                                  iexists _
+                                  isplitr
+                                  · iexact Hm
+                                  iunfold CsigRep
+                                  isplitr
+                                  · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                  isplitr
+                                  · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                  isplitr
+                                  · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                  isplitr
+                                  · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                  isplitr
+                                  · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                  isplitr
+                                  · iexists []; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                  iexists g72; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                            | some q70 =>
+                              simp only [LookupOut, hf70]
+                              icases Hlu70 with ⟨⟨%Hok70, %Hty70⟩, #Hv70⟩
+                              subst Hok70
+                              try wp_auto
+                              wp_apply (wpDecodePreSigs Errorf rd70.Value' q70.value.1) $$ [] as %x70 %f70 Hx70
+                              · isplitr; iexact Henv; iexact Hv70
+                              cases hd70 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.BList _root_.PqChain.Wire.PreSig) q70.value.1 with
+                              | none =>
+                                simp only [PreSigsOut, hd70]
+                                icases Hx70 with %Hf70
+                                cases f70 with
+                                | nil => exact absurd rfl Hf70
+                                | ok ie => ?_
+                                try wp_auto
+                                iapply HΦ
+
+                                have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                                  simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                  rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, _root_.PqGoose.Wire.Csig.lookupList_eq 70 _ rs, hf70]
+                                  simp only [hd70, Option.map_none]
+                                  try rfl
+                                simp only [ReadOut, hn]
+                                ipureintro; exact Hf70
+                              | some l70 =>
+                                simp only [PreSigsOut, hd70]
+                                icases Hx70 with ⟨%Hf70, %g70, #Hg70, %Hfa70⟩
+                                subst Hf70
+                                have hlk70 : _root_.PqChain.Wire.Field.lookupList 70 _root_.PqChain.Wire.PreSig rs = some ⟨l70⟩ := by
+                                  rw [_root_.PqGoose.Wire.Csig.lookupList_eq 70 _ rs, hf70]
+                                  simp only [hd70, Option.map_some]
+                                  try rfl
+                                try wp_auto
+                                have hlu72 := wpLookup (GF := GF) rsl rds rs 72
+                                rw [show UInt64.toBitVec 72 = W64 72 from rfl] at hlu72
+                                wp_apply hlu72 $$ [] as %rd72 %ok72 Hlu72
+                                · isplitr; iexact Hrs; iexact Hrep
+                                cases hf72 : rs.find? (fun r => r.type == 72) with
+                                | none =>
+                                  simp only [LookupOut, hf72]
+                                  icases Hlu72 with %Hok72
+                                  subst Hok72
+                                  try wp_auto
+                                  have hlk72 : _root_.PqChain.Wire.Field.lookupList 72 _root_.PqChain.Wire.PreSig rs = some ⟨⟨[], by simp⟩⟩ := by
+                                    rw [_root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                  ihave #Hg72 := ownSlice_nil (V := pqwire.PreSig) (GF := GF) DFrac.discard
+                                  have Hfa72 : List.Forall₂ PreSigRep ([] : List pqwire.PreSig) ([] : List _root_.PqChain.Wire.PreSig) := List.Forall₂.nil
+                                  imod (typedPointsto_dfractional m _).dfractional_persist (DFrac.own 1) $$ Hm with #Hm
+                                  try wp_auto
+                                  let r : _root_.PqChain.Wire.CommitmentSignedTlvs shape :=
+                                    ⟨⟨a2⟩, ⟨a50⟩, ⟨⟨b52, hb52⟩⟩, ⟨a54⟩, ⟨a56⟩, ⟨a58⟩, ⟨a64⟩, ⟨l70⟩, ⟨⟨[], by simp⟩⟩⟩
+                                  have hs : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = some r := by
+                                    simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                    rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, hlk72]
+                                    rfl
+                                  wp_apply (wpCsigRecords Errorf shape sh m _ r) $$ [] as %enc %ee ⟨%Hee, %eds, #Henc, #Herep⟩
+                                  · isplitr; iexact Henv
+                                    isplitr; iexact Hsh
+                                    isplitr; iexact Hm
+                                    iunfold CsigRep
+                                    isplitr
+                                    · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                    isplitr
+                                    · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                    isplitr
+                                    · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                    isplitr
+                                    · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                    isplitr
+                                    · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                    isplitr
+                                    · iexists g70; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                    iexists []; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                                  subst Hee
+                                  try wp_auto
+                                  iapply HΦ
+                                  simp only [ReadOut, hs]
+                                  isplitr
+                                  · ipureintro; trivial
+                                  isplitr
+                                  · iexists eds
+                                    isplitr; iexact Henc
+                                    rw [show _root_.PqChain.Wire.CommitmentSignedTlvs.records r =
+                                      ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).toStream r).1 from rfl]
+                                    iexact Herep
+                                  iunfold CsigQ
+                                  iexists _
+                                  isplitr
+                                  · iexact Hm
+                                  iunfold CsigRep
+                                  isplitr
+                                  · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                  isplitr
+                                  · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                  isplitr
+                                  · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                  isplitr
+                                  · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                  isplitr
+                                  · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                  isplitr
+                                  · iexists g70; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                  iexists []; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                                | some q72 =>
+                                  simp only [LookupOut, hf72]
+                                  icases Hlu72 with ⟨⟨%Hok72, %Hty72⟩, #Hv72⟩
+                                  subst Hok72
+                                  try wp_auto
+                                  wp_apply (wpDecodePreSigs Errorf rd72.Value' q72.value.1) $$ [] as %x72 %f72 Hx72
+                                  · isplitr; iexact Henv; iexact Hv72
+                                  cases hd72 : _root_.PqChain.Wire.WholeCodec.decode (α := _root_.PqChain.Wire.BList _root_.PqChain.Wire.PreSig) q72.value.1 with
+                                  | none =>
+                                    simp only [PreSigsOut, hd72]
+                                    icases Hx72 with %Hf72
+                                    cases f72 with
+                                    | nil => exact absurd rfl Hf72
+                                    | ok ie => ?_
+                                    try wp_auto
+                                    iapply HΦ
+
+                                    have hn : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = none := by
+                                      simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                      rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, _root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                      simp only [hd72, Option.map_none]
+                                      try rfl
+                                    simp only [ReadOut, hn]
+                                    ipureintro; exact Hf72
+                                  | some l72 =>
+                                    simp only [PreSigsOut, hd72]
+                                    icases Hx72 with ⟨%Hf72, %g72, #Hg72, %Hfa72⟩
+                                    subst Hf72
+                                    have hlk72 : _root_.PqChain.Wire.Field.lookupList 72 _root_.PqChain.Wire.PreSig rs = some ⟨l72⟩ := by
+                                      rw [_root_.PqGoose.Wire.Csig.lookupList_eq 72 _ rs, hf72]
+                                      simp only [hd72, Option.map_some]
+                                      try rfl
+                                    try wp_auto
+                                    imod (typedPointsto_dfractional m _).dfractional_persist (DFrac.own 1) $$ Hm with #Hm
+                                    try wp_auto
+                                    let r : _root_.PqChain.Wire.CommitmentSignedTlvs shape :=
+                                      ⟨⟨a2⟩, ⟨a50⟩, ⟨⟨b52, hb52⟩⟩, ⟨a54⟩, ⟨a56⟩, ⟨a58⟩, ⟨a64⟩, ⟨l70⟩, ⟨l72⟩⟩
+                                    have hs : (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).ofRecords rs = some r := by
+                                      simp only [_root_.PqChain.Wire.CommitmentSignedTlvs.schema]
+                                      rw [hlk2, hlk50, hlk52, hlk54, hlk56, hlk58, hlk64, hlk70, hlk72]
+                                      rfl
+                                    wp_apply (wpCsigRecords Errorf shape sh m _ r) $$ [] as %enc %ee ⟨%Hee, %eds, #Henc, #Herep⟩
+                                    · isplitr; iexact Henv
+                                      isplitr; iexact Hsh
+                                      isplitr; iexact Hm
+                                      iunfold CsigRep
+                                      isplitr
+                                      · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                      isplitr
+                                      · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                      isplitr
+                                      · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                      isplitr
+                                      · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                      isplitr
+                                      · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                      isplitr
+                                      · iexists g70; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                      iexists g72; isplitr; iexact Hg72; ipureintro; exact Hfa72
+                                    subst Hee
+                                    try wp_auto
+                                    iapply HΦ
+                                    simp only [ReadOut, hs]
+                                    isplitr
+                                    · ipureintro; trivial
+                                    isplitr
+                                    · iexists eds
+                                      isplitr; iexact Henc
+                                      rw [show _root_.PqChain.Wire.CommitmentSignedTlvs.records r =
+                                        ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).toStream r).1 from rfl]
+                                      iexact Herep
+                                    iunfold CsigQ
+                                    iexists _
+                                    isplitr
+                                    · iexact Hm
+                                    iunfold CsigRep
+                                    isplitr
+                                    · ipureintro; exact ⟨Hrep2, Hrep58, rfl⟩
+                                    isplitr
+                                    · rw [Hrep50, _root_.Perennial.PqGoose.decodeBare_val hd50]; iexact Hv50
+                                    isplitr
+                                    · iexists g54; isplitr; iexact Hg54; ipureintro; exact Hfa54
+                                    isplitr
+                                    · iexists g56; isplitr; iexact Hg56; iexact Hr56
+                                    isplitr
+                                    · iexists g64; isplitr; iexact Hg64; ipureintro; exact Hfa64
+                                    isplitr
+                                    · iexists g70; isplitr; iexact Hg70; ipureintro; exact Hfa70
+                                    iexists g72; isplitr; iexact Hg72; ipureintro; exact Hfa72
+
 
 end
 
