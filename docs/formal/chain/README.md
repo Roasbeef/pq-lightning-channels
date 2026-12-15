@@ -1663,7 +1663,10 @@ As a statement about every signature the hypothesis is false of any real
 scheme, since a forger that guesses the key wins. What `../vcvio` proves is
 a bound on the probability that an adversary of its channel game breaks it:
 `PqVcv.Channel.channel_ecc` for P-521, `PqVcv.Channel.channel_pq` for the
-SHRINCS stateless path, and `PqVcv.Channel.channel_reduction` for both. The
+SHRINCS stateless path, and `PqVcv.Channel.channel_reduction` for both. For
+the keys derived from a basepoint by an additive tweak, such as
+`localDelayed` and the HTLC keys, the bound is
+`PqVcv.Channel.Derived.channel_derived`; no game covers the revocation key. The
 VCVio workspace runs on a newer Lean and cannot import this package, so the
 tie is by hand: the game's rule restates the shape of the leaf checks, and
 a spend that carries the holder's signature and falsifies `SignedSpend` for

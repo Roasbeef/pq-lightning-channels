@@ -1330,3 +1330,51 @@ the overview and the verification layers page. The handoff's row for the
 Lean package no longer says `Ecc` is on a branch, and it names the
 `Shrincs` and `Pair` layers.
 
+
+## [2026-12-14] change | Resample proved, derived P-521 keys in the channel game
+
+Branch `vcvio-game-keys`, cut from `main` at `3901308`. The aim was to
+narrow the "Knowledge and unforgeability" row of `docs/formal/README.md`.
+
+`PqVcv.Channel.Keys` now proves `Resample`, the hypothesis `channel_power`
+carried, for every scheme in the random oracle model (`resample_rom`). The
+proof uses two facts about VCVio's lazily sampled oracle: two computations
+simulated against it commute (`rom_swap`, built on VCVio's
+`randomOracle.evalDist_run_bind_run_swap`), and a computation whose result
+is discarded can be dropped (`rom_drop`). Neither needs the key generation
+to avoid the oracle, so the result covers SHRINCS's stateless path, whose
+key generation queries it, as well as P-521. `channel_power` and
+`unforgeableAdvantage_power_le` no longer take the hypothesis.
+`resample_ecc` and `resample_pq` state the two instances.
+
+The new module `PqVcv.Channel.Derived` covers the P-521 keys KY1 derives
+by adding a public tweak to a basepoint. `TweakLaws` states the laws of the
+tweak for a Schnorr Σ-protocol, and `tweakLaws_normalized` and
+`tweakLaws_p521` prove them for libp521's, here and not in libp521, which is
+unchanged. `advantage_untweak` proves that the EUF-CMA advantage against
+the derived-key scheme equals that of the named forger `untweak adv`
+against the basepoint, in the random oracle model, and
+`signHashQueryBound_untweak` that the forger makes at most `qH + qS + 1`
+hash queries. `channel_derived` composes this with the channel game and
+libp521's reduction to discrete logarithm, and `channel_power_derived`
+sums it over independent basepoints. The derived-key scheme reads the
+tweak from the basepoint and the signed message, which stands for a
+challenge that hashes the key; that is argued, not proved. The revocation
+key, a multiplicative tweak, is in no game, and the module says why.
+
+Not done, and still listed as gaps: the shared `pk_seed` of the two SHRINCS
+paths in `channel_shrincs`, and the step from three independent oracles to
+one SHA-256 in the stateless bound. A shared Lean statement for
+`NoForgeryP521` and `NoForgeryShrincs` and these games was looked at and
+not made: the two packages are on Lean 4.34.1 and 4.36.0, neither can
+import the other, and a toolchain-neutral file could share only the shape
+of the hypothesis, not the verifiers it is about. The vcvio README's new
+row "The tie to `PqChain.Know`" gives the reasons.
+
+The axiom audit now covers 68 theorems. Updated: the vcvio README (modules,
+bounds, what is not covered), the gap row and the headline results of
+`docs/formal/README.md`, the `PqChain.Know` section of the chain README,
+the verification layers page and the index.
+
+Gates, run on this branch: `make vcvio` exits 0, `Build completed
+successfully (8276 jobs).`; `make check` exits 0, with `doc-check: ok`.

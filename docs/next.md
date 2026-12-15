@@ -321,6 +321,12 @@ import (issue 22).
    fail the channel, and who decides. Exit: the spec states it, the machine does
    it, and `TestSimulationLastLeaf` changes to match.
 5. **Forwarding (P9)** in the ledger, then in the models.
+6. **The rest of the unforgeability row.** Since 2026-12-14 `channel_power`
+   has no hypothesis and `channel_derived` covers the additively tweaked
+   P-521 keys. Still open: the revocation key (a multiplicative tweak), the
+   shared `pk_seed` of the two SHRINCS paths in `channel_shrincs`, and one
+   SHA-256 in place of the stateless bound's three oracles. Exit: each is a
+   theorem in `docs/formal/vcvio` or a row of its README that says why not.
 
 ## Hazards
 
@@ -328,6 +334,12 @@ import (issue 22).
   agent ran stage one's mutation script by mistake while it was running here,
   and a mutation was left in `ledger/ledger.go` until a test caught it. Keep
   scratch files in a directory of your own.
+- In `docs/formal/vcvio`, libp521's `FiatShamir.runtime` decides equality
+  on the oracle's inputs classically, so it is not definitionally the
+  `ProbCompRuntime.rom` of a statement with a computable instance, and
+  `congr` or `rfl` between the two runs out of recursion depth on P-521's
+  scalars. `PqVcv.Channel.Derived.runtime_eq_rom` bridges them with
+  `Subsingleton.elim` on the instance.
 - The system Java is 1.8, too old for TLC 2.19. `tla/check.sh` looks for
   Homebrew's openjdk first.
 - `make check` took 99 seconds under `-race` on 2026-12-09 (about two and a half
