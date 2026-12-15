@@ -76,7 +76,7 @@ theorem wpSpendTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.Rul
     (hNoWit : eNoWit ≠ interface.nil)
     (hC : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length), CoinRep gcoins[k] lcoins[k])
     (hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
-      TreeAssume GF iprop(emp) gcoins[k].Tree' rv rule lcoins[k].tree)
+      TreeAssume GF iprop(□ R) gcoins[k].Tree' rv rule lcoins[k].tree)
     (hW : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
       WitnesserSpec GF R (coinWitnesser rv gcoins[k]) (lcoins[k].plan rule).witness) :
     {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
@@ -146,8 +146,9 @@ theorem wpSpendTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.Rul
     try wp_auto
     rw [method_unfold]
     wp_auto
-    wp_apply (wpCoinPlan iprop(emp) rv rule gcoins[k] lcoins[k] (hC k hk hkl) (hT k hk hkl))
-      as %p ⟨%hpw, #Hp⟩
+    wp_apply (wpCoinPlan iprop(□ R) rv rule gcoins[k] lcoins[k] (hC k hk hkl) (hT k hk hkl))
+      $$ [] as %p ⟨%hpw, #Hp⟩
+    · iexact HR
     try wp_auto
     rw [ite_eq_left ⟨Hi.1, by omega⟩]
     wp_apply (wp_store_slice_index (V := pqtx.InputPlan) (t := pqtx.InputPlan.ty) ps
@@ -228,19 +229,22 @@ theorem wpSpendTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.Rul
 `FundingTreeSpec`: that `f.Tree()` returns a tree holding `f.output`. -/
 theorem wpFundingOut (rv : pqscript.Rule) (rule : BtcLean.Script.Pq.Rule)
     (fv : pqscript.FundingKeys) (f : _root_.PqChain.Script.FundingKeys)
-    (hF : FundingTreeSpec GF fv rv rule f) (value : w64) :
-    {{ (emp : IProp GF) }}
+    (R : IProp GF) (hF : FundingTreeSpec GF R fv rv rule f) (value : w64) :
+    {{ (□ R : IProp GF) }}
       (App (App (App (Val #(functions pqtx.FundingOut [])) (Val #rv)) (Val #fv)) (Val #value))
     {{ (g : pqtx.TxOut), RET #g;
         TxOutRep g (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩) }} := by
-  obtain ⟨tv, htree, hT⟩ := hF
-  wp_start as -
+  wp_start as #HR
   wp_auto
   rw [method_unfold]
   wp_auto
-  wp_apply htree as -
+  have htree := hF
+  unfold FundingTreeSpec at htree
+  wp_apply htree $$ [HR] as %tv ⟨%P, #HP, %hT⟩
+  · iexact HR
   try wp_auto
-  wp_apply (wpTxOutFor iprop(emp) rv tv rule f.output hT value) as %g #Hg
+  wp_apply (wpTxOutFor iprop(□ P) rv tv rule f.output hT value) $$ [] as %g #Hg
+  · iexact HP
   try wp_auto
   iapply HΦ
   iExactEq Hg
@@ -258,10 +262,10 @@ theorem wpFundingTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.R
     (hNoWit : eNoWit ≠ interface.nil)
     (hC : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length), CoinRep gcoins[k] lcoins[k])
     (hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
-      TreeAssume GF iprop(emp) gcoins[k].Tree' rv rule lcoins[k].tree)
+      TreeAssume GF iprop(□ R) gcoins[k].Tree' rv rule lcoins[k].tree)
     (hW : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
       WitnesserSpec GF R (coinWitnesser rv gcoins[k]) (lcoins[k].plan rule).witness)
-    (hF : FundingTreeSpec GF fv rv rule f) :
+    (hF : FundingTreeSpec GF R fv rv rule f) :
     {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
         globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ R ∗
         cs ↦*□ gcoins ∗ ⌜gcoins.length = lcoins.length⌝ ∗
@@ -274,7 +278,8 @@ theorem wpFundingTx (Errorf : ErrorfContract GF) (R : IProp GF) (rv : pqscript.R
           (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) tp err }} := by
   wp_start as ⟨#HeI, #HeW, #HR, #Hcs, %hcl, #Hch, %hchl, #Hchr⟩
   wp_auto
-  wp_apply (wpFundingOut rv rule fv f hF value) as %g #Hg
+  wp_apply (wpFundingOut rv rule fv f R hF value) $$ [] as %g #Hg
+  · iexact HR
   try wp_auto
   wp_apply wp_slice_literal (V := pqtx.TxOut) [g]
   isplitr

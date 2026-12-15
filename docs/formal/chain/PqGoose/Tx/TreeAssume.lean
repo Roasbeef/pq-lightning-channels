@@ -51,15 +51,16 @@ structure TreeAssume (P : IProp GF) (tv : pqscript.Tree) (rv : pqscript.Rule)
   /-- The output script is the Lean output's (rule BL1). -/
   scriptPubKey : ScriptPubKeySpec GF P tv rv (d.scriptPubKey rule)
 
-/-- The Go funding keys `fv` hold the Lean funding keys `f`: `fv.Tree()`
-returns a tree that holds `f.output` under the Go rule `rv`. -/
-def FundingTreeSpec (fv : pqscript.FundingKeys) (rv : pqscript.Rule)
+/-- The Go funding keys `fv` hold the Lean funding keys `f`, given the
+persistent resource `R`: `fv.Tree()` returns a tree that holds `f.output`
+under the Go rule `rv`, given some persistent resource `P` that the call
+also returns. -/
+def FundingTreeSpec (R : IProp GF) (fv : pqscript.FundingKeys) (rv : pqscript.Rule)
     (rule : BtcLean.Script.Pq.Rule) (f : _root_.PqChain.Script.FundingKeys) : Prop :=
-  ∃ tv : pqscript.Tree,
-    {{ (emp : IProp GF) }}
-      (App (Val (fv @!! pqscript.FundingKeys.ty @!! go!"Tree")) (Val #()))
-    {{ RET #tv; emp }} ∧
-    TreeAssume GF iprop(emp) tv rv rule f.output
+  {{ □ R }}
+    (App (Val (fv @!! pqscript.FundingKeys.ty @!! go!"Tree")) (Val #()))
+  {{ (tv : pqscript.Tree), RET #tv;
+      ∃ P : IProp GF, □ P ∗ ⌜TreeAssume GF iprop(□ P) tv rv rule f.output⌝ }}
 
 end
 
