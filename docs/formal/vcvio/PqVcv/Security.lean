@@ -73,7 +73,11 @@ run_cmd do
       ``PqVcv.Channel.Keys.wasQueried_proj,
       ``PqVcv.Channel.Keys.experiment_embed,
       ``PqVcv.Channel.Keys.unforgeableAdvantage_power_le,
-      ``PqVcv.Channel.Keys.channel_power] do
+      ``PqVcv.Channel.Keys.channel_power,
+      ``PqVcv.Channel.Keys.rom_swap,
+      ``PqVcv.Channel.Keys.rom_drop,
+      ``PqVcv.Channel.Keys.sampleAll_resample,
+      ``PqVcv.Channel.Keys.resample_rom] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do
