@@ -1,5 +1,5 @@
 // Command goose writes, or checks, the Goose snapshot of packages pqwire,
-// pqscript and pqtx: Goose's translation of their Go source into Perennial's
+// pqscript, pqtx and ledger: Goose's translation of their Go source into Perennial's
 // GooseLang, and proofgen's struct instances for it, under
 // docs/formal/chain/PqGoose. The proofs in docs/formal/chain/PqGoose state
 // Go triples about the snapshot, so a snapshot older than the Go source would
@@ -12,7 +12,7 @@
 // Goose generators pin, so that the translator, the Go semantics the proofs
 // use and the standard library models are those of one Perennial commit.
 // Goose loads the packages with the pinned toolchain, whose go directive is
-// older than this module's, so the three packages are copied, without their
+// older than this module's, so the packages are copied, without their
 // tests, into a temporary module of the same path that needs nothing outside
 // the standard library. Their source is not changed.
 //
@@ -52,13 +52,14 @@ const (
 	// snapshotDir is where the snapshot lives, from the repository root.
 	snapshotDir = "docs/formal/chain/PqGoose"
 
-	// leanPath is the directory of the three packages' modules under
+	// leanPath is the directory of the packages' modules under
 	// Code and GeneratedProof.
 	leanPath = "github_com/roasbeef/pq_lightning_channels"
 )
 
 // packages are the translated packages, in the order pqtx's imports need.
-var packages = []string{"pqwire", "pqscript", "pqtx"}
+// ledger imports none of the others.
+var packages = []string{"pqwire", "pqscript", "pqtx", "ledger"}
 
 func main() {
 	perennial := flag.String("perennial",
