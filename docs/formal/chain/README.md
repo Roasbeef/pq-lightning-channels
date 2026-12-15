@@ -3,7 +3,7 @@
 This directory is a Lean 4 package, `pqchain`, whose library `PqChain` holds
 the specification of this repository's channel type on top of
 [btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin with
-verified serialization and a script language, LeanScript. It has seven layers:
+verified serialization and a script language, LeanScript. It has eight layers:
 five present since 2026-12-12, and since 2026-12-14 `PqChain.Ecc`, which takes
 P-521 from [libp521](https://github.com/Roasbeef/libp521) ([see its
 section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys)),
@@ -16,7 +16,9 @@ every accepted spend of each output
 contains](#the-channels-on-chain-properties), `PqChain.Flow` is [the
 channel's life as a state machine](#the-channel-as-a-state-machine), and
 `PqChain.Chain` is [the channel on a chain](#the-channel-on-a-chain) of
-blocks that btclean's consensus model accepts. The
+blocks that btclean's consensus model accepts. [`PqChain.Pair`](#two-nodes)
+joins two ledger models by a network and proves the turn protocol's
+properties between them. The
 sections before the one on the output trees are about `PqChain.Wire`.
 [`PqChain.Shrincs`](#shrincs), since 2026-12-14, puts btclean's SHRINCS
 signer and verifier under the others: the sizes they take as arguments, the
@@ -1409,8 +1411,9 @@ modelled.
 (open point 3), and `NonceSeed.Separates` is the property KY12 needs of it,
 taken as a hypothesis. The flow is checked by these theorems over libp521's
 session functions and by the checks of `PqChain.Ecc.Tests`. It is not model
-checked. libp521's session functions are a single node's view; nothing here
-models two nodes exchanging nonces over the wire codecs.
+checked. libp521's session functions are a single node's view; the exchange
+between the two nodes over the wire codecs is in
+[`PqChain.Pair.Nonces`](#two-nodes).
 
 ### Key derivation
 
@@ -1499,9 +1502,9 @@ btclean's CompactSize codec as well. libp521 adds no axiom to any of them.
   modelled. `commitKeys` takes the HTLC keys as inputs.
 - **The hash to a scalar and the nonce seed.** Both are parameters (open
   point 3). The checks fix test instances only to run.
-- **Two nodes exchanging nonces.** The nonce flow is stated over one node's
-  session functions. No model sends nonces or partial signatures over the
-  wire codecs, and the flow is not model checked.
+- **Two nodes exchanging nonces.** The nonce flow is stated here over one
+  node's session functions. [`PqChain.Pair.Nonces`](#two-nodes) runs both
+  nodes' sides over the wire codecs. The flow is not model checked.
 - **libp521's reductions.** libp521's `lean-vcv` package reduces properties
   of its constructions to assumptions; composing those with this package is
   separate work and is not done here.
@@ -1664,3 +1667,121 @@ both. This layer uses no `bv_decide` and adds no axiom.
   replacement and the ephemeral dust rule are not modelled.
 - **Stateful and stateless runs on the chain.** `Life.lean` runs the ECC
   setup only.
+
+## Two nodes
+
+Every theorem of [`../lean`](../lean/README.md) is about one node's ledger.
+`PqChain.Pair`, since 2026-12-14, puts two ledgers of that model side by
+side, unchanged, and joins them by a network, so that the turn protocol's
+properties between the nodes are stated and proved over every behaviour.
+It then runs the same world on bytes, through the codecs of
+`PqChain.Wire`, and adds the funding flow, the closing flow and the MuSig2
+nonce exchange between the two nodes.
+
+### The model
+
+A `World` is two ledgers, the messages in flight to each, whether the
+connection is up, and whether a node has failed the channel. A node
+receives from the front of its own queue, so each direction is delivered in
+order, as BOLT 8's transport does, and nothing orders the two directions.
+The steps are a local command (`add`, `fulfill`, `fail`, `sign`,
+`requestTurn`), a receive, a rejection that fails the channel, a cut that
+drops everything in flight, and a reconnection at which both nodes restart
+from disk and exchange `channel_reestablish` (rules E1 to E7). A crash is a
+cut, since a node restarts from its persisted state either way (rule E1,
+and the owner's ruling on issue 23). The states inside a turn (an update
+sent and not received, a `commitment_signed` in flight, a revocation in
+flight) are states of the world. No step corrupts or forges a message.
+
+`Conf` lists six shapes of a world, in the order a turn goes through them,
+and `reach_inv` proves that every reachable world has one of them, with
+either node as the holder. Each step was computed exactly in each shape
+(`PqChain.Pair.Deliver` for messages, `PqChain.Pair.Relink` for
+reconnection).
+
+### The theorems
+
+| Theorem | What it says | Property |
+|---|---|---|
+| `agreement` | in a reachable world in which both nodes rest, each node's current commitment is the other's view of it, and the two have one height (`rest_heights`) | P2 |
+| `views_agree_pair` | at every moment, inside a turn as well, the nodes agree on every commitment of one owner and height that both hold | P2 |
+| `one_holder` | no reachable world has both nodes holding the turn | P6 |
+| `never_fails`, `step_never_fails` | no reachable world has failed the channel, and no step from one fails it: neither node rejects a message of the other or fails to reestablish | P8 |
+| `liveness` | under `Fair σ n`, node `n` holds the turn at some instant after any instant | P7 |
+| `reach_normal` | every removal in a reachable world has the hash lock kind, which is what lets a codec without a lock kind on removals give back the sender's update | |
+| `Material.dec_enc` | a message the receiver's ledger accepts decodes from its encoding to itself | |
+| `wreach_sim` | every world the byte-level world reaches is the encoding of a world the message-level world reaches | |
+| `wired_agreement`, `wired_one_holder`, `wired_never_fails` | P2, P6 and P8 on bytes | P2, P6, P8 |
+| `wxstep_complete` | every step of the message-level world is a step on bytes, so the byte-level world loses no behaviour | |
+| `fund_agrees`, `fund_opens` | the funding flow completes, each node reads exactly what the other sent, and the channel it opens is the two-node world's new channel | G1 |
+| `close_agrees`, `close_from_rest` | the closing flow completes, each node reads exactly what the other sent, and the closer builds `closing_complete` from the closee's own `shutdown`; from a reachable resting world the two nodes close from the same commitments | CL1 |
+| `same_pairs`, `exchange_verifies`, `announce_stable` | in the MuSig2 exchange, both nodes sign over the same public nonce pairs, the combined signature verifies under the aggregate key, and a node announces the same verification nonce after a reconnection | KY13, FO1 |
+
+`liveness` is proved by a ranking argument: after the last disconnection
+the connection comes back and stays up, from then on no step raises the
+rank of a node that does not hold the turn (`progress`), and the step
+`helper` names is always enabled (`helper_enabled`) and lowers it.
+
+### Named hypotheses and parameters
+
+| Name | Kind | What it stands for |
+|---|---|---|
+| `Fair σ n` | hypothesis of `liveness` | weak fairness of each node's receive and sign, of `n`'s own request for the turn, and of reconnection, and finitely many cuts. The TLA+ model's `TurnLiveness` takes weak fairness of each node's protocol process and of reconnection, and at most `MaxFaults` faults; `Fair` replaces the bound by "finitely many" and treats `n`'s request as what "wants the turn" means |
+| `Material` | parameter of the byte-level world | how a node makes its `commitment_signed` (`sealSig`) and reads one (`readSig`), its per-commitment points and secrets, the TLVs of `revoke_and_ack` and the nonces of `channel_reestablish`, the channel id, and the shape of a commitment's HTLC outputs that a receiver parses `commitment_signed` against (`shapeOf`) |
+| `Material.Opens` | hypothesis of the byte-level theorems | the receiver reads back from a sealed `commitment_signed` the height, digest and flag the sender sealed. It stands for "a signature on the digest the receiver expects verifies exactly when the sender's did", which is about the signature schemes and is not proved here |
+| `Msg.Fits`, `Reest.Fits` | hypothesis | every HTLC id and commitment height is below 2^64, so it fits BOLT 2's `u64` fields |
+| `NonceSeed` | parameter of the MuSig2 exchange | the derivation of a verification nonce's seed (open point 3), as in `PqChain.Ecc.MuSig` |
+
+### Choices where the spec is silent
+
+The turn's types are the spec's for `update_noop` (129) and `yield` (138)
+and BOLT 2's for the rest (128, 130 to 133, 136); the funding flow's are
+BOLT 2's (32 to 36) and `shutdown` is BOLT 2's 38; `closing_complete` (40)
+and `closing_sig` (41) are PR 1330's. The BOLT types were recalled and not
+re-read. Each message is its type, the channel id, the fixed fields the
+ledger reads, and the message's TLV stream; the rest of BOLT 2's fixed
+fields (an add's amount, hash, expiry and onion, a fulfill's preimage, a
+failure's reason, and the funding and closing flows' amounts, scripts and
+fees) are not modelled. Neither are `payment_scalar` (rule PT15), BOLT 2's
+33-byte `next_per_commitment_point` in `revoke_and_ack`, which the spec
+neither keeps nor drops, and the data-loss fields of `channel_reestablish`
+(open point 8). The funding and closing flows run over a connection that stays up.
+
+### Files
+
+| File | What it holds |
+|---|---|
+| `World.lean` | the world, its steps, reachability, and the module's account of the network |
+| `Deliver.lean`, `Relink.lean` | each message and each reconnection, computed in each shape |
+| `Shape.lean`, `Preserve.lean` | the six shapes and the proof that every step keeps them |
+| `Props.lean` | P2, P6 and P8 |
+| `Rank.lean`, `Advance.lean`, `Enable.lean`, `Live.lean` | the rank, progress of each step, the helper step, and P7 |
+| `Normal.lean` | removals carry the hash lock kind |
+| `Frame.lean`, `Wired.lean` | the turn's messages as bytes, and the world on bytes |
+| `Nonces.lean` | the MuSig2 exchange between the two nodes |
+| `Flows.lean` | the funding and closing flows |
+| `Tests.lean` | 12 `#guard` runs: a turn, a turn cut and reconnected, the same on bytes, both flows, and the MuSig2 exchange with libp521 keys |
+| `Axioms.lean` | the axiom audit of 18 theorems |
+
+### Axioms of this layer
+
+`PqChain/Pair/Axioms.lean` fixes the axioms of 18 theorems with
+`#guard_msgs`. Each list is a subset of `propext`, `Classical.choice` and
+`Quot.sound`. The named hypotheses are arguments of the theorems that use
+them, not axioms.
+
+### What this layer does not do
+
+- **Corruption and forgery.** No step corrupts or forges a message, so P8
+  is about two honest nodes. The TLA+ model corrupts a signature in flight
+  (`MaxCorrupt`); here no step does.
+- **P9.** Forwarding is left out of the turn protocol by the spec (section
+  11 of document 1), and no model has a second channel to forward to.
+- **P1, P3, P4, P5 for the pair.** They are proved for one node in
+  `../lean` and are not restated over the two-node world.
+- **The signatures in the turn.** `commitment_signed` carries its
+  signatures through `Material`. The MuSig2 exchange of `Nonces.lean` is a
+  function of one session and is not composed into the world, and MC8 is
+  not modelled.
+- **Amounts and fees**, as in the ledger model.
+- **Disconnection during funding and fee bumps during closing.**

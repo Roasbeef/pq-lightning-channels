@@ -36,8 +36,9 @@ parameters, so every theorem holds whatever is chosen; the checks fix test
 instances built from SHA-256 only to run.
 
 What the layer leaves out is listed in the package README under "What this
-layer does not do": SHRINCS and its keys (KY4 to KY11), two nodes exchanging
-nonces, the unforgeability that the PTLC theorems take as a hypothesis, and
-composing libp521's reductions with this package. The MuSig2 questions that
+layer does not do": SHRINCS and its keys (KY4 to KY11), the unforgeability that the PTLC theorems take as a hypothesis, and
+composing libp521's reductions with this package. The exchange of nonces
+between the two nodes, over the wire codecs, is in `PqChain.Pair.Nonces`
+([Two nodes](../../formal/chain/README.md#two-nodes)), since 2026-12-14. The MuSig2 questions that
 are still open for the Go code are on the [open
 questions](../open-questions.md) page.

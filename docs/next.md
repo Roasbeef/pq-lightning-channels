@@ -66,9 +66,12 @@ stage one has had none.
 
 Not in the tree: any transaction, script, link or wallet code in Go;
 forwarding (P9); data loss recovery; a rule for the end of the tree. In Lean:
-the message flows over the wire codecs, the SHRINCS key derivations (KY4 to
-KY11), two nodes exchanging MuSig2 nonces, and a model of the chain or of what
-a party knows. The full list is in
+the SHRINCS key derivations (KY4 to KY11), corruption on the wire between the
+two nodes, and a model of what a party knows. Since 2026-12-14 `PqChain.Pair`
+on the branch `lean-two-nodes` proves P2, P6 and P8 between two nodes over
+every behaviour and P7 under a named fairness hypothesis, runs the turn,
+reconnection, funding and closing over the wire codecs, and exchanges MuSig2
+nonces between the nodes ([Two nodes](formal/chain/README.md#two-nodes)). The full list is in
 [formal/README.md](formal/README.md#what-is-not-covered).
 
 ## What was verified, and how
@@ -164,9 +167,10 @@ that date and have since changed, as the subsection above records.
   `Classical.choice`. The theorems are about one node and about models
   written by hand from the Go source. The model agreed with all 1625
   recorded calls on its first run, which is evidence that it was transcribed
-  correctly and not a proof. Nothing is proved about two nodes, a signature
-  scheme, SHRINCS, `chanfsm`, the driver, `chansig` or `pqsig`, and P2
-  between nodes, P6 to P9 are not stated in Lean.
+  correctly and not a proof. In this package nothing is proved about two nodes, a signature
+  scheme, SHRINCS, `chanfsm`, the driver, `chansig` or `pqsig`. P2 between
+  nodes, P6, P7 and P8 are proved in the chain package's `PqChain.Pair`
+  since 2026-12-14, for honest nodes, and P9 is stated nowhere.
 - The MuSig2 nonce flow on the [chansig page](wiki/implementation/chansig.md) is
   argued from lnd's code and the spec's rules. It was not model checked. The
   Lean package states the flow of KY12 and KY13 for one node over libp521's

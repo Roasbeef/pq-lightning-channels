@@ -508,18 +508,20 @@ names are the TLA+ definitions, the P monitors in
 `ledger/harness_test.go`, and theorems in
 [`Invariants.lean`](../formal/lean/PqChannels/Ledger/Invariants.lean) and
 [`Properties.lean`](../formal/lean/PqChannels/Ledger/Properties.lean), which
-are about one node's model and so cover at most the one-node part.
+are about one node's model and so cover at most the one-node part, and in
+[`PqChain.Pair`](../formal/chain/README.md#two-nodes), which joins two of those
+models by a network.
 
 | No. | Property | Statement | TLA+ and P | Harness | Lean, one node |
 |---|---|---|---|---|---|
 | P1 | One commitment in flight | For each node, the commitments the peer has signed for it and it has not revoked number at most two (its current one and one next one). Over the channel they number at most three: only one next commitment exists at a time. | `OneInFlight` | `OneInFlight` | `heights` |
-| P2 | Agreement | When both nodes are in a resting phase, both current commitments have the same height and the same HTLCs, and each node's view of the peer's commitment is the peer's commitment. | `Agreement` | `Agreement` | `views_agree`, one node's view only |
+| P2 | Agreement | When both nodes are in a resting phase, both current commitments have the same height and the same HTLCs, and each node's view of the peer's commitment is the peer's commitment. | `Agreement` | `Agreement` | `views_agree` for one node's view; `agreement` of `PqChain.Pair` between the two nodes |
 | P3 | Both halves or neither | A node revokes height *k* only after accepting a `commitment_signed` for height *k* + 1 whose ECC-leaf and hybrid-leaf signatures all verified. | `BothHalves` | `BothHalves` | `both_halves` |
 | P4 | No leaf signs twice | For each node, no commitment number is signed with two different digests, across turns, yields, retransmissions, disconnections and crashes. Since leaf *n* signs commitment *n*, this is the statement that no leaf of the node's `pq_funding_key` signs two different messages. P5 implies it. | `NoLeafReuse` | `NoLeafReuse` | `ledger_no_leaf_reuse` |
 | P5 | Exact replay | Every `commitment_signed` ever sent for a given owner and height carries the same digest, and for the holder's signature the same turn updates. A retransmission is the original. | `ExactReplay` | `ExactReplay` | the digest part, by `ledger_no_leaf_reuse` |
-| P6 | One holder | At no moment do both nodes hold the turn. | `TurnExclusive` | `TurnExclusive` | not stated |
-| P7 | Turn liveness | Under weak fairness of each node's protocol steps and of reconnection, with finitely many faults, a node that wants the turn eventually holds it, unless the channel failed. No reachable state is a deadlock. | `TurnLiveness`; in TLA+ also TLC's deadlock check | `liveness` at the end of each run | not stated |
-| P8 | Honest runs do not fail | The channel fails only after a corrupted `commitment_signed`; honest nodes never violate each other's receiver rules or fail to reestablish. | `HonestNeverFails` | every violation and every reestablish error | not stated |
+| P6 | One holder | At no moment do both nodes hold the turn. | `TurnExclusive` | `TurnExclusive` | `one_holder` of `PqChain.Pair` |
+| P7 | Turn liveness | Under weak fairness of each node's protocol steps and of reconnection, with finitely many faults, a node that wants the turn eventually holds it, unless the channel failed. No reachable state is a deadlock. | `TurnLiveness`; in TLA+ also TLC's deadlock check | `liveness` at the end of each run | `liveness` of `PqChain.Pair`, under its hypothesis `Fair` |
+| P8 | Honest runs do not fail | The channel fails only after a corrupted `commitment_signed`; honest nodes never violate each other's receiver rules or fail to reestablish. | `HonestNeverFails` | every violation and every reestablish error | `never_fails` of `PqChain.Pair`, with no corruption modelled |
 | P9 | Forwarding | Every locked-in update is handed on exactly once. | not modelled | not checked | not stated |
 
 The models also check `PersistDiscipline`: what is on disk is always the

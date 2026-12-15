@@ -10,7 +10,7 @@ sources: [docs/formal/README.md, docs/formal/vcvio/README.md, docs/formal/lean/R
 Several independent checks cover the same rules, and each rule has an
 identifier (G, U, C, R, N, S, E) so that every layer can be tied back to the
 [turn protocol](../../spec/01-turn-protocol.md), whose rule map and properties table name each layer's definitions; the [spec README](../../spec/README.md) maps every formal artifact to the rules it covers. Every one checks a bounded instance or
-random runs, except the Lean models, whose theorems are machine checked but are about hand-written models of one node, not about the Go code or the design's security. None is a proof of the channel type's security, and the spec says so.
+random runs, except the Lean models, whose theorems are machine checked but are about hand-written models, of one node or, in the Lean package's `PqChain.Pair`, of two nodes joined by a network, not about the Go code or the design's security. None is a proof of the channel type's security, and the spec says so.
 
 | Layer | Checks | What it can show | State |
 |---|---|---|---|
@@ -35,4 +35,4 @@ Each rule that matters has a mutant that removes it and that a check must
 refute: the TLA+ configurations `MutOutOfTurnSig`, `MutSignBeforePersist`,
 `MutReplayNewUpdates`, `MutNoTurnBit`, `MutRevokeBeforeVerify` and `MutNoYield`,
 and one P case of each name. The simulation found one behaviour the spec does not rule on: at the last leaf
-the channel neither advances nor fails (issue 3). One independent review of stage two has been done, and none of stage one. Forwarding (P9) is checked by none of them, and no layer is about two nodes in Lean. The rows above are the checks of the turn protocol and the Lean package beside them; [the formal README](../../formal/README.md) maps every layer, says how each is tied to its neighbours and lists what none covers.
+the channel neither advances nor fails (issue 3). One independent review of stage two has been done, and none of stage one. Forwarding (P9) is checked by none of them. Since 2026-12-14 the Lean package's `PqChain.Pair` proves P2, P6 and P8 between two honest nodes over every behaviour, and P7 under a named fairness hypothesis, with no corruption modelled ([Two nodes](../../formal/chain/README.md#two-nodes)). The rows above are the checks of the turn protocol and the Lean package beside them; [the formal README](../../formal/README.md) maps every layer, says how each is tied to its neighbours and lists what none covers.

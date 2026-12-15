@@ -1180,3 +1180,37 @@ differ only in case, which a case-insensitive file system holds as one. The
 SHRINCS file is now `docs/formal/chain/data/shrincs.csv`, its contents
 unchanged, and the Makefile, `ShrincsMain.lean`, the module comments and the
 READMEs name the new path.
+
+## [2026-12-14] change | Two nodes in Lean, the message flows on the wire codecs, and the MuSig2 exchange
+
+The chain package has a new layer, `PqChain.Pair`, which closes three rows of
+the gap table in `docs/formal/README.md`. It puts two ledger models of
+`docs/formal/lean` side by side, unchanged, over a network that delivers each
+direction in order, interleaves the two, drops everything in flight on a
+disconnection or crash, and reconnects through `channel_reestablish`. The
+states inside a turn are states of this world. Over every behaviour, with no
+bound on its length, Lean proves `agreement` (P2), `one_holder` (P6) and
+`never_fails` (P8), and `liveness` (P7) under the named hypothesis `Fair`:
+weak fairness of each node's receive and sign, of the waiting node's request
+and of reconnection, with finitely many disconnections. No step corrupts a
+message, so P8 is about honest nodes; P9 stays open, since the spec leaves
+forwarding out of the turn protocol.
+
+The same world runs on bytes: each message is a typed TLV stream encoded by
+`PqChain.Wire`, and `wreach_sim` proves that every world it reaches is the
+encoding of one the message-level world reaches, under the parameter
+`Material` with its law `Material.Opens` and the 2^64 bound `Msg.Fits`. The
+funding and closing flows run on bytes (`fund_agrees`, `close_agrees`), and
+`PqChain.Pair.Nonces` runs both nodes' sides of the MuSig2 nonce exchange
+over libp521's session functions (`same_pairs`, `exchange_verifies`), with
+the nonce seed derivation kept as the parameter `NonceSeed`. The axiom audit
+fixes the axioms of 18 theorems, each a subset of Lean's three, and 12
+`#guard` runs check concrete turns, a reconnection mid-turn, both flows and
+the exchange with libp521 keys.
+
+Updated: the gap rows, the layer table and the headline results of
+`docs/formal/README.md`; a new section "Two nodes" and the MuSig2 limits in
+`docs/formal/chain/README.md`; "Not proved" in `docs/formal/lean/README.md`;
+the Lean column of the properties table in `docs/spec/01-turn-protocol.md`;
+the overview, the verification layers page, the P-521 page, the index and
+the handoff.
