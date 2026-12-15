@@ -1,0 +1,230 @@
+import PqVcv.Channel.TwoPath
+import PqVcv.Channel.RomSync
+import PqVcv.Channel.Budget
+import PqVcv.Shrincs.Stateless
+import PqVcv.Shrincs.Stateful
+
+/-!
+# The channel game at SHRINCS with both paths
+
+`PqVcv.Channel.channel_pq` stands for a rule whose SHRINCS check accepts
+only the stateless path. SHRINCS's verifier accepts the stateful path too, so
+this module instantiates the two-path game of `PqVcv.Channel.TwoPath` with
+both:
+
+* the stateless path is `romScheme`, the SLH-DSA core of
+  `PqVcv.Shrincs.Stateless` in the random oracle model, with an ordinary
+  signing oracle;
+* the stateful path is `PqVcv.Shrincs.scheme d K`, generalized XMSS with
+  WOTS+C leaves and a balanced FXMSS tree of depth `d`, lifted to the same
+  interface by `PqVcv.Channel.RomSync.liftSync`. Its signing oracle is
+  VCVio's synchronized oracle, which answers only the first request at each
+  leaf; that history is rule LF1, no leaf signed twice.
+
+`channel_shrincs` bounds the channel adversary's advantage by three terms:
+`securityBound` of the SHRINCS stateless parameters applied to the stateless
+forger `reductionX`, `fxmssTerm` (the six-term standard-model bound of
+`PqVcv.Shrincs.fxmss_bound`) applied to the stateful forger `reductionY`
+with its random oracles simulated, and the collision finder's probability.
+
+## What the game does not model
+
+* **One `pk_seed` for both paths.** SHRINCS derives both trees from one
+  `pk_seed`. The game draws the two keys independently, as two schemes, so
+  it does not cover an attack that uses the shared seed across paths.
+* **One hash for both paths.** The stateless path's hashes are random
+  oracles; the stateful path's tweakable hash is a concrete function whose
+  properties (SM-DT-TCR, SM-DT-PRE, SM-DT-UD and the encoding's
+  target-collision resistance) the six reductions are against. In SHRINCS
+  both are SHA-256 under disjoint address types. The game treats them as
+  unrelated functions.
+* Everything `PqVcv.Shrincs.Stateful` lists as a gap of `scheme d K` against
+  the stateful path btclean transcribes.
+-/
+
+namespace PqVcv.Channel.Shrincs
+
+open OracleComp OracleSpec SignatureAlg
+open PqVcv.Channel.TwoPath PqVcv.Channel.Commute PqVcv.Channel.RomSync PqVcv.Channel.Budget
+open IncomparableEncoding TweakableHash GXMSS.Unforgeability GXMSS.Interval.Reductions.Chain
+  GXMSS.IntervalMerkle GXMSS.Interval.Unforgeability GXMSS.Interval.Reductions
+open scoped ENNReal
+
+section Swap
+
+variable {ι : Type} {H : OracleSpec ι} [DecidableEq ι] [∀ t : H.Domain, SampleableType (H.Range t)]
+
+/-- **The key order does not matter in the random oracle model** when one of
+the two keys is drawn without the oracle: the stateful key is sampled with no
+hash query, so drawing it before or after the stateless key gives the same
+distribution. This discharges `KeygenSwap` for the SHRINCS instance. -/
+theorem keygenSwap_rom {A B : Type} (kx : OracleComp (unifSpec + H) A) (ky : ProbComp B) :
+    KeygenSwap (ProbCompRuntime.rom H) kx (liftM ky) := by
+  intro f
+  rw [ProbCompRuntime.rom_evalDist, ProbCompRuntime.rom_evalDist]
+  congr 1
+  simp only [simulateQ_bind, StateT.run'_eq, StateT.run_bind,
+    OracleSpec.simulateQ_romImpl_liftM_run, map_bind, bind_map_left]
+  exact evalDist_bind_bind_swap_of_uniform _ _ _
+
+end Swap
+
+section Both
+
+open SLHDSA SLHDSA.Security SLHDSA.Concrete PqVcv.Shrincs.Stateless
+
+variable (e : core.SkSeed ≃ core.Y) (optRand : PublicKeyCore core → ProbComp core.Y)
+  (pkSeedDist : ProbComp core.PkSeed) (d K : ℕ)
+
+/-- The stateless path: the SLH-DSA core of SHRINCS in the random oracle model. -/
+abbrev StatelessX := romScheme core e optRand pkSeedDist
+
+/-- The stateful path, lifted to the interface of the stateless path's
+oracles, which it does not query. -/
+abbrev StatefulY :=
+  liftSync (hashSpec core) (PqVcv.Shrincs.scheme d K)
+
+/-- A rule over both paths of SHRINCS at depth `d`. -/
+abbrev BothRule (Ctx : Type) :=
+  TwoPath.Rule (List UInt8) (PublicKeyCore core) (GeneralScheme.SignatureCore params core)
+    PqVcv.Shrincs.Msg (GXMSS.PublicKey PqVcv.Shrincs.Node PqVcv.Shrincs.Node)
+    (GXMSS.Signature PqVcv.Shrincs.Rand PqVcv.Shrincs.Node d PqVcv.Shrincs.chains)
+    (Fin (2 ^ d)) Ctx
+
+/-- A channel adversary against both paths: it sees both public keys and
+queries the random oracles, the stateless signing oracle and the stateful
+signing oracle. -/
+abbrev BothAdversary (Ctx : Type) :=
+  TwoPath.Adversary (unifSpec + hashSpec core) (PublicKeyCore core)
+    (GXMSS.PublicKey PqVcv.Shrincs.Node PqVcv.Shrincs.Node) (List UInt8)
+    (GeneralScheme.SignatureCore params core) (Fin (2 ^ d)) PqVcv.Shrincs.Msg
+    (GXMSS.Signature PqVcv.Shrincs.Rand PqVcv.Shrincs.Node d PqVcv.Shrincs.chains) Ctx
+
+/-- **The stateful term.** The six-term bound of `PqVcv.Shrincs.fxmss_bound`
+for an adversary `adv` against the stateful path with at most `qs` signing
+requests: `reductionBound` of the advantages of the six named reductions
+built from `adv`. -/
+noncomputable def fxmssTerm (qs : ℕ) (adv : PqVcv.Shrincs.Adversary d) : ℝ≥0∞ :=
+  reductionBound d PqVcv.Shrincs.digitBits PqVcv.Shrincs.chains
+    (SM_DT_TCR_Advantage (merkleTargetCollisionAdversaryAtCapacity
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) K (Interval.full d) adv
+      (2 * 2 ^ d * PqVcv.Shrincs.chains * 2 ^ PqVcv.Shrincs.digitBits)))
+    (TargetCollisionResistance.advantage (encodingTargetCollisionReduction
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) qs K (Interval.full d) adv))
+    (SM_DT_TCR_Advantage (sameMessageRandomizerChainTargetCollisionReduction
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) K (Interval.full d) adv))
+    (SM_DT_TCR_Advantage (chainCutTargetCollisionReduction
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) K (Interval.full d) adv))
+    (SM_DT_UD_Advantage (chainUndetectabilityReduction
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) K (Interval.full d)
+      PqVcv.Shrincs.chains_pos PqVcv.Shrincs.digitBits_pos adv))
+    (SM_DT_PRE_Advantage (chainPreimageReduction
+      (PqVcv.Shrincs.hashInstance d) (PqVcv.Shrincs.encoding d) K (Interval.full d)
+      PqVcv.Shrincs.chains_pos PqVcv.Shrincs.digitBits_pos adv))
+
+/-- `PqVcv.Shrincs.fxmss_bound` with its right-hand side named `fxmssTerm`. -/
+theorem fxmss_le (qs : ℕ) (adv : PqVcv.Shrincs.Adversary d)
+    (h : SyncSignatureAlg.SigningQueryBound qs adv) :
+    (PqVcv.Shrincs.scheme d K).strongUnforgeableAdvantage ProbCompRuntime.probComp adv ≤
+      fxmssTerm d K qs adv :=
+  PqVcv.Shrincs.fxmss_bound d K qs adv h
+
+/-- The channel adversary's query budget: at most `qh` hash queries and `qs`
+stateless signing queries, counted as `PqVcv.Channel.channel_pq` counts them,
+and at most `qf` stateful signing queries. -/
+def BothQueryBound {Ctx : Type} (adv : BothAdversary d Ctx) (qh qs qf : ℕ) : Prop :=
+  ∀ pk, IsQueryBoundP (adv.main pk) (onLeft (IsHashQuery (hs := hashSpec core) (M := List UInt8)
+      (S := GeneralScheme.SignatureCore params core))) qh ∧
+    IsQueryBoundP (adv.main pk) (onLeft (IsSignQuery (hs := hashSpec core) (M := List UInt8)
+      (S := GeneralScheme.SignatureCore params core))) qs ∧
+    IsQueryBoundP (adv.main pk) (fun t => t.isRight) qf
+
+/-- A budget through a computation that makes no counted query, then `oa`,
+then a continuation that makes none. -/
+theorem isQueryBoundP_around {ι' : Type} {spec : OracleSpec ι'} {p : ι' → Prop} [DecidablePred p]
+    {α β γ : Type} {pre : OracleComp spec α} {oa : α → OracleComp spec β}
+    {post : β → OracleComp spec γ} {n : ℕ} (hpre : IsQueryBoundP pre p 0)
+    (hoa : ∀ a, IsQueryBoundP (oa a) p n) (hpost : ∀ b, IsQueryBoundP (post b) p 0) :
+    IsQueryBoundP (pre >>= fun a => oa a >>= post) p n := by
+  simpa using isQueryBoundP_bind hpre fun a _ => isQueryBoundP_bind (hoa a) fun b _ => hpost b
+
+/-- The stateless forger makes the adversary's hash and stateless signing
+queries and no others that the stateless bound counts. -/
+theorem romQueryBound_reductionX {Ctx : Type} (r : BothRule d Ctx) (adv : BothAdversary d Ctx)
+    {qh qs qf : ℕ} (hadv : BothQueryBound d adv qh qs qf) :
+    (⟨(reductionX (StatelessX e optRand pkSeedDist) (StatefulY d K) r adv).main⟩ :
+      StrongUnforgeableAdversary (StatelessX e optRand pkSeedDist)).RomQueryBound qh qs := by
+  intro pk
+  refine ⟨?_, ?_⟩
+  · simp only [reductionX]
+    refine isQueryBoundP_around ?_ (fun a => ?_) (fun b => ?_)
+    · exact isQueryBoundP_liftM_liftM (fun n h => h) _
+    · exact isQueryBoundP_runWithSigningKernel _
+        (fun _ _ => isQueryBoundP_liftM_liftM (fun n h => h) _) (hadv _).1 _
+    · trivial
+  · simp only [reductionX]
+    refine isQueryBoundP_around ?_ (fun a => ?_) (fun b => ?_)
+    · exact isQueryBoundP_liftM_liftM (fun n h => h) _
+    · exact isQueryBoundP_runWithSigningKernel _
+        (fun _ _ => isQueryBoundP_liftM_liftM (fun n h => h) _) (hadv _).2.1 _
+    · trivial
+
+/-- The stateful forger makes the adversary's stateful signing queries and no
+other signing query. -/
+theorem signingQueryBound_reductionY {Ctx : Type} (r : BothRule d Ctx) (adv : BothAdversary d Ctx)
+    {qh qs qf : ℕ} (hadv : BothQueryBound d adv qh qs qf) :
+    SyncSignatureAlg.SigningQueryBound qf
+      (reductionY (StatelessX e optRand pkSeedDist) r adv) := by
+  intro pk
+  simp only [reductionY]
+  rw [show qf = 0 + (qf + 0) by simp]
+  refine isQueryBoundP_bind (isQueryBoundP_liftM_add _) fun a _ =>
+    isQueryBoundP_bind ?_ fun b _ => ?_
+  · exact isQueryBoundP_runWithSigningOracle_swap _ _ _ (hadv _).2.2
+  · exact isQueryBoundP_bind_zero _ _ (isQueryBoundP_liftM_add _) fun _ => trivial
+
+/-- **The channel with both SHRINCS paths (random oracle model for the
+stateless path, standard model for the stateful path).** Let the channel
+adversary make, for every pair of public keys, at most `qh` hash queries, `qs`
+stateless signing queries and `qf` stateful signing queries, where the
+stateful signing oracle answers only the first request at each leaf (rule
+LF1). Then its advantage is at most
+
+* `securityBound` of the SHRINCS stateless parameters at `qh` and `qs`, the
+  bound of `PqVcv.Shrincs.Stateless.stateless_bound` applied to the named
+  stateless forger `reductionX`;
+* `fxmssTerm d K qf` of the named stateful forger `reductionY` with its random
+  oracles simulated by `romSim`, the bound of `PqVcv.Shrincs.fxmss_bound`;
+* the probability that the named finder `collisionFinder` outputs a SHA-256
+  collision. -/
+theorem channel_shrincs {Ctx : Type} (r : BothRule d Ctx) (adv : BothAdversary d Ctx)
+    {qh qs qf : ℕ} (hadv : BothQueryBound d adv qh qs qf) :
+    TwoPath.channelAdvantage (StatelessX e optRand pkSeedDist) (StatefulY d K) r adv
+        (ProbCompRuntime.rom (hashSpec core)) ≤
+      securityBound params.params (256 ^ 16) 2 1 qh qs +
+        fxmssTerm d K qf (romSim (reductionY (StatelessX e optRand pkSeedDist) r adv)) +
+          collisionAdvantage (ProbCompRuntime.rom (hashSpec core))
+            (TwoPath.collisionFinder (StatelessX e optRand pkSeedDist) (StatefulY d K) r adv) := by
+  let X := StatelessX e optRand pkSeedDist
+  let suf : StrongUnforgeableAdversary X := ⟨(reductionX X (StatefulY d K) r adv).main⟩
+  have heuf : unforgeableAdvantage (ProbCompRuntime.rom (hashSpec core))
+      (reductionX X (StatefulY d K) r adv) ≤
+      strongUnforgeableAdvantage (ProbCompRuntime.rom (hashSpec core)) suf := by
+    rw [strongUnforgeableAdvantage_eq_euf_add_sameMessage]
+    exact le_self_add
+  have hY : (StatefulY d K).unforgeableAdvantage (ProbCompRuntime.rom (hashSpec core))
+      (reductionY X r adv) ≤ fxmssTerm d K qf (romSim (reductionY X r adv)) := by
+    refine (SyncSignatureAlg.unforgeableAdvantage_le_strongUnforgeableAdvantage _ _ _).trans ?_
+    rw [strongUnforgeableAdvantage_romSim]
+    exact fxmss_le d K qf _ (signingQueryBound_romSim
+      (signingQueryBound_reductionY e optRand pkSeedDist d r adv hadv))
+  calc TwoPath.channelAdvantage X (StatefulY d K) r adv (ProbCompRuntime.rom (hashSpec core))
+      ≤ _ := channel_reduction_two X (StatefulY d K) r adv _ (keygenSwap_rom _ _)
+    _ ≤ _ := by
+      gcongr
+      exact heuf.trans (stateless_bound e optRand pkSeedDist suf
+        (romQueryBound_reductionX e optRand pkSeedDist d K r adv hadv))
+
+end Both
+
+end PqVcv.Channel.Shrincs

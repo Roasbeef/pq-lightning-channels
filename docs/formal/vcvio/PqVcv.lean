@@ -8,4 +8,9 @@ import PqVcv.Shrincs.Binding
 import PqVcv.Channel.TapTree
 import PqVcv.Channel.Game
 import PqVcv.Channel.Instances
+import PqVcv.Channel.Commute
+import PqVcv.Channel.TwoPath
+import PqVcv.Channel.RomSync
+import PqVcv.Channel.Budget
+import PqVcv.Channel.Shrincs
 import PqVcv.Security
