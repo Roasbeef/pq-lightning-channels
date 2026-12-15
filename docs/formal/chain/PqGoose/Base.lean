@@ -97,6 +97,28 @@ theorem ownSlice_suffix (s : GoSlice) (bs : List w8) (lo : w64)
   rw [this]
   iexact H2
 
+/-- A full 32-byte slice over `l` is the array at `l`, the converse of
+Perennial's `slice_array` at this length. The proof is btclean's
+`array_of_slice`. -/
+theorem array_of_slice (l : Loc) (vs : List w8) :
+    (slice.mk l (W64 32) (W64 32) ↦* vs : IProp GF) ⊢
+      typedPointsto (GF := GF) l (array.mk 32 vs : GoArray w8 32) (DFrac.own 1) := by
+  rw [ownSlice_unseal]; unfold ownSliceDef
+  iintro (⟨%h, -⟩ | ⟨H, -⟩)
+  · exfalso
+    have := congrArg (fun s : GoSlice => s.len) h
+    simp only [slice.nil] at this
+    exact absurd this (by decide)
+  · iExactEq H
+    rfl
+
+/-- The slice `l[0:32]` of a 32-byte array at `l`, as the translation writes
+it, is the full slice over `l`. -/
+theorem slice_arrayIndexRef_zero32 (l : Loc) :
+    slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) l) (W64 32 - W64 0) (W64 32 - W64 0) =
+      slice.mk l (W64 32) (W64 32) := by
+  rw [show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]; rfl
+
 /-- `fmt.Errorf(format, args...)` returns a non-nil error. -/
 def ErrorfContract : Prop :=
   ∀ (f : GoString) (args : GoSlice),
