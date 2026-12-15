@@ -1248,6 +1248,119 @@ theorem wpCsigFromRecords (Errorf : ErrorfContract GF) (Sprintf : SprintfContrac
                                     iexists g72; isplitr; iexact Hg72; ipureintro; exact Hfa72
 
 
+/-- The package variable `commitmentSignedKnown` holds the schema's known
+types. -/
+noncomputable def CsigKnownVar (shape : _root_.PqChain.Wire.Shape) : IProp GF :=
+  iprop(∃ ksl, globalAddr pqwire.commitmentSignedKnown ↦□ ksl ∗
+    ksl ↦*□ (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).known.map UInt64.toBitVec)
+
+instance CsigKnownVar_persistent (shape : _root_.PqChain.Wire.Shape) :
+    Persistent (CsigKnownVar (GF := GF) shape) := by
+  unfold CsigKnownVar; infer_instance
+
+/-- `decodeCommitmentSignedTlvs(b, shape, lenient)` is `PqChain.Wire`'s
+strict or lenient decoder of the set for the shape, as `lenient` says. -/
+theorem wpCsigDecodeBy [bytes.Assumptions] (Errorf : ErrorfContract GF)
+    (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
+    (b : GoSlice) (bs : List w8) (lenient : Bool) :
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+      (App (App (App (Val #(functions pqwire.decodeCommitmentSignedTlvs [])) (Val #b)) (Val #sh))
+        (Val #lenient))
+    {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
+        DecodeOut (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape) lenient
+          (CsigQ shape mp) bs err }} := by
+  wp_start as ⟨#Henv, Hknown, #Hsh, #Hb⟩
+  iunfold CsigKnownVar at Hknown
+  icases Hknown with ⟨%ksl, #Hkv, #Hks⟩
+  wp_auto
+  imod (typedPointsto_dfractional shape_ptr _).dfractional_persist (DFrac.own 1) $$ shape with #Hshp
+  imod (typedPointsto_dfractional m_ptr _).dfractional_persist (DFrac.own 1) $$ m with #Hmp
+  wp_apply (wpDecodeWith Errorf (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape)
+    iprop(WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ «$r0_ptr» ↦ zero_val pqwire.CommitmentSignedTlvs)
+    (CsigQ shape «$r0_ptr») b bs ksl lenient _) $$ [«$r0»] as %err Hout
+  · isplitr; iexact Henv
+    isplitr; iexact Hb
+    isplitr; iexact Hks
+    isplitr
+    · iunfold ReadSpec
+      iintro %rsl %rds %rs
+      imodintro
+      iintro %Φ' ⟨HP, #Hrs, #Hrep⟩ HΦ'
+      wp_auto
+      wp_apply (wpCsigFromRecords Errorf Sprintf shape sh «$r0_ptr» rsl rds rs) $$ [HP]
+        as %enc %e Hro
+      · isplitl [HP]; iexact HP; isplitr; iexact Hrs; iexact Hrep
+      try wp_auto
+      iapply HΦ'
+      iexact Hro
+    isplitr; iexact Henv
+    isplitr; iexact Hsh
+    iexact «$r0»
+  unfold DecodeOut
+  cases hd : _root_.PqGoose.Wire.decodeBy (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape)
+      lenient (toU8 bs) with
+  | none =>
+    simp only [hd]
+    icases Hout with %He
+    cases err with
+    | nil => exact absurd rfl He
+    | ok ie => ?_
+    wp_auto
+    iapply HΦ
+    ipureintro; exact He
+  | some r =>
+    simp only [hd]
+    icases Hout with ⟨%He, HQ⟩
+    subst He
+    wp_auto
+    iapply HΦ
+    isplitr
+    · ipureintro; trivial
+    iexact HQ
+
+/-- `DecodeCommitmentSignedTlvs(b, shape)` is `PqChain.Wire`'s strict
+decoder of the set for the shape. -/
+theorem wpDecodeCommitmentSignedTlvs [bytes.Assumptions] (Errorf : ErrorfContract GF)
+    (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
+    (b : GoSlice) (bs : List w8) :
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+      (App (App (Val #(functions pqwire.DecodeCommitmentSignedTlvs [])) (Val #b)) (Val #sh))
+    {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
+        DecodeResult (CsigQ shape mp)
+          ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).decode (toU8 bs)) err }} := by
+  wp_start as ⟨#Henv, #Hknown, #Hsh, #Hb⟩
+  wp_auto
+  wp_apply (wpCsigDecodeBy Errorf Sprintf shape sh b bs false) $$ [] as %mp %err Hout
+  · isplitr; iexact Henv
+    isplitr; iexact Hknown; isplitr; iexact Hsh; iexact Hb
+  try wp_auto
+  iapply HΦ
+  simp only [DecodeOut, _root_.PqGoose.Wire.decodeBy, Bool.false_eq_true,
+    ↓reduceIte] at *
+  unfold DecodeResult
+  iexact Hout
+
+/-- `DecodeCommitmentSignedTlvsLenient(b, shape)` is `PqChain.Wire`'s lenient
+decoder of the set for the shape. -/
+theorem wpDecodeCommitmentSignedTlvsLenient [bytes.Assumptions] (Errorf : ErrorfContract GF)
+    (Sprintf : SprintfContract (GF := GF)) (shape : _root_.PqChain.Wire.Shape) (sh : GoSlice)
+    (b : GoSlice) (bs : List w8) :
+    {{ (WireEnv ∗ CsigKnownVar shape ∗ sh ↦*□ shape.1.map kindByte ∗ b ↦*□ bs : IProp GF) }}
+      (App (App (Val #(functions pqwire.DecodeCommitmentSignedTlvsLenient [])) (Val #b)) (Val #sh))
+    {{ (mp : Loc) (err : GoInterface), RET (PairV #mp #err);
+        DecodeResult (CsigQ shape mp)
+          ((_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).decodeLenient (toU8 bs)) err }} := by
+  wp_start as ⟨#Henv, #Hknown, #Hsh, #Hb⟩
+  wp_auto
+  wp_apply (wpCsigDecodeBy Errorf Sprintf shape sh b bs true) $$ [] as %mp %err Hout
+  · isplitr; iexact Henv
+    isplitr; iexact Hknown; isplitr; iexact Hsh; iexact Hb
+  try wp_auto
+  iapply HΦ
+  simp only [DecodeOut, _root_.PqGoose.Wire.decodeBy, ↓reduceIte] at *
+  unfold DecodeResult
+  iexact Hout
+
 end
 
 end PqGoose
