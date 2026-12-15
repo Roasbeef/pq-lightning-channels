@@ -15,9 +15,10 @@ import PqChain.Pair.Wired
   `channel_ready`, the opener first. `fund_agrees` proves that the flow
   completes and that each node ends with exactly the TLV sets the other
   sent: the keys and nonces of `open_channel` or `accept_channel`, the
-  signatures of commitment 0, and the values for commitment 1. The
-  channel the flow opens is the two-node world's `World.init` (rule G1),
-  in which no message is in flight.
+  signatures of commitment 0, and the values for commitment 1. It is a
+  theorem about the codecs: the nodes keep no state here and check
+  nothing but each message's type and channel id. Nothing ties the
+  flow's result to the two-node world, which starts from `World.init`.
 
   **Closing** (section 9): each node sends `shutdown`, then the closer
   sends `closing_complete` and the closee answers with `closing_sig`.
@@ -27,9 +28,10 @@ import PqChain.Pair.Wired
   proves that the flow completes, that each node reads exactly what the
   other sent, and that the closer builds its `closing_complete` from the
   `shutdown` the closee sent, which holds the closee's nonce for the first
-  closing transaction (rule CL1). `close_from_rest` starts it from a
-  reachable world in which both nodes rest, where P2 gives the two nodes
-  the same commitments to close from.
+  closing transaction (rule CL1). As for funding, it is a theorem about
+  the codecs. `close_from_rest` puts it beside P2 for a reachable world
+  in which both nodes rest; the flow itself does not take the
+  commitments.
 
   The types are BOLT 2's (`open_channel` 32 to `channel_ready` 36,
   `shutdown` 38) and PR 1330's (`closing_complete` 40, `closing_sig` 41),
@@ -107,11 +109,6 @@ other sent.** -/
 theorem fund_agrees (O A : FundSide) (tmp cid : Hash32) : fund O A tmp cid = some (A, O) := by
   simp [fund, readMsg_wireMsg]
 
-/-- The channel the funding flow opens: the two-node world's new channel,
-with the node with the lesser node id as `x` (rule G1). -/
-theorem fund_opens : Reach World.init ∧ World.init.toX = [] ∧ World.init.toY = [] :=
-  ⟨Reach.init, rfl, rfl⟩
-
 /-! ## Closing -/
 
 /-- What the two nodes send in the closing flow, and how each builds its
@@ -165,8 +162,9 @@ theorem close_agrees (S : CloseSides) (cid : Hash32) :
   simp [close, readMsg_wireMsg]
 
 /-- **Closing from rest**: in a reachable world in which both nodes rest,
-the two nodes hold the same commitments (P2) and the closing flow
-completes as `close_agrees` says. -/
+the two nodes hold the same commitments (P2), and the closing flow
+completes as `close_agrees` says. The two facts are independent: the flow
+does not take the commitments. -/
 theorem close_from_rest {w : World} (h : Reach w) (hx : w.x.turn.rests) (hy : w.y.turn.rests)
     (S : CloseSides) (cid : Hash32) :
     (w.y.loc = w.x.loc.flip ∧ w.x.rem = w.y.loc.flip ∧ w.y.rem = w.x.loc.flip) ∧

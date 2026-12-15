@@ -91,3 +91,7 @@ import PqChain.Pair.Tests
 /-- info: 'PqChain.Pair.Session.announce_stable' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms PqChain.Pair.Session.announce_stable
+
+/-- info: 'PqChain.Pair.Tests.testMaterial_opens' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms PqChain.Pair.Tests.testMaterial_opens

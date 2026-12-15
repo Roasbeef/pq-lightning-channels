@@ -24,10 +24,16 @@ import PqChain.Pair.Enable
   Holder(n) ∨ failed`, with each node's protocol process (receive, sign,
   send `update_noop` when it wants the turn) and the reconnection weakly
   fair, the user not fair, and at most `MaxFaults` cuts and crashes; TLC
-  checks it with one HTLC per node. `Fair` is the same hypothesis with the
-  bound on faults replaced by "finitely many", and `liveness` is the same
-  statement with `failed` dropped, since `never_fails` proves that an
-  honest run never fails and this model has no corruption. A holder that
+  checks it with one HTLC per node. `Fair` is stronger in two ways: it
+  asks for weak fairness of each step separately (receive, sign) rather
+  than of each node's whole protocol process, and node `n` wants the turn
+  for the whole behaviour, where TLA+'s `wants` is set once by an unfair
+  user step. The bound on faults is replaced by "finitely many". The
+  conclusion is that `n` holds the turn infinitely often; `failed` is
+  dropped, since `never_fails` proves that an honest run never fails and
+  this model has no corruption. `Fair` can be met, for example by a
+  scheduler that takes the enabled steps in turn and never cuts, but no
+  such behaviour is built in Lean. A holder that
   never stops adding updates is not ruled out by `Fair` and does not stop
   the argument: its pending `sign` stays enabled, and weak fairness of
   `sign` ends the turn. The fairness of `n`'s own request is what "wants

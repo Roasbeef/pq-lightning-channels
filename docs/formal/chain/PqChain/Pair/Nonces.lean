@@ -25,8 +25,11 @@ import PqChain.Ecc.MuSig
 
   Proved: `same_pairs`, both nodes sign over the same list of public
   pairs, which is what libp521's `share` needs of two parties; and
-  `exchange_verifies`, a signature the owner combines verifies under the
-  aggregate key. The announcement depends only on the owner's secret, `k`
+  `exchange_verifies`, that a signature the exchange returns verifies
+  under the aggregate key. The second holds by libp521's `combine`, which
+  returns a signature only after checking it (`combine_verifies`); that
+  the exchange returns a signature at all is shown only by the `#guard`
+  of `PqChain.Pair.Tests` with libp521 keys. The announcement depends only on the owner's secret, `k`
   and the leaf, so a node announces the same nonce again after a
   reconnection (`announce_stable`, which is
   `PqChain.Ecc.verification_pair_stable` here).

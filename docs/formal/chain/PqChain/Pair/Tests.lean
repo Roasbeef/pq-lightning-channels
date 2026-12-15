@@ -22,9 +22,9 @@ import PqChain.Wire.Tests
   * **The MuSig2 exchange**, with the fixed keys of `PqChain.Ecc.Tests`: the
     signature the owner combines verifies under the aggregate key.
 
-  The test `Material` writes a signature's height and flag into the 64
-  bytes of BOLT 2's `signature` field, so that the receiver can read them
-  back. It is a fixture for the runs and not a proposal: in the protocol
+  The test `Material` writes a signature's flag into the first of the 64
+  bytes of BOLT 2's `signature` field, so that the receiver can read it
+  back, and takes the height from the digest it expects. It is a fixture for the runs and not a proposal: in the protocol
   that field is zero and ignored (rule MC1).
 -/
 
@@ -97,10 +97,9 @@ def cutTurn : List (Side × Kind) :=
 
 /-! ## The same turn on bytes -/
 
-/-- 64 bytes that carry a height and a flag, for the test material. -/
-def sigBytes (h : Nat) (v : Bool) : Bytes 64 :=
-  ⟨Codec.encode (U64.ofNat h) ++ [if v then 1 else 0] ++ List.replicate 55 0, by
-    simp [Codec.encode, U64.equiv, Codec.ofEquiv, bitVecCodecBE, encodeBitVecBE_length]⟩
+/-- 64 bytes that carry a flag, for the test material. -/
+def sigBytes (v : Bool) : Bytes 64 :=
+  ⟨(if v then 1 else 0) :: List.replicate 63 0, by simp⟩
 
 /-- The empty shape: a commitment with no HTLC output. -/
 def noShape : Shape := ⟨[], by decide⟩
@@ -125,10 +124,16 @@ def testMaterial : Material where
   revTlvs _ := ⟨⟨⟨[], by decide⟩⟩, ⟨fill 32 0x33⟩, ⟨fill 48 0x34⟩, ⟨fill 67 0x35⟩, ⟨⟨[], by decide⟩⟩⟩
   nonces _ := (⟨⟨[], by decide⟩⟩, ⟨⟨[], by decide⟩⟩)
   shapeOf _ := noShape
-  sealSig c := ⟨fill 32 0x11, sigBytes c.height c.verified, tlvs0⟩
-  readSig d m := match Codec.decode (α := U64) m.signature.1 with
-    | some (h, b :: _) => some ⟨h.toNat, d, b == 1⟩
-    | _ => none
+  sealSig c := ⟨fill 32 0x11, sigBytes c.verified, tlvs0⟩
+  readSig d m := some ⟨d.height, d, m.signature.1.head? == some 1⟩
+
+/-- **The test material satisfies the law of the material**, so the
+hypothesis `Material.Opens` of the byte-level theorems is satisfiable. -/
+theorem testMaterial_opens : testMaterial.Opens := by
+  intro ⟨h, d, v⟩ hh
+  simp only at hh
+  subst hh
+  cases v <;> rfl
 
 /-- A byte-level world. -/
 abbrev WW := WWorld
@@ -186,7 +191,9 @@ def wview (w : WWorld) :
 #guard ((run World.init (turn.take 3)).map fun w =>
   w.toY.map fun m => (testMaterial.enc m).take 2) == some [[0, 128], [0, 128], [0, 132]]
 
--- A frame whose channel id is not the channel's is not decoded.
+-- An `update_noop` decodes to itself, and the same frame with another
+-- channel id is not decoded.
+#guard testMaterial.dec World.init.y (testMaterial.enc .noop) == some .noop
 #guard testMaterial.dec World.init.y
   ({ testMaterial with channelId := fill 32 0x12 }.enc .noop) == none
 

@@ -38,7 +38,7 @@ about the channel type's security is proven. The Lean models prove properties
 of one node's models, and the Lean package proves what a decoder accepts,
 which witnesses a model of the base-layer proposal accepts and what they
 contain, and properties of a state machine with no model of knowledge,
-forgery, the chain or the network. Stage two has had one independent review,
+forgery or the chain; `PqChain.Pair` joins two node models by a network. Stage two has had one independent review,
 `PqChain.Flow` has had one, whose four findings are fixed (see the log), and
 stage one has had none.
 

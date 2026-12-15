@@ -50,9 +50,14 @@ import PqChain.Wire.CommitmentSigned
 
   `Material.Opens` is the one law the receiver needs: reading, against
   the digest that was signed, the message sealed for a ledger signature
-  gives that signature back. It stands for the completeness of the
-  signatures and is a named hypothesis, not a theorem. It says nothing
-  about forgery.
+  whose height is the digest's gives that signature back. Every signature
+  a ledger accepts has that height (`SigOk`). The receiver therefore needs
+  to recover from the bytes only the flag that says whether the signature
+  verified, which a finite message can carry; a law over every height
+  could hold of no material, since `CommitmentSigned` is a finite type. It
+  stands for the completeness of the signatures and is a named hypothesis;
+  `PqChain.Pair.Tests.testMaterial_opens` shows a material that satisfies
+  it. It says nothing about forgery.
 
   Two more conditions are named: `Msg.Normal` (proved of every reachable
   world in `PqChain.Pair.Normal`) and `Msg.Fits`, that a message's HTLC id
@@ -159,8 +164,9 @@ structure Material where
 
 /-- **The law of the material**, a named hypothesis: a receiver that
 expects the digest a ledger signature is for reads the sealed message back
-as that signature. -/
-def Material.Opens (M : Material) : Prop := ∀ c : CommitSig, M.readSig c.digest (M.sealSig c) = some c
+as that signature, for a signature at its digest's height. -/
+def Material.Opens (M : Material) : Prop :=
+  ∀ c : CommitSig, c.height = c.digest.height → M.readSig c.digest (M.sealSig c) = some c
 
 /-- A message whose fields fit BOLT 2's `u64` fields. -/
 def _root_.PqChannels.Ledger.Msg.Fits : Msg → Prop
@@ -275,9 +281,9 @@ theorem encode_commitmentSigned {s : Shape} (m : CommitmentSigned s) :
     ∃ rest, WholeCodec.encode m = typed 132 rest :=
   ⟨_, (List.append_assoc _ _ _).trans rfl⟩
 
-theorem decSig_sealSig (hM : M.Opens) (c : CommitSig) :
+theorem decSig_sealSig (hM : M.Opens) (c : CommitSig) (hc : c.height = c.digest.height) :
     M.decSig c.digest (WholeCodec.encode (M.sealSig c)) = some c := by
-  simp [decSig, WholeCodec.decode_encode, hM c]
+  simp [decSig, WholeCodec.decode_encode, hM c hc]
 
 /-- **A `channel_reestablish` decodes to what was sent**, when its counters
 fit. -/
@@ -315,16 +321,19 @@ theorem dec_enc (hM : M.Opens) {l : Ledger} {m : Msg} (hn : m.Normal) (hf : m.Fi
   | noop => simp [dec, enc, decBody, decode_typed, WholeCodec.decode_encode, U16.ofNat]
   | yield => simp [dec, enc, decBody, decode_typed, WholeCodec.decode_encode, U16.ofNat]
   | commitSig c =>
-    have hd : expect l = c.digest := by
+    have hdc : expect l = c.digest ∧ c.height = c.digest.height := by
       have ht := exec_trans h
       cases ht with
       | propose _ us u hop => rcases hop with h | h | h <;> cases h
-      | answer us _ ht hm => simp only [expect, ht]; exact hm.2.1.symm
-      | finish us _ ht hm => simp only [expect, ht]; exact hm.2.1.symm
+      | answer us _ ht hm =>
+        simp only [expect, ht]; exact ⟨hm.2.1.symm, by rw [hm.2.1, hm.1]; rfl⟩
+      | finish us _ ht hm =>
+        simp only [expect, ht]; exact ⟨hm.2.1.symm, by rw [hm.2.1, hm.1]; rfl⟩
+    obtain ⟨hd, hc⟩ := hdc
     obtain ⟨rest, hr⟩ := encode_commitmentSigned (M.sealSig c)
     simp only [dec, enc, hr, decode_typed]
     simp only [U16.ofNat, BitVec.toNat_ofNat, decBody]
-    rw [hd, ← hr, decSig_sealSig M hM c]
+    rw [hd, ← hr, decSig_sealSig M hM c hc]
     rfl
   | revokeAndAck n =>
     have hn : n = l.rem.height := by
