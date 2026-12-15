@@ -1809,3 +1809,23 @@ anchor, second-level, claim, closing, sweep and fee-child builders are not
 proved and stay tied by the vectors only. The seven theorems are in the
 `pqtx` audit list. Updated `formal/README.md`, `formal/chain/README.md`,
 the lakefile comment and `wiki/implementation/pqtx.md`.
+
+## [2026-12-15] change | Goose proof of pqtx.SigHash
+
+`PqGoose/Tx/SigHash.lean` proves `wpSigHash`: for a `Tx` held by
+`TxBodyRep` and spent outputs held by `SpentRep`, Go's `SigHash` returns
+the value held in `ErrSigHash` exactly when `sigHashPreimage` is `none`, and otherwise the nil
+error and btclean's `taggedHash "TapSighash"` of its bytes.
+`sigHashPreimage` (`PqGoose/Tx/SigHashPure.lean`) is btclean's
+`Sighash.Taproot.preimage` with no annex and the BIP 342 extension of the
+leaf hash, key version 0 and code separator position 0xffffffff, and is
+`none` for a negative index. The theorem covers all seven hash types; the
+vectors carry two. Its steps are `wpTxTaggedHash` and `wpValidHashType`.
+It takes the `Sum256Contract` hypothesis, the value of `ErrSigHash` as a
+persistent points-to fact (not assumed non-nil; `errors.New` makes it so,
+by the package initialisation the proofs do not cover), and that every spent output's script is under
+2^62 bytes. The proof found no case where Go and btclean disagree. No Go
+source changed. The audit lists the new theorems with the `pqtx` ones.
+Updated `docs/formal/README.md`, `docs/formal/chain/README.md`, the
+`lakefile.toml` comment, `Tx/Serialize.lean`'s docstring, `docs/next.md`
+and the wiki pages `overview`, `verification-layers`, `pqtx` and `chain-vectors`.

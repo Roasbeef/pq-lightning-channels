@@ -52,7 +52,11 @@ Lean plan's witness producer returns. The second is not proved of
 `LeafSpend`, because `LeafWitness` is not the Lean `leafWitness`: it does
 not refuse an ECC leaf under a rule that disables ECC (Go's `Rule` has no
 such field), does not check that the stack fits in 1,000 items, and does
-not verify the signer's signatures. `SigHash`, `LeafWitness` and the other
+not verify the signer's signatures. `wpSigHash` proves `SigHash` returns
+the value held in `ErrSigHash` (which `errors.New` makes non-nil, by the
+package initialisation the proofs do not cover) exactly when btclean's BIP 341 preimage (no
+annex, the BIP 342 extension of the leaf) is undefined, and otherwise its
+`TapSighash` hash, for every hash type. `LeafWitness` and the other
 builders are not proved; the vectors are their only tie
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 Unit tests cover what the vectors do not reach: the satisfier's signature,

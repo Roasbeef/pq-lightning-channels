@@ -5,6 +5,7 @@ import PqGoose.Script.Proof
 import PqGoose.Script.Builders
 import PqGoose.Tx.Serialize
 import PqGoose.Tx.Spend
+import PqGoose.Tx.SigHash
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -257,7 +258,18 @@ run_cmd do
       ``Perennial.PqGoose.wpCoinPlan,
       ``Perennial.PqGoose.wpSpendTx,
       ``Perennial.PqGoose.wpFundingOut,
-      ``Perennial.PqGoose.wpFundingTx] do
+      ``Perennial.PqGoose.wpFundingTx,
+      ``Perennial.PqGoose.sigHashPreimage_invalid,
+      ``Perennial.PqGoose.sigHashPreimage_length,
+      ``Perennial.PqGoose.sigHashPreimage_index,
+      ``Perennial.PqGoose.sigHashPreimage_single,
+      ``Perennial.PqGoose.sigHashPreimage_some,
+      ``Perennial.PqGoose.preimage_layout,
+      ``Perennial.PqGoose.inputHashes,
+      ``Perennial.PqGoose.layout_length,
+      ``Perennial.PqGoose.wpTxTaggedHash,
+      ``Perennial.PqGoose.wpValidHashType,
+      ``Perennial.PqGoose.wpSigHash] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

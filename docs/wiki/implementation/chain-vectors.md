@@ -42,7 +42,8 @@ triples under named hypotheses
 `TapBranchHash` and `Tree.Root`, and since 2026-12-15 the `pqwire`
 encoders, `TapLeafHash`, `Leaf.Script` (against a proof-local token list,
 not `PqChain.Script`'s leaves), `Tree.LeafHash`, `Tree.Proof`, and
-`pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form.
+`pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form,
+and `pqtx.SigHash`.
 For the rest, the nine message codecs, the tie between `Leaf.Script` and
-`PqChain.Script`'s leaves, `pqtx.SigHash` and the transaction builders,
+`PqChain.Script`'s leaves, and the transaction builders,
 the vectors are still the only check.
