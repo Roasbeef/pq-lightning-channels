@@ -58,7 +58,7 @@ theorem wpHolderUpdates (enc : Digest → ledger.Digest) (f : Funding) (ev : Rea
         | .error e => Refused GF ge cmd (errOf ev ea (.ledger e)) }} := by
   wp_start as ⟨#Ht, #He⟩
   unfold ErrVars
-  icases He with ⟨#Hev, #Hea⟩
+  icases He with ⟨-, #Hev, #Hea⟩
   obtain ⟨lesser, loc, rem, turn⟩ := l
   cases turn with
   | holdIdle =>
@@ -280,7 +280,7 @@ theorem wpAdd [slices.Assumptions] (enc : Digest → ledger.Digest) (lim : Limit
     iintro -
     cases hb : offerOk lim f .local l.loc.table us (addUpd l us lock)
     · unfold ErrVars
-      icases He with ⟨-, #Hea⟩
+      icases He with ⟨-, -, #Hea⟩
       wp_auto
       wp_apply wpRefuse as %ge Hge
       iapply HΦ

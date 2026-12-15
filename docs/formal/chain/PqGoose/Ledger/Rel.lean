@@ -198,11 +198,13 @@ noncomputable def reasonVar : Reason → GoString
 
 variable (GF) in
 /-- The package's error variables hold the values `ev r`, one per reason,
-and `ea` for `ErrCannotAfford`. Which values they hold is not stated: the
-package's initialisation is not proved, so these points-to facts stand for
-it, as the error variables of `pqwire` do for that package. -/
+and `ea` for `ErrCannotAfford`, none of them nil. Which values they hold is
+not stated: the package's initialisation, where each is set by
+`errors.New`, is not proved, so these facts stand for it, as the error
+variables of `pqwire` do for that package. -/
 noncomputable def ErrVars (ev : Reason → GoInterface) (ea : GoInterface) : IProp GF :=
-  iprop((∀ r, globalAddr (reasonVar r) ↦□ ev r) ∗ globalAddr ledger.ErrCannotAfford ↦□ ea)
+  iprop(⌜(∀ r, ev r ≠ interface.nil) ∧ ea ≠ interface.nil⌝ ∗
+    (∀ r, globalAddr (reasonVar r) ↦□ ev r) ∗ globalAddr ledger.ErrCannotAfford ↦□ ea)
 
 instance ErrVars_persistent (ev : Reason → GoInterface) (ea : GoInterface) :
     Persistent (ErrVars GF ev ea) := by
