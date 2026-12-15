@@ -43,6 +43,21 @@ noncomputable def ReadRecordOut (bs : List w8) (rd : pqwire.Record) (rest : GoSl
       rd.Value' ↦*□ ofU8 r.value.1 ∗ rest ↦*□ ofU8 tl)
   | none => iprop(⌜err ≠ interface.nil⌝)
 
+omit [pqwire.Assumptions] in
+theorem ReadRecordOut_none {bs : List w8} {rd rest err}
+    (h : _root_.BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.TlvRecord) (toU8 bs) = none) :
+    ReadRecordOut (GF := GF) bs rd rest err ⊢ ⌜err ≠ interface.nil⌝ := by
+  simp only [ReadRecordOut, h]; exact .rfl
+
+omit [pqwire.Assumptions] in
+theorem ReadRecordOut_some {bs : List w8} {rd rest err r tl}
+    (h : _root_.BtcLean.Serialize.Codec.decode (α := _root_.PqChain.Wire.TlvRecord) (toU8 bs) =
+      some (r, tl)) :
+    ReadRecordOut (GF := GF) bs rd rest err ⊢
+      ⌜err = interface.nil ∧ rd.Type' = r.type.toBitVec⌝ ∗
+        rd.Value' ↦*□ ofU8 r.value.1 ∗ rest ↦*□ ofU8 tl := by
+  simp only [ReadRecordOut, h]; exact .rfl
+
 theorem wpReadRecord (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List w8)
     (eShort eNon : GoInterface) (hShort : eShort ≠ interface.nil) :
     {{ (s ↦*□ bs ∗ globalAddr pqwire.ErrShort ↦□ eShort ∗
