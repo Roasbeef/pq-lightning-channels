@@ -134,20 +134,6 @@ noncomputable def HtlcSig.ty [GooseExts] [GoGlobalContext] : go.GoType :=
 
 attribute [irreducible] HtlcSig.ty
 
-@[reducible] noncomputable def «struct#9784942d».fieldsUnsealed [GooseExts] [GoGlobalContext] : List go.field_decl :=
-  [(go.field_decl.FieldDecl go!"t" go.uint64),
-(go.field_decl.FieldDecl go!"dst" (go.GoType.SliceType go.byte))]
-
-@[irreducible] noncomputable def «struct#9784942d».fields [GooseExts] [GoGlobalContext] : List go.field_decl :=
-  «struct#9784942d».fieldsUnsealed
-
-noncomputable instance «equals_unfold_struct#9784942d» [GooseExts] [GoGlobalContext] :
-    EqualsUnfold «struct#9784942d».fields «struct#9784942d».fieldsUnsealed :=
-  ⟨by unfold «struct#9784942d».fields; rfl⟩
-
-@[reducible] noncomputable def «struct#9784942d».underlying [GooseExts] [GoGlobalContext] : go.GoType :=
-  (go.GoType.StructType «struct#9784942d».fields)
-
 @[reducible] noncomputable def MsgCommitmentSigned [GooseExts] [GoGlobalContext] : val :=
   #(132 : Int)
 
@@ -2647,23 +2633,66 @@ noncomputable def ChannelReadyTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (Seq (App (Val exceptionDo)
   (Let "m" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m"))
   (Let "rs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextLocalNonce))
-  (Let "$v1" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextLocalNonce"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 134 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 134)))))
-  (Let "$v2" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypePerCommitmentHash))
-  (Let "$v3" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"PerCommitmentHash"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 32 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 32)))))
-  (Let "$v4" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPqHtlcKey))
-  (Let "$v5" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextPqHtlcKey"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 48 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 48)))))
-  (Let "$v6" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPerCommitmentPoint521))
-  (Let "$v7" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextPerCommitmentPoint"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 67 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 67)))))
-  (Let "$v8" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextHybridNonce))
-  (Let "$v9" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextHybridNonce"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 134 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 134)))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType «struct#9784942d».underlying)))) (LiteralValue [(KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v1")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v2"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v3")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v4"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v5")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v6"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v7")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v8"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v9")))]))]))))))))))))
-  (Let "fields" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType «struct#9784942d».underlying)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType «struct#9784942d».underlying)))) (Val #())))
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextLocalNonce))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val PubNonceSize))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
+  (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypePerCommitmentHash))
+  (Let "$a2" (Val #(W64 32))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPqHtlcKey))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val ShrincsKeySize))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPerCommitmentPoint521))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val Point521Size))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextHybridNonce))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val PubNonceSize))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType ChannelReadyTlvs.ty) go!"records"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m"))) (Val #()))
@@ -2676,31 +2705,11 @@ noncomputable def ChannelReadyTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType «struct#9784942d».underlying)))) (Var "fields"))
-  (Let "f" (App (Val (GoInstruction (GoAlloc «struct#9784942d».underlying))) (App (Val (GoInstruction (GoZeroVal «struct#9784942d».underlying))) (Val #())))
-  (App (App (Val (slice.forRange «struct#9784942d».underlying)) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad go.uint64))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"t"))) (Var "f")))
-  (Let "$a2" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"dst"))) (Var "f")))
-  (App (App (Val (GoInstruction (FuncResolve go.len [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")))
-  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
-  (Let "$ret0" (Fst (Var "__p"))
-  (Let "$ret1" (Snd (Var "__p"))
-  (Let "$r0" (Var "$ret0")
-  (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
-  (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
   (App (Val doExecute)
-  (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"dst"))) (Var "f")))
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextHybridNonce"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 134 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 134)))))
   (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
-  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -2717,18 +2726,100 @@ noncomputable def ChannelReadyTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
   (App (Val doExecute)
-  (Var "$key")))))
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextPerCommitmentPoint"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 67 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 67)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore «struct#9784942d».underlying))) (Pair (Var "f") (Var "$value")))))))))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType «struct#9784942d».underlying)))) (Pair (Var "fields") (Var "$r0"))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextPqHtlcKey"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 48 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 48)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"PerCommitmentHash"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 32 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 32)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef ChannelReadyTlvs.ty go!"NextLocalNonce"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 134 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 134)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0")))))))))))))))
   (Pair (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "$res0")) (App (Val (GoInstruction (GoLoad go.error))) (Var "$res1"))))))))
 
 /-- DecodeChannelReadyTlvs is the strict decoder of the set.
 
-    go: messages.go:342:6 -/
+    go: messages.go:354:6 -/
 noncomputable def DecodeChannelReadyTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ChannelReadyTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Val #())))
@@ -2754,7 +2845,7 @@ noncomputable def DecodeChannelReadyTlvs.impl [GooseExts] [GoGlobalContext] : va
 
 /-- DecodeChannelReadyTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:347:6 -/
+    go: messages.go:359:6 -/
 noncomputable def DecodeChannelReadyTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ChannelReadyTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ChannelReadyTlvs.ty)))) (Val #())))
@@ -2780,7 +2871,7 @@ noncomputable def DecodeChannelReadyTlvsLenient.impl [GooseExts] [GoGlobalContex
 
 /-- decodeChannelReadyTlvs decodes the set strictly or leniently.
 
-    go: messages.go:352:6 -/
+    go: messages.go:364:6 -/
 noncomputable def decodeChannelReadyTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -2831,7 +2922,7 @@ noncomputable def decodeChannelReadyTlvs.impl [GooseExts] [GoGlobalContext] : va
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:389:28 -/
+    go: messages.go:401:28 -/
 noncomputable def RevokeAndAckTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -2927,7 +3018,7 @@ noncomputable def RevokeAndAckTlvs.records.impl [GooseExts] [GoGlobalContext] : 
 /-- Encode returns the set's TLV stream, or ErrTooMany for a nonce list of
     2^16 entries or more.
 
-    go: messages.go:410:28 -/
+    go: messages.go:422:28 -/
 noncomputable def RevokeAndAckTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -2977,7 +3068,7 @@ noncomputable def RevokeAndAckTlvs.Encode.impl [GooseExts] [GoGlobalContext] : v
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:420:28 -/
+    go: messages.go:432:28 -/
 noncomputable def RevokeAndAckTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -2999,17 +3090,40 @@ noncomputable def RevokeAndAckTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (Let "$v0" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypePerCommitmentHash))
-  (Let "$v1" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"PerCommitmentHash"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 32 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 32)))))
-  (Let "$v2" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPqHtlcKey))
-  (Let "$v3" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"NextPqHtlcKey"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 48 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 48)))))
-  (Let "$v4" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPerCommitmentPoint521))
-  (Let "$v5" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"NextPerCommitmentPoint"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
-  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 67 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 67)))))
-  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType «struct#9784942d».underlying)))) (LiteralValue [(KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v0"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v1")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v2"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v3")))])), (KeyedElement none (ElementLiteralValue [(KeyedElement none (ElementExpression go.uint64 (Var "$v4"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$v5")))]))]))))))))
-  (Let "fields" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType «struct#9784942d».underlying)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType «struct#9784942d».underlying)))) (Val #())))
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypePerCommitmentHash))
+  (Let "$a2" (Val #(W64 32))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPqHtlcKey))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val ShrincsKeySize))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
+  (Let "$a1" (App (Val (GoInstruction (Convert go.untypedInt go.uint64))) (Val TypeNextPerCommitmentPoint521))
+  (Let "$a2" (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val Point521Size))
+  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
@@ -3079,31 +3193,11 @@ noncomputable def RevokeAndAckTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0")))))))))))))
-  (Let "$range" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType «struct#9784942d».underlying)))) (Var "fields"))
-  (Let "f" (App (Val (GoInstruction (GoAlloc «struct#9784942d».underlying))) (App (Val (GoInstruction (GoZeroVal «struct#9784942d».underlying))) (Val #())))
-  (App (App (Val (slice.forRange «struct#9784942d».underlying)) (Var "$range"))
-  (Lam "$key"
-  (Lam "$value"
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType Record.ty)))) (Var "rs"))
-  (Let "$a1" (App (Val (GoInstruction (GoLoad go.uint64))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"t"))) (Var "f")))
-  (Let "$a2" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"dst"))) (Var "f")))
-  (App (App (Val (GoInstruction (FuncResolve go.len [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")))
-  (App (App (App (App (Val (GoInstruction (FuncResolve requiredFixed []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")))))
-  (Let "$ret0" (Fst (Var "__p"))
-  (Let "$ret1" (Snd (Var "__p"))
-  (Let "$r0" (Var "$ret0")
-  (Let "$r1" (Var "$ret1")
-  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
-  (Let "v" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
-  (App (App (Val exceptionSeq) (Lam BAnon
   (App (Val doExecute)
-  (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef «struct#9784942d».underlying go!"dst"))) (Var "f")))
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"NextPerCommitmentPoint"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 67 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 67)))))
   (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
-  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -3120,13 +3214,51 @@ noncomputable def RevokeAndAckTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
   (App (Val doExecute)
-  (Var "$key")))))
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"NextPqHtlcKey"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 48 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 48)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore «struct#9784942d».underlying))) (Pair (Var "f") (Var "$value")))))))))))))
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.SliceType «struct#9784942d».underlying)))) (Pair (Var "fields") (Var "$r0")))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"PerCommitmentHash"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 32 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 32)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType Record.ty)))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType Record.ty)))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "v") (Var "$r0"))))))))))))
   (Let "$l0" (App (Val (GoInstruction (StructFieldRef RevokeAndAckTlvs.ty go!"NextLocalNonces"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Var "m")))
   (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "v"))
   (App (App (Val (GoInstruction (FuncResolve decodeFundingNonces []))) (Val #())) (Var "$a0")))
@@ -3174,7 +3306,7 @@ noncomputable def RevokeAndAckTlvs.fromRecords.impl [GooseExts] [GoGlobalContext
 
 /-- DecodeRevokeAndAckTlvs is the strict decoder of the set.
 
-    go: messages.go:456:6 -/
+    go: messages.go:470:6 -/
 noncomputable def DecodeRevokeAndAckTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Val #())))
@@ -3200,7 +3332,7 @@ noncomputable def DecodeRevokeAndAckTlvs.impl [GooseExts] [GoGlobalContext] : va
 
 /-- DecodeRevokeAndAckTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:461:6 -/
+    go: messages.go:475:6 -/
 noncomputable def DecodeRevokeAndAckTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType RevokeAndAckTlvs.ty)))) (Val #())))
@@ -3226,7 +3358,7 @@ noncomputable def DecodeRevokeAndAckTlvsLenient.impl [GooseExts] [GoGlobalContex
 
 /-- decodeRevokeAndAckTlvs decodes the set strictly or leniently.
 
-    go: messages.go:466:6 -/
+    go: messages.go:480:6 -/
 noncomputable def decodeRevokeAndAckTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -3277,7 +3409,7 @@ noncomputable def decodeRevokeAndAckTlvs.impl [GooseExts] [GoGlobalContext] : va
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:498:34 -/
+    go: messages.go:512:34 -/
 noncomputable def ChannelReestablishTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -3378,7 +3510,7 @@ noncomputable def ChannelReestablishTlvs.records.impl [GooseExts] [GoGlobalConte
 /-- Encode returns the set's TLV stream, or ErrTooMany for a nonce list of
     2^16 entries or more.
 
-    go: messages.go:521:34 -/
+    go: messages.go:535:34 -/
 noncomputable def ChannelReestablishTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -3429,7 +3561,7 @@ noncomputable def ChannelReestablishTlvs.Encode.impl [GooseExts] [GoGlobalContex
 /-- fromRecords reads the set from records by type. A flag with a non-empty
     value is rejected.
 
-    go: messages.go:532:34 -/
+    go: messages.go:546:34 -/
 noncomputable def ChannelReestablishTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -3605,7 +3737,7 @@ noncomputable def ChannelReestablishTlvs.fromRecords.impl [GooseExts] [GoGlobalC
 
 /-- DecodeChannelReestablishTlvs is the strict decoder of the set.
 
-    go: messages.go:559:6 -/
+    go: messages.go:573:6 -/
 noncomputable def DecodeChannelReestablishTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ChannelReestablishTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ChannelReestablishTlvs.ty)))) (Val #())))
@@ -3631,7 +3763,7 @@ noncomputable def DecodeChannelReestablishTlvs.impl [GooseExts] [GoGlobalContext
 
 /-- DecodeChannelReestablishTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:564:6 -/
+    go: messages.go:578:6 -/
 noncomputable def DecodeChannelReestablishTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ChannelReestablishTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ChannelReestablishTlvs.ty)))) (Val #())))
@@ -3657,7 +3789,7 @@ noncomputable def DecodeChannelReestablishTlvsLenient.impl [GooseExts] [GoGlobal
 
 /-- decodeChannelReestablishTlvs decodes the set strictly or leniently.
 
-    go: messages.go:571:6 -/
+    go: messages.go:585:6 -/
 noncomputable def decodeChannelReestablishTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -3708,7 +3840,7 @@ noncomputable def decodeChannelReestablishTlvs.impl [GooseExts] [GoGlobalContext
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:598:24 -/
+    go: messages.go:612:24 -/
 noncomputable def ShutdownTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -3733,7 +3865,7 @@ noncomputable def ShutdownTlvs.records.impl [GooseExts] [GoGlobalContext] : val 
 
 /-- Encode returns the set's TLV stream.
 
-    go: messages.go:606:24 -/
+    go: messages.go:620:24 -/
 noncomputable def ShutdownTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -3751,7 +3883,7 @@ noncomputable def ShutdownTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:611:24 -/
+    go: messages.go:625:24 -/
 noncomputable def ShutdownTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -3844,7 +3976,7 @@ noncomputable def ShutdownTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : 
 
 /-- DecodeShutdownTlvs is the strict decoder of the set.
 
-    go: messages.go:628:6 -/
+    go: messages.go:642:6 -/
 noncomputable def DecodeShutdownTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ShutdownTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ShutdownTlvs.ty)))) (Val #())))
@@ -3870,7 +4002,7 @@ noncomputable def DecodeShutdownTlvs.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- DecodeShutdownTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:633:6 -/
+    go: messages.go:647:6 -/
 noncomputable def DecodeShutdownTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ShutdownTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ShutdownTlvs.ty)))) (Val #())))
@@ -3896,7 +4028,7 @@ noncomputable def DecodeShutdownTlvsLenient.impl [GooseExts] [GoGlobalContext] :
 
 /-- decodeShutdownTlvs decodes the set strictly or leniently.
 
-    go: messages.go:638:6 -/
+    go: messages.go:652:6 -/
 noncomputable def decodeShutdownTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -3947,7 +4079,7 @@ noncomputable def decodeShutdownTlvs.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:677:31 -/
+    go: messages.go:691:31 -/
 noncomputable def ClosingCompleteTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4036,7 +4168,7 @@ noncomputable def ClosingCompleteTlvs.records.impl [GooseExts] [GoGlobalContext]
 
 /-- Encode returns the set's TLV stream.
 
-    go: messages.go:704:31 -/
+    go: messages.go:718:31 -/
 noncomputable def ClosingCompleteTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4054,7 +4186,7 @@ noncomputable def ClosingCompleteTlvs.Encode.impl [GooseExts] [GoGlobalContext] 
 
 /-- optPartialSigWithNonce reads an optional partial signature with nonce.
 
-    go: messages.go:709:6 -/
+    go: messages.go:723:6 -/
 noncomputable def optPartialSigWithNonce.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4135,7 +4267,7 @@ noncomputable def optPartialSigWithNonce.impl [GooseExts] [GoGlobalContext] : va
 /-- optHybridCloserSig reads an optional closer's hybrid set: 200 bytes, then a
     SHRINCS signature to the end of the value.
 
-    go: messages.go:726:6 -/
+    go: messages.go:740:6 -/
 noncomputable def optHybridCloserSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4264,7 +4396,7 @@ noncomputable def optHybridCloserSig.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:749:31 -/
+    go: messages.go:763:31 -/
 noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -4393,7 +4525,7 @@ noncomputable def ClosingCompleteTlvs.fromRecords.impl [GooseExts] [GoGlobalCont
 
 /-- DecodeClosingCompleteTlvs is the strict decoder of the set.
 
-    go: messages.go:778:6 -/
+    go: messages.go:792:6 -/
 noncomputable def DecodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Val #())))
@@ -4419,7 +4551,7 @@ noncomputable def DecodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] :
 
 /-- DecodeClosingCompleteTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:783:6 -/
+    go: messages.go:797:6 -/
 noncomputable def DecodeClosingCompleteTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingCompleteTlvs.ty)))) (Val #())))
@@ -4445,7 +4577,7 @@ noncomputable def DecodeClosingCompleteTlvsLenient.impl [GooseExts] [GoGlobalCon
 
 /-- decodeClosingCompleteTlvs decodes the set strictly or leniently.
 
-    go: messages.go:790:6 -/
+    go: messages.go:804:6 -/
 noncomputable def decodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -4496,7 +4628,7 @@ noncomputable def decodeClosingCompleteTlvs.impl [GooseExts] [GoGlobalContext] :
 
 /-- records returns the set's records in type order.
 
-    go: messages.go:837:26 -/
+    go: messages.go:851:26 -/
 noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4605,7 +4737,7 @@ noncomputable def ClosingSigTlvs.records.impl [GooseExts] [GoGlobalContext] : va
 
 /-- Encode returns the set's TLV stream.
 
-    go: messages.go:866:26 -/
+    go: messages.go:880:26 -/
 noncomputable def ClosingSigTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam BAnon
@@ -4623,7 +4755,7 @@ noncomputable def ClosingSigTlvs.Encode.impl [GooseExts] [GoGlobalContext] : val
 
 /-- optPartialSig reads an optional 66-byte partial signature.
 
-    go: messages.go:871:6 -/
+    go: messages.go:885:6 -/
 noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4699,7 +4831,7 @@ noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
 /-- optHybridCloseeSig reads an optional closee's hybrid set: 66 bytes, then a
     SHRINCS signature to the end of the value.
 
-    go: messages.go:886:6 -/
+    go: messages.go:900:6 -/
 noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -4801,7 +4933,7 @@ noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:906:26 -/
+    go: messages.go:920:26 -/
 noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -5000,7 +5132,7 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
 
 /-- DecodeClosingSigTlvs is the strict decoder of the set.
 
-    go: messages.go:947:6 -/
+    go: messages.go:961:6 -/
 noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5026,7 +5158,7 @@ noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val 
 
 /-- DecodeClosingSigTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:952:6 -/
+    go: messages.go:966:6 -/
 noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5052,7 +5184,7 @@ noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext]
 
 /-- decodeClosingSigTlvs decodes the set strictly or leniently.
 
-    go: messages.go:957:6 -/
+    go: messages.go:971:6 -/
 noncomputable def decodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
@@ -8586,27 +8718,6 @@ attribute [instance] HtlcSig.TypeAssumptions.type_repr
   HtlcSig.TypeAssumptions.method_set
   HtlcSig.TypeAssumptions.ptr_method_set
 
-structure «struct#9784942d» [GooseExts] where
-  mk ::
-  t' : w64
-  dst' : GoSlice
-
-noncomputable instance «struct#9784942d».zero_val [GooseExts] : ZeroVal «struct#9784942d» :=
-  ⟨«struct#9784942d».mk zeroValDef zeroValDef⟩
-
-class «struct#9784942d».TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoSemanticsFunctions] : Prop where
-  type_repr : go.TypeReprUnderlying «struct#9784942d».underlying «struct#9784942d»
-  get_t : ∀ (x : «struct#9784942d»), go.IsGoStepPureDetTagged under (StructFieldGet «struct#9784942d».underlying go!"t") #x (Val #(x.t'))
-  set_t : ∀ (x : «struct#9784942d») (y : w64), go.IsGoStepPureDetTagged under (StructFieldSet «struct#9784942d».underlying go!"t") (PairV #x #y) (Val #(({ x with t' := y } : «struct#9784942d»)))
-  get_dst : ∀ (x : «struct#9784942d»), go.IsGoStepPureDetTagged under (StructFieldGet «struct#9784942d».underlying go!"dst") #x (Val #(x.dst'))
-  set_dst : ∀ (x : «struct#9784942d») (y : GoSlice), go.IsGoStepPureDetTagged under (StructFieldSet «struct#9784942d».underlying go!"dst") (PairV #x #y) (Val #(({ x with dst' := y } : «struct#9784942d»)))
-
-attribute [instance] «struct#9784942d».TypeAssumptions.type_repr
-  «struct#9784942d».TypeAssumptions.get_t
-  «struct#9784942d».TypeAssumptions.set_t
-  «struct#9784942d».TypeAssumptions.get_dst
-  «struct#9784942d».TypeAssumptions.set_dst
-
 class Assumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoSemanticsFunctions] : Prop where
   CommitmentSignedTlvs_instance : CommitmentSignedTlvs.TypeAssumptions
   CommitmentSigned_instance : CommitmentSigned.TypeAssumptions
@@ -8630,7 +8741,6 @@ class Assumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoSemanticsFun
   EntryKind_instance : EntryKind.TypeAssumptions
   Shape_instance : Shape.TypeAssumptions
   HtlcSig_instance : HtlcSig.TypeAssumptions
-  «struct#9784942d_instance» : «struct#9784942d».TypeAssumptions
   DecodeCommitmentSignedTlvs_unfold : FuncUnfold DecodeCommitmentSignedTlvs [] DecodeCommitmentSignedTlvs.impl
   DecodeCommitmentSignedTlvsLenient_unfold : FuncUnfold DecodeCommitmentSignedTlvsLenient [] DecodeCommitmentSignedTlvsLenient.impl
   decodeCommitmentSignedTlvs_unfold : FuncUnfold decodeCommitmentSignedTlvs [] decodeCommitmentSignedTlvs.impl
@@ -8722,7 +8832,6 @@ attribute [instance] Assumptions.CommitmentSignedTlvs_instance
   Assumptions.EntryKind_instance
   Assumptions.Shape_instance
   Assumptions.HtlcSig_instance
-  Assumptions.«struct#9784942d_instance»
   Assumptions.DecodeCommitmentSignedTlvs_unfold
   Assumptions.DecodeCommitmentSignedTlvsLenient_unfold
   Assumptions.decodeCommitmentSignedTlvs_unfold

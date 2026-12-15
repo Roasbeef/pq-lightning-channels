@@ -317,23 +317,35 @@ func (m *ChannelReadyTlvs) Encode() []byte {
 
 // fromRecords reads the set from records by type.
 func (m *ChannelReadyTlvs) fromRecords(rs []Record) ([]Record, error) {
-	fields := []struct {
-		t   uint64
-		dst []byte
-	}{
-		{TypeNextLocalNonce, m.NextLocalNonce[:]},
-		{TypePerCommitmentHash, m.PerCommitmentHash[:]},
-		{TypeNextPqHtlcKey, m.NextPqHtlcKey[:]},
-		{TypeNextPerCommitmentPoint521, m.NextPerCommitmentPoint[:]},
-		{TypeNextHybridNonce, m.NextHybridNonce[:]},
+	v, err := requiredFixed(rs, TypeNextLocalNonce, PubNonceSize)
+	if err != nil {
+		return nil, err
 	}
-	for _, f := range fields {
-		v, err := requiredFixed(rs, f.t, len(f.dst))
-		if err != nil {
-			return nil, err
-		}
-		copy(f.dst, v)
+	copy(m.NextLocalNonce[:], v)
+
+	v, err = requiredFixed(rs, TypePerCommitmentHash, 32)
+	if err != nil {
+		return nil, err
 	}
+	copy(m.PerCommitmentHash[:], v)
+
+	v, err = requiredFixed(rs, TypeNextPqHtlcKey, ShrincsKeySize)
+	if err != nil {
+		return nil, err
+	}
+	copy(m.NextPqHtlcKey[:], v)
+
+	v, err = requiredFixed(rs, TypeNextPerCommitmentPoint521, Point521Size)
+	if err != nil {
+		return nil, err
+	}
+	copy(m.NextPerCommitmentPoint[:], v)
+
+	v, err = requiredFixed(rs, TypeNextHybridNonce, PubNonceSize)
+	if err != nil {
+		return nil, err
+	}
+	copy(m.NextHybridNonce[:], v)
 
 	return m.records(), nil
 }
@@ -426,21 +438,23 @@ func (m *RevokeAndAckTlvs) fromRecords(rs []Record) ([]Record, error) {
 		return nil, err
 	}
 
-	fields := []struct {
-		t   uint64
-		dst []byte
-	}{
-		{TypePerCommitmentHash, m.PerCommitmentHash[:]},
-		{TypeNextPqHtlcKey, m.NextPqHtlcKey[:]},
-		{TypeNextPerCommitmentPoint521, m.NextPerCommitmentPoint[:]},
+	v, err = requiredFixed(rs, TypePerCommitmentHash, 32)
+	if err != nil {
+		return nil, err
 	}
-	for _, f := range fields {
-		v, err := requiredFixed(rs, f.t, len(f.dst))
-		if err != nil {
-			return nil, err
-		}
-		copy(f.dst, v)
+	copy(m.PerCommitmentHash[:], v)
+
+	v, err = requiredFixed(rs, TypeNextPqHtlcKey, ShrincsKeySize)
+	if err != nil {
+		return nil, err
 	}
+	copy(m.NextPqHtlcKey[:], v)
+
+	v, err = requiredFixed(rs, TypeNextPerCommitmentPoint521, Point521Size)
+	if err != nil {
+		return nil, err
+	}
+	copy(m.NextPerCommitmentPoint[:], v)
 
 	if v, err = required(rs, TypeNextHybridNonces); err != nil {
 		return nil, err

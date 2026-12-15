@@ -1772,63 +1772,6 @@ noncomputable instance HtlcSig_access_store_Pre (l : Loc) (v : github_com.roasbe
 end def_
 end HtlcSig
 
-namespace «struct#9784942d»
-section def_
-
-variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
-variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
-variable [sem : go.Semantics]
-variable [package_sem' : github_com.roasbeef.pq_lightning_channels.pqwire.Assumptions]
-
-noncomputable instance «struct#9784942d_typed_pointsto» :
-    TypedPointsto (GF := GF) github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» where
-  typedPointstoDef l v dq := iprop(
-    "t" ∷ typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"t" l) v.t' dq ∗
-    "dst" ∷ typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"dst" l) v.dst' dq ∗
-    "_" ∷ True)
-  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
-  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
-  typedPointsto_agree := by solve_typed_pointsto_agree
-
-noncomputable instance «struct#9784942d_into_val_typed» :
-    IntoValTypedUnderlying (GF := GF) github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d».underlying := by
-  solve_into_val_typed_struct
-
-noncomputable instance «struct#9784942d_access_load_t» (l : Loc) (v : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (dq : DFrac) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"t" l) v.t' dq)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"t" l) v.t' dq)
-      (typedPointsto l v dq) (typedPointsto l v dq) :=
- by
-  solve_pointsto_access_struct
-
-noncomputable instance «struct#9784942d_access_store_t» (l : Loc) (v : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (t' : w64) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"t" l) v.t' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"t" l) t' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with t' := t' } : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (DFrac.own 1)) :=
- by
-  solve_pointsto_access_struct
-
-noncomputable instance «struct#9784942d_access_load_dst» (l : Loc) (v : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (dq : DFrac) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"dst" l) v.dst' dq)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"dst" l) v.dst' dq)
-      (typedPointsto l v dq) (typedPointsto l v dq) :=
- by
-  solve_pointsto_access_struct
-
-noncomputable instance «struct#9784942d_access_store_dst» (l : Loc) (v : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (dst' : GoSlice) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"dst" l) v.dst' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d» go!"dst" l) dst' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with dst' := dst' } : github_com.roasbeef.pq_lightning_channels.pqwire.«struct#9784942d») (DFrac.own 1)) :=
- by
-  solve_pointsto_access_struct
-
-end def_
-end «struct#9784942d»
-
 end github_com.roasbeef.pq_lightning_channels.pqwire
 end
 end Perennial
