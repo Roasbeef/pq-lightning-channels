@@ -178,8 +178,10 @@ theorem wpSubtreePath (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscr
       · path_none
     · path_none
 
-/-- `t.Proof(r, i)` returns the BIP 341 control block tail for leaf `i`: the
-leaf's version, then the sibling hashes from the leaf up to the root. -/
+/-- `t.Proof(r, i)` returns the rule BL8 Merkle proof for leaf `i`: the
+leaf's version, then the sibling hashes from the leaf up to the root. It is
+not a BIP 341 control block, which also carries a parity bit and an
+internal key. -/
 theorem wpProof (Sum : Sum256Contract GF) (tv : pqscript.Tree) (rv : pqscript.Rule)
     (lvs : List pqscript.Leaf) (rss : List (List _root_.PqGoose.Script.Req))
     (hsmall : ∀ rs ∈ rss, (_root_.PqGoose.Script.leafScript rs).length < 2 ^ 62)

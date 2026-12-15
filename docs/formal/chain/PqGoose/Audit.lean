@@ -20,9 +20,10 @@ import Lean
   Perennial's Go semantics, the generated type layouts and the packages'
   `Assumptions` classes, `encoding.binary.Assumptions` among them, are
   typeclass parameters of each theorem, and the
-  contracts of `fmt.Errorf` and `sha256.Sum256` (`wpTxID` takes the
-  latter), and the leaf hash of
-  `Tree.LeafHash` in `wpSubtree` and `wpRoot`, are named hypotheses;
+  contracts of `fmt.Errorf` (the `pqwire` decoders and
+  `wpEncodeDecodeStream`) and `sha256.Sum256` (every theorem that hashes,
+  `wpTxID` among them), and the leaf hash of `Tree.LeafHash` in
+  `wpSubtree`, `wpRoot` and `wpSubtreePath`, are named hypotheses;
   `wpLeafHash` proves the last for the translated `LeafHash`. The ledger's triples also take
   `maps.Assumptions`, the class of Perennial's `maps` package, whose
   `maps.Clone` spec Perennial proves, and the steps of the whole ledger

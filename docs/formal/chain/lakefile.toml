@@ -47,10 +47,11 @@ roots = ["Vectors.Main"]
 globs = ["Vectors.+"]
 
 # The Goose proofs: Go triples saying that translated functions of packages
-# pqwire, pqscript and ledger return what the PqChain, btclean and
+# pqwire, pqscript, pqtx and ledger return what the PqChain, btclean and
 # PqChannels.Ledger definitions return, checked by the same kernel as those
-# definitions. The snapshot
-# also holds pqtx, about which nothing is proved yet. PqGoose/Code and
+# definitions. Of pqtx only the serializers, the txid, the weight and the
+# virtual size are covered; nothing is proved about SigHash or the
+# builders. PqGoose/Code and
 # PqGoose/GeneratedProof are the snapshot that gen/goose writes. Not a
 # default target: Perennial has no build cache, so the first build compiles
 # its imported modules from source. `make goose` at the repository root builds

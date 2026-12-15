@@ -292,9 +292,9 @@ theorem wpEncodeStream (rsl : GoSlice) (dq : DFrac) (rds : List pqwire.Record)
 /-- What `EncodeStream` returns, `DecodeStream` reads back: given Go records
 holding Lean records whose types strictly increase, decoding the encoded
 stream returns the nil error and Go records holding the same Lean records, in
-order. This is the round trip of the stream layer of every message codec in
-`pqwire`, run through the two Go functions, not only through their Lean
-models. -/
+order. This is the round trip of the stream layer that the message codecs
+use, run through the two Go functions, not only through their Lean models;
+no message codec is proved to call them. -/
 theorem wpEncodeDecodeStream (Errorf : ErrorfContract GF) (rsl : GoSlice) (dq : DFrac)
     (rds : List pqwire.Record) (rs : List _root_.PqChain.Wire.TlvRecord)
     (hinc : _root_.PqChain.Wire.Increasing rs)

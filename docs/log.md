@@ -1730,3 +1730,27 @@ Pages changed: `formal/README.md` (the ledger model, Go code and Goose
 rows, the Go code and Amounts gap rows, the diagram), `formal/chain/README.md`
 ("The Go code"), `next.md` (the Goose row and item 7),
 `wiki/implementation/ledger.md` and `wiki/concepts/verification-layers.md`.
+
+## [2026-12-15] change | Goose proofs of the pqwire encoders, pqscript leaves and pqtx serializers
+
+`PqGoose` now proves, against `PqChain.Wire` and btclean: the `pqwire`
+encoders `AppendBigSize`, `AppendRecord` and `EncodeStream`, and the stream
+round trip through the two Go functions (`wpEncodeDecodeStream`);
+`pqscript.appendCompactSize`, `TapLeafHash`, `Leaf.Script` (against
+`leafScript`, a token list in `PqGoose/Script/LeafPure.lean`),
+`Tree.LeafHash`, which discharges the `LeafHashSpec` hypothesis, and
+`Tree.Proof` against btclean's `MerkleProof.encode` and `TapTree.paths`;
+and `pqtx`'s `appendCompactSize`, `appendVarBytes`, `appendOutPoint`,
+`appendTxOut`, `appendBody`, `SerializeNoWitness`, `Serialize`, `TxID`,
+`Weight` and `VSize` against btclean's transaction codecs and txid and
+`PqChain.Tx`'s weight and virtual size. Not proved: the `pqwire` message
+codecs, the tie from `leafScript` to `PqChain.Script`'s leaves, the
+builders of `trees.go`, `pqtx.SigHash` and the `pqtx` builders. The `pqtx`
+theorems' audit admits the two `bv_decide` certificates of btclean's
+CompactSize codec that `PqChain.Chain` already carries. No Go source
+changed. One independent review read the statements against the Go code;
+it found no vacuous or wrong statement, and four docstrings that overstated
+or under-listed, now corrected. Updated `docs/formal/README.md`,
+`docs/formal/chain/README.md`, `docs/next.md`, the `lakefile.toml` comment,
+and the wiki pages `overview`, `verification-layers`, `pqwire`,
+`pqscript` and `pqtx`.

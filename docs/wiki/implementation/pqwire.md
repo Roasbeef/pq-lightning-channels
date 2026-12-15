@@ -1,7 +1,7 @@
 ---
 title: The pqwire package
 type: implementation
-updated: 2026-12-14
+updated: 2026-12-15
 sources: [docs/formal/chain/README.md, pqwire/doc.go, pqwire/tlv.go, pqwire/values.go, pqwire/messages.go, pqwire/commitment_signed.go, pqwire/vectors_test.go, docs/formal/chain/PqChain/Wire/Messages.lean, testdata/vectors/wire.json]
 ---
 
@@ -42,7 +42,10 @@ triples that Goose's translation of `ReadBigSize`, `ReadRecord` and
 `PqChain.Wire`'s decoders return, with a nil error exactly when they
 accept, given read access to the input, the package's error variables and
 the named hypothesis that `fmt.Errorf` returns a non-nil error. The
-encoders and the message codecs above the stream layer are not proved
+encoders `AppendBigSize`, `AppendRecord` and `EncodeStream` are proved to
+return `PqChain.Wire`'s encodings, and `wpEncodeDecodeStream` runs the
+stream round trip through the two Go functions. The message codecs above
+the stream layer are not proved
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 
 The package does no I/O and starts no goroutines. It encodes the TLV

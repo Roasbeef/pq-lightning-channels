@@ -59,9 +59,11 @@ instance LeavesRep_persistent (lvs : List pqscript.Leaf)
     (rss : List (List _root_.PqGoose.Script.Req)) : Persistent (LeavesRep (GF := GF) lvs rss) := by
   unfold LeavesRep; infer_instance
 
-/-- Leaf `i`'s version, from the rule and its kind, and the Lean script of
-its requirements: the key btclean's `TapTree.root` and `TapTree.paths` hash
-a leaf under. -/
+/-- Leaf `i`'s version, from the rule and its kind, and `leafScript` of its
+requirements: the key under which `rootLeaves_balanced` and
+`proofLeaves_balanced` relate the Go tree to btclean's `TapTree.root` and
+`TapTree.paths`. It is not shown to be the key of `PqChain.Script`'s
+leaves. -/
 noncomputable def leafKeyOf (rv : pqscript.Rule) (lvs : List pqscript.Leaf)
     (rss : List (List _root_.PqGoose.Script.Req)) (i : Nat) : UInt8 × List UInt8 :=
   (UInt8.ofBitVec (leafVersion rv ((lvs[i]?.map (·.Kind')).getD (W8 0))),

@@ -121,7 +121,7 @@ emitter only builds inputs and calls the definitions; it changes nothing in
 ## The Go code
 
 `PqGoose` is a library of this package, not a default target, that proves
-Go triples about the Go packages `pqwire`, `pqscript` and `ledger`: that the
+Go triples about the Go packages `pqwire`, `pqscript`, `pqtx` and `ledger`: that the
 function Goose translated from the Go source returns what a definition of
 this package, of btclean, or of the Lean ledger model `PqChannels.Ledger`
 returns. The proofs are checked by the same kernel
@@ -136,9 +136,10 @@ models.
 under `PqGoose/Code` and proofgen's struct instances under
 `PqGoose/GeneratedProof`, verbatim. `make goose` runs it first in check
 mode, so the gate fails if the snapshot is older than the Go source, and
-`make goose-snapshot` rewrites it on purpose. `pqtx` is in the snapshot,
-but nothing about it is proved yet. The ledger translated as it is, with no
-Go rewritten.
+`make goose-snapshot` rewrites it on purpose. Of `pqtx`, the serializers,
+`TxID`, `Weight` and `VSize` are proved; `SigHash` and the builders are
+not. The ledger and `pqtx` translated as they are, with no Go rewritten for
+this change.
 
 ### What is proved
 
@@ -147,11 +148,35 @@ Go rewritten.
 | `wpReadBigSize` | `pqwire.ReadBigSize` | Given read access to a slice of `bs`, returns the value and the rest with a nil error exactly when `PqChain.Wire.BigSize.decode` returns them, and a non-nil error exactly when it returns nothing. Which error is not stated. |
 | `wpReadRecord` | `pqwire.ReadRecord` | Returns a record and the rest with a nil error exactly when btclean's `Codec.decode` of `PqChain.Wire.TlvRecord` returns them, type for type and value for value, and a non-nil error otherwise. |
 | `wpDecodeStream` | `pqwire.DecodeStream` | Returns the records with a nil error exactly when `PqChain.Wire.TlvStream.decode` returns a stream, in order and value for value, and a non-nil error exactly when it returns nothing. |
+| `wpAppendBigSize` | `pqwire.AppendBigSize` | Appends `PqChain.Wire.BigSize.encode n`. `bigSize_one` to `bigSize_eight` give its four widths as Go's big-endian bytes. |
+| `wpAppendRecord` | `pqwire.AppendRecord` | Appends the record codec's encoding of the Lean record the Go record holds. |
+| `wpEncodeStream` | `pqwire.EncodeStream` | Given read access to the Go records, returns their encodings one after another. It does not check their order; for strictly increasing types this is `PqChain.Wire`'s stream encoding. |
+| `wpEncodeDecodeStream` | `EncodeStream`, then `DecodeStream` | For records with strictly increasing types, decoding the encoded stream returns the nil error and Go records holding the same Lean records, in order. This is the stream layer the message codecs use, run through the two Go functions. |
 | `wpTaggedHash` | `pqscript.taggedHash` | Returns btclean's `taggedHash` of the tag and the message's bytes, for a message under 2^63 - 64 bytes. |
 | `wpTapBranchHash` | `pqscript.TapBranchHash` | Returns btclean's `tapBranchHash` of the two arrays' bytes. `bytesLe_iff` shows Go's byte order, which Perennial's proved `bytes.Compare` uses, is btclean's `bytesLe`. |
 | `wpSubtree` | `pqscript.Tree.subtree` | For a range of leaves and a negative target, as `Root` passes, returns `rootRange` of the leaf hashes over the range, and the path it was given. |
 | `wpRoot` | `pqscript.Tree.Root` | For a tree of `n` leaves, `1 ≤ n < 2^62`, returns `rootRange` of the leaf hashes over all of them. |
 | `rootRange_balanced` | none | `rootRange` of the TapLeaf hashes of leaves `0` to `n - 1` is the root of btclean's `TapTree.balanced` of those leaves, the shape a `merkleroot` block of `PqChain.Script` builds. |
+| `wpAppendCompactSize` | `pqscript.appendCompactSize` | Appends btclean's `CompactSize.encode n`; `compactSize_one` to `compactSize_eight` give its four widths. |
+| `wpTapLeafHash` | `pqscript.TapLeafHash` | For a script under 2^62 bytes, returns btclean's `tapLeafHash` of the version and the script's bytes. |
+| `wpLeafScript` | `pqscript.Leaf.Script` | Given the leaf's requirements, each held by `ReqRep` (kind, key or digest, lock value), returns `leafScript rs`: btclean's `encodeTokens` of the tokens `PqGoose/Script/LeafPure.lean` lists for each requirement kind. `wpAppendPush`, `wpScriptNum`, `wpAppendNum` and `wpAppendSizedHash` are its steps. |
+| `wpLeafHash` | `pqscript.Tree.LeafHash` | Returns `tapLeafHash` of the leaf's version and `leafScript` of its requirements, for scripts under 2^62 bytes. It discharges the `LeafHashSpec` hypothesis of `wpSubtree` and `wpRoot`. |
+| `wpRootLeaves` | `pqscript.Tree.Root` | `wpRoot` with `wpLeafHash` in place of the hypothesis: for `1 ≤ n < 2^62` leaves, the root over their TapLeaf hashes. `rootLeaves_balanced` makes it the root of btclean's `TapTree.balanced` of the leaves. |
+| `wpProof` | `pqscript.Tree.Proof` | For fewer than 2^56 leaves and an index in range, returns btclean's `MerkleProof.encode` of the leaf's version and `pathRange` of the leaf hashes: the rule BL8 proof, the version byte then the sibling hashes leaf first. `proofLeaves_balanced` makes the path btclean's `TapTree.paths` of the balanced tree. `wpSubtreePath` is the recursion. |
+
+The `pqtx` triples relate Go values to btclean's transaction types through
+the representation predicates below, and state results through btclean's
+codecs (`PqGoose/Tx/CodecPure.lean` unfolds them field by field).
+
+| Theorem | Go function | Statement |
+|---|---|---|
+| `wpTxAppendCompactSize`, `wpAppendVarBytes` | `pqtx.appendCompactSize`, `appendVarBytes` | Append btclean's `CompactSize.encode`, and a length-prefixed byte string as btclean's script codec writes it. |
+| `wpAppendOutPoint`, `wpAppendTxOut` | `appendOutPoint`, `appendTxOut` | Append `Codec.encode` of the outpoint and the output the Go value holds. |
+| `wpAppendBody` | `Tx.appendBody` | Appends `Codec.encode` of the body's input and output vectors. |
+| `wpSerializeNoWitness` | `Tx.SerializeNoWitness` | Returns `Codec.encode` of the `TxBody`. |
+| `wpTxID` | `Tx.TxID` | Returns btclean's `TxBody.txid`. |
+| `wpSerialize`, `wpSerializeSegwit` | `Tx.Serialize` | Returns the BIP 144 bytes of the body and the witness stacks; for a `Tx.segwit`, `Codec.encode` of it. |
+| `wpWeightSegwit`, `wpVSizeSegwit` | `Tx.Weight`, `Tx.VSize` | Return `PqChain.Tx.weight` modulo 2^64 and `PqChain.Tx.vsize` of a `Tx.segwit`. |
 
 The ledger's triples relate Go values to the Lean model through
 `PqGoose/Ledger/Abs.lean`. `TableRel f gm t` says the Go table's map `gm`
@@ -227,12 +252,15 @@ so it appears in their types.
 
 | Name | What it says | Used by |
 |---|---|---|
-| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` theorems |
-| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the four `pqscript` theorems |
-| `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. `LeafHash` calls `Leaf.Script`, which is not proved, so the hash is a parameter: with `rootRange_balanced`, the root is the balanced tree's when that hash is the TapLeaf hash of the leaf's version and script. | `wpSubtree`, `wpRoot` |
-| the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` theorems |
-| `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot` |
-| `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` theorems |
+| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
+| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`), and `wpTxID` |
+| `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. The hash is a parameter of those two; `wpLeafHash` proves the hypothesis for the translated `LeafHash`, with `leafScript` as the script, and `wpRootLeaves` and `wpProof` use it. | `wpSubtree`, `wpRoot`, `wpSubtreePath` |
+| the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
+| `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpRootLeaves`, `wpSubtreePath`, `wpProof` |
+| `ReqRep`, `LeavesRep` | A Go requirement holds a `Req` of `LeafPure.lean`: its kind, and its key (read-only), digest or lock value. A tree's leaves hold their requirement lists. | `wpLeafScript`, `wpLeafHash`, `wpRootLeaves`, `wpProof` |
+| `OutPointRep`, `TxInRep`, `TxOutRep`, `TxBodyRep`, `WitsRep` | A Go `pqtx` value holds a btclean one: equal integers, an empty `scriptSig` for each input (the only kind pqtx writes), and every byte slice read-only, entry by entry. The `Tx` itself is taken read-only (`DFrac.discard`), so a caller that later mutates the value cannot use these specs; no caller in the repository does both. | the `pqtx` theorems |
+| size bounds | Scripts under 2^62 bytes (`wpTapLeafHash`, `wpLeafHash`), fewer than 2^56 leaves (`wpProof`), a weight under 2^62 (`wpVSizeSegwit`). `wpWeightSegwit` is exact modulo 2^64. No real input reaches them. | as listed |
+| `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
 | `maps.Assumptions` | The class of Perennial's translated `maps` package, a typeclass parameter like `ledger.Assumptions`. The `maps.Clone` spec that `wpSet` uses is Perennial's proof, not a contract of this package. | the ledger triples that write a table |
 | `TableRel`, `LimRel`, `FundRel`, `UpdRel` | The Go values stand for the Lean ones, as above. Satisfiable: `TableRel.empty` shows the relation of a new ledger's table, and `LimRel` and `FundRel` hold when the Lean limits and balances are read off the Go ones. | the ledger triples |
 | `RemOk` and freshness | Each removal of the turn names an HTLC the table holds, and an add's id is not held. Derived from `Valid`, `OkUpd` and `Clean` in `wpOfferOK_valid`; the Lean model proves `Clean` of every reachable table. | `wpApply`, `wpOfferOK` |
@@ -248,11 +276,23 @@ the specifications say the decoders do not write to their input.
 
 ### What is not proved
 
-The encoders of `pqwire` (`AppendBigSize`, `AppendRecord`, `EncodeStream`),
-the message codecs built on the stream layer, `pqscript.TapLeafHash` and
-`appendCompactSize`, the leaf scripts (`Leaf.Script` and the builders of
-`trees.go`), `Tree.LeafHash` and `Tree.Proof`, and every function of
-`pqtx`, the signature hashes and the transaction builders among them. Of
+The message codecs of `pqwire` built on the stream layer: each one's
+encoder and decoder goes through a method value per field, formats an
+error with `fmt.Sprintf` on its success path and copies arrays, and the
+nine sets of fields would each need their own spec; the stream round trip
+`wpEncodeDecodeStream` is what is proved under them. The builders of
+`pqscript`'s `trees.go`, and the tie between `leafScript` and the
+`LeanScript.Pq.Leaf` scripts that `PqChain.Script` builds: `wpLeafScript`
+proves Go's bytes are `leafScript`, a token list written for this proof,
+not that they are the PqChain leaf the vectors compare them with. Of
+`pqtx`, `SigHash` and the builders of `channel.go` and `witness.go`.
+`SigHash` is in reach of the same method (its message is btclean's
+`Sighash.Taproot.preimage`, field for field) but was not attempted in this
+change: it builds four accumulators in one loop and has nine message
+fields under three hash-type branches. `Serialize` always writes the
+marker and flag; for a transaction whose witnesses are all empty those
+bytes are not btclean's encoding of any `Tx`, and `wpSerializeSegwit` is
+stated for the SegWit form only. Of
 `ledger`: `Sign` and `receiveSig`, the steps that compute a digest, and
 `checkSig`; `RequestTurn`, `receiveNoop` and `receiveYield`; `Receive`,
 which dispatches a message to the steps; `Reestablish` and `Restored`'s
@@ -298,7 +338,11 @@ into the halves of an array.
 `make goose` at the repository root checks the snapshot, builds `PqGoose`
 and fails on any `sorry` in it. `PqGoose/Audit.lean` fails the build if a
 listed theorem uses an axiom outside `propext`, `Classical.choice` and
-`Quot.sound`, as btclean's `GoAudit.lean` does. It is not part of
+`Quot.sound`, as btclean's `GoAudit.lean` does. The `pqtx` theorems are
+checked against a second list that adds the two `bv_decide` certificates
+of btclean's CompactSize codec, `decode_encode` and `encode_head`, which
+reach them through btclean's transaction codecs, as they reach
+`PqChain.Chain`'s theorems; no proof here uses `bv_decide`. It is not part of
 `make check` or `make chain`.
 
 Run on 2026-12-14 on an Apple M4 Max, with btclean and mathlib already
@@ -323,6 +367,13 @@ replaced by `sorry`, the audit failed the build with
 Rerun on 2026-12-15 with the steps of the whole ledger: `make goose`
 exited 0 with the last line `Build completed successfully (3739 jobs).`
 It was not timed.
+
+Rerun on 2026-12-15 with the `pqwire` encoders, the `pqscript` leaf
+scripts, leaf hash and proofs, and the `pqtx` serializers, on the same
+machine with Perennial already built (its build output was not deleted, so
+this is not comparable to the cold runs above): `make goose` exited 0 after
+20 seconds, with the last line `Build completed successfully (3698 jobs).`
+A cold build was not timed.
 
 ## Layout
 
