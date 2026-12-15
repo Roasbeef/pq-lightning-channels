@@ -1321,3 +1321,12 @@ the pages overstated `Fair` against the TLA+ hypothesis, `exchange_verifies`,
 and the funding and closing flows; the pages now say what each proves, and
 `fund_opens`, which proved only that the world starts at `World.init`, was
 removed.
+
+## [2026-12-14] change | Reconcile pages after merging the wave-2 pull requests
+
+Pull requests 50 to 53 were merged together. The merges combined their rows
+in `docs/formal/README.md`, `docs/formal/chain/README.md`, `docs/next.md`,
+the overview and the verification layers page. The handoff's row for the
+Lean package no longer says `Ecc` is on a branch, and it names the
+`Shrincs` and `Pair` layers.
+
