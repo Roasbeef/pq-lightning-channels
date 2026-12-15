@@ -10,6 +10,7 @@ import PqGoose.Wire.FundingCreated
 import PqGoose.Wire.ChannelReestablish
 import PqGoose.Wire.ClosingComplete
 import PqGoose.Wire.ClosingSig
+import PqGoose.Wire.CommitmentSigned
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -308,7 +309,30 @@ run_cmd do
       ``PqGoose.Wire.lenient_skip,
       ``PqGoose.Wire.lenient_fail,
       ``PqGoose.Wire.lenient_done,
-      ``PqGoose.Wire.records_eq_iff] do
+      ``PqGoose.Wire.records_eq_iff,
+      ``Perennial.PqGoose.wpPreSigEncode,
+      ``Perennial.PqGoose.wpDecodePreSig,
+      ``Perennial.PqGoose.wpEncodePreSigs,
+      ``Perennial.PqGoose.wpDecodePreSigs,
+      ``Perennial.PqGoose.wpEncodeShrincsSigs,
+      ``Perennial.PqGoose.wpDecodeShrincsSigs,
+      ``Perennial.PqGoose.wpEncodeSigs,
+      ``Perennial.PqGoose.wpDecodeSigs,
+      ``Perennial.PqGoose.wpCheckShape,
+      ``Perennial.PqGoose.wpCsigRecords,
+      ``Perennial.PqGoose.wpCsigEncode,
+      ``Perennial.PqGoose.wpCsigFromRecords,
+      ``Perennial.PqGoose.wpCsigDecodeBy,
+      ``Perennial.PqGoose.wpDecodeCommitmentSignedTlvs,
+      ``Perennial.PqGoose.wpDecodeCommitmentSignedTlvsLenient,
+      ``Perennial.PqGoose.wpCsMsgEncode,
+      ``Perennial.PqGoose.wpDecodeCommitmentSigned,
+      ``PqGoose.Wire.Csig.lookupList_eq,
+      ``PqGoose.Wire.Csig.msg_encode,
+      ``PqGoose.Wire.Csig.msg_decode_short,
+      ``PqGoose.Wire.Csig.msg_decode,
+      ``PqGoose.Wire.Sigs.decodeExact_of_decodeL,
+      ``PqGoose.Wire.Sigs.encode_toList] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
