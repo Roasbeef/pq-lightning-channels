@@ -890,6 +890,57 @@ theorem wpDecodeWith [bytes.Assumptions] (Errorf : ErrorfContract GF) {R : Type}
         ipureintro
         intro h
         exact heq (He3.1 h).symm
+
+/-- `slice_array` for any fraction: an array's points-to is a slice's over
+the whole array. -/
+theorem slice_array_dq (l : Loc) (n : Int) (a : GoArray w8 n) (dq : DFrac)
+    (hlen : a.arr.length < 2 ^ 63) :
+    (typedPointsto l a dq : IProp GF) ⊢ slice.mk l (W64 n) (W64 n) ↦*{dq} a.arr := by
+  obtain ⟨arr⟩ := a
+  iintro H
+  icases array_len _ _ _ _ $$ H with %Hn
+  rw [ownSlice_unseal]; unfold ownSliceDef
+  iright
+  have : sint.Z (W64 n) = n := by subst Hn; word
+  simp only
+  rw [this]
+  iframe H
+  ipureintro; omega
+
+/-- `array_of_slice` for any positive length below `2 ^ 63`: an owned slice
+over a whole array is the array's points-to. -/
+theorem array_of_slice_n (l : Loc) (n : Nat) (h0 : 0 < n) (hn : n < 2 ^ 63) (vs : List w8) :
+    (slice.mk l (W64 n) (W64 n) ↦* vs : IProp GF) ⊢
+      typedPointsto (GF := GF) l (array.mk n vs : GoArray w8 n) (DFrac.own 1) := by
+  have e : sint.Z (W64 (n : Int)) = (n : Int) := by word
+  rw [ownSlice_unseal]; unfold ownSliceDef
+  simp only
+  rw [e]
+  iintro (⟨%h, -⟩ | ⟨H, -⟩)
+  · exfalso
+    have := congrArg (fun s : GoSlice => s.len) h
+    simp only [slice.nil] at this
+    have h2 : sint.Z (W64 (n : Int)) = 0 := by rw [this]; rfl
+    rw [e] at h2
+    omega
+  · iexact H
+
+omit [GooseSemantics] [pqwire.Assumptions] in
+/-- The slice `l[0:n]` of an `n`-byte array at `l`, as the translation writes
+it. -/
+theorem slice_arrayIndexRef_zero (l : Loc) (n : w64) :
+    slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) l) (n - W64 0) (n - W64 0) =
+      slice.mk l n n := by
+  rw [show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]
+  simp
+
+/-- What a decoder returns against a Lean decoder's result. -/
+noncomputable def DecodeResult {R : Type} (Q : R → IProp GF) (res : Option R)
+    (err : GoInterface) : IProp GF :=
+  match res with
+  | some r => iprop(⌜err = interface.nil⌝ ∗ Q r)
+  | none => iprop(⌜err ≠ interface.nil⌝)
+
 end
 
 end PqGoose
