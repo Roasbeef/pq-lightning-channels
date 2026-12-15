@@ -2001,3 +2001,11 @@ against `Sighash.Taproot.preimage`, as `wpSigHash` is). The snapshot was
 regenerated. Left as follow-ups: the Lean simplifications the review
 listed (one `slice_arrayIndexRef_zero` lemma, one `KnownVar`, `DecodeOut`
 by `DecodeResult`, `funding_sizes` from `funding_small`).
+
+## [2026-12-15] change | LeafWitness: the owner's ruling
+
+The owner ruled that `pqtx.LeafWitness` keeps its behaviour, with no
+`eccDisabled` refusal, stack check or signature verification added to Go,
+and that it is to be proved a one-way refinement of
+`PqChain.Tx.leafWitness`. The chain README and the `pqtx` page called this
+a provisional ruling; they now record it as the owner's.

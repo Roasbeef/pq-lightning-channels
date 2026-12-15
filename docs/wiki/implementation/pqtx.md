@@ -53,8 +53,8 @@ Lean plan's witness producer returns. The second is not proved of
 not refuse an ECC leaf under a rule that disables ECC (Go's `Rule` has no
 such field), does not check that the stack fits in 1,000 items, and does
 not verify the signer's signatures. Its doc comment names these three
-differences. The owner's provisional ruling keeps Go's behaviour and asks
-for a refinement proof, that Go returns the Lean witness when the Lean
+differences. The owner ruled on 2026-12-15 to keep Go's behaviour, adding
+none of the three checks, and to prove a refinement, that Go returns the Lean witness when the Lean
 function returns one and the signer's items are the material's signature
 items; that proof is not done. The first hypothesis is proved of the trees
 `pqscript`'s builders return: `treeAssume_of_treeRep` and

@@ -376,8 +376,8 @@ than those above: the commitment's methods `Ordered`, `ObscuringFactor`,
 which the Lean function does; it does not refuse a witness whose stack
 with the leaf's peak exceeds 1,000 items; and it does not verify the
 signatures the signer returns. Its doc comment names the three
-differences since 2026-12-15. The owner's provisional ruling is to keep
-Go's behaviour and prove a refinement: when `leafWitness` returns a
+differences since 2026-12-15. The owner ruled on 2026-12-15 to keep
+Go's behaviour, adding none of the three checks to Go, and prove a refinement: when `leafWitness` returns a
 witness and the signer's items are the material's signature items, Go
 returns the same witness. That refinement is not proved. `wpSigHash`
 gives the signature hash `sigItem` reads; what is missing is a Go-side
