@@ -25,18 +25,22 @@ import PqChain.Know.Exists
   | `receivedEntry_remote` | received HTLC or PTLC | remote | the lock time has reached `cltv_expiry` |
   | `secondLevel_owner` | HTLC or PTLC | owner | the counterparty's second-level signatures are held; for a received HTLC, the preimage is known |
   | `offeredPtlc_remote` | offered PTLC | remote | the owner's signature is held: the owner's pre-signature completed with the adaptor secret |
-  | `bump_exists` (in `Exists`) | anchor | either | a wallet coin whose leaf is ready |
 
   Each theorem concludes `Steps`: the machine takes the step from any
   published state in which the output is unspent and its outpoint was not
   spent before, and the rule accepts the step's witness for the output.
+  The anchor is not in the table: `bump_exists` in `PqChain.Know.Exists`
+  says only that `step` returns a move when the wallet coin's leaf is
+  ready, and the anchor has no tree for the rule to check.
 
   ## What a party holds
 
-  `HoldsP521 key` says the view holds a P-521 secret whose public key is
-  `key`, and `HoldsShrincs key` a SHRINCS secret whose key is `key`. Each
-  carries the hypothesis that its signer returns a signature on every
-  message (`SignsP521`, `SignsShrincs`). The revocation key of a revoked
+  `HoldsP521 key M` says the view holds a P-521 secret whose public key is
+  `key`, and `HoldsShrincs key M` a SHRINCS secret whose key is `key`. Each
+  carries the hypothesis that its signer returns a signature on the
+  messages `M` admits (`SignsP521`, `SignsShrincs`). Every theorem below
+  takes `M` to be `StepSighash`, the one signature hash of the step's own
+  spend: a signer refuses some messages, so no key signs every message. The revocation key of a revoked
   commitment is held by the remote node exactly when it holds its own
   revocation basepoint secret and has received the owner's per-commitment
   secret: `holdsP521_revocation`.
@@ -101,46 +105,56 @@ namespace View
 
 variable {H : Ecc.HashToScalar} {cs : List UInt8} {rule : Rule} {v : View}
 
-/-- **The view holds a P-521 key**: a secret whose public key it is, on
-which libp521's signer returns a signature for every message. -/
-def HoldsP521 (H : Ecc.HashToScalar) (v : View) (key : List UInt8) : Prop :=
-  ∃ s ∈ v.p521Secrets H, Ecc.publicKey s = some key ∧ ∀ msg, SignsP521 v.holds.aux s msg
+/-- **The view holds a P-521 key for the messages `M`**: a secret whose
+public key it is, on which libp521's signer returns a signature for every
+message `M` admits. The theorems below take `M` to be `StepSighash`, the
+one signature hash of the step's own spend, because libp521's checked
+signer refuses a message whose nonce hash is zero, so no real key signs
+every message. -/
+def HoldsP521 (H : Ecc.HashToScalar) (v : View) (key : List UInt8)
+    (M : List UInt8 → Prop) : Prop :=
+  ∃ s ∈ v.p521Secrets H, Ecc.publicKey s = some key ∧ ∀ msg, M msg → SignsP521 v.holds.aux s msg
 
-/-- **The view holds a SHRINCS key**: a secret that generates it, on which
-the reference signer returns a signature for every message. -/
-def HoldsShrincs (cs : List UInt8) (v : View) (key : List UInt8) : Prop :=
+/-- **The view holds a SHRINCS key for the messages `M`**: a secret that
+generates it, on which the reference signer returns a signature for every
+message `M` admits. The signer can refuse a message on the stateful path
+when grinding finds no counter that fits, so here too `M` is the step's
+own signature hash. -/
+def HoldsShrincs (cs : List UInt8) (v : View) (key : List UInt8) (M : List UInt8 → Prop) :
+    Prop :=
   ∃ s ∈ v.holds.shrincs, ∃ k, s.key = some k ∧ k.pubkey = key ∧
-    ∀ msg, SignsShrincs cs k s.ctr msg
+    ∀ msg, M msg → SignsShrincs cs k s.ctr msg
 
-/-- A held P-521 key signs on any leaf whose signature hash is defined. -/
+/-- A held P-521 key signs on a leaf whose signature hash it signs. -/
 theorem HoldsP521.able {ctx : SpendContext} {l : Leaf} {key : List UInt8} {h : Hash256}
-    (hr : Real rule cs) (hk : HoldsP521 H v key) (hkey : key.length = 66)
-    (hh : Output.leafSighash rule ctx l = some h) :
+    {M : List UInt8 → Prop} (hr : Real rule cs) (hk : HoldsP521 H v key M)
+    (hkey : key.length = 66) (hh : Output.leafSighash rule ctx l = some h) (hm : M h.bytes) :
     Able (Output.leafEnv rule ctx l) (v.material H cs rule ctx l) key := by
   obtain ⟨s, hs, hpub, hsign⟩ := hk
-  exact able_p521 hr.p521 hs hpub hkey hh (hsign _)
+  exact able_p521 hr.p521 hs hpub hkey hh (hsign _ hm)
 
-/-- A held SHRINCS key signs on any PQC leaf whose signature hash is
-defined. -/
+/-- A held SHRINCS key signs on a PQC leaf whose signature hash it
+signs. -/
 theorem HoldsShrincs.able {ctx : SpendContext} {l : Leaf} {key : List UInt8} {h : Hash256}
-    (hr : Real rule cs) (hk : HoldsShrincs cs v key) (hkey : key.length = 48)
-    (hkind : l.kind = .pqc) (hh : Output.leafSighash rule ctx l = some h) :
+    {M : List UInt8 → Prop} (hr : Real rule cs) (hk : HoldsShrincs cs v key M)
+    (hkey : key.length = 48) (hkind : l.kind = .pqc)
+    (hh : Output.leafSighash rule ctx l = some h) (hm : M h.bytes) :
     Able (Output.leafEnv rule ctx l) (v.material H cs rule ctx l) key := by
   obtain ⟨s, hs, k, hk, hpub, hsign⟩ := hk
-  exact able_shrincs hr.shrincs hs hk hpub hkey hkind hh (hsign _)
+  exact able_shrincs hr.shrincs hs hk hpub hkey hkind hh (hsign _ hm)
 
 /-- **The remote node holds the revocation key of a revoked commitment**
 when it holds its revocation basepoint secret `rb` and has received the
 owner's per-commitment secret: the revocation private key is computed from
 the two (KY1). -/
-theorem holdsP521_revocation {rb : Nat} {secret : List UInt8}
+theorem holdsP521_revocation {rb : Nat} {secret : List UInt8} {M : List UInt8 → Prop}
     (hrb : rb ∈ v.holds.revocationBases) (hrbn : rb < P521.Spec.n)
     (hsec : secret ∈ v.received.secrets)
     (h0 : 0 < Ecc.revocationPriv H rb (Ecc.commitScalar H secret))
-    (hsign : ∀ msg, SignsP521 v.holds.aux
+    (hsign : ∀ msg, M msg → SignsP521 v.holds.aux
       (P521.Spec.be 66 (Ecc.revocationPriv H rb (Ecc.commitScalar H secret))).toList msg) :
     HoldsP521 H v (Ecc.xonly (Ecc.revocationPub H (rb • P521.Spec.generator)
-      (Ecc.commitPoint H secret))) := by
+      (Ecc.commitPoint H secret))) M := by
   have hn : Ecc.revocationPriv H rb (Ecc.commitScalar H secret) < P521.Spec.n :=
     Nat.mod_lt _ P521.Spec.prime_n.pos
   have hpub := Ecc.publicKey_be h0 hn
@@ -151,6 +165,14 @@ theorem holdsP521_revocation {rb : Nat} {secret : List UInt8}
   refine ⟨rb, hrb, secret, hsec, ?_⟩
   rw [Ecc.revocationPrivJ_eq H hrbn (Nat.mod_lt _ P521.Spec.prime_n.pos)]
   rfl
+
+/-- **The signature hash a one-input step signs**: the leaf's signature
+hash on a spend the builder signs. The sighash reads no witness, so this
+is one message for a given plan, outputs and leaf. -/
+def StepSighash (rule : Rule) (version lockTime : UInt32) (p : InputPlan) (outputs : List TxOut)
+    (l : Leaf) (msg : List UInt8) : Prop :=
+  ∃ ctx h, OneSpend version lockTime p outputs ctx ∧ Output.leafSighash rule ctx l = some h ∧
+    msg = h.bytes
 
 /-- **The material can sign for a key on every spend a one-input builder
 signs**: what a party has from its counterparty. -/
@@ -187,21 +209,23 @@ theorem countersigned_adaptor {version lockTime : UInt32} {p : InputPlan}
 /-- A key the view holds is one it can sign for on every spend. -/
 theorem HoldsP521.countersigned {version lockTime : UInt32} {p : InputPlan}
     {outputs : List TxOut} {l : Leaf} {key : List UInt8} (hr : Real rule cs)
-    (hk : HoldsP521 H v key) (hkey : key.length = 66) :
+    (hk : HoldsP521 H v key (StepSighash rule version lockTime p outputs l))
+    (hkey : key.length = 66) :
     Countersigned rule version lockTime p outputs l (v.material H cs rule) key := by
   intro ctx hctx
   obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) l
-  exact hk.able hr hkey hh
+  exact hk.able hr hkey hh ⟨ctx, h, hctx, hh, rfl⟩
 
 /-- A SHRINCS key the view holds is one it can sign for on every spend
 through a PQC leaf. -/
 theorem HoldsShrincs.countersigned {version lockTime : UInt32} {p : InputPlan}
     {outputs : List TxOut} {l : Leaf} {key : List UInt8} (hr : Real rule cs)
-    (hk : HoldsShrincs cs v key) (hkey : key.length = 48) (hkind : l.kind = .pqc) :
+    (hk : HoldsShrincs cs v key (StepSighash rule version lockTime p outputs l))
+    (hkey : key.length = 48) (hkind : l.kind = .pqc) :
     Countersigned rule version lockTime p outputs l (v.material H cs rule) key := by
   intro ctx hctx
   obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) l
-  exact hk.able hr hkey hkind hh
+  exact hk.able hr hkey hkind hh ⟨ctx, h, hctx, hh, rfl⟩
 
 end View
 
@@ -237,8 +261,14 @@ theorem toLocal_owner {k : CommitKeys} {value : UInt64} (hr : Real rule cs)
     (hs : s.phase = .published unspent) (hslot : unspent[i]? = some ⟨prevout, .toLocal k value⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ value)
     (hen : hybrid = false → rule.eccDisabled = false) (hv : 2 ≤ version)
-    (h0 : k.toSelfDelay.1 ≠ 0) (hk : v.HoldsP521 H k.localDelayed.1)
-    (hq : hybrid = true → v.HoldsShrincs cs k.localPqDelayed.1) :
+    (h0 : k.toSelfDelay.1 ≠ 0) (hk : v.HoldsP521 H k.localDelayed.1 (StepSighash rule version lockTime
+      (spendPlan rule k.toLocalOutput (if hybrid then 2 else 0) prevout
+        (UInt32.ofNat k.toSelfDelay.1) value (v.material H cs rule)) [out]
+      (if hybrid then k.toLocal.delayHybrid else k.toLocal.delayEcc)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.localPqDelayed.1 (StepSighash rule version lockTime
+      (spendPlan rule k.toLocalOutput (if hybrid then 2 else 0) prevout
+        (UInt32.ofNat k.toSelfDelay.1) value (v.material H cs rule)) [out]
+      (if hybrid then k.toLocal.delayHybrid else k.toLocal.delayEcc))) :
     Steps rule s (.sweepLocal i version lockTime hybrid (v.material H cs rule) out)
       ⟨prevout, .toLocal k value⟩ := by
   refine steps_of hs (sweepLocal_exists hslot hout hen ?_) hfresh
@@ -248,10 +278,10 @@ theorem toLocal_owner {k : CommitKeys} {value : UInt64} (hr : Real rule cs)
       (by simp [InputPlan.txIn, spendPlan, ofNat_toNat k.toSelfDelay.2]) k.toSelfDelay.2)
   cases hybrid
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.toLocal.delayEcc
-    exact CommitKeys.delayEcc_ready k (hk.able hr k.localDelayed.2 hh) (hseq _) h0
+    exact CommitKeys.delayEcc_ready k (hk.able hr k.localDelayed.2 hh ⟨ctx, _, hctx, hh, rfl⟩) (hseq _) h0
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.toLocal.delayHybrid
-    exact CommitKeys.delayHybrid_ready k (hk.able hr k.localDelayed.2 hh)
-      ((hq rfl).able hr k.localPqDelayed.2 rfl hh) (hseq _) h0
+    exact CommitKeys.delayHybrid_ready k (hk.able hr k.localDelayed.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      ((hq rfl).able hr k.localPqDelayed.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩) (hseq _) h0
 
 /-- **`to_local` and second-level outputs of a revoked commitment: the
 remote node punishes.** The remote node, holding the revocation key of
@@ -261,8 +291,13 @@ through the revocation leaf, at any time. -/
 theorem toLocal_revoked {k : CommitKeys} {value : UInt64} (hr : Real rule cs)
     (hs : s.phase = .published unspent) (hslot : unspent[i]? = some ⟨prevout, .toLocal k value⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ value)
-    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H k.revocation.1)
-    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqRevocation.1 ∧
+    (hen : hybrid = false → rule.eccDisabled = false)
+    (hk : v.HoldsP521 H k.revocation.1 (StepSighash rule version lockTime
+      (spendPlan rule k.toLocalOutput (if hybrid then 3 else 1) prevout sequence value (v.material H cs rule))
+      [out] (if hybrid then k.revokeHybrid else k.revokeEcc)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqRevocation.1 (StepSighash rule version lockTime
+      (spendPlan rule k.toLocalOutput (if hybrid then 3 else 1) prevout sequence value (v.material H cs rule))
+      [out] (if hybrid then k.revokeHybrid else k.revokeEcc)) ∧
       ∃ x ∈ v.received.secrets, x.length = 32 ∧ Sha256.sha256 x = k.perCommitmentHash.1) :
     Steps rule s (.punish i version lockTime sequence hybrid (v.material H cs rule) out)
       ⟨prevout, .toLocal k value⟩ := by
@@ -270,11 +305,11 @@ theorem toLocal_revoked {k : CommitKeys} {value : UInt64} (hr : Real rule cs)
   intro ctx hctx
   cases hybrid
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.revokeEcc
-    exact CommitKeys.revokeEcc_ready k (hk.able hr k.revocation.2 hh)
+    exact CommitKeys.revokeEcc_ready k (hk.able hr k.revocation.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.revokeHybrid
     obtain ⟨hpq, hsec⟩ := hq rfl
-    exact CommitKeys.revokeHybrid_ready k small (hk.able hr k.revocation.2 hh)
-      (secret_of_received hsec) (hpq.able hr k.remotePqRevocation.2 rfl hh)
+    exact CommitKeys.revokeHybrid_ready k small (hk.able hr k.revocation.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      (secret_of_received hsec) (hpq.able hr k.remotePqRevocation.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩)
 
 /-- **`to_remote` and PTLC-claim outputs: the remote node sweeps.** The
 remote node, holding the P-521 payment key and for a hybrid spend the
@@ -282,25 +317,34 @@ SHRINCS payment key, has a step that spends the output, at any time. -/
 theorem toRemote_remote {p : PaymentKeys} {value : UInt64} (hr : Real rule cs)
     (hs : s.phase = .published unspent) (hslot : unspent[i]? = some ⟨prevout, .toRemote p value⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ value)
-    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H p.key.1)
-    (hq : hybrid = true → v.HoldsShrincs cs p.pqKey.1) :
+    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H p.key.1 (StepSighash rule version lockTime
+      (spendPlan rule p.output (if hybrid then 1 else 0) prevout sequence value (v.material H cs rule)) [out]
+      (if hybrid then p.hybrid else p.ecc)))
+    (hq : hybrid = true → v.HoldsShrincs cs p.pqKey.1 (StepSighash rule version lockTime
+      (spendPlan rule p.output (if hybrid then 1 else 0) prevout sequence value (v.material H cs rule)) [out]
+      (if hybrid then p.hybrid else p.ecc))) :
     Steps rule s (.sweepRemote i version lockTime sequence hybrid (v.material H cs rule) out)
       ⟨prevout, .toRemote p value⟩ := by
   refine steps_of hs (sweepRemote_exists hslot hout hen ?_) hfresh
   intro ctx hctx
   cases hybrid
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) p.ecc
-    exact PaymentKeys.ecc_ready p (hk.able hr p.key.2 hh)
+    exact PaymentKeys.ecc_ready p (hk.able hr p.key.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) p.hybrid
-    exact PaymentKeys.hybrid_ready p (hk.able hr p.key.2 hh) ((hq rfl).able hr p.pqKey.2 rfl hh)
+    exact PaymentKeys.hybrid_ready p (hk.able hr p.key.2 hh ⟨ctx, _, hctx, hh, rfl⟩) ((hq rfl).able hr p.pqKey.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩)
 
 /-- **HTLC and PTLC outputs of a revoked commitment: the remote node
 punishes**, as for `to_local`. -/
 theorem entry_revoked {k : CommitKeys} {e : Entry} (hr : Real rule cs)
     (hs : s.phase = .published unspent) (hslot : unspent[i]? = some ⟨prevout, .entry k e⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ e.amount)
-    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H k.revocation.1)
-    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqRevocation.1 ∧
+    (hen : hybrid = false → rule.eccDisabled = false)
+    (hk : v.HoldsP521 H k.revocation.1 (StepSighash rule version lockTime
+      (spendPlan rule (e.tree k) (if hybrid then 3 else 0) prevout sequence e.amount (v.material H cs rule))
+      [out] (if hybrid then k.revokeHybrid else k.revokeEcc)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqRevocation.1 (StepSighash rule version lockTime
+      (spendPlan rule (e.tree k) (if hybrid then 3 else 0) prevout sequence e.amount (v.material H cs rule))
+      [out] (if hybrid then k.revokeHybrid else k.revokeEcc)) ∧
       ∃ x ∈ v.received.secrets, x.length = 32 ∧ Sha256.sha256 x = k.perCommitmentHash.1) :
     Steps rule s (.punish i version lockTime sequence hybrid (v.material H cs rule) out)
       ⟨prevout, .entry k e⟩ := by
@@ -308,11 +352,11 @@ theorem entry_revoked {k : CommitKeys} {e : Entry} (hr : Real rule cs)
   intro ctx hctx
   cases hybrid
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.revokeEcc
-    exact CommitKeys.revokeEcc_ready k (hk.able hr k.revocation.2 hh)
+    exact CommitKeys.revokeEcc_ready k (hk.able hr k.revocation.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
   · obtain ⟨h, hh⟩ := hctx.sighash (rule := rule) k.revokeHybrid
     obtain ⟨hpq, hsec⟩ := hq rfl
-    exact CommitKeys.revokeHybrid_ready k small (hk.able hr k.revocation.2 hh)
-      (secret_of_received hsec) (hpq.able hr k.remotePqRevocation.2 rfl hh)
+    exact CommitKeys.revokeHybrid_ready k small (hk.able hr k.revocation.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      (secret_of_received hsec) (hpq.able hr k.remotePqRevocation.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩)
 
 /-- **Offered HTLC outputs: the remote node takes them with the
 preimage.** The remote node, holding `remote_htlcpubkey`'s secret, for a
@@ -322,8 +366,13 @@ theorem offeredHtlc_remote {k : CommitKeys} {h : Hash256} {amount : UInt64} {exp
     (hr : Real rule cs) (hs : s.phase = .published unspent)
     (hslot : unspent[i]? = some ⟨prevout, .entry k ⟨true, .hash h, amount, expiry⟩⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ amount)
-    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H k.remoteHtlc.1)
-    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1)
+    (hen : hybrid = false → rule.eccDisabled = false)
+    (hk : v.HoldsP521 H k.remoteHtlc.1 (StepSighash rule version lockTime
+      (spendPlan rule (k.offeredHtlc h) (if hybrid then 5 else 2) prevout sequence amount (v.material H cs rule))
+      [out] (if hybrid then k.offeredSuccessHybrid h else k.offeredSuccessEcc h)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1 (StepSighash rule version lockTime
+      (spendPlan rule (k.offeredHtlc h) (if hybrid then 5 else 2) prevout sequence amount (v.material H cs rule))
+      [out] (if hybrid then k.offeredSuccessHybrid h else k.offeredSuccessEcc h)))
     (hpre : ∃ x, (x ∈ v.holds.preimages ∨ x ∈ v.received.preimages) ∧ x.length = 32 ∧
       Sha256.sha256 x = h.1) :
     Steps rule s (.remoteSuccess i version lockTime sequence hybrid (v.material H cs rule) out)
@@ -336,10 +385,10 @@ theorem offeredHtlc_remote {k : CommitKeys} {h : Hash256} {amount : UInt64} {exp
     exact opens_of_mem (by rcases hx with hx | hx <;> simp [hx]) hlen
   cases hybrid
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) (k.offeredSuccessEcc h)
-    exact CommitKeys.offeredSuccessEcc_ready k h (hk.able hr k.remoteHtlc.2 hh) (hopen _)
+    exact CommitKeys.offeredSuccessEcc_ready k h (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩) (hopen _)
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) (k.offeredSuccessHybrid h)
-    exact CommitKeys.offeredSuccessHybrid_ready k h (hk.able hr k.remoteHtlc.2 hh)
-      ((hq rfl).able hr k.remotePqPayment.2 rfl hh) (hopen _)
+    exact CommitKeys.offeredSuccessHybrid_ready k h (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      ((hq rfl).able hr k.remotePqPayment.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩) (hopen _)
 
 /-- **Received HTLC and PTLC outputs: the remote node takes them back
 after the expiry.** The remote node, holding `remote_htlcpubkey`'s secret
@@ -350,8 +399,15 @@ theorem receivedEntry_remote {k : CommitKeys} {lock : Lock} {amount : UInt64}
     {expiry : LockValue} (hr : Real rule cs) (hs : s.phase = .published unspent)
     (hslot : unspent[i]? = some ⟨prevout, .entry k ⟨false, lock, amount, expiry⟩⟩)
     (hfresh : prevout ∉ s.spent) (hout : out.value ≤ amount)
-    (hen : hybrid = false → rule.eccDisabled = false) (hk : v.HoldsP521 H k.remoteHtlc.1)
-    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1)
+    (hen : hybrid = false → rule.eccDisabled = false)
+    (hk : v.HoldsP521 H k.remoteHtlc.1 (StepSighash rule version lockTime
+      (spendPlan rule (Entry.tree k ⟨false, lock, amount, expiry⟩) (if hybrid then 4 else 1)
+        prevout sequence amount (v.material H cs rule))
+      [out] (if hybrid then k.receivedTimeoutHybrid expiry else k.receivedTimeoutEcc expiry)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1 (StepSighash rule version lockTime
+      (spendPlan rule (Entry.tree k ⟨false, lock, amount, expiry⟩) (if hybrid then 4 else 1)
+        prevout sequence amount (v.material H cs rule))
+      [out] (if hybrid then k.receivedTimeoutHybrid expiry else k.receivedTimeoutEcc expiry)))
     (hfin : sequence ≠ 0xffffffff)
     (htype : (lockTime.toNat < 500000000 ∧ expiry.1 < 500000000) ∨
       (500000000 ≤ lockTime.toNat ∧ 500000000 ≤ expiry.1))
@@ -366,10 +422,10 @@ theorem receivedEntry_remote {k : CommitKeys} {lock : Lock} {amount : UInt64}
       (by rw [hlt]; exact htype) (by rw [hlt]; exact hle))
   cases hybrid
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) (k.receivedTimeoutEcc expiry)
-    exact CommitKeys.receivedTimeoutEcc_ready k expiry (hk.able hr k.remoteHtlc.2 hh) (hlock _) h0
+    exact CommitKeys.receivedTimeoutEcc_ready k expiry (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩) (hlock _) h0
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) (k.receivedTimeoutHybrid expiry)
-    exact CommitKeys.receivedTimeoutHybrid_ready k expiry (hk.able hr k.remoteHtlc.2 hh)
-      ((hq rfl).able hr k.remotePqPayment.2 rfl hh) (hlock _) h0
+    exact CommitKeys.receivedTimeoutHybrid_ready k expiry (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      ((hq rfl).able hr k.remotePqPayment.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩) (hlock _) h0
 
 /-- **HTLC and PTLC outputs: the owner's second-level transaction.** The
 owner, holding `local_htlcpubkey`'s secret and for a hybrid spend its
@@ -384,7 +440,12 @@ chain accepts it before that height is the chain's rule. -/
 theorem secondLevel_owner {k : CommitKeys} {e : Entry} (hr : Real rule cs)
     (hs : s.phase = .published unspent) (hslot : unspent[i]? = some ⟨prevout, .entry k e⟩)
     (hfresh : prevout ∉ s.spent) (hen : hybrid = false → rule.eccDisabled = false)
-    (hk : v.HoldsP521 H k.localHtlc.1) (hq : hybrid = true → v.HoldsShrincs cs k.localPqHtlc.1)
+    (hk : v.HoldsP521 H k.localHtlc.1 (StepSighash rule 3 (if e.offered then UInt32.ofNat e.expiry.1 else 0)
+      (spendPlan rule (e.tree k) (secondLevelLeaf e hybrid) prevout 0 e.amount (v.material H cs rule))
+      [txOut rule k.secondLevel e.amount] (secondLeaf k e hybrid)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.localPqHtlc.1 (StepSighash rule 3 (if e.offered then UInt32.ofNat e.expiry.1 else 0)
+      (spendPlan rule (e.tree k) (secondLevelLeaf e hybrid) prevout 0 e.amount (v.material H cs rule))
+      [txOut rule k.secondLevel e.amount] (secondLeaf k e hybrid)))
     (hc : Countersigned rule 3 (if e.offered then UInt32.ofNat e.expiry.1 else 0)
       (spendPlan rule (e.tree k) (secondLevelLeaf e hybrid) prevout 0 e.amount
         (v.material H cs rule))
@@ -404,8 +465,9 @@ theorem secondLevel_owner {k : CommitKeys} {e : Entry} (hr : Real rule cs)
   have hrem := hc ctx hctx
   have hremq := fun h => hcq h ctx hctx
   obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) (secondLeaf k e hybrid)
-  have hloc := hk.able hr k.localHtlc.2 hh
-  have hlocq := fun h => (hq h).able (H := H) hr k.localPqHtlc.2 (by rw [secondLeaf_kind, h]; rfl) hh
+  have hloc := hk.able hr k.localHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩
+  have hlocq := fun h => (hq h).able (H := H) hr k.localPqHtlc.2 (by rw [secondLeaf_kind, h]; rfl)
+    hh ⟨ctx, _, hctx, hh, rfl⟩
   obtain ⟨offered, lock, amount, expiry⟩ := e
   cases lock with
   | hash h =>
@@ -438,7 +500,12 @@ theorem offeredPtlc_remote {k : CommitKeys} {amount : UInt64} {expiry : LockValu
     (hr : Real rule cs) (hs : s.phase = .published unspent)
     (hslot : unspent[i]? = some ⟨prevout, .entry k ⟨true, .point, amount, expiry⟩⟩)
     (hfresh : prevout ∉ s.spent) (hen : hybrid = false → rule.eccDisabled = false)
-    (hk : v.HoldsP521 H k.remoteHtlc.1) (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1)
+    (hk : v.HoldsP521 H k.remoteHtlc.1 (StepSighash rule 3 0
+      (spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount (v.material H cs rule))
+      [txOut rule k.toRemote.output amount] (if hybrid then k.claimHybrid else k.claimEcc)))
+    (hq : hybrid = true → v.HoldsShrincs cs k.remotePqPayment.1 (StepSighash rule 3 0
+      (spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount (v.material H cs rule))
+      [txOut rule k.toRemote.output amount] (if hybrid then k.claimHybrid else k.claimEcc)))
     (hc : Countersigned rule 3 0
       (spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount
         (v.material H cs rule))
@@ -451,9 +518,9 @@ theorem offeredPtlc_remote {k : CommitKeys} {amount : UInt64} {expiry : LockValu
   have hown := hc ctx hctx
   cases hybrid
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) k.claimEcc
-    exact CommitKeys.claimEcc_ready k (hk.able hr k.remoteHtlc.2 hh) hown
+    exact CommitKeys.claimEcc_ready k (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩) hown
   · obtain ⟨g, hh⟩ := hctx.sighash (rule := rule) k.claimHybrid
-    exact CommitKeys.claimHybrid_ready k (hk.able hr k.remoteHtlc.2 hh)
-      ((hq rfl).able hr k.remotePqPayment.2 rfl hh) hown
+    exact CommitKeys.claimHybrid_ready k (hk.able hr k.remoteHtlc.2 hh ⟨ctx, _, hctx, hh, rfl⟩)
+      ((hq rfl).able hr k.remotePqPayment.2 rfl hh ⟨ctx, _, hctx, hh, rfl⟩) hown
 
 end PqChain.Know

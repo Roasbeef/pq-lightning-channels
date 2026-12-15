@@ -44,10 +44,14 @@ import PqChain.Props.Roles
 
   The VCVio workspace runs on a newer Lean than this package and cannot
   import it, so the tie is by hand: the game's `Rule` restates the shape
-  of `LeanScript.Pq.Output.leafEnv_sigOk_iff`, and the game's win is the
-  negation of `SignedSpend` below for the holder's signing oracle's
-  messages. What carries over is the reading: the hypotheses of this page
-  fail, for an adversary of the game, with at most those probabilities.
+  of `LeanScript.Pq.Output.leafEnv_sigOk_iff`, and a spend that carries
+  the holder's signature and falsifies `SignedSpend` below, for the
+  holder's signing oracle's messages, is a win of the game. What carries
+  over is the reading: the hypotheses of this page fail, for an adversary
+  of the game, with at most those probabilities. The game's own limits,
+  among them the typed P-521 challenge oracle in place of byte-level
+  SHA-256 and the hash-type byte embedded by hand, are listed in
+  `docs/formal/vcvio/README.md` under what is not covered.
 
   ## What is here
 

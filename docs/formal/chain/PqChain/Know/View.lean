@@ -44,9 +44,11 @@ import PqChain.Ecc.Adaptor
 
   The two signers can refuse. libp521's checked signer returns `none` when
   its nonce hash is zero, and the SHRINCS signer refuses when its mode
-  disables the path or its counter selects no leaf. The theorems take the
-  signer's answer as a hypothesis, named in each statement, rather than
-  assume it: `SignsP521` and `SignsShrincs`.
+  disables the path, its counter selects no leaf, or grinding on the
+  stateful path finds no counter that fits. Both depend on the message, so
+  the theorems take the signer's answer on the one message they sign as a
+  hypothesis, named in each statement, rather than assume it:
+  `SignsP521` and `SignsShrincs`.
 -/
 
 namespace PqChain.Know
@@ -239,8 +241,9 @@ the randomness is not 32 bytes, or the secret is out of range. -/
 def SignsP521 (aux secret msg : List UInt8) : Prop := ∃ sig, Ecc.sign secret msg aux = some sig
 
 /-- **The SHRINCS signer returns a signature** for a secret on a message.
-It refuses when the context is too long, the mode disables the path, or
-the counter selects no leaf and stateless signing is disabled. -/
+It refuses when the context is too long, the mode disables the path, the
+counter selects no leaf and stateless signing is disabled, or, on the
+stateful path, grinding finds no counter that fits the message. -/
 def SignsShrincs (cs : List UInt8) (k : LayoutKey) (ctr : Option Nat) (msg : List UInt8) :
     Prop :=
   ∃ sig, k.sign msg cs ctr = .ok sig

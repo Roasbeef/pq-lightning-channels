@@ -326,11 +326,16 @@ def punishLocal (v : View) : Option Move := do
 #guard (punishLocal viewB).isNone
 #guard (punishLocal viewBRevoked).isSome
 
--- A's view cannot take B's `to_remote`.
+-- A's view cannot take B's `to_remote`, and B's view can, from the same
+-- state and at the same index.
 #guard (do
   let s ← published
   fire runRule s (.sweepRemote (idx s (isRemote 20000)) 2 0 0 false (mat viewA) (payTo 19000))
   ).isNone
+#guard (do
+  let s ← published
+  fire runRule s (.sweepRemote (idx s (isRemote 20000)) 2 0 0 false (mat viewB) (payTo 19000))
+  ).isSome
 
 -- Without B's signature, A cannot take its offered HTLC to the second
 -- level.
@@ -338,6 +343,9 @@ def punishLocal (v : View) : Option Move := do
   let s ← published
   let v : View := { viewA with received := { viewA.received with sigs := [] } }
   fire runRule s (.secondLevel (idx s (isEntry 6000)) false (mat v))).isNone
+#guard (do
+  let s ← published
+  fire runRule s (.secondLevel (idx s (isEntry 6000)) false (mat viewA))).isSome
 
 -- A sweep of `to_local` whose version is 1 has no witness: the delay is
 -- not met.

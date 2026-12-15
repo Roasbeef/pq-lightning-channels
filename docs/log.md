@@ -1194,8 +1194,10 @@ proves, for every output of a published commitment, which party has a step
 that `fire` takes and whose witness the rule with the real verifiers
 accepts: `toLocal_owner`, `toLocal_revoked`, `toRemote_remote`,
 `entry_revoked`, `offeredHtlc_remote`, `receivedEntry_remote`,
-`secondLevel_owner`, `offeredPtlc_remote`, and `bump_exists` for the
-anchor. `Exclusive.lean` states who else can have signed an accepted spend
+`secondLevel_owner` and `offeredPtlc_remote`; each asks the signer to sign
+only the step's own signature hash (`StepSighash`), since libp521's and
+SHRINCS's signers refuse some messages. For the anchor, `bump_exists` says
+only that the step function returns a move. `Exclusive.lean` states who else can have signed an accepted spend
 (`toLocal_taken`, `toRemote_taken`, `entry_taken` and `_pq` forms) under the
 named hypotheses `NoForgeryP521` and `NoForgeryShrincs`, tied by hand to
 `channel_ecc`, `channel_pq` and `channel_reduction` of `docs/formal/vcvio`.

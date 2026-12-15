@@ -744,7 +744,7 @@ whatever they turn out to be; `PqChain.Ecc` gives P-521's an
 implementation.
 
 A premise such as `¬ Carries rule ctx d wit k.revocation.1` is the
-witness-content form of "the revocation key was not used". This package has
+witness-content form of "the revocation key was not used". This layer has
 no model of what a party knows, so it does not state "nobody can sign under
 this key before the secret is released". It states what follows for a
 witness that holds no such signature. `PqChain.Know.Exclusive` states the
@@ -1581,9 +1581,12 @@ forward the 32-byte ones held or received.
 
 The two signers can refuse: libp521's checked signer returns `none` when
 its nonce hash is zero, and the SHRINCS signer refuses when its mode
-disables the path or its counter selects no leaf. The theorems take the
-signer's answer as a hypothesis, `SignsP521` and `SignsShrincs`, rather
-than assume it.
+disables the path, its counter selects no leaf, or grinding on the
+stateful path finds no counter that fits. Both depend on the message, so
+no key signs every message. `HoldsP521 key M` and `HoldsShrincs key M` say
+the view holds the key's secret and the signer returns a signature on the
+messages `M` admits, and every theorem below takes `M` to be
+`StepSighash`, the one signature hash of the step's own spend.
 
 ### Which party has a step
 
@@ -1603,7 +1606,11 @@ reference SHRINCS verifier (`Real`).
 | `receivedEntry_remote` | received HTLC or PTLC | remote | the lock time at or past `cltv_expiry`, and the input not final |
 | `secondLevel_owner` | HTLC or PTLC | owner | the counterparty's second-level signatures held (`Countersigned`); for a received HTLC, the preimage known |
 | `offeredPtlc_remote` | offered PTLC | remote | the owner's signature on the claim held, as a received signature or the owner's pre-signature completed with the adaptor scalar |
-| `bump_exists` (in `Exists.lean`) | anchor | either | a wallet coin whose leaf is ready |
+
+The anchor is not in the table. `bump_exists` in `Exists.lean` says that
+`step` returns a move spending the anchor and a wallet coin when the wallet
+coin's leaf is ready, and that readiness is a hypothesis; the move is not
+lifted to `fire`, and the anchor has no tree for the rule to check.
 
 Each comes in an ECC form and, where the leaf has one, a hybrid form, which
 takes the SHRINCS secret as well. `holdsP521_revocation` says the remote
@@ -1617,8 +1624,9 @@ The lower theorems, of `Exists.lean`, say the same at the level of the
 step function for any material that makes the leaf ready:
 `sweepLocal_exists`, `sweepRemote_exists`, `secondLevel_exists`,
 `remoteSuccess_exists`, `remoteTimeout_exists`, `ptlcClaim_exists`,
-`punishLocal_exists`, `punishEntry_exists` and `bump_exists`, with
-`fire_one` lifting a step's move to `fire`.
+`punishLocal_exists` and `punishEntry_exists`, with `fire_one` lifting a
+step's move to `fire`, and `bump_exists` for the anchor, which stays at the
+step function because the move also spends a wallet coin.
 
 ### Exclusivity, under named hypotheses
 
@@ -1638,8 +1646,11 @@ a bound on the probability that an adversary of its channel game breaks it:
 SHRINCS stateless path, and `PqVcv.Channel.channel_reduction` for both. The
 VCVio workspace runs on a newer Lean and cannot import this package, so the
 tie is by hand: the game's rule restates the shape of the leaf checks, and
-its win is the negation of `SignedSpend` for the holder's signing oracle's
-messages. `channel_pq` does not count forgeries on SHRINCS's stateful path.
+a spend that carries the holder's signature and falsifies `SignedSpend` for
+the holder's signing oracle's
+messages is a win of the game. `channel_pq` does not count forgeries on
+SHRINCS's stateful path, and the game's other limits are listed in
+[`../vcvio/README.md`](../vcvio/README.md#what-is-not-covered).
 
 ### The run with real signatures
 
@@ -1668,18 +1679,19 @@ hash of `Ecc/Tests.lean`, since open point 3 is not decided.
 
 | Hypothesis | Where | What it stands for |
 |---|---|---|
-| `SignsP521`, `SignsShrincs` | `View.lean`, `Who.lean` | the signer returns a signature on the messages at hand; libp521's refuses on a zero nonce hash, SHRINCS's when the mode or counter rules the path out |
+| `SignsP521`, `SignsShrincs`, through `HoldsP521` and `HoldsShrincs` | `View.lean`, `Who.lean` | the signer returns a signature on the one signature hash of the step's spend (`StepSighash`); libp521's refuses on a zero nonce hash, SHRINCS's when the mode or counter rules the path out or grinding finds no counter |
 | `Countersigned` | `Who.lean` | the counterparty's signatures for the second-level and claim transactions are held, as `commitment_signed` hands them over; given from received items by `countersigned_received` and `countersigned_adaptor` |
 | `NoForgeryP521`, `NoForgeryShrincs` | `Exclusive.lean` | no accepted signature on a message the holder did not sign; bounded by the VCVio reductions above, tied by hand |
 | the outpoint not spent before | every `Steps` | `fire` checks it, and a run does not prove transaction ids unique |
 | the lock conditions | `toLocal_owner`, `receivedEntry_remote` | on the spending transaction's fields; that the chain has reached them is `PqChain.Chain`'s |
 | `HashToScalar` | `View.lean`, `Who.lean` | the hash to a 521-bit scalar of KY1, a parameter, since open point 3 is not decided |
+| the step's own terms | every theorem of `Who.lean` | the output's value covers the spend's output (`hout`), ECC leaves are enabled for a spend that is not hybrid (`hen`), and `to_self_delay` and `cltv_expiry` are not zero |
 
 ### The axioms of `PqChain.Know`
 
 `PqChain/Know/Axioms.lean` prints the axioms of 29 theorems of this layer
-and fails the build if a list changes. Each list is Lean's three and the
-`bv_decide` certificate inherited from btclean's CompactSize codec. The
+and fails the build if a list changes. Each list is a subset of Lean's three
+and the `bv_decide` certificate inherited from btclean's CompactSize codec. The
 hypotheses above are in the statements and are not axioms. This layer adds
 none.
 
