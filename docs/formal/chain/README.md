@@ -131,7 +131,7 @@ message flows are in `PqChain.Pair`.
 | `PqChain.Tx` | The funding, commitment, HTLC and PTLC transactions. | Stated as functions, with acceptance theorems and sizes. See the section below. |
 | `PqChain.Props` | What every accepted spend of each output contains. | Stated. See [the channel's on-chain properties](#the-channels-on-chain-properties). |
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows are in `PqChain.Pair`. |
-| `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd and a channel run with real SHRINCS signatures. | Stated, with size and closing-leaf theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
+| `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd, a channel run with real SHRINCS signatures at successive leaves, the SHRINCS keys of KY3 to KY11 and their counters, and a funding-key signer whose counter is the ledger model's height. | Stated, with size, closing-leaf, key and leaf-reuse theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
 | `PqChain.Ecc` | P-521 from libp521: the verifier, the adaptor scheme, MuSig2 key aggregation and nonces, and the key derivations of KY1 to KY3. | Stated, with theorems over libp521's functions and checks of one channel with real P-521 signatures. See [its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). |
 | `PqChain.Know` | What each party holds and has received, the signing material computed from it with libp521's and the reference SHRINCS signers, which party has a step for each output of a published commitment, and who else can have made a spend under named no-forgery hypotheses. | Stated, with step-existence theorems for every output and a run of the state machine with real P-521 signatures. See [what each party knows](#what-each-party-knows-and-that-a-step-exists). |
 | `PqChain.Pair` | Two ledger models of `../lean` joined by a network; the turn protocol's properties between them; the same world on the wire codecs; the funding and closing flows on bytes; the MuSig2 nonce exchange between the nodes. | Stated, with P2, P6 and P8 over every behaviour, P7 under the named hypothesis `Fair`, and runs. See [two nodes](#two-nodes). |
@@ -1221,8 +1221,14 @@ can make them.
 | `PqChain/Shrincs/Closing.lean` | The closing-leaf layout of `pqsig/closing.go` (pull request 38), `pqsig`'s `checkLeaf`, `VerifyWithClosing` and `VerifyClosing`, and the facts the proposal rests on. |
 | `PqChain/Shrincs/Sizes.lean` | The SHRINCS sizes the size theorems take as arguments, proved of the signatures the signer makes. |
 | `PqChain/Shrincs/Vectors.lean` | The parser and the check of one row of `data/shrincs.csv`. |
-| `PqChain/Shrincs/Run.lean` | The channel's transactions built and checked with real SHRINCS signatures. |
+| `PqChain/Shrincs/Run.lean` | The channel's transactions built and checked with real SHRINCS signatures, each key at successive leaves. |
 | `PqChain/Shrincs/Axioms.lean` | The axiom audit. |
+| `PqChain/Shrincs/Leaves.lean` | What a one-time leaf is (`LeafId`, the inputs of its WOTS+C secret), and that a valid layout maps distinct counters to distinct leaves. |
+| `PqChain/Shrincs/Signer.lean` | The funding-key signer whose counter is the ledger's height (KY4, LF1), run beside the ledger model. |
+| `PqChain/Shrincs/Keys.lean` | Every SHRINCS key of KY3 to KY11 from `LayoutKey.generate`, with the open derivations as named parameters, and which counter signs what. |
+| `PqChain/Shrincs/Game.lean` | The hypothesis of the VCVio game's `history_of_noReuse`, proved of the funding signer. |
+| `PqChain/Shrincs/KeyTests.lean` | One value of the key model's parameters, so `Params` is inhabited, and `#guard`s of the layout facts the pages quote. |
+| `PqChain/Shrincs/KeyAxioms.lean` | The axiom audit of the four modules above. |
 | `ShrincsMain.lean` | `lake exe pqchain-shrincs`: replays the vectors, then runs the channel. |
 | `gen/shrincs/main.go` | The generator of `data/shrincs.csv`, on the btcd module `go.mod` pins. |
 
@@ -1246,6 +1252,106 @@ can make them.
 `verifyCommitment` and `verifyClosing` cover a stateful signature. On the
 stateless path a signature names no leaf, and `pqsig` accepts it in both
 functions when it allows one.
+
+### The SHRINCS keys and their counters
+
+`PqChain/Shrincs/Keys.lean` generates every SHRINCS key of document 2,
+section 2.2, with `LayoutKey.generate`, and says which counter signs what.
+`PqChain/Shrincs/Leaves.lean` says what a leaf is: `LeafId` holds the
+arguments `LayoutKey.signStateful` passes to `wotsCSecret` other than the
+chain, so two stateful signatures with one `LeafId` use one one-time secret.
+`leafId k ctr` is the leaf counter `ctr` selects, or `none` when it selects
+none and `LayoutKey.sign` falls back to the stateless path.
+
+| Rule | Key | Generated from | Counter |
+|---|---|---|---|
+| KY3, KY4 | `pq_funding_key` | `fixedSeed s .funding`, layout `fundingLayout`, both paths | the commitment number, the ledger's height (`PqChain.Shrincs.Signer`) |
+| KY3, KY5, KY6, KY11 | `pq_revocation_key`, `pq_delayed_key`, `pq_payment_key` | `fixedSeed s r`, layout `fixedLayout`, both paths | the key's own, as the counter model of `../lean` keeps it, or none (stateless) once it may be lost |
+| KY8, KY9 | the signer's `pq_htlc_key`, fresh for each commitment | `signerSeed s n (contentHash c)`, layout `signerLayout k` for `k` HTLC outputs | leaf `i` signs the `i`-th second-level transaction |
+| KY10 | the owner's `local_pq_htlc_key` | `ownerSeed s n`, layout `ownerLayout` | as above |
+
+**Named parameters.** The spec leaves these open, and `Params` takes each
+as given, with only what the rules require of it: `fixedSeed` (KY3 says the
+fixed keys are sent once, not how they are made); `contentHash`, KY9's hash,
+whose encoding KY9 leaves to the node; `signerSeed` and `ownerSeed`, the
+derivations of KY9 and KY10, whose inputs the rules name and whose
+functions they do not; the four layouts; `maxHtlcs`, the sum of the two
+nodes' `max_accepted_htlcs`; and `htlcMode`, whether the per-commitment keys
+also have the stateless path. `KeyTests.specShaped` is one value, with
+placeholder derivations, so `Params` is inhabited. Its derivations ignore
+their inputs, so the separation hypotheses below fail for it on lists with
+two numbers; no value is shown that meets them together with `Params`.
+
+**Named hypotheses.** That a fresh key shares no leaf with another needs
+the derivations to separate their inputs, which no theorem can give for a
+real hash: `HashSeparates` (two commitments signed at one number with one
+`contentHash` have the same contents), `SignerSeparates` (signer keys from
+different pairs of number and hash have different `(leafSeed, pkSeed)`)
+and `OwnerSeparates` (the same for the owner's keys at different numbers).
+Each holds within one family of keys. Nothing rules out a collision across
+families, an owner's key with a signer's key or a fixed key, though a node
+makes all of them from its seeds.
+
+| Theorem | Says | Hypotheses |
+|---|---|---|
+| `Layouts.leafAt_injective`, `leafId_injective` | Two counters of a key that select the same leaf are equal | the layout is valid, as every generated key's is (`generate_valid`) |
+| `sign_leafId` | At a counter that selects the leaf at `(index, depth)`, `LayoutKey.sign` is `signStateful` there | the key signs statefully; a context of at most 255 bytes |
+| `noReuse_leafLog` | A log with no counter used for two messages uses no leaf for two messages | as `leafId_injective` |
+| `fixed_no_leaf_reuse`, `lost_stateless` | A fixed key signing from the counter model's persist-before-sign counter reuses no leaf in any order of persist, sign and crash; with no counter it signs statelessly, using no leaf (KY5, LF8) | none beyond `Params` |
+| `signerKey_of_hash`, `signer_leaves` | The signer's key depends on the contents only through their hash and HTLC count, so a retransmission gets the same key and signatures; each HTLC output has its own stateful leaf (KY8, KY9) | at most `maxHtlcs` outputs, for `signer_leaves` |
+| `signer_no_leaf_reuse` | Over any list of commitments a signer signs, two at one number included, no leaf of its HTLC keys signs two messages | `HashSeparates`, `SignerSeparates` |
+| `own_unique` | Over every run of the ledger model, two commitments a node has held as its own at one number are the same, which is what KY10 takes from rule C7; from `both_halves` | none |
+| `owner_leaves`, `owner_no_leaf_reuse` | The owner's key has a stateful leaf for each of `maxHtlcs` outputs, and over every run, however often it broadcasts which of its commitments, no leaf signs two messages (KY10) | `OwnerSeparates` |
+| `one_leaf_stateless` | A layout with one leaf has no stateful leaf | none |
+| `commitKeysOf_keys` | With `PqChain.Ecc.commitKeys` fed the generated keys, the trees name the owner's and the signer's HTLC keys and the signer's fixed payment key (KY11) | none |
+
+**A finding about KY8.** KY8 says the signer's tree has "exactly one leaf
+for each second-level transaction". btcd's smallest layout with a stateful
+leaf has two leaves (`one_leaf_stateless`), so a commitment with one HTLC
+output cannot have such a tree. `Params.signerLayout_fits` asks for at least
+as many leaves as outputs. This is reported here and not decided.
+
+### The funding signer and the ledger
+
+`PqChain/Shrincs/Signer.lean` ties rule LF1 to a signer. `Funding` holds a
+generated key, a context string, the number of commitment leaves `bound`
+and the bytes signed for a ledger digest, `msg`; it holds no counter.
+`Funding.Reach` runs it beside the ledger model of `../lean`: after each
+step of `Ledger.exec`, every `commitment_signed` the step releases is signed
+by `LayoutKey.sign` at the counter that is its height. Heights at and past
+`bound` are not signed: rule LF7 allows a splice or stateless signing there,
+how the nodes agree is open point 4, and neither is modelled. The log holds
+commitment signatures only; closing signatures and the reserve (LF3, LF5)
+also use funding-key leaves and are outside it, and that the counters below
+`bound` are commitment leaves is the choice of `bound`.
+
+| Theorem | Says |
+|---|---|
+| `reach_log` | The signer's log is the signatures of the ledger's log of released `(height, digest)` pairs |
+| `same_counter`, `same_leaf` | Two signatures of a run at one counter, or at one leaf, are the same entry: the same message and the same signature bytes |
+| `funding_no_leaf_reuse` | **In every state the ledger reaches, under any peer messages and with a restart at any point, no one-time leaf of the funding key signs two different commitment messages** |
+| `stateful_at_leaf` | Every signature is `signStateful` at the leaf its height selects, when the commitment leaves are leaves of the layout |
+| `unguarded_closing` | Why the signer stops at `bound`: in `pqsig`'s closing layout, height `2 ^ d` selects closing leaf 0 |
+
+`msg` is a parameter: in the channel it is the signature hash of the
+commitment transaction a digest describes, which `PqChain.Flow.Ledger`
+builds from a ledger commitment and the terms the ledger lacks. The
+theorems hold for every function. A step's write and send are atomic, as in
+`ledger_no_leaf_reuse`. The Go `pqsig.Signer` still holds no state, and
+whether it should is issue 26.
+
+`PqChain/Shrincs/Game.lean` connects this to `docs/formal/vcvio`. The
+game's `history_of_noReuse` replays a node's released `(leaf, digest)`
+pairs through VCVio's synchronized oracle and needs `NoReuse` of that log.
+`game_hypothesis` proves it of the funding signer's log, newest first and
+oldest first, and `released_first` restates the conclusion: every released
+signature is the first request at its counter. `balanced_counter` and
+`closing_counter` show the counter is the index of the game's leaf. **The
+tie is by hand.** The VCVio workspace is on Lean v4.36.0 and this package
+on v4.34.1, so neither imports the other and no definition is shared as a
+term. `PqVcv.Shrincs.Ledger.NoReuse` restates `PqChannels.Leaf.NoReuse`,
+and `noReuse_def` states the text both definitions have, `∀ n d d', (n, d)
+∈ log → (n, d') ∈ log → d = d'`, for comparison by reading.
 
 ### The vectors
 
@@ -1288,22 +1394,51 @@ transaction with the rule whose SHRINCS verification is `shrincsSchemes` under
   commitment signature in the commitment transaction does the reverse;
 - that a hand-made spend of the funding output is accepted, and refused when
   the first funding key's signature is made with another key's secrets or
-  has one byte changed.
+  has one byte changed;
+- that no two keys share the seeds their one-time leaves are derived from.
 
 The run's keys are small, because generating a key computes its whole tree:
 commitment leaves of depth 2 with two closing leaves for the funding keys,
-depth 2 for the HTLC keys and depth 1 for the others. The verifier does not
-see the layout, and `PqChain.Shrincs.Sizes` gives the sizes at the spec's
-depths. The funding keys have both paths; the others are stateful-only,
-which skips the SLH-DSA root. The signing oracle sees a key and a message,
-not a state counter, so each key signs at one fixed leaf and reuses it
-across transactions. That breaks the one-time use the stateful path needs,
-and the run does not check it.
+and for every other key a tree with one leaf for each signature it makes in
+the run, balanced where that number is a power of two (the HTLC keys and the
+revocation key at depth 2, the delayed key at depth 1) and an unbalanced
+chain otherwise (the payment key's five leaves and the wallet's three). The
+verifier does not see the layout, and `PqChain.Shrincs.Sizes` gives the
+sizes at the spec's depths. The funding keys have both paths; the others are
+stateful-only, which skips the SLH-DSA root and makes a signature at a
+counter the schedule does not name fail rather than go stateless.
+
+**Each key signs at successive leaves.** The signing oracle sees a key and a
+message, not a state counter, so the counter comes from where the signature
+is made. `uses` is the schedule: for each key, the places it signs, one
+input of one transaction each, and the counter it signs each at. The HTLC
+keys sign the second-level transaction of the `i`-th HTLC output at leaf
+`i` (KY8, KY10); the funding keys sign a hand-made spend of the funding
+output at commitment leaf 2, the commitment at commitment leaf 3 and the
+cooperative close at closing leaf 0, counter `2 ^ 2 + 0`. `#guard`s check
+that no key has a counter at two places, that each key's counters are
+successive, that each selects a leaf of the key's layout, and that each
+layout but the funding keys' has exactly as many leaves as signatures.
+`leafId_injective` turns distinct counters of one key into distinct leaves,
+and the run's last check covers distinct keys. The guards check the
+schedule, not that each transaction is built with its own place: two
+transactions built with one `Site` would share counters unseen. The funding
+keys have both paths, so a funding key asked to sign at a place with no
+counter would sign statelessly, which uses no leaf. Before 2026-12-14 each key
+signed at one fixed leaf and reused it. To see the guards bite, two copies
+of the module were checked on 2026-12-14, one with the wallet's second
+counter equal to its first and one with the payment key's chain one leaf
+short; each failed two `#guard`s.
 
 `lake exe pqchain-shrincs data/shrincs.csv` on 2026-12-14, on arm64 macOS,
 printed `43 vectors from btcd, 0 failures, 70685 ms` and
 `27 channel checks with real SHRINCS signatures, 0 failures, 10879 ms`, in
-89 seconds of wall time with a peak resident size of 53 MB.
+89 seconds of wall time with a peak resident size of 53 MB. After the run
+moved to successive leaves, the binary built by `lake build pqchain-shrincs`
+printed `43 vectors from btcd, 0 failures, 52188 ms` and `28 channel checks
+with real SHRINCS signatures, 0 failures, 9713 ms`, in 64.82 seconds of
+wall time with a peak resident size of 52,936,704 bytes, one run on the
+same kind of machine.
 
 ### Choices
 
@@ -1311,6 +1446,10 @@ printed `43 vectors from btcd, 0 failures, 70685 ms` and
 |---|---|
 | The SHRINCS context string of a signature in a script | The base layer does not say. `shrincsSchemes` takes it as an argument, and the run uses `pqsig`'s, `pq-lightning-channels/commitment_signed/v0`, which `pqsig` marks a placeholder |
 | The closing leaves | `pqsig`'s proposal (pull request 38), not the spec: rule LF3 still takes the closing leaves from the top of a balanced tree. The theorems are about the proposal |
+| What a leaf is | The inputs of its WOTS+C secret, `LeafId`, so that two signatures share a leaf exactly when they share a one-time secret's inputs |
+| The run's trees | One leaf for each signature a key makes in the run, an unbalanced chain where the count is not a power of two, so that the guard on exact leaf counts can be stated |
+| One bound for both HTLC keys | `Params.maxHtlcs`, the sum of the two nodes' `max_accepted_htlcs`, bounds the outputs of the signer's trees as KY10 bounds the owner's |
+| The fixed keys' counters | The counter model of `../lean` (`PqChannels.Leaf.Counter`), persist before sign, for "a counter of its own" in KY5 |
 
 ### What is not done
 
@@ -1319,8 +1458,12 @@ printed `43 vectors from btcd, 0 failures, 70685 ms` and
   with toy schemes. Only the run of this section uses real SHRINCS.
 - P-521 is libp521's in `PqChain.Ecc`, but this run signs with the toy
   P-521 scheme.
-- The leaf discipline of rule LF1 is about the ledger and is modelled in
-  `../lean`; nothing ties it to the signer here.
+- The funding signer is a model beside the ledger model, not the Go
+  `pqsig.Signer`, which holds no state (issue 26). Its tie to the VCVio
+  game is by hand. The reserve (LF3 to LF5) and the stateless path past the
+  last leaf (LF7) are not modelled.
+- The derivations the spec leaves open are named parameters, and that they
+  separate their inputs is a named hypothesis.
 - The Go package `pqsig` calls btcd's SHRINCS, which is an unmerged pull
   request (btcd 2707); the vectors are pinned to the revision `go.mod` names.
 
@@ -1328,6 +1471,9 @@ printed `43 vectors from btcd, 0 failures, 70685 ms` and
 
 `PqChain/Shrincs/Axioms.lean` prints the axioms of every theorem in the
 table above and of `Run.active`, and fails the build if a list changes.
+`PqChain/Shrincs/KeyAxioms.lean` does the same for the 22 theorems of the
+key and signer modules; each list is a subset of `propext`,
+`Classical.choice` and `Quot.sound`.
 
 ## P-521 from libp521: verification, adaptor signatures, MuSig2 and keys
 
@@ -1476,8 +1622,10 @@ negligible probability. That probability is not modelled.
 
 `commitKeys` builds a commitment's `CommitKeys` from the two nodes'
 basepoints, the owner's per-commitment point and `per_commitment_hash`,
-and the two SHRINCS HTLC keys, which stay inputs because SHRINCS key
-generation (KY8 to KY10) is not modelled.
+and the two SHRINCS HTLC keys, which are inputs here. Since 2026-12-14
+`PqChain.Shrincs.Keys.commitKeysOf` feeds it the keys `PqChain.Shrincs.Keys`
+generates ([The SHRINCS keys and their
+counters](#the-shrincs-keys-and-their-counters)).
 
 ### The checks with real signatures
 
@@ -1533,8 +1681,8 @@ btclean's CompactSize codec as well. libp521 adds no axiom to any of them.
   assumes that a signature cannot be forged or a discrete logarithm found.
   The theorems are about what the functions compute.
 - **SHRINCS.** Its verifier is still a parameter, and the checks use the
-  toy one. KY4 to KY11, the SHRINCS keys' generation and counters, are not
-  modelled. `commitKeys` takes the HTLC keys as inputs.
+  toy one. `commitKeys` takes the HTLC keys as inputs; KY4 to KY11, the
+  SHRINCS keys' generation and counters, are in `PqChain.Shrincs.Keys`.
 - **The hash to a scalar and the nonce seed.** Both are parameters (open
   point 3). The checks fix test instances only to run.
 - **Two nodes exchanging nonces.** The nonce flow is stated here over one
@@ -1721,8 +1869,10 @@ none.
   step rests on `NoForgeryP521` and `NoForgeryShrincs`, which are bounded
   in a separate workspace and tied by hand.
 - **SHRINCS keys from their derivation.** A SHRINCS secret is held as a
-  seed and a layout; KY4 to KY11, which derive them, are not modelled, and
-  nothing tracks a counter across signatures.
+  seed and a layout. KY4 to KY11, which derive them, are modelled in
+  `PqChain.Shrincs.Keys` and the funding signer in
+  `PqChain.Shrincs.Signer`, but this layer does not use either, and its
+  views track no counter across signatures.
 - **The protocol's signing.** Which messages a node signs is `signed`, a
   parameter. That an honest node signs only what the protocol asks, and
   that `commitment_signed` hands over every signature `Countersigned`

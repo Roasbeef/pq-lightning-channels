@@ -1330,3 +1330,71 @@ the overview and the verification layers page. The handoff's row for the
 Lean package no longer says `Ecc` is on a branch, and it names the
 `Shrincs` and `Pair` layers.
 
+
+## [2026-12-14] change | SHRINCS keys of KY3 to KY11, and the leaf rule tied to a signer
+
+Two rows of "What is not covered" in `docs/formal/README.md` said that the
+SHRINCS keys' generation and counters, KY4 to KY11, were not modelled, and
+that LF1 was modelled in the ledger with nothing tying it to a signer, while
+the real-SHRINCS run's keys reused leaves. Four modules under
+`docs/formal/chain/PqChain/Shrincs` close the SHRINCS part of both.
+
+`Leaves.lean` says what a one-time leaf is in btclean's model of btcd's
+signer, the inputs of its WOTS+C secret (`LeafId`), and proves that a valid
+layout maps distinct counters to distinct leaves (`leafId_injective`).
+`Signer.lean` runs a funding-key signer beside the ledger model of
+`docs/formal/lean`, imported as `PqChain.Flow` imports it; the signer holds
+no counter and signs each released `commitment_signed` at its height with
+`LayoutKey.sign`. `funding_no_leaf_reuse` proves from
+`ledger_no_leaf_reuse` that in every reachable state no leaf signs two
+commitment messages (closing signatures and the reserve are outside its
+log), and `same_leaf` that two signatures at one leaf are the same
+bytes. `Game.lean` proves of that signer's log the `NoReuse` that the VCVio
+game's `history_of_noReuse` takes as its hypothesis (`game_hypothesis`).
+The two workspaces are on Lean v4.34.1 and v4.36.0, so the predicate is not
+shared as a term: the definitions are matched by hand, and `noReuse_def`
+states the text both have.
+
+`Keys.lean` generates every SHRINCS key with `LayoutKey.generate`. The
+derivations the spec leaves open are fields of `Params`, named parameters:
+the fixed keys' seeds, KY9's hash and derivation, KY10's derivation, the
+layouts, the bound `maxHtlcs` and the HTLC keys' mode. The theorems are
+`fixed_no_leaf_reuse` and `lost_stateless` (KY5), `signer_leaves`,
+`signerKey_of_hash` and `signer_no_leaf_reuse` (KY8, KY9, under the named
+hypotheses `HashSeparates` and `SignerSeparates`), `own_unique`, from the
+ledger model's `both_halves`, and `owner_leaves` and `owner_no_leaf_reuse`
+(KY10, under `OwnerSeparates`), and `commitKeysOf_keys` (KY11). One finding,
+reported and not decided: a layout with one leaf has no stateful leaf
+(`one_leaf_stateless`), so KY8's "exactly one leaf for each second-level
+transaction" cannot hold for one HTLC output; the model asks for at least
+as many leaves as outputs. `KeyTests.lean` gives one value of `Params`, so
+it is inhabited (the separation hypotheses are not shown to hold with it),
+and `KeyAxioms.lean` fixes the axioms of the
+22 new theorems.
+
+`Run.lean` now signs each key at successive leaves from a schedule, `uses`,
+and `#guard` checks that no key has a counter at two places, that each
+key's counters are successive and select leaves of its layout. Two mutated
+copies, one with a wallet counter repeated and one with the payment key's
+chain one leaf short, each failed two guards. On arm64 macOS the binary
+printed `43 vectors from btcd, 0 failures, 52188 ms` and `28 channel checks
+with real SHRINCS signatures, 0 failures, 9713 ms`, in 64.82 seconds of wall
+time, one run.
+
+Updated: the two gap rows, the SHRINCS layer row, the VCVio row, the
+diagram and the headline results of `docs/formal/README.md`; the SHRINCS
+section, the layer table and three "not modelled" notes of
+`docs/formal/chain/README.md`; section 2 and the rule map rows KY3 to KY7,
+KY8 to KY11 and LF1 to LF10 of document 2 of the spec, and the formal
+artifacts table of the spec README; the keys page, the P-521 page, the
+`pqsig` page, the verification layers page, the overview and the handoff.
+
+One independent review was run before the pull request. It found no error
+in the theorems or the run's schedule. Its findings acted on: the pages
+said "two messages" where the signer's log holds commitment signatures
+only; they said the key model's example makes the theorems non-vacuous,
+where it shows only that `Params` is inhabited; and two notes called LF7
+open where the owner allowed both options and only how the nodes agree is
+open. The pages now also say that the run's guards check the schedule, not
+which place each transaction is built with, and that nothing rules out a
+collision across key families.
