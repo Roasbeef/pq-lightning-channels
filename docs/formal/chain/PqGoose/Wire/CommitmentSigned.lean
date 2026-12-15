@@ -1,5 +1,6 @@
 import PqGoose.Wire.Sigs
 import PqGoose.Wire.Closing
+import PqChain.Wire.CommitmentSigned
 /-!
   # The `commitment_signed` TLV set and message
 
@@ -13,7 +14,7 @@ import PqGoose.Wire.Closing
 
 namespace PqGoose.Wire.Csig
 
-open PqChain.Wire
+open PqChain.Wire BtcLean BtcLean.Serialize
 
 /-- An optional list's lookup is `List.find?` on the type, then the list's
 decoder, with an absent record read as the empty list. -/
@@ -28,6 +29,78 @@ theorem lookupList_eq (t : UInt64) (β : Type) [TlvValue (BList β)] (rs : List 
   | some r =>
     have ht : r.type = t := by simpa using List.find?_some h
     simp [Field.ofRecord, ht]
+
+
+/-- A whole `commitment_signed` encodes as its type, its two fixed fields, a
+zero `num_htlcs` and its stream. -/
+theorem msg_encode {shape : Shape} (m : CommitmentSigned shape) :
+    WholeCodec.encode m = Codec.encode (U16.ofNat 132) ++ m.channelId.1 ++ m.signature.1 ++
+      Codec.encode (U16.ofNat 0) ++ WholeCodec.encode m.tlvs := by
+  show Codec.encode (U16.ofNat 132) ++ (m.channelId.1 ++ (m.signature.1 ++
+    Codec.encode (U16.ofNat 0))) ++ WholeCodec.encode m.tlvs = _
+  simp only [List.append_assoc]
+
+/-- An input shorter than the 100-byte header does not decode. -/
+theorem msg_decode_short {shape : Shape} (bs : List UInt8) (h : bs.length < 100) :
+    WholeCodec.decode (α := CommitmentSigned shape) bs = none := by
+  cases hd : WholeCodec.decode (α := CommitmentSigned shape) bs with
+  | none => rfl
+  | some m =>
+    have := congrArg List.length (WholeCodec.decode_canonical bs m hd)
+    rw [msg_encode] at this
+    simp [U16.encode_length] at this
+    omega
+
+/-- `U16.ofNat` is injective below 2^16. -/
+theorem u16_ofNat_eq (x y : Nat) (hx : x < 2 ^ 16) (hy : y < 2 ^ 16) :
+    U16.ofNat x = U16.ofNat y ↔ x = y := by
+  constructor
+  · intro h
+    have := congrArg (fun u : U16 => u.1.toNat) h
+    simp [U16.ofNat] at this
+    omega
+  · rintro rfl; rfl
+
+/-- A whole `commitment_signed` of at least 100 bytes decodes when its type is
+132 and its `num_htlcs` is 0, to its two fixed fields and its decoded stream. -/
+theorem msg_decode {shape : Shape} (a0 a1 n0 n1 : UInt8) (cid sig tl : List UInt8) (hc : cid.length = 32)
+    (hs : sig.length = 64) :
+    WholeCodec.decode (α := CommitmentSigned shape) (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl)) =
+      if a0.toNat * 256 + a1.toNat = 132 ∧ n0.toNat * 256 + n1.toNat = 0 then
+        (WholeCodec.decode (α := CommitmentSignedTlvs shape) tl).map
+          (fun t => ⟨⟨cid, hc⟩, ⟨sig, hs⟩, t⟩)
+      else none := by
+  have hh : Codec.decode (α := CommitmentSigned.Header) (a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl)) =
+      some ((U16.ofNat (a0.toNat * 256 + a1.toNat), ⟨cid, hc⟩, ⟨sig, hs⟩,
+        U16.ofNat (n0.toNat * 256 + n1.toNat)), tl) := by
+    have := Codec.decode_encode (α := CommitmentSigned.Header)
+      (U16.ofNat (a0.toNat * 256 + a1.toNat), ⟨cid, hc⟩, ⟨sig, hs⟩,
+        U16.ofNat (n0.toNat * 256 + n1.toNat)) tl
+    rw [← this]
+    congr 1
+    show a0 :: a1 :: (cid ++ sig ++ n0 :: n1 :: tl) =
+      (Codec.encode (U16.ofNat (a0.toNat * 256 + a1.toNat)) ++ (cid ++ (sig ++
+        Codec.encode (U16.ofNat (n0.toNat * 256 + n1.toNat))))) ++ tl
+    rw [PqGoose.Wire.Sigs.u16_encode_bytes, PqGoose.Wire.Sigs.u16_encode_bytes]
+    simp
+  show ((decodeThen (α := CommitmentSigned.Header) (β := CommitmentSignedTlvs shape) _).bind
+    CommitmentSigned.ofWire) = _
+  unfold decodeThen
+  rw [hh]
+  dsimp only
+  have ha := a0.toNat_lt; have hb := a1.toNat_lt; have hn0 := n0.toNat_lt; have hn1 := n1.toNat_lt
+  have e1 : U16.ofNat (a0.toNat * 256 + a1.toNat) = CommitmentSigned.msgType ↔
+      a0.toNat * 256 + a1.toNat = 132 := by
+    rw [CommitmentSigned.msgType, u16_ofNat_eq _ _ (by omega) (by omega)]
+  have e2 : U16.ofNat (n0.toNat * 256 + n1.toNat) = U16.ofNat 0 ↔
+      n0.toNat * 256 + n1.toNat = 0 := u16_ofNat_eq _ _ (by omega) (by omega)
+  cases hd : WholeCodec.decode (α := CommitmentSignedTlvs shape) tl with
+  | none =>
+    simp only [Option.map_none, Option.bind_none]
+    split <;> rfl
+  | some t =>
+    simp only [Option.map_some, Option.bind_some, CommitmentSigned.ofWire, e1, e2]
+    try split <;> rfl
 
 end PqGoose.Wire.Csig
 
@@ -1360,6 +1433,87 @@ theorem wpDecodeCommitmentSignedTlvsLenient [bytes.Assumptions] (Errorf : Errorf
   simp only [DecodeOut, _root_.PqGoose.Wire.decodeBy, ↓reduceIte] at *
   unfold DecodeResult
   iexact Hout
+
+/-- A Go `CommitmentSigned` holds a Lean one of a shape: the two arrays hold
+the Lean bytes and the TLV struct holds the Lean set. -/
+noncomputable def CsMsgRep (shape : _root_.PqChain.Wire.Shape) (v : pqwire.CommitmentSigned)
+    (msg : _root_.PqChain.Wire.CommitmentSigned shape) : IProp GF :=
+  iprop(⌜v.ChannelID'.arr = ofU8 msg.channelId.1 ∧ v.Signature'.arr = ofU8 msg.signature.1⌝ ∗
+    CsigRep shape v.TLVs' msg.tlvs)
+
+instance CsMsgRep_persistent (shape : _root_.PqChain.Wire.Shape) (v : pqwire.CommitmentSigned)
+    (msg : _root_.PqChain.Wire.CommitmentSigned shape) :
+    Persistent (CsMsgRep (GF := GF) shape v msg) := by
+  unfold CsMsgRep; infer_instance
+
+/-- `(*CommitmentSigned).Encode(shape)` returns the bytes of the Lean
+whole-message encoding, `toWire` then the header and stream codecs, and the
+nil error. -/
+theorem wpCsMsgEncode (Errorf : ErrorfContract GF) (shape : _root_.PqChain.Wire.Shape)
+    (sh : GoSlice) (m : Loc) (v : pqwire.CommitmentSigned)
+    (msg : _root_.PqChain.Wire.CommitmentSigned shape)
+    (hlen : (_root_.PqChain.Wire.WholeCodec.encode msg).length < 2 ^ 63) :
+    {{ (WireEnv ∗ sh ↦*□ shape.1.map kindByte ∗ m ↦□ v ∗ CsMsgRep shape v msg : IProp GF) }}
+      (App (Val (m @!! pqwire.CommitmentSigned.ty.PointerType @!! go!"Encode")) (Val #sh))
+    {{ (out : GoSlice) (err : GoInterface), RET (PairV #out #err);
+        ⌜err = interface.nil⌝ ∗ out ↦* ofU8 (_root_.PqChain.Wire.WholeCodec.encode msg) ∗
+          ownSliceCap w8 out (DFrac.own 1) }} := by
+  wp_start as ⟨#Henv, #Hsh, #Hm, #Hrep⟩
+  iunfold CsMsgRep at Hrep
+  icases Hrep with ⟨%h, #Htl⟩
+  obtain ⟨hc, hs⟩ := h
+  icases (pqwire.CommitmentSigned.CommitmentSigned_access_load_TLVs (GF := GF) m v
+    DFrac.discard).access_strict $$ Hm with ⟨#Hft, -⟩
+  wp_auto
+  wp_apply (wpCsigEncode Errorf shape sh _ v.TLVs' msg.tlvs) $$ [] as %tl %e ⟨%He, Htlb, Htlc⟩
+  · isplitr; iexact Henv; isplitr; iexact Hsh; isplitr; iexact Hft; iexact Htl
+  subst He
+  try wp_auto
+  ihave %Htll := ownSlice_len $$ Htlb
+  rw [_root_.PqGoose.Wire.Csig.msg_encode, show _root_.PqChain.Wire.WholeCodec.encode msg.tlvs =
+    (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).encode msg.tlvs from rfl] at hlen
+  simp only [List.length_append, length_ofU8] at Htll hlen
+  have htl : sint.Z tl.len + 100 < 2 ^ 63 := by
+    have := msg.channelId.2; have := msg.signature.2
+    simp [_root_.PqChain.Wire.U16.encode_length] at hlen
+    rw [show sint.nat tl.len = (sint.Z tl.len).toNat from rfl] at Htll
+    omega
+  wp_apply (wp_slice_make3 (V := w8) (W64 0) (W64 100 + tl.len) (by
+    constructor
+    · decide
+    · rw [show sint.Z (W64 100 + tl.len) = 100 + sint.Z tl.len by word]; word)) as %sl0 ⟨Hsl, Hcap, -⟩
+  try wp_auto
+  iunfold WireEnv at Henv
+  icases Henv with ⟨%eS, %eN, %eO, %eU, %eM, %eB, %eC, %eT, -, -, -, -, -, -, -, -, -, -, -, #Hbin⟩
+  wp_apply (wpBigEndianAppendUint16 sl0 _ (W16 132)) $$ [Hsl Hcap] as %b1 ⟨Hsl, Hcap⟩
+  · iframe
+  try wp_auto
+  icases (pqwire.CommitmentSigned.CommitmentSigned_access_load_ChannelID (GF := GF) m v
+    DFrac.discard).access_strict $$ Hm with ⟨#Hf0, -⟩
+  wp_apply (wpAppendArray (GF := GF) b1 _ _ 32 _ (by rw [hc]; simp [msg.channelId.2]))
+    $$ [Hsl Hcap] as %b2 ⟨Hsl, Hcap⟩
+  · iframe; iexact Hf0
+  try wp_auto
+  icases (pqwire.CommitmentSigned.CommitmentSigned_access_load_Signature (GF := GF) m v
+    DFrac.discard).access_strict $$ Hm with ⟨#Hf1, -⟩
+  wp_apply (wpAppendArray (GF := GF) b2 _ _ 64 _ (by rw [hs]; simp [msg.signature.2]))
+    $$ [Hsl Hcap] as %b3 ⟨Hsl, Hcap⟩
+  · iframe; iexact Hf1
+  try wp_auto
+  wp_apply (wpBigEndianAppendUint16 b3 _ (W16 0)) $$ [Hsl Hcap] as %b4 ⟨Hsl, Hcap⟩
+  · iframe
+  try wp_auto
+  wp_apply (wp_slice_append (V := w8) (t := go.byte) b4 _ _ _ (DFrac.own 1))
+    $$ [Hsl Hcap Htlb] as %b5 ⟨Hsl, Hcap, -⟩
+  · iframe
+  try wp_auto
+  iapply HΦ
+  have e132 := sigs_u16_enc 132 (by norm_num) (by norm_num)
+  have e0 := sigs_u16_enc 0 (by norm_num) (by norm_num)
+  rw [_root_.PqGoose.Wire.Csig.msg_encode, show _root_.PqChain.Wire.WholeCodec.encode msg.tlvs =
+    (_root_.PqChain.Wire.CommitmentSignedTlvs.schema shape).encode msg.tlvs from rfl]
+  simp only [ofU8_append, e132, e0, ← hc, ← hs, List.replicate_zero, List.nil_append]
+  iframe
 
 end
 
