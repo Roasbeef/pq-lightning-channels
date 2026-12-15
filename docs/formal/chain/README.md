@@ -1583,7 +1583,7 @@ The two signers can refuse: libp521's checked signer returns `none` when
 its nonce hash is zero, and the SHRINCS signer refuses when its mode
 disables the path, its counter selects no leaf, or grinding on the
 stateful path finds no counter that fits. Both depend on the message, so
-no key signs every message. `HoldsP521 key M` and `HoldsShrincs key M` say
+a key need not sign every message; that is argued here, not proved. `HoldsP521 key M` and `HoldsShrincs key M` say
 the view holds the key's secret and the signer returns a signature on the
 messages `M` admits, and every theorem below takes `M` to be
 `StepSighash`, the one signature hash of the step's own spend.

@@ -40,8 +40,10 @@ import PqChain.Know.Exists
   carries the hypothesis that its signer returns a signature on the
   messages `M` admits (`SignsP521`, `SignsShrincs`). Every theorem below
   takes `M` to be `StepSighash`, the one signature hash of the step's own
-  spend: a signer refuses some messages, so no key signs every message. The revocation key of a revoked
-  commitment is held by the remote node exactly when it holds its own
+  spend. Each signer can refuse a message (libp521's on a zero nonce
+  hash, SHRINCS's when grinding finds no counter), so a key need not sign
+  every message; that is argued here, not proved. The revocation key of a
+  revoked commitment is held by the remote node exactly when it holds its own
   revocation basepoint secret and has received the owner's per-commitment
   secret: `holdsP521_revocation`.
 
@@ -109,7 +111,7 @@ variable {H : Ecc.HashToScalar} {cs : List UInt8} {rule : Rule} {v : View}
 public key it is, on which libp521's signer returns a signature for every
 message `M` admits. The theorems below take `M` to be `StepSighash`, the
 one signature hash of the step's own spend, because libp521's checked
-signer refuses a message whose nonce hash is zero, so no real key signs
+signer refuses a message whose nonce hash is zero, so a key need not sign
 every message. -/
 def HoldsP521 (H : Ecc.HashToScalar) (v : View) (key : List UInt8)
     (M : List UInt8 → Prop) : Prop :=
