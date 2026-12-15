@@ -2,7 +2,7 @@
 title: The chain vectors
 type: implementation
 updated: 2026-12-14
-sources: [docs/formal/chain/Vectors/Main.lean, docs/formal/chain/Vectors/Wire.lean, docs/formal/chain/Vectors/Script.lean, docs/formal/chain/Vectors/Tx.lean, docs/formal/chain/lakefile.toml, Makefile, testdata/vectors/wire.json, testdata/vectors/script.json, testdata/vectors/tx.json]
+sources: [docs/formal/chain/README.md, docs/formal/chain/Vectors/Main.lean, docs/formal/chain/Vectors/Wire.lean, docs/formal/chain/Vectors/Script.lean, docs/formal/chain/Vectors/Tx.lean, docs/formal/chain/lakefile.toml, Makefile, testdata/vectors/wire.json, testdata/vectors/script.json, testdata/vectors/tx.json]
 ---
 
 # The chain vectors
@@ -35,4 +35,10 @@ a Lean definition that the vectors depend on fails `make chain` until the
 vectors are regenerated and the Go tests pass on them again.
 
 What the vectors show is agreement on the inputs they hold: a sample, not a
-proof. Nothing here is proved about the Go code.
+proof. Since 2026-12-14 a few of the functions the vectors test are also
+proved: the `pqwire` decoders `ReadBigSize`, `ReadRecord` and
+`DecodeStream`, and `pqscript`'s `taggedHash`, `TapBranchHash` and
+`Tree.Root`, by Go triples under named hypotheses
+([The Go code](../../formal/chain/README.md#the-go-code)). For the rest,
+the encoders, the message codecs, the leaf scripts and all of `pqtx`, the
+vectors are still the only check.

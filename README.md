@@ -233,6 +233,15 @@ what a model of a proposed rule accepts. They assume nothing about who can make
 a signature, and they model no chain, no network and no key derivation, so none
 of them is a statement about the channel type's security.
 
+`make goose`, outside `make check` and `make chain`, proves Go triples
+about Goose's translation of the Go source in the same Lean package: the
+`pqwire` decoders `ReadBigSize`, `ReadRecord` and `DecodeStream` return what
+the Lean decoders return, and `pqscript`'s `taggedHash`, `TapBranchHash` and
+`Tree.Root` return btclean's hashes and balanced-tree root, under named
+hypotheses for `fmt.Errorf`, `sha256.Sum256` and `Tree.LeafHash`. The
+encoders, the leaf scripts and `pqtx` are tied to Lean only by the vectors
+([The Go code](docs/formal/chain/README.md#the-go-code)).
+
 What this does not give you:
 
 - No security proof and no independent implementation of the spec. The

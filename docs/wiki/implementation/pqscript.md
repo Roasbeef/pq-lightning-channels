@@ -2,7 +2,7 @@
 title: The pqscript package
 type: implementation
 updated: 2026-12-14
-sources: [pqscript/doc.go, pqscript/script.go, pqscript/tree.go, pqscript/trees.go, pqscript/vectors_test.go, docs/formal/chain/PqChain/Script/Trees.lean, testdata/vectors/script.json]
+sources: [docs/formal/chain/README.md, pqscript/doc.go, pqscript/script.go, pqscript/tree.go, pqscript/trees.go, pqscript/vectors_test.go, docs/formal/chain/PqChain/Script/Trees.lean, testdata/vectors/script.json]
 ---
 
 # The pqscript package
@@ -32,3 +32,13 @@ trees and 494 leaves with Lean: each script, leaf hash and proof, and each
 root and output script. The lock values cover each push form of a script
 number, from `OP_0` to the largest value below 2^31. See
 [the chain vectors page](chain-vectors.md).
+
+`make goose` proves Go triples about three of the package's functions:
+`taggedHash` and `TapBranchHash` return btclean's tagged hash and branch
+hash, and `Tree.Root` of a tree of at least one leaf returns the root of
+btclean's balanced tree over the leaf hashes. The proofs take as named
+hypotheses that `sha256.Sum256` computes btclean's SHA-256 and that
+`Tree.LeafHash` returns the given hash for each leaf, since the leaf
+scripts are not proved. `TapLeafHash`, the scripts and `Tree.Proof` are
+not proved. `Tree.Root` of a tree with no leaves recurses without end; no
+caller builds one ([The Go code](../../formal/chain/README.md#the-go-code)).
