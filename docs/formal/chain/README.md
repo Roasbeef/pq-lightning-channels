@@ -1038,7 +1038,7 @@ a ledger.
 | The outputs of the commitment transaction, its fee and that shortfall add up to the funding amount | `outputs_conserved` | `Solvent` | The same |
 | Every commitment of a ledger state reachable with the bound on offers is `Solvent` | `solvent_of_reachableA` | The opening balances add up to the funding amount in millisatoshis | The bound's values, `Limits`, which the spec leaves open |
 | The commitment passes the `Admits` guard of the `fund` and `update` steps | `admits_commitmentOf` | `Solvent`, and the channel is the one the parameters describe | The same |
-| A cooperative close the machine accepts pays at most the two ledger balances, rounded down: the closee its balance unless that is below its dust limit, the closer at most its own | `closePays_le` | The channel's two commitments are the two sides of the ledger commitment | The closing split, which is a choice (see below) |
+| A cooperative close the machine accepts pays at most the two ledger balances, rounded down; that the closee's output is its balance is the definition of `ClosePays` | `closePays_le` | The channel's two commitments are the two sides of the ledger commitment | The closing split, which is a choice (see below) |
 | The commitment's number, as the channel reads it, is the ledger's height | `number_commitmentOf` | The channel's obscuring factor is the parameters' | That heights advance by one, which the Go ledger checks (`ErrWrongHeight`) |
 | The two parties' commitments over one ledger commitment are the two sides of one state, and so are the two commitments of a ledger between turns | `mirror_commitmentOf`, `mirror_ofLedger_idle` | For the second: the ledger model's invariant `WF`, which every reachable ledger has (`wf_reachable`), and the ledger is idle | That the peer's ledger holds the same commitments: this is one node's ledger |
 
@@ -1063,8 +1063,9 @@ instance of the theorems: every input of every transaction is accepted by
 earlier transaction of the run at the outpoint named, the inputs of all
 the transactions are pairwise distinct outpoints, and the amounts balance.
 
-Twenty-one more checks are steps the machine refuses: a turn with the wrong
-secret, a turn to a commitment whose amounts are not the channel's, a turn
+Twenty-two more checks are steps the machine refuses: a turn with the wrong
+secret, a turn to a commitment whose amounts are not the channel's or
+fall short of it by more than rounding, a turn
 that installs again the commitments it revokes, goes back or skips a
 commitment number, or uses a revoked `per_commitment_hash`, a turn after
 which the two commitments disagree, a close with an HTLC pending, a
@@ -1104,8 +1105,8 @@ it settles none of these.
 | The fee of a second-level or PTLC-claim transaction | HT6, PT13: the broadcaster adds inputs | None: the one-input, one-output transaction the nodes sign, as in `PqChain.Tx` |
 | Closing with entries pending | Nothing: the closing rules do not restate BOLT 2 | `close` requires both commitments to have no entry |
 | What a turn is | The turn protocol has seven phases | `update` is one whole turn: both commitments replaced and both old ones revoked. The states inside a turn are not states here |
-| Which commitments a channel accepts | C7: the receiver computes the commitment itself | `Channel.Admits`: the commitment spends this channel's funding output and its balances and entries add up to at most the funding amount, since rounding millisatoshis down leaves a shortfall (`shortfall_commitmentOf` bounds it for a commitment from the ledger). `Mirror`: the two nodes' commitments have mirrored balances and the same entries, each offered in one and received in the other, before dust and trimming. The number advances by one and the `per_commitment_hash` is new. What the balances and entries are is not checked by the machine. `ofLedger` gives them |
-| The closing amounts | CL1 and CL3 name the leaf and the messages of BOLT 2's simple close, CL5 says the closer pays the fee, and CL7 leaves the output scripts open | `ClosePays`: the closee's output is its balance, the closer's at most its own, in either order; the closer may leave its own output out, and the closee's may be left out only below the closee's dust limit. No more than two outputs. This is BOLT 2's simple close as recalled, not read |
+| Which commitments a channel accepts | C7: the receiver computes the commitment itself | `Channel.Admits`: the commitment spends this channel's funding output and its balances and entries add up to at most the funding amount, and fall short of it by less than the number of entries plus two satoshis, the bound `shortfall_commitmentOf` proves of the rounding for a commitment from the ledger. `Mirror`: the two nodes' commitments have mirrored balances and the same entries, each offered in one and received in the other, before dust and trimming. The number advances by one and the `per_commitment_hash` is new. What the balances and entries are is not checked by the machine. `ofLedger` gives them |
+| The closing amounts | CL1 and CL3 name the leaf and the messages of BOLT 2's simple close, CL5 implies in passing that the closer pays the fee, and CL7 leaves the output scripts open | `ClosePays`: the closee's output is its balance, the closer's at most its own, in either order; the closer may leave its own output out, and the closee's may be left out only below the closee's dust limit. No more than two outputs. This is BOLT 2's simple close as recalled, not read |
 | Where the rounded-off millisatoshis go | CT9: the anchor holds "the trimmed and rounded value", citing a rule that was not read | To the miner: no output holds them, and the anchor holds only the trimmed amounts, as `PqChain.Tx` builds it |
 | The first commitment number | Nothing in these documents; the Go ledger starts both commitments at height 0 | 0 for both, and each `update` adds one to both |
 | The index of an output | CT3 orders the outputs | The outpoint of the output at position `i` is the transaction's id and `i` |
@@ -1163,7 +1164,7 @@ axiom.
   form.
 - **The two nodes' commitments beyond `Mirror`.** The machine does not
   check what a commitment's balances and entries are, only that the two
-  nodes' agree and add up to at most the funding amount. `ofLedger` and
+  nodes' agree and add up to the funding amount up to rounding. `ofLedger` and
   `closePays_le` give the amounts from the ledger, outside the machine.
 - **Key derivation.** The machine's keys are the toy channel's. The secret
   of `update_hands_over` is tied to the hybrid revocation leaf, which checks

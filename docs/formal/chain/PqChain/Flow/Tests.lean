@@ -417,6 +417,14 @@ def refused (s : Setup) (actions : OutPoint → List Action) : Bool := (run s ac
     .update { commitOf eccSetup o .local 1 t1 with toLocal := 60000 }
       (commitOf eccSetup o .remote 1 t1) (secretOf .local 0) (secretOf .remote 0)]
 
+-- A turn whose commitments give 30,000 satoshis to no one: the two sides
+-- agree, and they fall short of the funding amount by more than rounding.
+#guard refused eccSetup fun o =>
+  [opening eccSetup o,
+    .update { commitOf eccSetup o .local 1 t1 with toLocal := 25000 }
+      { commitOf eccSetup o .remote 1 t1 with toRemote := 25000 }
+      (secretOf .local 0) (secretOf .remote 0)]
+
 -- A cooperative close with an HTLC pending.
 #guard refused eccSetup fun o =>
   [opening eccSetup o, turn eccSetup o 0 t1,

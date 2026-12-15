@@ -223,7 +223,7 @@ table says BOLT 2 was not read for it.
 | `conservation` | For every table, reachable or not, the two balances and the locked value add up to the two opening balances. |
 | `negative_balance_reachable` | Under the ledger's rules alone there is a reachable state in which a balance is negative: with an opening balance of 0 and HTLCs worth 1, the lesser node adds, signs and receives the revocation, and its balance in the peer's commitment is -1. This is the mutant of `Bounds.lean` with the bound removed. |
 | `ReachableA.reachable` | Every state reachable with the bound is reachable by the ledger alone, so every theorem about `Reachable` holds of it. |
-| `balance_snoc` | An update that passes the ledger's checks lowers no balance but the sender's, and only an add lowers that, by its amount. |
+| `balance_snoc` | An add that passes the ledger's checks leaves the other party's balance as it was, and a fulfill or a fail lowers neither balance. |
 | `nonneg_reachableA` | **No balance is negative** in the node's commitment, its record of the peer's or its in-flight commitment, in every state reachable with the bound. |
 | `conserved_reachableA` | **The total is conserved** in those three commitments: the two balances, as natural numbers, and the locked value add up to the opening balances. |
 | `refuses_negative`, `refuses_negative_received` | The first step of the run of `negative_balance_reachable` is refused by the bound, sent or received, with no reserve and no minimum. |

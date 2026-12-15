@@ -265,15 +265,16 @@ def current : Node → Commitment
 
 /-- **A commitment of this channel.** It spends the channel's funding
 output, and its balances and pending entries add up to at most the funding
-amount, so it moves no value into the channel. They fall short of it by
-the millisatoshis that rounding to satoshis leaves out (BOLT 3), which
-`PqChain.Flow.shortfall_commitmentOf` bounds for a commitment from the
+amount, so it moves no value into the channel. They may fall short of it
+only by less than one satoshi per amount, the millisatoshis that rounding
+to satoshis leaves out (BOLT 3), which is what
+`PqChain.Flow.shortfall_commitmentOf` proves of a commitment from the
 ledger. What its transaction leaves as fee is `Commitment.fee` of
 `PqChain/Flow/Commit.lean`: a balance below the dust limit and the trimmed
 amounts beyond the anchor's cap. -/
 def Admits (c : Commitment) : Prop :=
   c.funding = ch.funding ∧ c.fundingKeys = ch.keys ∧ c.fundingValue = ch.value ∧
-    c.total ≤ ch.value.toNat
+    c.total ≤ ch.value.toNat ∧ ch.value.toNat < c.total + c.entries.length + 2
 
 instance (c : Commitment) : Decidable (ch.Admits c) := by
   unfold Admits

@@ -45,7 +45,7 @@ a fail never lowers a balance (`balance_snoc`).
 | Theorem | Statement |
 |---|---|
 | `ReachableA.reachable` | Every state reachable with the bound is reachable by the ledger alone, so every theorem about `Reachable` holds of it. |
-| `balance_snoc` | An add lowers only the sender's balance, by its amount; a fulfill or a fail lowers no balance. |
+| `balance_snoc` | An add leaves the other party's balance as it was; a fulfill or a fail lowers no balance. |
 | `nonneg_reachableA` | **No balance is negative** in the node's commitment, in its record of the peer's and in its in-flight commitment, in every state reachable with the bound. |
 | `conserved_reachableA` | **The total is conserved** in those three commitments: the two balances, as natural numbers, and the locked value add up to the two opening balances. |
 | `refuses_*`, `accepts_add` | Each test of `offerOk` refuses an add the others accept, so removing any one of them breaks a theorem. |

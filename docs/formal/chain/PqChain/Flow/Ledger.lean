@@ -476,7 +476,8 @@ Hypotheses: the channel is the one the parameters describe, and
 theorem admits_commitmentOf {ch : Channel} (hf : ch.funding = params.funding)
     (hk : ch.keys = params.fundingKeys) (hv : ch.value = params.fundingValue)
     (hs : Solvent params terms c) : ch.Admits (commitmentOf params terms keys owner c) :=
-  ⟨hf.symm, hk.symm, hv.symm, by rw [hv]; exact (shortfall_commitmentOf hs).1⟩
+  have h := shortfall_commitmentOf (keys := keys) (owner := owner) hs
+  ⟨hf.symm, hk.symm, hv.symm, by rw [hv]; exact h.1, by rw [hv]; omega⟩
 
 /-! ## The other guards of the machine -/
 
@@ -547,13 +548,12 @@ theorem closeSplit_le {closer closee dust : UInt64} {vs : List UInt64}
 /-- **A cooperative close pays at most the ledger's balances.** When the
 channel's two commitments are the two sides of a ledger commitment, a
 closing transaction that passes `ClosePays` pays out at most the two
-ledger balances, rounded down to satoshis; the closee is paid its balance
-exactly unless it is below its dust limit, and the rest of the closer's
-balance is the fee. With `shortfall_commitmentOf`, the balances themselves
-fall short of the funding amount only by the rounding.
+ledger balances, rounded down to satoshis. That the closee's output is its
+balance is the definition of `ClosePays`, not this theorem. With
+`shortfall_commitmentOf`, the balances themselves fall short of the
+funding amount only by the rounding.
 
-Hypotheses: the channel's commitments are the ledger's, and the ledger
-commitment has no live entry, which `close` requires of the channel. -/
+Hypothesis: the channel's commitments are the ledger's. -/
 theorem closePays_le {ch : Channel} {keys' : CommitKeys} {outputs : List TxOut}
     (ho : ch.opener = commitmentOf params terms keys .local c)
     (ha : ch.acceptor = commitmentOf params terms keys' .remote c)
