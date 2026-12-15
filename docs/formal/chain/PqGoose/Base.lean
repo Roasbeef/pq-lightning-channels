@@ -1,0 +1,103 @@
+import PqGoose.GeneratedProof.github_com.roasbeef.pq_lightning_channels.pqtx
+import PqGoose.GeneratedProof.github_com.roasbeef.pq_lightning_channels.pqwire
+import PqGoose.GeneratedProof.github_com.roasbeef.pq_lightning_channels.pqscript
+import Perennial.Golang.Theory
+import Perennial.Golang.Theory.IfJoin
+import Perennial.Proof.ProofPrelude
+/-!
+  # What every Goose proof of this package shares
+
+  The Go code works on slices of Goose's bytes, `w8`, and the Lean
+  definitions of `PqChain` on lists of `UInt8`. `toU8` and `ofU8` move a byte
+  string between the two. The other definitions here are the hypotheses
+  every proof may take about code outside the three packages, each stated as
+  a `Prop` and passed as an argument, never as an axiom:
+
+  * `ErrorfContract`: `fmt.Errorf` returns a non-nil error. It is the
+    statement of the same name in btclean's Goose proofs. Perennial proves a
+    stronger one (`fmt.Errorf.wp_proof`) from specifications of six functions
+    that `fmt` calls; this package does not import that proof.
+
+  The packages' error variables are package state. A theorem that reads one
+  takes its value as a persistent points-to fact in its precondition and
+  assumes that value is not nil, which is what `errors.New` returns. The
+  package initialisers that set them are not proved here.
+-/
+
+namespace Perennial
+namespace PqGoose
+
+open Iris Iris.BI Iris.ProgramLogic Iris.Std Iris.ProofMode
+
+/-- A Goose byte string as a Lean one. -/
+def toU8 (bs : List w8) : List UInt8 := bs.map UInt8.ofBitVec
+
+/-- A Lean byte string as a Goose one. -/
+def ofU8 (bs : List UInt8) : List w8 := bs.map UInt8.toBitVec
+
+@[simp] theorem toU8_ofU8 (bs : List UInt8) : toU8 (ofU8 bs) = bs := by
+  simp [toU8, ofU8, Function.comp_def]
+
+@[simp] theorem ofU8_toU8 (bs : List w8) : ofU8 (toU8 bs) = bs := by
+  simp [toU8, ofU8, Function.comp_def]
+
+@[simp] theorem length_toU8 (bs : List w8) : (toU8 bs).length = bs.length := by
+  simp [toU8]
+
+@[simp] theorem length_ofU8 (bs : List UInt8) : (ofU8 bs).length = bs.length := by
+  simp [ofU8]
+
+theorem toU8_append (a b : List w8) : toU8 (a ++ b) = toU8 a ++ toU8 b := by
+  simp [toU8]
+
+theorem ofU8_append (a b : List UInt8) : ofU8 (a ++ b) = ofU8 a ++ ofU8 b := by
+  simp [ofU8]
+
+theorem toU8_take (n : Nat) (bs : List w8) : toU8 (bs.take n) = (toU8 bs).take n := by
+  simp [toU8, List.map_take]
+
+theorem toU8_drop (n : Nat) (bs : List w8) : toU8 (bs.drop n) = (toU8 bs).drop n := by
+  simp [toU8, List.map_drop]
+
+theorem ofU8_take (n : Nat) (bs : List UInt8) : ofU8 (bs.take n) = (ofU8 bs).take n := by
+  simp [ofU8, List.map_take]
+
+theorem ofU8_drop (n : Nat) (bs : List UInt8) : ofU8 (bs.drop n) = (ofU8 bs).drop n := by
+  simp [ofU8, List.map_drop]
+
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext]
+variable {hlc : HasLC} (GF : BundledGFunctors) [hG : HeapGS hlc GF]
+variable [go.Semantics]
+
+/-- Read access to a slice gives read access to any window of it. -/
+theorem ownSlice_window (s : GoSlice) (bs : List w8) (lo hi : w64)
+    (h : 0 ≤ sint.Z lo ∧ sint.Z lo ≤ sint.Z hi ∧ sint.Z hi ≤ sint.Z s.len) :
+    (s ↦*□ bs : IProp GF) ⊢ slice.slice s w8 lo hi ↦*□ subslice (sint.nat lo) (sint.nat hi) bs := by
+  iintro #H
+  icases (ownSlice_slice lo hi s DFrac.discard bs h).1 $$ H with ⟨-, H2, -⟩
+  iexact H2
+
+/-- Read access to a slice gives read access to any suffix of it. -/
+theorem ownSlice_suffix (s : GoSlice) (bs : List w8) (lo : w64)
+    (h : 0 ≤ sint.Z lo ∧ sint.Z lo ≤ sint.Z s.len) :
+    (s ↦*□ bs : IProp GF) ⊢ slice.slice s w8 lo s.len ↦*□ bs.drop (sint.nat lo) := by
+  iintro #H
+  ihave %Hl := ownSlice_len $$ H
+  ihave H2 := ownSlice_window GF s bs lo s.len ⟨h.1, h.2, Int.le_refl _⟩ $$ H
+  have : subslice (sint.nat lo) (sint.nat s.len) bs = bs.drop (sint.nat lo) := by
+    simp only [subslice]; rw [← Hl.1, List.take_length]
+  rw [this]
+  iexact H2
+
+/-- `fmt.Errorf(format, args...)` returns a non-nil error. -/
+def ErrorfContract : Prop :=
+  ∀ (f : GoString) (args : GoSlice),
+    {{ (True : IProp GF) }}
+      (App (App (Val #(functions fmt.Errorf [])) (Val #f)) (Val #args))
+    {{ (e : GoInterface), RET #e; ⌜e ≠ interface.nil⌝ }}
+
+end
+
+end PqGoose
+end Perennial
