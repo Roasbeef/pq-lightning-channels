@@ -50,7 +50,7 @@ stage one has had none.
 | Spec, turn protocol | [spec/01-turn-protocol.md](spec/01-turn-protocol.md) | rules G, U, C, R, N, S, E; reconnection table; properties P1 to P9; two reconnection gaps as open points |
 | Channel spec | [spec/README.md](spec/README.md), split on 2026-12-12 into documents 2 (funding and messages), 3 (transactions and scripts), 4 (PTLCs) and appendices A (sizes) and B (open) | draft of 2026-12-11 with the owner's rulings of that date: keys, two-leaf funding tree, ECC and hybrid leaves of every output, witnesses, message fields; 34 provisional choices and 18 open points (the counts the spec README gives); the codecs, trees and transactions are stated in Lean and built in Go by `pqwire`, `pqscript` and `pqtx`, which nothing drives yet; `chansig` follows the two-leaf funding tree |
 | TLA+ model | [../tla/](../tla/README.md) | three good configurations hold, one witness and six mutants are refuted; each entry carries a lock kind, and `Safety.cfg` keeps hash locks only |
-| Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan` |
+| Ledger | `ledger/` | one node's state as an immutable value; `Restored` and `Reestablish` with a sealed `SyncPlan`; since 2026-12-14 an amount on each add and BOLT 2's bound on offers, with `Funding` and `Limits` as configuration |
 | State machine | `chanfsm/` | protofsm states over the ledger; a transition table the tests enforce; a `Signer` and `Verifier` seam and an adapter to `chansig` |
 | Simulation test | `chanfsm/dst_test.go`, `dst_sig_test.go` | two machines, real P-521 and SHRINCS keys, crashes at every write, failed writes, two byzantine events, the ledger harness's invariants after every step |
 | Replay bridge | `chanfsm/pmodel_bridge_test.go` | the P model's recorded traces replayed into the machine, no divergence |
@@ -61,7 +61,7 @@ stage one has had none.
 | Transactions | `pqtx/` | every transaction `PqChain.Tx` builds, the BIP 341 signature hash and the satisfier, checked against 161 builder calls from Lean; does not verify signatures or the stack bound |
 | Vectors | `testdata/vectors/`, `docs/formal/chain/Vectors/` | computed by a Lean executable; `make vectors` rewrites them and `make chain` fails if they are stale |
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
-| Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
+| Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 2137 recorded Go ledger calls, replayed against `execA` with balances since 2026-12-14; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
 | Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | the layers `PqChain.Wire`, `Script`, `Tx`, `Props`, `Flow` and, since 2026-12-14, `Ecc`, which takes P-521 verification, the adaptor scheme with its laws proved, MuSig2 key aggregation and nonces, and the P-521 key derivations from libp521: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network in that layer (since 2026-12-14 `PqChain.Shrincs` adds SHRINCS, `PqChain.Chain` the chain, `PqChain.Know` what each party knows, with forgery as a named hypothesis, and `PqChain.Pair` two nodes over a network); `make chain`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
@@ -279,13 +279,15 @@ Two findings from the Lean work are open (see the
   is a duty of the driver, checked only by the simulation's test signer. The
   Lean record model shows the leaf reuse that follows when the duty is not
   met.
-- The Go ledger has no amounts. The Lean model adds them in millisatoshis
-  and BOLT 2's bound on offers as a layer (`Bounds.lean`, 2026-12-14), and
-  proves no balance negative and the total conserved in every state
-  reachable with the bound (`nonneg_reachableA`, `conserved_reachableA`).
-  The bound's values are parameters. These are theorems about the model,
-  not the code: the Go ledger applies no bound, and carrying an amount on
-  each add would change its messages, digest and recorded calls.
+- The values of the bound on offers. The Lean model adds amounts in
+  millisatoshis and BOLT 2's bound on offers as a layer (`Bounds.lean`,
+  2026-12-14), and proves no balance negative and the total conserved in
+  every state reachable with the bound (`nonneg_reachableA`,
+  `conserved_reachableA`). Since 2026-12-14 the Go ledger carries an amount
+  on each add and applies the same bound, with the limits as configuration,
+  and `make lean` replays 2137 recorded calls against `execA`, balances
+  included. The bound's values are parameters in both and remain owner
+  calls.
 
 Owner call, not mine to make: whether to vendor `protofsm` or keep the lnd
 import (issue 22).

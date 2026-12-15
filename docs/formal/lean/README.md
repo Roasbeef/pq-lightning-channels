@@ -12,7 +12,7 @@ recorded from the Go code.
 Nothing here proves the channel type secure. The theorems are about models
 written by hand from the Go source. The leaf models are not connected to the Go
 code by anything but the comparison in this file. The ledger model is connected
-to the Go code by a differential check on 1738 recorded calls, which is
+to the Go code by a differential check on 2137 recorded calls, which is
 evidence that the model was transcribed correctly and not a proof. No theorem
 is about two nodes at once, about a signature scheme, or about SHRINCS.
 
@@ -31,6 +31,11 @@ search of the sources for `sorry`, `admit` and `axiom` finds none.
 Run again on 2026-12-14 on the same toolchain, with `Bounds.lean` added, on a
 `.lake` directory that held the build of the files before it: `make lean`
 exited 0 and its last line was `Build completed successfully (32 jobs).`
+
+Run again on 2026-12-14, on the branch that gave the Go ledger amounts, after
+`make lean-vectors` rewrote the recorded calls and on a fresh `.lake`
+directory: `make lean` exited 0 in 15 seconds and its last line was `Build
+completed successfully (32 jobs).`
 
 ## Files
 
@@ -193,12 +198,14 @@ updates is not proved. Nothing is proved about `chanfsm`, the driver,
 
 ### Amounts
 
-The Go ledger holds no amounts: its package comment says so, and the spec
-leaves amounts out ([document 1, section
+The spec leaves amounts out ([document 1, section
 11](../../spec/01-turn-protocol.md#11-not-specified-here), with the list in
 [appendix B, section
 3](../../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). Two
-files add them to the model, and nothing in either is checked against Go.
+files add them to the model, beside the ledger model, which holds none.
+Since 2026-12-14 the Go ledger carries an amount on each add and applies the
+same bound, and the differential check replays its calls against `execA`
+(below).
 
 `Amounts.lean` fixes one accounting of a table, given an amount per HTLC in
 millisatoshis and two opening balances: a live HTLC is taken from its offerer
@@ -239,18 +246,33 @@ table says BOLT 2 was not read for it.
 The proof follows the ledger's own invariant: `WF` says the turn's updates
 passed the ledger's checks (`Valid`), so a fulfill or a fail names an entry
 that is live, which is why neither lowers a balance. The bound is a layer
-and not part of `Ledger.exec`, so the differential check against Go is
-unchanged. The Go ledger would apply it in `Add` and in `receiveUpdate`,
-with an amount on each add and in the digest; that is not done.
+and not part of `Ledger.exec`, so every theorem about the ledger model is
+unchanged.
+
+**In the Go ledger.** Since 2026-12-14 package `ledger` applies the bound in
+`Add` and in `receiveUpdate`, after the protocol's own checks, as `execA`
+applies it after `exec`. `Funding` holds the two opening balances, each
+table entry holds its amount, and `Limits` has the four fields of the Lean
+`Limits`, each per party, taken as configuration with no value chosen.
+`offerOK` states each test on the table before the add, which an add
+changes only by one live entry of its amount, and compares without forming
+a sum, since the peer chooses the amount. A refused local add is a
+`*Refusal` and a refused received one a `*Violation`, both with
+`ErrCannotAfford`, which is `AmtErr.cannotAfford` here. The differential
+check below replays the Go calls against `execA` and compares Go's
+`Funding.Balance` with `Funding.balance` for each commitment of each
+successful call. The Go arithmetic is in `uint64` and assumes the two
+opening balances sum to less than 2^64; `New` does not check it.
 
 ### Where the model differs from the Go code
 
 | Go | Lean | Effect |
 |---|---|---|
-| `Table` is a map from `HtlcKey` to a status and a lock kind that never stores `Absent`. | Two lists of statuses and two lists of lock kinds, one of each per offerer, indexed by id. A write past the end pads a status list with absent entries and a lock list with `hash`, the Go zero value. | The same finite maps, in another representation. `NextID` counts keys in Go and non-absent entries in Lean. `Keys`, `Len`, `Equal` and `String` are not modelled. |
+| `Table` is a map from `HtlcKey` to a status, a lock kind and an amount that never stores `Absent`. | Two lists of statuses and two lists of lock kinds, one of each per offerer, indexed by id. A write past the end pads a status list with absent entries and a lock list with `hash`, the Go zero value. | The same finite maps, in another representation. `NextID` counts keys in Go and non-absent entries in Lean. `Keys`, `Len`, `Equal` and `String` are not modelled. |
 | `LockKind` is a `uint8`; the ledger does not check it, so a value past `PointLock` would be written into the digest. | Two constructors, `hash` and `point`. | An unknown lock kind cannot be written. No rule reads the lock kind in either. |
 | Heights and ids are `uint64`. | Natural numbers. | Overflow is not modelled. |
-| `Digest` is a string naming the owner, the height and each held HTLC in node id order, with its status and lock kind. | A structure with the same facts: the statuses and the lock kinds of each node are separate lists. | The generator parses the string into the structure, so a fault in the string's format would not be seen. |
+| `Digest` is a string naming the owner, the height and each held HTLC in node id order, with its status, lock kind and amount. | A structure with the same facts but the amounts: the statuses and the lock kinds of each node are separate lists. | The generator parses the string into the structure and drops the amounts, so a fault in the string's format, or a wrong amount in it, would not be seen. |
+| An add carries its amount, and each table entry keeps it. `Funding` holds the opening balances; amounts are `uint64`. | The ledger model has no amounts. `execA` takes a `Funding` whose `amt` gives every key's amount, fixed for the run, and natural numbers. | The recorded calls give every add of a key the same amount, and the generator checks every recorded ledger against the `Funding` it writes. Overflow is not modelled. |
 | A failed call returns the unchanged receiver and an error with a command name or the message. | A failed call returns the kind (refusal or violation) and the reason. | The unchanged receiver is implicit. Error text is not modelled. |
 | `UpdateKind` is a `uint8`; a received update of an unknown kind is `ErrOutOfTurn`. | Three constructors. | An unknown kind cannot be written. |
 | `Restored.Reestablish` is called on the disk. | `Op.reconnect` calls it on `restore` of the ledger. | Equal when every write was carried out (`persist_discipline`). |
@@ -258,41 +280,55 @@ with an amount on each add and in the digest; that is not done.
 
 ### The differential check
 
-`gen/main.go` runs two Go ledgers against each other from a fixed seed, 30
+`gen/main.go` runs two Go ledgers against each other from a fixed seed, 36
 channels of 60 actions. Half of the actions deliver a message in flight, one
 `commitment_signed` in sixteen with its `Verified` bit cleared. The rest are
-local commands, restarts of both nodes, and two kinds of probe that are
-recorded and not installed: a message the peer should not send now, and a
-`channel_reestablish` with arbitrary counters. Each call is recorded as the
-ledger before, the input and the result. `Check.lean` runs `exec` on each and
-requires the same error, or the same next ledger, the same messages and a write
-exactly when Go wrote; the generator itself checks that what Go wrote is the
-next ledger's persisted state.
+local commands, restarts of both nodes, and three kinds of probe that are
+recorded and not installed: a message the peer should not send now, an add
+with the id the receiver expects, and a `channel_reestablish` with arbitrary
+counters. Each call is recorded as the node's `Limits` and `Funding`, the
+ledger before, the input, the result and, for a success, Go's balances of the
+next ledger's commitments. `Check.lean` runs `execA` on each and requires the
+same error, or the same next ledger, the same messages, a write exactly when
+Go wrote and the same balances; it also checks the number of calls the bound
+refused. The generator itself checks that what Go wrote is the next ledger's
+persisted state.
+
+Each channel draws its opening balances and limits, and an amount for each id
+each node may offer: mostly 1 to 5,000 millisatoshis, one in sixteen 0, one
+in sixteen 1 to 1,000 and one in sixteen 10,000 to 30,000. Two channels in
+three are roomy (balances of 500,000 to 1,000,000 and room for 30 to 483
+HTLCs), so runs reach deep into the protocol; one in three is tight
+(balances up to 20,000, a minimum up to 1,000, a reserve up to 3,000, one to
+five HTLCs), so the bound refuses adds. Every add of an id carries that
+id's amount, because the Lean `Funding.amt` is a function of the key; the
+generator panics if any recorded ledger holds another.
 
 The counts are the generator's own output, from the run that wrote the
 committed file:
 
 ```text
-add                ok  126  error   76
-fulfill            ok   23  error  146
-fail               ok   15  error  117
-sign               ok   68  error  162
-request            ok   61  error   85
-receive            ok  484  error    6
-reconnect          ok  144  error    0
-strange receive    ok   29  error  113
-strange reconnect  ok   11  error   72
-all                ok  961  total 1738
-plan Resume             122
-plan Await               17
-plan ReplayTurn           2
-plan ResendRevocation     3
+add                ok  101  error  165  unaffordable   84
+fulfill            ok   13  error  157  unaffordable    0
+fail               ok   15  error  167  unaffordable    0
+sign               ok   55  error  245  unaffordable    0
+request            ok   89  error   92  unaffordable    0
+receive            ok  473  error    6  unaffordable    0
+reconnect          ok  180  error    0  unaffordable    0
+strange receive    ok   75  error  198  unaffordable   44
+strange reconnect  ok   12  error   94  unaffordable    0
+all                ok 1013  total 2137
+plan Resume             142
+plan Await               27
+plan ReplayTurn           8
+plan ResendRevocation     4
 plan ResendAnswer        11
 ```
 
 Adds draw their lock kind evenly from hash and point, and the strange
-updates draw one too. The model agreed with all 1738 on the run after the
-lock kind was added. No disagreement was found, so
+updates draw one too. The model agreed with all 2137 on the run after
+amounts were added; the "unaffordable" column counts the calls refused with
+`ErrCannotAfford`, 128 in all. No disagreement was found, so
 the check has found no bug in either side. What it does not cover: tables with
 a gap in their ids, which no run produces; heights above the few a 60 action
 run reaches; and any input the generator's distribution does not draw.
@@ -323,6 +359,21 @@ PqChannels.Ledger.Bounds`.
 | `offerOk` drops the reserve | not run | fail in `nonneg_snoc`, `refuses_negative`, `refuses_negative_received`, `refuses_reserve` |
 | `offerOk` drops the count of live HTLCs | not run | fail in `refuses_count` |
 | `offerOk` drops the value in flight | not run | fail in `refuses_in_flight` |
+| `Case.pass` runs `exec` in place of `execA` | fails | not run |
+
+The rows below change the Go ledger and not the model: on 2026-12-14 each
+change was made in `ledger/amounts.go`, the calls were regenerated into a
+scratch copy of this directory, and `lake build PqChannels.Vectors.Check`
+was run there.
+
+| Change to Go | Differential check |
+|---|---|
+| `offerOK` drops the test that the amount is positive | fails |
+| `offerOK` drops the minimum | fails |
+| `offerOK` drops the reserve | fails |
+| `offerOK` drops the count of live HTLCs | fails |
+| `offerOK` drops the value in flight | fails |
+| `Funding.Balance` credits a party with its own fulfilled HTLCs in place of the other party's | fails |
 
 The lemmas named are those under `exec_trans` in `Trans.lean`, where the
 model's methods are tied to the list of transitions. A proof that fails after a

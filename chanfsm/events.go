@@ -5,18 +5,23 @@ import "github.com/roasbeef/pq-lightning-channels/ledger"
 // Event is an input to the state machine: a command from the local node, a
 // message from the peer, or a connection coming up. It is a sealed sum,
 // so a switch over it is exhaustive. Events carry only what the ledger
-// takes; anything about amounts or routing is above this package.
+// takes: an add's amount, but nothing about routing, which is above this
+// package.
 type Event interface {
 	chanEvent()
 }
 
 // AddHTLC is the command to offer the peer a new HTLC or PTLC
 // (ledger.Ledger.Add). The entry takes the next id of the node's own
-// sequence. The name stays AddHTLC for both kinds; Lock says which.
+// sequence. The name stays AddHTLC for both kinds; Lock says which. The
+// ledger refuses an add that breaks the bound on offers.
 type AddHTLC struct {
 	// Lock is the new entry's lock kind. The zero value, ledger.HashLock,
 	// offers an HTLC; ledger.PointLock offers a PTLC.
 	Lock ledger.LockKind
+
+	// Amount is the amount in millisatoshis the entry is worth.
+	Amount uint64
 }
 
 // FulfillHTLC is the command to fulfill one of the peer's HTLCs

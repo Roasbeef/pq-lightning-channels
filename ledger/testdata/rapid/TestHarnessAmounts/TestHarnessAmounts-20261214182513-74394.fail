@@ -1,0 +1,63 @@
+# 2026/12/14 18:25:13.509656 [TestHarnessAmounts] [rapid] draw capacity: 0
+# 2026/12/14 18:25:13.509659 [TestHarnessAmounts] [rapid] draw local: 0
+# 2026/12/14 18:25:13.509660 [TestHarnessAmounts] [rapid] draw reserve local: 0
+# 2026/12/14 18:25:13.509660 [TestHarnessAmounts] [rapid] draw reserve remote: 0
+# 2026/12/14 18:25:13.509661 [TestHarnessAmounts] [rapid] draw minimum local: 0
+# 2026/12/14 18:25:13.509662 [TestHarnessAmounts] [rapid] draw minimum remote: 0
+# 2026/12/14 18:25:13.509662 [TestHarnessAmounts] [rapid] draw max accepted local: 1
+# 2026/12/14 18:25:13.509662 [TestHarnessAmounts] [rapid] draw max accepted remote: 0
+# 2026/12/14 18:25:13.509662 [TestHarnessAmounts] [rapid] draw max in flight local: 1
+# 2026/12/14 18:25:13.509663 [TestHarnessAmounts] [rapid] draw max in flight remote: 0
+# 2026/12/14 18:25:13.509665 [TestHarnessAmounts] [rapid] draw steps: 1
+# 2026/12/14 18:25:13.509665 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:25:13.509665 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:25:13.509666 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:25:13.509666 [TestHarnessAmounts] [rapid] draw pick: 1
+# 2026/12/14 18:25:13.509671 [TestHarnessAmounts] NonNegative: A's balance of local is -1 in {local/0=live:hash:1}
+# 
+v0.4.8#17660401391438272049
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1

@@ -1,0 +1,87 @@
+# 2026/12/14 18:26:11.001006 [TestHarnessAmounts] [rapid] draw capacity: 1
+# 2026/12/14 18:26:11.001010 [TestHarnessAmounts] [rapid] draw local: 1
+# 2026/12/14 18:26:11.001010 [TestHarnessAmounts] [rapid] draw reserve local: 0
+# 2026/12/14 18:26:11.001011 [TestHarnessAmounts] [rapid] draw reserve remote: 0
+# 2026/12/14 18:26:11.001011 [TestHarnessAmounts] [rapid] draw minimum local: 0
+# 2026/12/14 18:26:11.001012 [TestHarnessAmounts] [rapid] draw minimum remote: 0
+# 2026/12/14 18:26:11.001012 [TestHarnessAmounts] [rapid] draw max accepted local: 1
+# 2026/12/14 18:26:11.001012 [TestHarnessAmounts] [rapid] draw max accepted remote: 0
+# 2026/12/14 18:26:11.001012 [TestHarnessAmounts] [rapid] draw max in flight local: 1
+# 2026/12/14 18:26:11.001013 [TestHarnessAmounts] [rapid] draw max in flight remote: 0
+# 2026/12/14 18:26:11.001014 [TestHarnessAmounts] [rapid] draw steps: 3
+# 2026/12/14 18:26:11.001015 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001015 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001015 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001015 [TestHarnessAmounts] [rapid] draw pick: 1
+# 2026/12/14 18:26:11.001017 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001017 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001018 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001018 [TestHarnessAmounts] [rapid] draw pick: 1
+# 2026/12/14 18:26:11.001020 [TestHarnessAmounts] [rapid] draw pick: 0
+# 2026/12/14 18:26:11.001020 [TestHarnessAmounts] [rapid] draw pick: 4
+# 2026/12/14 18:26:11.001024 [TestHarnessAmounts] NonNegative: A's balance of local is -1 in {local/0=live:hash:1 local/1=live:hash:1}
+# 
+v0.4.8#4913283613927220737
+0x0
+0x0
+0x1
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x3800000000000
+0x2
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x0
+0x0
+0x0
+0x6b74f03291620
+0x4

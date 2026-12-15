@@ -155,9 +155,12 @@ func (*Failed) String() string { return "Failed" }
 func (*Failed) IsTerminal() bool { return true }
 
 // New returns the first state of a freshly opened channel (rule G1): the
-// lesser node id holds the turn.
-func New(lesser bool) ChanState {
-	return stateOf(ledger.New(lesser))
+// lesser node id holds the turn. The funding and the limits are the
+// channel's from this node's point of view (ledger.New).
+func New(lesser bool, funding ledger.Funding,
+	limits ledger.Limits) ChanState {
+
+	return stateOf(ledger.New(lesser, funding, limits))
 }
 
 // Restart returns the state of a node restarted from what it has on disk.
@@ -253,7 +256,7 @@ func (o open) ProcessEvent(_ context.Context, event Event,
 	)
 	switch e := event.(type) {
 	case AddHTLC:
-		l, step, err = o.l.Add(e.Lock)
+		l, step, err = o.l.Add(e.Lock, e.Amount)
 	case FulfillHTLC:
 		l, step, err = o.l.Fulfill(e.ID)
 	case FailHTLC:

@@ -95,6 +95,13 @@ var (
 	ErrCannotSync = errors.New("channel_reestablish cannot be reconciled")
 )
 
+// ErrCannotAfford is the reason an add is refused, if the node offers it, or
+// is a violation, if the peer does: the add fails the bound on an offer
+// (offerOK). It is AmtErr.cannotAfford in the Lean model, which is not one of
+// the ledger's own reasons, so it stands apart from the two lists above.
+var ErrCannotAfford = errors.New("update_add_htlc breaks the bound on " +
+	"an offer")
+
 // Refusal is the error for a local command the protocol does not allow. The
 // ledger is unchanged and nothing is sent.
 type Refusal struct {

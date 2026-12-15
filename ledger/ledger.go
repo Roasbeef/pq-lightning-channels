@@ -10,11 +10,17 @@ import "slices"
 // A Ledger is a value. Every method returns a new ledger and leaves the
 // receiver unchanged, so a caller can compute what an event would do before
 // anything happens.
+//
+// A Ledger also holds the channel's opening balances and the limits on what
+// each party offers, both fixed when the channel opens, and refuses an add
+// that breaks the bound (offerOK).
 type Ledger struct {
-	lesser bool
-	local  Commitment
-	remote Commitment
-	turn   Turn
+	lesser  bool
+	funding Funding
+	limits  Limits
+	local   Commitment
+	remote  Commitment
+	turn    Turn
 }
 
 // Step is what a node must do after a transition, in order: write Persist if
@@ -32,9 +38,16 @@ type Step struct {
 // New returns the ledger of a freshly opened channel (rule G1). Both
 // commitments are at height zero with no HTLCs, and leaf zero of each node's
 // pq_funding_key signed the peer's commitment zero during funding. The node
-// with the lesser node id holds the first turn.
-func New(lesser bool) Ledger {
-	l := Ledger{lesser: lesser, turn: WaitIdle{}}
+// with the lesser node id holds the first turn. The funding and the limits
+// are the channel's, from this node's point of view; the peer's ledger
+// holds them with the parties exchanged (ForPeer).
+func New(lesser bool, funding Funding, limits Limits) Ledger {
+	l := Ledger{
+		lesser:  lesser,
+		funding: funding,
+		limits:  limits,
+		turn:    WaitIdle{},
+	}
 	if lesser {
 		l.turn = HoldIdle{}
 	}
@@ -45,6 +58,16 @@ func New(lesser bool) Ledger {
 // Lesser reports whether the node has the lesser node id.
 func (l Ledger) Lesser() bool {
 	return l.lesser
+}
+
+// Funding returns the channel's opening balances.
+func (l Ledger) Funding() Funding {
+	return l.funding
+}
+
+// Limits returns the limits on what each party offers.
+func (l Ledger) Limits() Limits {
+	return l.limits
 }
 
 // Local returns the node's current commitment.
@@ -128,16 +151,21 @@ func (l Ledger) removable(k HtlcKey, updates []Update) error {
 }
 
 // Add returns the ledger after the node offers a new HTLC or PTLC in its
-// turn, with the next id of its own sequence and the given lock kind (rules
-// U1 and U2). HashLock offers an HTLC and PointLock a PTLC.
-func (l Ledger) Add(lock LockKind) (Ledger, Step, error) {
+// turn, with the next id of its own sequence, the given lock kind and the
+// given amount in millisatoshis (rules U1 and U2). HashLock offers an HTLC
+// and PointLock a PTLC. An add the node cannot afford is refused with
+// ErrCannotAfford (offerOK), after the protocol's own checks.
+func (l Ledger) Add(lock LockKind, amount uint64) (Ledger, Step, error) {
 	updates, err := l.holderUpdates("add")
 	if err != nil {
 		return l, Step{}, err
 	}
 
 	id := l.local.Table.apply(Local, updates).NextID(Local)
-	u := Update{Kind: Add, ID: id, Lock: lock}
+	u := Update{Kind: Add, ID: id, Lock: lock, Amount: amount}
+	if !l.offerOK(Local, updates, u) {
+		return l, Step{}, refuse("add", ErrCannotAfford)
+	}
 
 	next := l
 	next.turn = Building{Updates: appendUpdate(updates, u)}
@@ -287,7 +315,9 @@ func (l Ledger) receiveYield(m Yield) (Ledger, Step, error) {
 	return next, Step{}, nil
 }
 
-// receiveUpdate takes one update of the peer's turn (rules U4 to U7).
+// receiveUpdate takes one update of the peer's turn (rules U4 to U7). An add
+// the peer cannot afford is a violation with ErrCannotAfford (offerOK),
+// after the protocol's own checks.
 func (l Ledger) receiveUpdate(m UpdateMsg) (Ledger, Step, error) {
 	var updates []Update
 	switch t := l.turn.(type) {
@@ -314,6 +344,10 @@ func (l Ledger) receiveUpdate(m UpdateMsg) (Ledger, Step, error) {
 
 	default:
 		return l, Step{}, violate(m, ErrOutOfTurn)
+	}
+
+	if !l.offerOK(Remote, updates, u) {
+		return l, Step{}, violate(m, ErrCannotAfford)
 	}
 
 	next := l

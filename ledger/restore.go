@@ -53,21 +53,29 @@ func (ResponderAnswered) persisted() {}
 // Restored is what a node has on disk: the state it restarts from after a
 // crash, and the state it continues from after any disconnection (rule E1).
 // Its only way back to a Ledger is Reestablish.
+//
+// The channel's funding and limits are part of it, since a channel's
+// parameters are written when it opens and a restarted node needs them to
+// apply the bound on offers.
 type Restored struct {
-	lesser bool
-	local  Commitment
-	remote Commitment
-	turn   Persisted
+	lesser  bool
+	funding Funding
+	limits  Limits
+	local   Commitment
+	remote  Commitment
+	turn    Persisted
 }
 
 // Restore returns the ledger's persisted state: what is on disk if every
 // Step's Persist was written.
 func (l Ledger) Restore() Restored {
 	r := Restored{
-		lesser: l.lesser,
-		local:  l.local,
-		remote: l.remote,
-		turn:   AtRest{},
+		lesser:  l.lesser,
+		funding: l.funding,
+		limits:  l.limits,
+		local:   l.local,
+		remote:  l.remote,
+		turn:    AtRest{},
 	}
 
 	switch t := l.turn.(type) {
@@ -100,7 +108,8 @@ func (r Restored) Turn() Persisted {
 
 // Equal reports whether two persisted states are the same.
 func (r Restored) Equal(o Restored) bool {
-	return r.lesser == o.lesser && r.local.Equal(o.local) &&
+	return r.lesser == o.lesser && r.funding == o.funding &&
+		r.limits == o.limits && r.local.Equal(o.local) &&
 		r.remote.Equal(o.remote) && persistedEqual(r.turn, o.turn)
 }
 
@@ -279,9 +288,11 @@ func (r Restored) Reestablish(peer ChannelReestablish) (Ledger, SyncPlan,
 	}
 
 	l := Ledger{
-		lesser: r.lesser,
-		local:  r.local,
-		remote: r.remote,
+		lesser:  r.lesser,
+		funding: r.funding,
+		limits:  r.limits,
+		local:   r.local,
+		remote:  r.remote,
 	}
 
 	switch t := r.turn.(type) {

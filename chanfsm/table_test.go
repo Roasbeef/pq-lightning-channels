@@ -118,7 +118,7 @@ func (e *explorer) command(n *node) Event {
 
 	switch e.rng.IntN(6) {
 	case 0, 1:
-		return AddHTLC{Lock: ledger.LockKind(e.rng.IntN(2))}
+		return AddHTLC{Lock: ledger.LockKind(e.rng.IntN(2)), Amount: testAmount}
 	case 2:
 		return FulfillHTLC{ID: id}
 	case 3:
@@ -196,11 +196,14 @@ func (e *explorer) step(w *world, corrupted *bool) {
 
 // probeEvents returns the events the probe applies in every sampled state:
 // every command with a few ids, the messages the runs sent, and peer
-// messages that no honest peer sends.
+// messages that no honest peer sends. An add of 0, sent or received, breaks
+// the bound on offers.
 func (e *explorer) probeEvents() []Event {
 	evs := []Event{
-		AddHTLC{}, AddHTLC{Lock: ledger.PointLock}, SignCommitment{},
-		RequestTurn{}, PeerNoop{}, PeerYield{}, Connect{},
+		AddHTLC{Amount: testAmount},
+		AddHTLC{Lock: ledger.PointLock, Amount: testAmount},
+		AddHTLC{}, SignCommitment{}, RequestTurn{}, PeerNoop{},
+		PeerYield{}, Connect{},
 	}
 	for id := range uint64(3) {
 		evs = append(evs, FulfillHTLC{ID: id}, FailHTLC{ID: id})
@@ -213,7 +216,7 @@ func (e *explorer) probeEvents() []Event {
 		}
 		evs = append(evs, PeerUpdate{Msg: ledger.UpdateMsg{
 			Update: ledger.Update{Kind: ledger.Add, ID: id,
-				Lock: ledger.PointLock},
+				Lock: ledger.PointLock, Amount: testAmount},
 		}})
 	}
 	for h := range uint64(4) {

@@ -46,6 +46,13 @@ type world struct {
 	corrupts int
 	faults   int
 
+	// unaffordable counts the adds the bound on offers refused.
+	unaffordable int
+
+	// tight is set for the small channels of TestHarnessAmounts, whose
+	// adds draw amounts on the scale of the channel.
+	tight bool
+
 	// Ghost state. byHeight maps (owner, height) to the digest signed
 	// for that commitment by the other node, whose leaf index is the
 	// height: NoLeafReuse and ExactReplay. revokedBelow[n] is one more
@@ -63,14 +70,24 @@ func name(i int) string {
 	return [2]string{"A", "B"}[i]
 }
 
-// newWorld returns a fresh channel.
+// newWorld returns a fresh channel with the tests' funding and limits.
 func newWorld(t tb) *world {
+	return newWorldWith(t, testFunding, testLimits)
+}
+
+// newWorldWith returns a fresh channel with the given funding and limits, as
+// A sees them; B holds them with the parties exchanged.
+func newWorldWith(t tb, f Funding, lim Limits) *world {
 	w := &world{
 		t:        t,
 		byHeight: make(map[[2]uint64]Digest),
+		tight:    f != testFunding || lim != testLimits,
 	}
 	for i := range 2 {
-		l := New(i == 0)
+		l := New(true, f, lim)
+		if i == 1 {
+			l = New(false, f.ForPeer(), lim.ForPeer())
+		}
 		w.nodes[i] = hnode{l: l, disk: l.Restore()}
 		w.accepted[i] = map[uint64]bool{0: true}
 
@@ -161,6 +178,9 @@ func (w *world) command(i int, cmd string, f func(Ledger) (Ledger, Step,
 				cmd)
 		}
 		w.logf("%s %s refused: %v", name(i), cmd, r.Err)
+		if errors.Is(err, ErrCannotAfford) {
+			w.unaffordable++
+		}
 
 		return
 	}
@@ -263,9 +283,65 @@ func (w *world) resting(i int) bool {
 	return p == PhaseHoldIdle || p == PhaseWaitIdle
 }
 
+// checkAmounts asserts, for every commitment a node holds, the two
+// theorems of the Lean model's bound on offers: no balance is negative
+// (nonneg_reachableA) and the balances and the locked value add up to the
+// opening balances (conserved_reachableA). The sums are taken here in
+// int64, apart from the ledger's own arithmetic, so that a balance that the
+// ledger's uint64 arithmetic would wrap shows as negative.
+func (w *world) checkAmounts(i int) {
+	l := w.nodes[i].l
+	tables := []Table{l.Local().Table, l.Remote().Table}
+	if p, ok := l.InFlight(); ok {
+		tables = append(tables, p.Commitment.Table)
+	}
+
+	f := l.Funding()
+	total := int64(f.InitLocal) + int64(f.InitRemote)
+	for _, t := range tables {
+		var (
+			out, paid, locked [2]int64
+		)
+		for _, k := range t.Keys() {
+			a := int64(t.Amount(k))
+			switch t.Status(k) {
+			case Live:
+				out[k.Offerer] += a
+				locked[k.Offerer] += a
+			case Fulfilled:
+				out[k.Offerer] += a
+				paid[k.Offerer] += a
+			}
+		}
+
+		var sum int64
+		for _, p := range []Party{Local, Remote} {
+			bal := int64(f.Init(p)) + paid[p.Other()] - out[p]
+			if bal < 0 {
+				w.t.Fatalf("NonNegative: %s's balance of %v is %d "+
+					"in %v", name(i), p, bal, t)
+			}
+			if uint64(bal) != f.Balance(t, p) {
+				w.t.Fatalf("Balance: %s's balance of %v is %d, "+
+					"the ledger says %d", name(i), p, bal,
+					f.Balance(t, p))
+			}
+			sum += bal + locked[p]
+		}
+		if sum != total {
+			w.t.Fatalf("Conserved: %s holds %d in %v, opened with %d",
+				name(i), sum, t, total)
+		}
+	}
+}
+
 // check asserts the invariants that are not checked as events happen.
 func (w *world) check() {
 	a, b := w.nodes[0].l, w.nodes[1].l
+
+	// NonNegative and Conserved.
+	w.checkAmounts(0)
+	w.checkAmounts(1)
 
 	// TurnExclusive.
 	if a.HoldsTurn() && b.HoldsTurn() {
@@ -315,6 +391,21 @@ func (w *world) check() {
 	}
 }
 
+// amount draws the amount of an add. In a channel with the tests' funding
+// every add is affordable. In a tight channel the amounts are on the scale
+// of the channel, so that zero and amounts past the sender's balance are
+// both drawn; which test of the bound refuses an add is not recorded, and
+// TestOfferBound is what pins each test.
+func (w *world) amount(pick func(int) int) uint64 {
+	if !w.tight {
+		return testAmount * uint64(1+pick(4))
+	}
+
+	f := w.nodes[0].l.Funding()
+
+	return uint64(pick(int(f.InitLocal+f.InitRemote)/2 + 2))
+}
+
 // step takes one random action. pick(n) returns a choice in [0, n).
 func (w *world) step(pick func(int) int) {
 	i := pick(2)
@@ -322,9 +413,11 @@ func (w *world) step(pick func(int) int) {
 	case 0, 1:
 		// Adds draw both lock kinds, so that tables mix HTLCs and
 		// PTLCs and the digests the nodes compare cover both.
-		lock := LockKind(pick(2))
-		w.command(i, "add "+lock.String(),
-			func(l Ledger) (Ledger, Step, error) { return l.Add(lock) })
+		lock, amt := LockKind(pick(2)), w.amount(pick)
+		w.command(i, fmt.Sprintf("add %v %d", lock, amt),
+			func(l Ledger) (Ledger, Step, error) {
+				return l.Add(lock, amt)
+			})
 	case 2:
 		id := uint64(pick(4))
 		w.command(i, fmt.Sprintf("fulfill(%d)", id),
@@ -431,6 +524,94 @@ func TestHarnessProperties(t *testing.T) {
 		}
 		run(rt, steps, pick)
 	})
+}
+
+// TestHarnessAmounts drives random workloads through two ledgers of a small
+// channel, with random opening balances and limits and amounts on the
+// scale of the channel, so that the bound on offers refuses adds. After every step it checks every
+// invariant of TestHarnessProperties and, in checkAmounts, that no balance
+// is negative and the total is conserved in every commitment either node
+// holds. An honest node refuses its own add that breaks the bound, so the
+// HonestNeverFails check of deliver also shows that the receiver accepts
+// every add the sender sent.
+func TestHarnessAmounts(t *testing.T) {
+	t.Parallel()
+
+	rapid.Check(t, func(rt *rapid.T) {
+		capacity := uint64(rapid.IntRange(0, 40).Draw(rt, "capacity"))
+		local := uint64(rapid.IntRange(0, int(capacity)).Draw(rt, "local"))
+		f := Funding{InitLocal: local, InitRemote: capacity - local}
+
+		limit := func(label string, hi int) PerParty {
+			return PerParty{
+				Local: uint64(rapid.IntRange(0, hi).Draw(rt,
+					label+" local")),
+				Remote: uint64(rapid.IntRange(0, hi).Draw(rt,
+					label+" remote")),
+			}
+		}
+		lim := Limits{
+			Reserve:     limit("reserve", 10),
+			Minimum:     limit("minimum", 5),
+			MaxAccepted: limit("max accepted", 4),
+			MaxInFlight: limit("max in flight", 40),
+		}
+
+		w := newWorldWith(rt, f, lim)
+		steps := rapid.IntRange(1, 300).Draw(rt, "steps")
+		pick := func(n int) int {
+			return rapid.IntRange(0, n-1).Draw(rt, "pick")
+		}
+		for range steps {
+			if w.failed {
+				break
+			}
+			w.step(pick)
+			w.check()
+		}
+		w.liveness()
+	})
+}
+
+// TestHarnessAmountsReach checks that the draws of TestHarnessAmounts are
+// not vacuous: over seeded runs of small channels, the bound refuses adds,
+// and adds that pass it are fulfilled, so that balances move. It does not
+// check which test of the bound refused; TestOfferBound covers each.
+func TestHarnessAmountsReach(t *testing.T) {
+	t.Parallel()
+
+	var refused, paid int
+	for seed := range uint64(40) {
+		pick := seeded(seed)
+		f := Funding{InitLocal: uint64(pick(30)),
+			InitRemote: uint64(pick(30))}
+		lim := Limits{
+			Reserve:     PerParty{uint64(pick(4)), uint64(pick(4))},
+			Minimum:     PerParty{uint64(pick(3)), uint64(pick(3))},
+			MaxAccepted: PerParty{uint64(1 + pick(4)), uint64(1 + pick(4))},
+			MaxInFlight: PerParty{uint64(pick(40)), uint64(pick(40))},
+		}
+		w := newWorldWith(t, f, lim)
+		for range 2000 {
+			if w.failed {
+				break
+			}
+			w.step(pick)
+			w.check()
+		}
+		w.liveness()
+
+		refused += w.unaffordable
+		for _, k := range w.nodes[0].l.Local().Table.Keys() {
+			if w.nodes[0].l.Local().Table.Status(k) == Fulfilled {
+				paid++
+			}
+		}
+	}
+	t.Logf("40 runs: %d adds refused by the bound, %d HTLCs fulfilled",
+		refused, paid)
+	require.Positive(t, refused)
+	require.Positive(t, paid)
 }
 
 // seeded returns a picker driven by a seeded PRNG.

@@ -36,8 +36,8 @@ import (
 // carries a signature of another key, and a commitment_signed the machine
 // sends prints ok=1 only if its sealed signature verifies as the node's.
 //
-// The two sides differ by design in three places, each mapped below and
-// counted in the test's log:
+// The two sides differ by design in four places, each mapped below. The
+// first three are counted in the test's log:
 //
 //   - The model refuses a local command given between a reconnection and
 //     the peer's channel_reestablish with ErrReestablishing, which the
@@ -55,6 +55,15 @@ import (
 //     machine's Persist (it is on the node's disk, which the restart reads)
 //     and drops the machine's Send, as a driver that crashed after the
 //     write would.
+//
+// The fourth is met by every add, so it is not counted:
+//
+//   - The model has no amounts. The bridge gives every add, a command or a
+//     received update_add_htlc, the amount testAmount, which the channel's
+//     funding and limits always allow, writes that amount into each entry
+//     of a digest it reads from the model (ledgerDigest), and removes it
+//     from each digest it prints for the model (modelDigest). Since every
+//     entry is worth the same, the mapping loses nothing.
 
 // pmodelTraceDir is where pmodel/check.sh writes the recorded traces.
 const pmodelTraceDir = "../pmodel/traces"
@@ -216,6 +225,29 @@ var (
 	reFail = regexp.MustCompile(`^(Err[A-Za-z]+)(?:: .+)?$`)
 )
 
+var (
+	// reModelLock matches the lock kind that ends an entry of a digest as
+	// the model prints it.
+	reModelLock = regexp.MustCompile(`:(hash|point)\b`)
+
+	// reLedgerAmount matches the lock kind and the amount that end an
+	// entry of a ledger digest.
+	reLedgerAmount = regexp.MustCompile(`:(hash|point):\d+\b`)
+)
+
+// ledgerDigest returns the ledger's digest for a digest the model printed:
+// each entry with the amount every add of the bridge carries.
+func ledgerDigest(d string) ledger.Digest {
+	return ledger.Digest(reModelLock.ReplaceAllString(d,
+		fmt.Sprintf(":$1:%d", testAmount)))
+}
+
+// modelDigest returns a ledger digest as the model prints it, with no
+// amounts.
+func modelDigest(d ledger.Digest) string {
+	return reLedgerAmount.ReplaceAllString(string(d), ":$1")
+}
+
 // atoi parses a decimal field the patterns already matched.
 func atoi(s string) uint64 {
 	n, err := strconv.ParseUint(s, 10, 64)
@@ -235,13 +267,17 @@ func parseMsg(s string) (ledger.Message, bool, error) {
 			"fail": ledger.Fail,
 		}[m[1]]
 
-		return ledger.UpdateMsg{Update: ledger.Update{
-			Kind: kind, ID: atoi(m[2]), Lock: locks[m[3]],
-		}}, true, nil
+		u := ledger.Update{Kind: kind, ID: atoi(m[2]),
+			Lock: locks[m[3]]}
+		if kind == ledger.Add {
+			u.Amount = testAmount
+		}
+
+		return ledger.UpdateMsg{Update: u}, true, nil
 	}
 	if m := reCS.FindStringSubmatch(s); m != nil {
 		return ledger.CommitmentSigned{
-			Height: atoi(m[1]), Digest: ledger.Digest(m[3]),
+			Height: atoi(m[1]), Digest: ledgerDigest(m[3]),
 		}, m[2] == "1", nil
 	}
 	if m := reRAA.FindStringSubmatch(s); m != nil {
@@ -296,7 +332,7 @@ func fmtMsg(msg ledger.Message, ok bool) string {
 		return fmtUpdate(m.Update)
 	case ledger.CommitmentSigned:
 		return fmt.Sprintf("cs h=%d ok=%d d=%s", m.Height, b01(ok),
-			m.Digest)
+			modelDigest(m.Digest))
 	case ledger.RevokeAndAck:
 		return fmt.Sprintf("raa h=%d", m.Height)
 	case ledger.UpdateNoop:
@@ -365,13 +401,13 @@ func fmtRestored(r ledger.Restored, lesser bool) string {
 	switch p := r.Turn().(type) {
 	case ledger.HolderSigned:
 		return fmt.Sprintf("HolderSigned %s upd=%s pending=(%s)", head,
-			fmtUpdates(p.Updates), p.Pending.Digest)
+			fmtUpdates(p.Updates), modelDigest(p.Pending.Digest))
 	case ledger.HolderRevoked:
 		return fmt.Sprintf("HolderRevoked %s upd=%s", head,
 			fmtUpdates(p.Updates))
 	case ledger.ResponderAnswered:
 		return fmt.Sprintf("ResponderAnswered %s pending=(%s)", head,
-			p.Pending.Digest)
+			modelDigest(p.Pending.Digest))
 	default:
 		return "AtRest " + head
 	}
@@ -388,7 +424,7 @@ func parseIn(line int, text string) (traceIn, error) {
 	case strings.HasPrefix(text, "cmd "):
 		cmd := strings.TrimPrefix(text, "cmd ")
 		if m := reCmdAdd.FindStringSubmatch(cmd); m != nil {
-			in.cmd = AddHTLC{Lock: locks[m[1]]}
+			in.cmd = AddHTLC{Lock: locks[m[1]], Amount: testAmount}
 			break
 		}
 		switch cmd {

@@ -1330,3 +1330,50 @@ the overview and the verification layers page. The handoff's row for the
 Lean package no longer says `Ecc` is on a branch, and it names the
 `Shrincs` and `Pair` layers.
 
+
+## [2026-12-14] change | Amounts and the bound on offers in the Go ledger
+
+The Go ledger now carries an amount in millisatoshis on each add
+(`Update.Amount`), keeps it on each table entry through its removal, and
+writes it into the digest as `offerer/id=status:lock:amount`. A ledger holds
+the channel's opening balances (`Funding`) and the limits on what each
+party offers (`Limits`, with the Lean model's fields `Reserve`, `Minimum`,
+`MaxAccepted` and `MaxInFlight`, each per party), from its own point of
+view; `New` takes both, and the persisted state carries them. `offerOK` is
+the Lean model's `offerOk`, applied after the protocol's checks in `Add` and
+`receiveUpdate`, as `execA` applies it after `exec`, and refuses or fails
+with `ErrCannotAfford`. No value of the bound is chosen: the spec leaves
+amounts out, and the values stay owner calls.
+
+`chanfsm.AddHTLC` carries the amount and `chanfsm.New` takes the funding and
+limits. The P model has no amounts, so the replay bridge gives every add one
+amount and maps digests between the two forms; it replayed 4220 lines, 2109
+inputs and 54 completed turns with no divergence, as before.
+
+The Lean replay now runs `execA` on each recorded call with the recording
+node's `Limits` and `Funding`, and compares Go's balances with
+`Funding.balance`. `make lean-vectors` was run on purpose: the recorded file
+now holds 2137 calls, 1013 successful and 128 refused by the bound, from 36
+channels. Removing each test of the Go bound in turn, and crediting the
+wrong party in Go's balance, each makes the regenerated replay fail; so does
+a replay that runs `exec` in place of `execA`. Each test of the bound also
+has a Go unit test that fails when the test is removed, checked by removing
+each in turn, and the two-node harness checks non-negative balances and
+conservation after every step, over random small channels with rapid.
+
+Updated: the "Amounts" gap row and the recorded-call counts of
+`docs/formal/README.md`; the amounts section, the differences table, the
+differential check and its counts, and the checks that bite in
+`docs/formal/lean/README.md`; the module docs of `Amounts.lean` and
+`Bounds.lean`; the ledger and chanfsm pages, the open question on amounts
+(now only the bound's values), the overview, the verification layers page,
+the root README, the handoff and `docs/formal/chain/README.md` with the
+comment in `PqChain/Flow/Ledger.lean` that said the Go ledger has no
+amounts.
+
+One independent review was run before the pull request. It found no
+disagreement between `offerOK` and `offerOk`. It found the module docs of
+`Amounts.lean` and `Bounds.lean` stale, no test that a commitment differing
+only in an amount has a different digest, and a harness comment that
+claimed its draws reach every test of the bound, which nothing checks; all
+three are fixed.
