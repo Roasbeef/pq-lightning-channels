@@ -2,19 +2,17 @@
 title: The ledger package
 type: implementation
 updated: 2026-12-14
-sources: [ledger/doc.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
+sources: [ledger/doc.go, ledger/amounts.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
 ---
 
 # The ledger package
 
 `ledger` is a value model of one node's state in the turn protocol: the
 update log, the two commitments and whose turn it is. An HTLC is an id with a
-status, a commitment is a height and a table of statuses, and a signature is
-the digest of what it signed plus one boolean that says whether the ECC half
-and the PQC half both verified. It holds no amounts, scripts, keys or
-signatures, and it applies no bound on what a node offers; the Lean model
-adds amounts and BOLT 2's bound as a layer over its steps, outside the Go
-code ([Lean README](../../formal/lean/README.md#amounts)). The leaf of
+status, a lock kind and an amount in millisatoshis, a commitment is a height
+and a table of them, and a signature is the digest of what it signed plus one
+boolean that says whether the ECC half and the PQC half both verified. It
+holds no scripts, keys or signatures. The leaf of
 `pq_funding_key` that signs a commitment is that
 commitment's height ([why](../concepts/commitment-number-is-leaf.md)), so the
 ledger keeps no leaf index.
@@ -33,7 +31,7 @@ Tests: unit tests, a property harness over random workloads with cuts, crashes
 and corrupted signatures that checks the spec's properties after every step
 under the same names as the model, and a determinism test. The numbers
 (coverage, the harness's run counts, the hand mutation pass) are in
-[next.md](../../next.md), which says which were rerun. A hand-written Lean model of the package has invariants proved for every state one node can reach, and was checked against 1738 recorded calls of this code; the scope and limits are in the [Lean README](../../../docs/formal/lean/README.md). The
+[next.md](../../next.md), which says which were rerun. A hand-written Lean model of the package has invariants proved for every state one node can reach, and was checked against 2137 recorded calls of this code; the scope and limits are in the [Lean README](../../../docs/formal/lean/README.md). The
 [state machine](chanfsm.md) is a thin shell around it. P9, forwarding, is not
 in it.
 
@@ -47,3 +45,25 @@ it would be refused. No transition depends on the kind. The tests
 `TestLockKindInDigest`, `TestLockKindMixedTable` and
 `TestLockKindRestoreAndReplay` pin this. The [PTLCs](../concepts/ptlcs.md)
 page says what the point lock is for.
+
+**Amounts.** Since 2026-12-14 an add carries an amount in millisatoshis
+(`Update.Amount`), the table keeps it for each entry through its removal
+(`Table.Amount`), and the digest writes each entry as
+`offerer/id=status:lock:amount`. A ledger holds the channel's opening
+balances (`Funding`) and the limits on what each party offers (`Limits`,
+with the Lean model's fields `Reserve`, `Minimum`, `MaxAccepted` and
+`MaxInFlight`, each per party), from its own point of view; `New` takes both
+and the persisted state carries them. `offerOK` in `ledger/amounts.go` is the
+Lean model's `offerOk`: an add passes when its amount is positive and at
+least the sender's minimum, the sender keeps its reserve, and the sender's
+live HTLCs stay within the count and the value in flight, over the node's
+own commitment with the turn's updates so far. It runs after the protocol's
+own checks, as `execA` runs it after the ledger's step; a local add that
+fails it is refused and a received one is a violation, both with
+`ErrCannotAfford`. The fee is 0 and no value is chosen: the spec leaves
+amounts out. `TestOfferBound` has one case per test of the bound, each
+failing when its test is removed (checked by removing each in turn on
+2026-12-14), and the two-node harness checks after every step that no
+balance is negative and the total is conserved, over random small channels
+in `TestHarnessAmounts`. The recorded calls tie this code to `execA` in the
+[Lean README](../../formal/lean/README.md#amounts).

@@ -1033,9 +1033,10 @@ there, not here. If a later change to the ledger model uses something Lean
 pin.
 
 **What the ledger does not hold.** A ledger commitment is a height and a
-table of entries with a status and a lock kind. The Go ledger holds no
-amounts, payment hashes or expiries. The Lean model's `Funding` adds
-amounts and proves conservation for them, and its `Bounds` layer adds
+table of entries with a status and a lock kind. The ledger model holds no
+amounts, payment hashes or expiries; the Go ledger has held an amount on
+each entry since 2026-12-14, and no hashes or expiries. The Lean model's
+`Funding` adds amounts and proves conservation for them, and its `Bounds` layer adds
 BOLT 2's bound on offers and proves that with it no balance of a reachable
 state is negative ([the Lean README](../lean/README.md#amounts)). So
 `commitmentOf` takes, beside the ledger commitment, `Terms` (the model's

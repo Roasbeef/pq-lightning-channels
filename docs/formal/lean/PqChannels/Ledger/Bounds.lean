@@ -50,9 +50,12 @@ a fail never lowers a balance (`balance_snoc`).
 | `conserved_reachableA` | **The total is conserved** in those three commitments: the two balances, as natural numbers, and the locked value add up to the two opening balances. |
 | `refuses_*`, `accepts_add` | Each test of `offerOk` refuses an add the others accept, so removing any one of them breaks a theorem. |
 
-The amounts are not part of the Go ledger, and nothing here is checked
-against it. An add's amount is `Funding.amt` of its key, a function fixed
-for the whole run, which every theorem quantifies over.
+Since 2026-12-14 the Go ledger carries an amount on each add and applies the
+same bound (`offerOK` in `ledger/amounts.go`), and the differential check
+in `Vectors` replays its recorded calls against `execA` and compares the
+balances. An add's amount is `Funding.amt` of its key, a function fixed for
+the whole run, which every theorem quantifies over; the recorded calls give
+every add of a key the same amount, so that one function describes them.
 -/
 
 namespace PqChannels.Ledger

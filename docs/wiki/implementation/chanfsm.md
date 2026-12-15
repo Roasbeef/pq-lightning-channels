@@ -63,8 +63,15 @@ advances nor fails, even after a reconnection; what should happen is on issue 3
 
 **The replay bridge.** `TestPModelBridge` feeds the runs recorded by the
 [P model](pmodel.md) into the machine and compares what it emits with what the
-model's node printed, with three differences mapped by design. It replayed 4162
-lines and 2066 inputs with no divergence in one run.
+model's node printed, with four differences mapped by design. It replayed 4220
+lines, 2109 inputs and 54 completed turns with no divergence on 2026-12-14.
+The fourth difference is amounts, which the P model does not have: since
+2026-12-14 `AddHTLC` carries an amount and `New` takes the channel's
+`ledger.Funding` and `ledger.Limits`, so the bridge gives every add the
+same amount, which its funding and limits always allow, and maps the
+digests between the model's form and the ledger's, which writes each
+entry's amount. The transition table lists a refused `AddHTLC` in HoldIdle
+and Building for an add the node cannot afford.
 
 What the simulation does not reach: receiver checks against messages an honest
 peer never sends, every `channel_reestablish` rejection, and the 50 table

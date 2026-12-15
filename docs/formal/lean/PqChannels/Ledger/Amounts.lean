@@ -1,12 +1,13 @@
 import PqChannels.Ledger.Properties
 
 /-!
-# Amounts: a layer the Go ledger does not have
+# Amounts: an accounting beside the ledger model
 
-The Go package `ledger` holds no amounts: an HTLC is an id with a status, and
-there are no balances. Balance conservation and non-negative balances are
-therefore not properties of the Go code, and nothing in this file is checked
-against it.
+The ledger model holds no amounts: an HTLC is an id with a status. The Go
+package `ledger` has carried an amount on each entry since 2026-12-14, and
+the differential check compares its balances with `Funding.balance` below;
+the model keeps the amounts in `Funding`, beside the ledger, so that the
+ledger's theorems are unchanged.
 
 What this file does is fix one accounting of a table, given an amount for each
 HTLC and the two opening balances, and prove two things about it. The
@@ -24,7 +25,8 @@ first step is the add that `refuses_negative` shows the bound refuses.
 namespace PqChannels.Ledger
 
 /-- Amounts for a channel: what each HTLC is worth and what each side starts
-with. Not part of the Go ledger. -/
+with. Go's `Funding` holds the opening balances, and each Go table entry
+holds its HTLC's amount. -/
 structure Funding where
   amt : HtlcKey → Nat
   initLocal : Nat

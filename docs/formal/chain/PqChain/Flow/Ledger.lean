@@ -18,13 +18,14 @@ import PqChannels.Ledger.Invariants
 
   A ledger commitment is a height and a table: for each party, the entries
   it offered, each with a status (live, fulfilled or failed) and a lock
-  kind (hash or point). The height is the commitment number. **The Go
-  ledger holds no amounts.** The Lean model's `Funding` adds them, an
+  kind (hash or point). The height is the commitment number. **The
+  ledger model holds no amounts.** The Lean model's `Funding` adds them, an
   amount for each entry and an opening balance for each party, and proves
   `conservation` for that accounting; `PqChannels.Ledger.Bounds` adds
   BOLT 2's bound on what a node offers and proves that with it no balance
-  of a reachable state is negative. No Go code has either. Neither has a
-  payment hash or an expiry.
+  of a reachable state is negative. Since 2026-12-14 the Go ledger has
+  amounts and the same bound, tied to `execA` by recorded calls. Neither
+  has a payment hash or an expiry.
 
   So the function takes, beside the ledger commitment:
 
@@ -85,7 +86,8 @@ import PqChannels.Ledger.Invariants
   * **The digest.** The ledger signs a digest of the table and the height
     as a stand-in for the transactions (document 2, rule SG1). That the
     digest determines the transactions `commitmentOf` builds is not
-    stated: the digest has no amounts either.
+    stated: the model's digest has no amounts either, though the Go
+    ledger's has carried each entry's amount since 2026-12-14.
   * **A step of the ledger.** `PqChain/Flow/Tests.lean` advances a table
     with the ledger model's own `Table.apply`, the model of the Go
     ledger's `Table.apply`. The ledger's turn phases are not

@@ -210,16 +210,17 @@ The Lean models in [docs/formal/lean](docs/formal/lean/README.md) are run by
 leaf-reuse rule, with a theorem over every trace and a mutant that breaks
 each, and a hand-written model of the ledger with invariants proved for every
 state one node can reach (`wf_reachable`, `no_settle_and_fail`,
-`ledger_no_leaf_reuse`). The ledger model agreed with 1738 recorded calls of
+`ledger_no_leaf_reuse`). The ledger model agreed with 2137 recorded calls of
 the Go ledger. These are machine-checked theorems about models written by
 hand, for one node, with no hashing and no signature scheme; they are not a
 proof about the Go code or the security of the channel type. They show that
 `pqsig.Signer` holds no state, so persist-before-sign is enforced by no
 production code
 ([issue 26](https://github.com/Roasbeef/pq-lightning-channels/issues/26)).
-The Go ledger has no amounts, so the theorems that balances stay
-non-negative under BOLT 2's bound on offers and that the total is conserved
-are about the model's extension, not the code.
+The theorems that balances stay non-negative under BOLT 2's bound on offers
+and that the total is conserved are about the model. The Go ledger applies
+the same bound, and the recorded calls tie it to the model, balances
+included; that is evidence on those calls, not a proof about the code.
 
 The Lean package in [docs/formal/chain](docs/formal/chain/README.md) is run by
 `make chain`, which is not part of `make check` either. It is built on
