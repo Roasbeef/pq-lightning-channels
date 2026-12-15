@@ -35,18 +35,17 @@ func (r Rule) LeafVersion(k LeafKind) uint8 {
 }
 
 // taggedHash is BIP 340's tagged hash: SHA-256(SHA-256(tag) || SHA-256(tag)
-// || msg).
+// || msg). It hashes one concatenation with sha256.Sum256 rather than
+// streaming through sha256.New, so that its translation into Lean names no
+// hash.Hash interface, which the Goose snapshot cannot resolve.
 func taggedHash(tag string, msg []byte) [32]byte {
 	t := sha256.Sum256([]byte(tag))
-	h := sha256.New()
-	h.Write(t[:])
-	h.Write(t[:])
-	h.Write(msg)
+	buf := make([]byte, 0, 64+len(msg))
+	buf = append(buf, t[:]...)
+	buf = append(buf, t[:]...)
+	buf = append(buf, msg...)
 
-	var out [32]byte
-	copy(out[:], h.Sum(nil))
-
-	return out
+	return sha256.Sum256(buf)
 }
 
 // appendCompactSize appends Bitcoin's CompactSize encoding of n.
