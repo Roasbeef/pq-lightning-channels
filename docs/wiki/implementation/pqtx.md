@@ -42,8 +42,19 @@ every signature hash in it matched. See
 `TxID` returns btclean's txid, and `Weight` and `VSize` return
 `PqChain.Tx`'s weight (modulo 2^64) and virtual size. `Serialize` always
 writes the marker and flag, so only the SegWit form is tied to a btclean
-`Tx`. `SigHash` and the builders are not proved; the vectors are their
-only tie ([The Go code](../../formal/chain/README.md#the-go-code)).
+`Tx`. Since 2026-12-15 it also proves that `Assemble` returns what
+btclean's `assemble` returns, that `SpendTx` and `FundingTx` return what
+`PqChain.Tx.spendTx` and `fundingTx` return, and that `TxOutFor`,
+`SpendPlan`, `Coin.Plan` and `FundingOut` return the Lean outputs and
+plans. Those theorems take, as named hypotheses, what each tree's
+`ScriptPubKey` returns and that each plan's witnesser returns what the
+Lean plan's witness producer returns. The second is not proved of
+`LeafSpend`, because `LeafWitness` is not the Lean `leafWitness`: it does
+not refuse an ECC leaf under a rule that disables ECC (Go's `Rule` has no
+such field), does not check that the stack fits in 1,000 items, and does
+not verify the signer's signatures. `SigHash`, `LeafWitness` and the other
+builders are not proved; the vectors are their only tie
+([The Go code](../../formal/chain/README.md#the-go-code)).
 Unit tests cover what the vectors do not reach: the satisfier's signature,
 preimage and lock rules, the assembler's refusals, the hash types BIP 341
 leaves undefined, a balance equal to the dust limit, two entries ordered by

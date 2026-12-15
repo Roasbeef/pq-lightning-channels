@@ -4,6 +4,7 @@ import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
 import PqGoose.Tx.Serialize
+import PqGoose.Tx.Spend
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -249,7 +250,14 @@ run_cmd do
       ``Perennial.PqGoose.wpSerialize,
       ``Perennial.PqGoose.wpSerializeSegwit,
       ``Perennial.PqGoose.wpWeightSegwit,
-      ``Perennial.PqGoose.wpVSizeSegwit] do
+      ``Perennial.PqGoose.wpVSizeSegwit,
+      ``Perennial.PqGoose.wpTxOutFor,
+      ``Perennial.PqGoose.wpSpendPlan,
+      ``Perennial.PqGoose.wpAssemble,
+      ``Perennial.PqGoose.wpCoinPlan,
+      ``Perennial.PqGoose.wpSpendTx,
+      ``Perennial.PqGoose.wpFundingOut,
+      ``Perennial.PqGoose.wpFundingTx] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

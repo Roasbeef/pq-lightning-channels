@@ -1789,3 +1789,23 @@ headline theorems are in `PqGoose/Audit.lean`. `Tree.Proof` is not restated
 through `TreeRep`, and the vectors remain the tie for it. Updated
 `formal/README.md`, `formal/chain/README.md` and
 `wiki/implementation/pqscript.md`. No Go code changed.
+
+## [2026-12-15] change | Goose proofs of the pqtx transaction builders
+
+`PqGoose/Tx/Build.lean`, `Assemble.lean`, `AssemblePure.lean`,
+`Spend.lean` and `TreeAssume.lean` prove that `pqtx.TxOutFor`,
+`SpendPlan`, `Assemble`, `Coin.Plan`, `SpendTx`, `FundingOut` and
+`FundingTx` return what btclean's `assemble` and `PqChain.Tx`'s `txOut`,
+`spendPlan`, `Coin.plan`, `spendTx`, `fundingOut` and `fundingTx` return.
+What a tree's `ScriptPubKey` and `FundingKeys.Tree` return, and what a
+plan's witnesser returns, are named hypotheses (`TreeAssume`,
+`FundingTreeSpec`, `WitnesserSpec`). `wpScriptPubKeyTreeRep` gives the
+`ScriptPubKey` fact `TreeAssume` needs for a tree under `TreeRep`, but the
+join is not yet stated as a theorem. `WitnesserSpec` is not proved of
+`LeafSpend`: Go's `LeafWitness` does not refuse an ECC leaf under a rule
+that disables ECC and has no 1,000-item stack check, so it is not the Lean
+`leafWitness`. The commitment's methods, `LeafWitness`, `SigHash` and the
+anchor, second-level, claim, closing, sweep and fee-child builders are not
+proved and stay tied by the vectors only. The seven theorems are in the
+`pqtx` audit list. Updated `formal/README.md`, `formal/chain/README.md`,
+the lakefile comment and `wiki/implementation/pqtx.md`.

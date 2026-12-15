@@ -18,12 +18,11 @@ import PqChain.Script.Core
   * `FundingTreeSpec`: `f.Tree()` on Go funding keys returns a tree that
     holds the Lean funding output `FundingKeys.output`.
 
-  The facts the existing proofs already give: `wpRootLeaves` says `Root`
-  returns `rootRange` of the leaves' TapLeaf hashes and `wpProof` that
-  `Proof` returns the concatenated sibling hashes; `rootLeaves_balanced`
-  and `proofLeaves_balanced` tie those to btclean's balanced tree. They do
-  not yet tie a Go tree to a `PqChain.Script.Output`, so `ScriptPubKeySpec`
-  stays a hypothesis here.
+  `wpScriptPubKeyTreeRep` in `PqGoose/Script/TreeRep.lean` gives the
+  `ScriptPubKey` fact for a tree under `TreeRep` and a rule under
+  `RuleRep`, with the returned slice owned rather than read-only. No
+  theorem yet joins it to `TreeAssume`, so `ScriptPubKeySpec` stays a
+  hypothesis of the builder theorems.
 -/
 
 namespace Perennial

@@ -137,9 +137,12 @@ under `PqGoose/Code` and proofgen's struct instances under
 `PqGoose/GeneratedProof`, verbatim. `make goose` runs it first in check
 mode, so the gate fails if the snapshot is older than the Go source, and
 `make goose-snapshot` rewrites it on purpose. Of `pqtx`, the serializers,
-`TxID`, `Weight` and `VSize` are proved; `SigHash` and the builders are
-not. The ledger and `pqtx` translated as they are, with no Go rewritten for
-this change.
+`TxID`, `Weight` and `VSize` are proved, and since 2026-12-15 the builders
+`TxOutFor`, `SpendPlan`, `Assemble`, `Coin.Plan`, `SpendTx`, `FundingOut`
+and `FundingTx`, under named hypotheses about the trees and witnessers they
+are given; `SigHash`, `LeafWitness` and the other builders are not. The
+ledger and `pqtx` translated as they are, with no Go rewritten for this
+change.
 
 ### What is proved
 
@@ -183,6 +186,22 @@ codecs (`PqGoose/Tx/CodecPure.lean` unfolds them field by field).
 | `wpTxID` | `Tx.TxID` | Returns btclean's `TxBody.txid`. |
 | `wpSerialize`, `wpSerializeSegwit` | `Tx.Serialize` | Returns the BIP 144 bytes of the body and the witness stacks; for a `Tx.segwit`, `Codec.encode` of it. |
 | `wpWeightSegwit`, `wpVSizeSegwit` | `Tx.Weight`, `Tx.VSize` | Return `PqChain.Tx.weight` modulo 2^64 and `PqChain.Tx.vsize` of a `Tx.segwit`. |
+
+Since 2026-12-15 the builders that assemble a transaction are proved too, in
+`PqGoose/Tx/Build.lean`, `Assemble.lean` and `Spend.lean`. Their results are
+stated through the same predicates and the Lean builders of `PqChain.Tx`.
+They read a tree only through `ScriptPubKey` and a witness only through the
+plan's `Witnesser`, and both stay hypotheses (`TreeAssume`, `WitnesserSpec`
+below), so these theorems hold for any Go tree and witnesser that meet them.
+
+| Theorem | Go function | Statement |
+|---|---|---|
+| `wpTxOutFor` | `pqtx.TxOutFor` | Returns a Go output holding `PqChain.Tx.txOut rule d value`, given `TreeAssume` of the tree and the Lean output `d`. |
+| `wpSpendPlan` | `pqtx.SpendPlan` | Returns a plan with the given outpoint and sequence, the spent output of `wpTxOutFor`, and the `LeafSpend` of the rule, tree, leaf index and material as its witnesser. |
+| `wpAssemble` | `pqtx.Assemble` | **Returns what btclean's `assemble version lockTime plans outputs` returns**: when it returns a transaction, the nil error and a read-only Go `Tx` holding its body and its witness stacks; when it returns nothing, a non-nil error. Given each Go plan's fields under `PlanRep`, the outputs under `TxOutRep`, and each plan's witnesser under `WitnesserSpec` for the Lean plan's witness producer. `assemble_nil`, `assemble_none_witness`, `assemble_none_empty` and `assemble_some` in `AssemblePure.lean` are the four outcomes of `assemble`, unfolded. |
+| `wpCoinPlan` | `Coin.Plan` | Returns a plan holding `PqChain.Tx.Coin.plan rule c`, apart from the witness producer, whose witnesser is the coin's `LeafSpend`. |
+| `wpSpendTx` | `pqtx.SpendTx` | **Returns what `assemble` returns over the coins' plans**, which is `PqChain.Tx.spendTx` by its definition, given `CoinRep`, `TreeAssume` and `WitnesserSpec` for each coin. |
+| `wpFundingOut`, `wpFundingTx` | `pqtx.FundingOut`, `FundingTx` | Return `PqChain.Tx.fundingOut`, and what `spendTx` returns with the funding output first and then the change, which is `PqChain.Tx.fundingTx`, given `FundingTreeSpec` of the funding keys and the hypotheses of `wpSpendTx`. |
 
 The ledger's triples relate Go values to the Lean model through
 `PqGoose/Ledger/Abs.lean`. `TableRel f gm t` says the Go table's map `gm`
@@ -258,7 +277,7 @@ so it appears in their types.
 
 | Name | What it says | Used by |
 |---|---|---|
-| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
+| `ErrorfContract` | `fmt.Errorf` returns a non-nil error, given that `fmt` is initialised and the caller owns the arguments' slice. Perennial's own specification of `Errorf` has that precondition and also asks that the arguments suit the format verbs; it is not used here, and the contract is not derived from it. btclean's contract of the same name has the precondition `True`, which the translated `fmt` does not meet, since it reads the slice and the package's globals. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
 | `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`, `wpRootTreeRep`, `wpScriptPubKeyTreeRep`), and `wpTxID`. The builder triples do not hash and take no contract |
 | `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. The hash is a parameter of those two; `wpLeafHash` proves the hypothesis for the translated `LeafHash`, with `leafScript` as the script, and `wpRootLeaves` and `wpProof` use it. | `wpSubtree`, `wpRoot`, `wpSubtreePath` |
 | the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
@@ -270,7 +289,7 @@ so it appears in their types.
 | `OutPointRep`, `TxInRep`, `TxOutRep`, `TxBodyRep`, `WitsRep` | A Go `pqtx` value holds a btclean one: equal integers, an empty `scriptSig` for each input (the only kind pqtx writes), and every byte slice read-only, entry by entry. The `Tx` itself is taken read-only (`DFrac.discard`), so a caller that later mutates the value cannot use these specs; no caller in the repository does both. | the `pqtx` theorems |
 | size bounds | Scripts under 2^62 bytes (`wpTapLeafHash`, `wpLeafHash`), fewer than 2^56 leaves (`wpProof`), a weight under 2^62 (`wpVSizeSegwit`). `wpWeightSegwit` is exact modulo 2^64. No real input reaches them. | as listed |
 | `isPkgInit pkg_id.encoding.binary` | The `encoding/binary` package is initialised, the precondition under which its globals `BigEndian` and `LittleEndian` are read. | the `pqwire` encoders and `wpEncodeDecodeStream`, `wpTapLeafHash` and the leaf-script steps, `wpLeafHash`, `wpRootLeaves`, `wpProof`, and every `pqtx` triple |
-| `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` decoders, `wpEncodeDecodeStream` |
+| `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` decoders, `wpEncodeDecodeStream`, `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
 | `maps.Assumptions` | The class of Perennial's translated `maps` package, a typeclass parameter like `ledger.Assumptions`. The `maps.Clone` spec that `wpSet` uses is Perennial's proof, not a contract of this package. | the ledger triples that write a table |
 | `TableRel`, `LimRel`, `FundRel`, `UpdRel` | The Go values stand for the Lean ones, as above. Satisfiable: `TableRel.empty` shows the relation of a new ledger's table, and `LimRel` and `FundRel` hold when the Lean limits and balances are read off the Go ones. | the ledger triples |
 | `RemOk` and freshness | Each removal of the turn names an HTLC the table holds, and an add's id is not held. Derived from `Valid`, `OkUpd` and `Clean` in `wpOfferOK_valid`; the Lean model proves `Clean` of every reachable table. | `wpApply`, `wpOfferOK` |
@@ -279,6 +298,11 @@ so it appears in their types.
 | `slices.Assumptions` | The class of Perennial's translated `slices` package. The `slices.Clone` and `slices.ContainsFunc` specs the steps use are Perennial's proofs. | `wpAppendUpdate`, `wpRemovable` and the steps above them |
 | `WF l` | The Lean model's well-formedness of the ledger: its own table is `Clean` and the turn's updates are `Valid`. `wf_reachable` proves it of every state the Lean model reaches; nothing proves it of the Go ledger's states. | `wpAdd`, `wpReceiveUpdate` |
 | `hfit` of a step | For `wpAdd` and for an add `wpReceiveUpdate` takes: `hfit` above for the sender, and that the next id of the sender's column is below 2^64, so Go's uint64 id is the Lean id. For `wpAdd`, also that the Go amount is `f.amt` of the new key: the Lean model's amounts are one function for the whole run, and this says the call offers that amount. It binds a refused add too, so with one `f` a refused `Add` retried at another amount for the same id is outside the theorems; nothing proves that `f` may be chosen again away from the held keys. `wpAdd` takes a Lean `LockKind`, so a Go call with a lock kind of 2 or more, which Go records, is outside it. | `wpAdd`, `wpReceiveUpdate` |
+| `TreeAssume`, `ScriptPubKeySpec` | `tree.ScriptPubKey(r)` returns, read-only, `d.scriptPubKey rule`, the output script of rule BL1 for a Lean output `d`, given a resource `P`. It is stated in `PqGoose/Tx/TreeAssume.lean`. `wpScriptPubKeyTreeRep` gives this fact for a tree under `TreeRep` and a rule under `RuleRep` (with the returned slice owned, so it is made read-only after the call), but the join is not yet stated as a theorem, so the builder theorems keep it as a hypothesis. | `wpTxOutFor`, `wpSpendPlan`, `wpCoinPlan`, `wpSpendTx`, `wpFundingTx` |
+| `FundingTreeSpec` | `f.Tree()` on the Go funding keys returns a tree that meets `TreeAssume` for the Lean `FundingKeys.output`. The builder triples give a `TreeRep` of what `Tree()` returns, and `wpScriptPubKeyTreeRep` its `ScriptPubKey`; the join is not yet stated as a theorem. | `wpFundingOut`, `wpFundingTx` |
+| `WitnesserSpec` | A plan's `Witnesser` is a non-nil interface whose `Witness` method, on a Go `SpendContext` holding a btclean spend (`SpendCtxRep`), returns the nil error and a witness stack of the items a Lean witness producer `f` returns on it, or a non-nil error when `f` returns nothing. For a coin, `f` is the witness of `PqChain.Tx.Coin.plan`, which is `leafWitness`. Not proved for `LeafSpend`: Go's `LeafWitness` is not equal to `leafWitness`, see below. | `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
+| `PlanRep`, `CoinRep`, `SpendCtxRep`, `TxRep` | A Go plan holds a Lean plan's outpoint, sequence and spent output; a Go coin its outpoint, value and sequence; a Go `SpendContext` the spent outputs, index and unsigned body of a btclean spend; a returned `Tx` pointer a btclean `Tx` (body and witnesses), read-only. | the builder theorems |
+| `ErrNoInputs`, `ErrNoWitness` | The two error variables hold fixed non-nil values, as persistent points-to facts. | `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
 | `UpdRel f .remote` of a received update | The update in the peer's message is a Lean update: its kind is 1, 2 or 3, and for an add its lock kind is 0 or 1 and its amount is `f.amt` of its key. A message with another kind or lock kind is outside the theorem; Go answers an unknown kind with `ErrOutOfTurn` and records an unknown lock kind, neither of which the Lean model, whose kinds are those three, states. The amount condition binds an add whose id is wrong as well, so an add replaying a held id at another amount, which Go answers with `ErrBadHtlcID`, is outside the theorem, although the Lean model never reads that amount. | `wpReceiveUpdate` |
 
 The slices the `pqwire` decoders read are given with read access only, so
@@ -296,7 +320,22 @@ output trees only by the vectors, although `wpProof` gives them over the
 leaves `leafScript` describes. The builder theorems relate Go keys to
 PqChain's by `CommitKeysRep` and its siblings; nothing proves that a Go
 caller's keys are the ones PqChain derives. Of
-`pqtx`, `SigHash` and the builders of `channel.go` and `witness.go`.
+`pqtx`, `SigHash`, `LeafWitness`, and the builders of `channel.go` other
+than those above: the commitment's methods (`Ordered`, `trimmed`,
+`AnchorValue`, `ObscuringFactor`, `LockTime`, `Sequence`, `Outputs`,
+`IndexOf`, `Tx`), `Entry.Tree`, `AnchorOut`, `AnchorPlan`, and the
+second-level, claim, closing, sweep and fee-child builders. `LeafWitness`
+is not `PqChain.Tx.leafWitness`, so `WitnesserSpec` cannot be proved of
+`LeafSpend` as stated: Go's `pqscript.Rule` has no `eccDisabled` field, so
+`LeafWitness` does not refuse an ECC leaf under a rule that disables ECC,
+which the Lean function does; it does not refuse a witness whose stack
+with the leaf's peak exceeds 1,000 items; and it does not verify the
+signatures the signer returns, which its doc comment states. Where the
+signer's signatures verify, the rule enables ECC and the stack fits, the
+two should agree, but that is not proved. The `pqtx` builder theorems take
+`TreeAssume` and `FundingTreeSpec` as hypotheses; `wpScriptPubKeyTreeRep`
+gives the `ScriptPubKey` fact they need for a tree under `TreeRep`, but no
+theorem yet joins the two.
 `SigHash` is in reach of the same method (its message is btclean's
 `Sighash.Taproot.preimage`, field for field) but was not attempted in this
 change: it builds four accumulators in one loop and has nine message

@@ -35,8 +35,9 @@ import PqChain.Tx.Build
   * `wpWeightSegwit`: `PqChain.Tx.weight` modulo 2^64; `wpVSizeSegwit`:
     `PqChain.Tx.vsize` for a weight under 2^62.
 
-  Not covered: `SigHash` and the builders in `channel.go` and `witness.go`.
-  The vectors under `testdata/vectors` tie their bytes.
+  Not covered here: `SigHash` and the builders in `channel.go` and
+  `witness.go`. `Build.lean`, `Assemble.lean` and `Spend.lean` prove some
+  of the builders; the vectors under `testdata/vectors` tie the rest.
 -/
 
 namespace Perennial
