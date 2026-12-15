@@ -8,6 +8,7 @@ import PqVcv.Channel.Game
 import PqVcv.Channel.Instances
 import PqVcv.Channel.Shrincs
 import PqVcv.Channel.Keys
+import PqVcv.Channel.Derived
 
 /-!
 # The axiom audit
@@ -77,7 +78,18 @@ run_cmd do
       ``PqVcv.Channel.Keys.rom_swap,
       ``PqVcv.Channel.Keys.rom_drop,
       ``PqVcv.Channel.Keys.sampleAll_resample,
-      ``PqVcv.Channel.Keys.resample_rom] do
+      ``PqVcv.Channel.Keys.resample_rom,
+      ``PqVcv.Channel.Derived.resample_ecc,
+      ``PqVcv.Channel.Derived.resample_pq,
+      ``PqVcv.Channel.Derived.tweakLaws_normalized,
+      ``PqVcv.Channel.Derived.tweakLaws_p521,
+      ``PqVcv.Channel.Derived.sign_step,
+      ``PqVcv.Channel.Derived.run_untweak,
+      ``PqVcv.Channel.Derived.advantage_untweak,
+      ``PqVcv.Channel.Derived.signHashQueryBound_untweak,
+      ``PqVcv.Channel.Derived.runtime_eq_rom,
+      ``PqVcv.Channel.Derived.advantage_untweak_ecc,
+      ``PqVcv.Channel.Derived.channel_derived] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do
