@@ -50,7 +50,7 @@ theorem treeAssume_of_treeRep (Sum : Sum256Contract GF) (tv : pqscript.Tree)
   iexact Hs
 
 /-- The leaves of the funding output have scripts under 2^62 bytes. -/
-theorem funding_small (f : _root_.PqChain.Script.FundingKeys) :
+theorem funding_sizes (f : _root_.PqChain.Script.FundingKeys) :
     (∀ l ∈ f.output.leaves, l.script.length < 2 ^ 62) ∧ f.output.leaves.length < 2 ^ 62 := by
   have h := _root_.PqChain.Script.FundingKeys.script_lengths f
   have hl : f.output.leaves = [f.ecc, f.hybrid] := rfl
@@ -83,7 +83,7 @@ theorem fundingTreeSpec_of (Sum : Sum256Contract GF) (fv : pqscript.FundingKeys)
     · iexact He
     · iexact Ht
   ipureintro
-  exact treeAssume_of_treeRep Sum tv rv rule hr f.output (funding_small f).1 (funding_small f).2
+  exact treeAssume_of_treeRep Sum tv rv rule hr f.output (funding_sizes f).1 (funding_sizes f).2
 
 /-- `TreeAssume` holds under a stronger resource. -/
 theorem treeAssume_mono {P P' : IProp GF} {tv : pqscript.Tree} {rv : pqscript.Rule}
