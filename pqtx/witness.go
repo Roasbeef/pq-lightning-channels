@@ -150,12 +150,18 @@ func checkSequence(ctx SpendContext, n uint32) bool {
 
 // LeafWitness returns the witness of a spend through leaf i of a tree: the
 // items that satisfy the leaf, last requirement first, then the leaf's
-// script and its proof (rule BL8). It is the Lean leafWitness.
+// script and its proof (rule BL8). It follows PqChain's leafWitness, with
+// three differences. It does not refuse an ECC leaf when ECC is disabled,
+// since Rule has no such flag. It does not check that the stack, with the
+// leaf's peak, fits in 1,000 items. And it does not verify the signatures
+// it gets from the signer, which the Lean satisfier does. When the Lean
+// function returns a witness and the signer's items are the material's
+// signature items, the two are meant to agree; that refinement is not yet
+// proved in docs/formal/chain.
 //
 // A lock is satisfied only when the transaction meets it and its value is
 // not zero: `0 OP_CHECKSEQUENCEVERIFY` as the last opcode leaves a false
-// result. Unlike the Lean satisfier, this one does not verify the
-// signatures it gets from the signer.
+// result.
 func LeafWitness(r pqscript.Rule, tree pqscript.Tree, i int, m Material,
 	ctx SpendContext) ([][]byte, error) {
 
