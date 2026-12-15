@@ -402,7 +402,7 @@ noncomputable def nodeName [GooseExts] [GoGlobalContext] : GoString :=
 
 /-- Init returns a party's opening balance.
 
-    go: amounts.go:30:18 -/
+    go: amounts.go:35:18 -/
 noncomputable def Funding.Init.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam "p"
@@ -431,7 +431,7 @@ noncomputable def Funding.Init.impl [GooseExts] [GoGlobalContext] : val :=
 /-- ForPeer returns the same funding as the peer's ledger holds it, with the
     parties exchanged.
 
-    go: amounts.go:40:18 -/
+    go: amounts.go:45:18 -/
 noncomputable def Funding.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam BAnon
@@ -455,7 +455,7 @@ noncomputable def Funding.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
     table of a reachable state, which is the theorem nonneg_reachableA; for a
     table no reachable state holds, the result is not meaningful.
 
-    go: amounts.go:50:18 -/
+    go: amounts.go:55:18 -/
 noncomputable def Funding.Balance.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "f"
   (Lam "t"
@@ -478,7 +478,7 @@ noncomputable def Funding.Balance.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Of returns a party's value.
 
-    go: amounts.go:65:19 -/
+    go: amounts.go:70:19 -/
 noncomputable def PerParty.Of.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam "p"
@@ -506,7 +506,7 @@ noncomputable def PerParty.Of.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- swap returns the values with the parties exchanged.
 
-    go: amounts.go:74:19 -/
+    go: amounts.go:79:19 -/
 noncomputable def PerParty.swap.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "v"
   (Lam BAnon
@@ -526,7 +526,7 @@ noncomputable def PerParty.swap.impl [GooseExts] [GoGlobalContext] : val :=
 /-- ForPeer returns the same limits as the peer's ledger holds them, with the
     parties exchanged.
 
-    go: amounts.go:103:17 -/
+    go: amounts.go:108:17 -/
 noncomputable def Limits.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "l"
   (Lam BAnon
@@ -548,7 +548,7 @@ noncomputable def Limits.ForPeer.impl [GooseExts] [GoGlobalContext] : val :=
 /-- sum returns the sum of the amounts of the party's entries that are live,
     if live is set, or fulfilled, if fulfilled is set.
 
-    go: amounts.go:114:16 -/
+    go: amounts.go:119:16 -/
 noncomputable def Table.sum.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -595,7 +595,7 @@ noncomputable def Table.sum.impl [GooseExts] [GoGlobalContext] : val :=
 /-- out returns what has left a party's balance: its live and fulfilled
     entries. It is Funding.out in the Lean model.
 
-    go: amounts.go:130:16 -/
+    go: amounts.go:135:16 -/
 noncomputable def Table.out.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -617,7 +617,7 @@ noncomputable def Table.out.impl [GooseExts] [GoGlobalContext] : val :=
 /-- locked returns what is locked in a party's live entries. It is
     Funding.locked in the Lean model.
 
-    go: amounts.go:136:16 -/
+    go: amounts.go:141:16 -/
 noncomputable def Table.locked.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -639,7 +639,7 @@ noncomputable def Table.locked.impl [GooseExts] [GoGlobalContext] : val :=
 /-- paid returns what a party's fulfilled entries paid the other party. It is
     Funding.paid in the Lean model.
 
-    go: amounts.go:142:16 -/
+    go: amounts.go:147:16 -/
 noncomputable def Table.paid.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -661,7 +661,7 @@ noncomputable def Table.paid.impl [GooseExts] [GoGlobalContext] : val :=
 /-- liveCount returns the number of a party's live entries. It is
     Table.liveCount in the Lean model.
 
-    go: amounts.go:148:16 -/
+    go: amounts.go:153:16 -/
 noncomputable def Table.liveCount.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "t"
   (Lam "p"
@@ -699,7 +699,7 @@ noncomputable def Table.liveCount.impl [GooseExts] [GoGlobalContext] : val :=
 /-- covers reports whether have is at least used + amt + keep, without
     forming the sum, which could overflow when amt comes from the peer.
 
-    go: amounts.go:161:6 -/
+    go: amounts.go:166:6 -/
 noncomputable def covers.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "have"
   (Lam "used"
@@ -734,7 +734,7 @@ noncomputable def covers.impl [GooseExts] [GoGlobalContext] : val :=
     payments to it are unchanged. The tests below are the Lean model's,
     stated on the table before u in those terms.
 
-    go: amounts.go:179:17 -/
+    go: amounts.go:184:17 -/
 noncomputable def Ledger.offerOK.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "l"
   (Lam "sender"

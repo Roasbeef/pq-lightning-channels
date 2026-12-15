@@ -13,11 +13,16 @@ package ledger
 // the ledger keeps in the table entry the add created.
 //
 // The two balances add up to the channel's capacity, which must fit in a
-// uint64. Every sum the ledger forms over a table of a reachable state is
-// at most the capacity, because the bound on offers keeps every balance not
-// negative, so no sum overflows. The largest capacity Bitcoin allows, 21
-// million bitcoin, is about 2.1e18 millisatoshis, below the 1.8e19 a uint64
-// holds.
+// uint64. The largest capacity Bitcoin allows, 21 million bitcoin, is about
+// 2.1e18 millisatoshis, below the 1.8e19 a uint64 holds. The bound on offers
+// keeps every balance not negative, so a balance and what is locked in live
+// HTLCs are each at most the capacity. The sums of fulfilled HTLCs are not:
+// a table keeps every fulfilled entry, so paid and out grow with everything
+// the channel has ever settled, and they wrap once that total passes 2^64
+// millisatoshis. Balance is still right modulo 2^64. offerOK forms
+// Init(sender) plus paid of the other party, which is wrong once it wraps;
+// the Goose proof of offerOK takes the absence of that wrap as a
+// precondition.
 type Funding struct {
 	// InitLocal is the node's opening balance.
 	InitLocal uint64
