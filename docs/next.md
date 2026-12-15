@@ -38,7 +38,10 @@ about the channel type's security is proven. The Lean models prove properties
 of one node's models, and the Lean package proves what a decoder accepts,
 which witnesses a model of the base-layer proposal accepts and what they
 contain, and properties of a state machine with no model of knowledge,
-forgery, the chain or the network. Stage two has had one independent review,
+forgery, the chain or the network. Since 2026-12-14 `PqChain.Know` adds a
+model of what each party knows and proves that the right party has a step
+for every output of a published commitment; that no other party has one is
+stated under named no-forgery hypotheses tied by hand to `docs/formal/vcvio`. Stage two has had one independent review,
 `PqChain.Flow` has had one, whose four findings are fixed (see the log), and
 stage one has had none.
 
@@ -60,15 +63,16 @@ stage one has had none.
 | P model | `pmodel/` | a monitor per property, a profile per TLA+ mutant, recorded honest traces |
 | Lean models | [formal/lean/README.md](formal/lean/README.md) | leaf-reuse theorems for a counter signer and a record-based signer, a hand-written ledger model with `wf_reachable`, `no_settle_and_fail` and `ledger_no_leaf_reuse` proved for one node, and a differential check against 1738 recorded Go ledger calls; `make lean`, not in `make check` |
 | Formal README | [formal/README.md](formal/README.md) | the map of every checked layer, the headline results with their hypotheses, what is not covered, and the commands |
-| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | six layers, `PqChain.Wire`, `Script`, `Tx`, `Props`, `Flow` and, since 2026-12-14 on the branch `lean-p521-musig-keys`, `Ecc`, which takes P-521 verification, the adaptor scheme with its laws proved, MuSig2 key aggregation and nonces, and the P-521 key derivations from libp521: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network; `make chain`, not in `make check` |
+| Lean package on btclean | [formal/chain/README.md](formal/chain/README.md) | six layers, `PqChain.Wire`, `Script`, `Tx`, `Props`, `Flow` and, since 2026-12-14 on the branch `lean-p521-musig-keys`, `Ecc`, which takes P-521 verification, the adaptor scheme with its laws proved, MuSig2 key aggregation and nonces, and the P-521 key derivations from libp521: codecs of every TLV and TLV set of the channel spec with round-trip and canonical-decoding laws, and the `commitment_signed` size and capacity theorems; the output trees, the transactions and what every accepted spend contains; the channel's life as a state machine over those transactions and the ledger model, with no model of knowledge, forgery, the chain or the network in that layer (since 2026-12-14 `PqChain.Chain` adds the chain and `PqChain.Know` what each party knows, with forgery as a named hypothesis); `make chain`, not in `make check` |
 | Design draft | [design.md](design.md) | "Signature modes" and the measured signing times |
 | Wiki | [index.md](index.md) | overview, open questions (every entry has an issue), concepts, implementation and source pages, raw pointers |
 
 Not in the tree: any transaction, script, link or wallet code in Go;
 forwarding (P9); data loss recovery; a rule for the end of the tree. In Lean:
 the message flows over the wire codecs, the SHRINCS key derivations (KY4 to
-KY11), two nodes exchanging MuSig2 nonces, and a model of the chain or of what
-a party knows. The full list is in
+KY11), two nodes exchanging MuSig2 nonces, views of what a party knows derived
+from a run of two nodes (`PqChain.Know` takes them as given), and
+unforgeability other than as a named hypothesis. The full list is in
 [formal/README.md](formal/README.md#what-is-not-covered).
 
 ## What was verified, and how

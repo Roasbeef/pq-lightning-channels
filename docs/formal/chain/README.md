@@ -3,11 +3,13 @@
 This directory is a Lean 4 package, `pqchain`, whose library `PqChain` holds
 the specification of this repository's channel type on top of
 [btclean](https://github.com/Roasbeef/btclean), a Lean model of Bitcoin with
-verified serialization and a script language, LeanScript. It has seven layers:
+verified serialization and a script language, LeanScript. It has eight layers:
 five present since 2026-12-12, and since 2026-12-14 `PqChain.Ecc`, which takes
 P-521 from [libp521](https://github.com/Roasbeef/libp521) ([see its
 section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys)),
-and `PqChain.Chain`. `PqChain.Wire` is the fields of the channel's
+`PqChain.Chain`, and `PqChain.Know`, which says [what each party
+knows and that it has a step](#what-each-party-knows-and-that-a-step-exists)
+for every output of a published commitment. `PqChain.Wire` is the fields of the channel's
 messages as codecs with round-trip and canonicality laws, and theorems about
 the size of `commitment_signed`. `PqChain.Script` and `PqChain.Tx` are the
 output trees and the transactions, which have [their own
@@ -40,7 +42,9 @@ accepts exactly the encodings an encoder produces, and how many bytes they
 take. The theorems of the other layers are about which witnesses a model of
 the base-layer rule accepts, what those witnesses contain, and a state machine
 over the transactions. The base layer is a proposal with no BIP text. No
-theorem assumes or concludes that a signature cannot be forged. P-521
+theorem concludes that a signature cannot be forged, and no axiom says so.
+The theorems of `PqChain.Know.Exclusive` take it as a named hypothesis,
+`NoForgeryP521` or `NoForgeryShrincs`, in their statements. P-521
 verification is libp521's executable verifier in `PqChain.Ecc`, and SHRINCS
 is btclean's transcription in `PqChain.Shrincs`. The layers before those two
 take signature verification as a parameter, and in them no key is checked
@@ -92,6 +96,12 @@ macOS, with the dependencies and most of the package already built in that
 worktree, exited 0 after 80 seconds of wall time, and the build's last line
 was `Build completed successfully (2301 jobs).`
 
+On 2026-12-14, with `PqChain.Know`, one run of `make chain` on arm64 macOS,
+with the dependencies and most of the package already built in that
+worktree, exited 0 after 3 minutes 16 seconds of wall time, and the build's
+last line was `Build completed successfully (3357 jobs).` The run of
+`PqChain/Know/Run.lean` alone, with `lake env lean`, took 15 seconds.
+
 ## Vectors for the Go packages
 
 `Vectors/` is a library of this package that is not a default target, so
@@ -108,7 +118,7 @@ emitter only builds inputs and calls the definitions; it changes nothing in
 
 ## Layout
 
-The package has seven layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
+The package has eight layers and, under them, `PqChain.Shrincs`. `PqChain.Flow` was reserved for the message
 flows. It holds the channel's life as a state machine instead, and the
 message flows are still not modelled.
 
@@ -121,6 +131,7 @@ message flows are still not modelled.
 | `PqChain.Flow` | The channel's life as a state machine: open, update, cooperative close, unilateral close and its resolution, tied to the transactions of `PqChain.Tx` and to the ledger model of `../lean`. | Stated, with acceptance, value, resolution and lineage theorems and worked runs. See [the channel as a state machine](#the-channel-as-a-state-machine). The message flows of the funding, the turn and reconnection are not started. |
 | `PqChain.Shrincs` | btclean's SHRINCS signer and verifier applied to the channel: the base-layer rule with real SHRINCS verification, the signature sizes, the closing-leaf checks of `pqsig`, vectors from btcd and a channel run with real SHRINCS signatures. | Stated, with size and closing-leaf theorems; the vectors and the run are checked by `lake exe pqchain-shrincs`. See [SHRINCS](#shrincs). |
 | `PqChain.Ecc` | P-521 from libp521: the verifier, the adaptor scheme, MuSig2 key aggregation and nonces, and the key derivations of KY1 to KY3. | Stated, with theorems over libp521's functions and checks of one channel with real P-521 signatures. See [its section](#p-521-from-libp521-verification-adaptor-signatures-musig2-and-keys). |
+| `PqChain.Know` | What each party holds and has received, the signing material computed from it with libp521's and the reference SHRINCS signers, which party has a step for each output of a published commitment, and who else can have made a spend under named no-forgery hypotheses. | Stated, with step-existence theorems for every output and a run of the state machine with real P-521 signatures. See [what each party knows](#what-each-party-knows-and-that-a-step-exists). |
 | `PqChain.Chain` | The channel's transactions in blocks that btclean's consensus model accepts, with the base-layer rule as a soft fork; when a spend can confirm; and the version 3 relay rules as a separate policy layer. | Stated, with timing theorems under named hypotheses and a chain built from a run. See [the channel on a chain](#the-channel-on-a-chain). |
 
 | File | What it holds |
@@ -733,10 +744,12 @@ whatever they turn out to be; `PqChain.Ecc` gives P-521's an
 implementation.
 
 A premise such as `¬ Carries rule ctx d wit k.revocation.1` is the
-witness-content form of "the revocation key was not used". This package has
+witness-content form of "the revocation key was not used". This layer has
 no model of what a party knows, so it does not state "nobody can sign under
 this key before the secret is released". It states what follows for a
-witness that holds no such signature.
+witness that holds no such signature. `PqChain.Know.Exclusive` states the
+other half above this layer, under a named no-forgery hypothesis: see
+[what each party knows](#what-each-party-knows-and-that-a-step-exists).
 
 ### The adaptor interface and libp521
 
@@ -808,9 +821,11 @@ definitions of this layer. Each list is a subset of Lean's three and the one
 
 ### What this layer does not do
 
-- **Knowledge.** There is no model of what a party knows or can compute.
-  Item 3 is stated in its witness-content form for that reason, and no
-  theorem says "only the holder of a key can spend".
+- **Knowledge.** This layer has no model of what a party knows or can
+  compute. Item 3 is stated in its witness-content form for that reason.
+  "Only the holder of a key can spend" is stated above it, in
+  `PqChain.Know.Exclusive`, under named no-forgery hypotheses: see
+  [what each party knows](#what-each-party-knows-and-that-a-step-exists).
 - **Key derivation.** The properties take the keys of a tree as given.
   `PqChain.Ecc` connects `revocation_pubkey` to a per-commitment secret and
   says when two keys of a tree differ, as conditions on scalars, but no
@@ -828,11 +843,11 @@ definitions of this layer. Each list is a subset of Lean's three and the one
 - **A real adaptor scheme.** The interface is a parameter here.
   `PqChain.Ecc.adaptor` is libp521's scheme with the law fields proved,
   and `PqChain.Ecc.Ptlc` states this layer's PTLC theorems for it.
-- **Completion.** No theorem says that a node that knows the scalar can
-  build an accepted claim. `adapt_equation` gives the signature, and
-  `ptlcClaimTx_accepted` gives acceptance of a built transaction, but the
-  two are not joined by a theorem. `PqChain.Ecc.Tests` joins them on one
-  channel, as a check.
+- **Completion.** No theorem of this layer says that a node that knows
+  the scalar can build an accepted claim; `PqChain.Know.Who`'s
+  `offeredPtlc_remote` and `countersigned_adaptor` say it for libp521's
+  scheme, joining libp521's `adapt_verifies` to the step's acceptance.
+  `PqChain.Ecc.Tests` and `PqChain.Know.Run` check it on one channel.
 - **The funding output and the message flows.** No property of the funding
   output, the closing transaction or the anchor is stated in this layer, and
   nothing is said about the order of messages. `PqChain.Flow` adds the
@@ -892,8 +907,9 @@ model of [`../lean`](../lean/README.md), which this layer imports.
 **Nothing here says the channel is secure.** The machine is a model of what
 the specification has the two nodes do. It has no model of what a party
 knows, no assumption that a signature cannot be forged, and no network or
-timing adversary. A step takes its signatures and secrets as material, and
-nothing says who can produce them. The base layer is a proposal with no BIP
+timing adversary. A step takes its signatures and secrets as material.
+Who can produce them is the layer above,
+[`PqChain.Know`](#what-each-party-knows-and-that-a-step-exists). The base layer is a proposal with no BIP
 text.
 
 The file to read is
@@ -988,8 +1004,8 @@ it as a hypothesis.
 | **The outputs of a commitment transaction** are `to_local` and `to_remote` when at or above the dust limit, one output for each entry at or above it, and the anchor. With the fee they add up to the two balances and the entries | `Commitment.mem_outputs_iff`, `Commitment.outSum_outputs` | none | Nothing. The fee is defined by this model: see the choices below |
 | **Lineage.** In every state a run from the first state reaches, each unspent channel output is an output of a transaction of the run, at the outpoint the state names, with the amount and tree the state names | `Run.lineage` | none | That the transactions of the run are on chain and no other transaction spent the output: there is no chain here |
 | **What any accepted spend of a channel output contains.** A witness the rule accepts for a channel output's tree is on one of that output's paths: `Funding` for the funding output, and the paths of `PqChain.Props` for the rest | `Kind.paths`, `funding_paths` | binding, `Active` | What `PqChain.Props` says for the path at hand: see [the summary of the properties](#summary-of-the-properties). With `Run.lineage`, this is what a reader can conclude about any accepted transaction that spends an output of a run |
-| **Each resolution step takes the path it is for.** The witness of `sweepLocal` is `Delayed`, of `sweepRemote` is `Payment`, of `secondLevel` is `TwoKey` or, for a received HTLC, `OwnerSuccess`, of `remoteSuccess` is `RemoteSuccess`, of `remoteTimeout` is `RemoteTimeout`, of `ptlcClaim` is `Claim`, and of `punish` is `Revocation` | `fire_path` | The step exists | What a witness on the path must contain is `PqChain.Props`: `toLocal_delay`, `Revocation.p521`, `offeredHtlc_preimage`, `receivedHtlc_expiry`, `TwoKey.presigned`, `offeredPtlc_claim_reveals` and the rest. No theorem says a step exists for each output |
-| **The revocation hand-off, as data.** After `update` the channel holds, for each of the two commitments the step revoked, a secret that hashes to that commitment's `per_commitment_hash` | `update_hands_over` | The step exists | That the other node did not have the secret before and nobody else has it: there is no model of knowledge |
+| **Each resolution step takes the path it is for.** The witness of `sweepLocal` is `Delayed`, of `sweepRemote` is `Payment`, of `secondLevel` is `TwoKey` or, for a received HTLC, `OwnerSuccess`, of `remoteSuccess` is `RemoteSuccess`, of `remoteTimeout` is `RemoteTimeout`, of `ptlcClaim` is `Claim`, and of `punish` is `Revocation` | `fire_path` | The step exists | What a witness on the path must contain is `PqChain.Props`: `toLocal_delay`, `Revocation.p521`, `offeredHtlc_preimage`, `receivedHtlc_expiry`, `TwoKey.presigned`, `offeredPtlc_claim_reveals` and the rest. That a step exists for each output is `PqChain.Know.Who` |
+| **The revocation hand-off, as data.** After `update` the channel holds, for each of the two commitments the step revoked, a secret that hashes to that commitment's `per_commitment_hash` | `update_hands_over` | The step exists | That the other node did not have the secret before and nobody else has it. `PqChain.Know` models a view that holds the received secret, but does not derive the views from a run |
 | **A published revoked commitment is one whose secret the channel holds.** After `publishRevoked n`, every output with revocation leaves has the `per_commitment_hash` of the `n`th revoked commitment's secret | `publishRevoked_secret` | The channel's invariant, which every state of a run from the first state has (`Run.funded_wf`) | The same |
 | **No secret the channel holds is a current commitment's.** In every funded state a run from the first state reaches, the two current commitments have one commitment number, every revoked commitment's number is below it, and no held secret hashes to a current `per_commitment_hash`. After `forceClose`, no held secret hashes to the `per_commitment_hash` of an output with revocation leaves | `Run.current_unrevoked`, `forceClose_unrevoked` | none for the first. The channel's invariant for the second | With `punish_needs`: a revocation spend of a current commitment through the hybrid leaf needs a preimage that no `update` handed over, and that nobody else has it is not modelled. Through the ECC leaf it needs only a signature under `revocation_pubkey`, which the machine does not connect to the secret (KY1) |
 | **What a revocation step's witness needs.** The witness of a `punish` step has an item that verifies under `revocation_pubkey`, and through the hybrid leaf a preimage of `per_commitment_hash` | `punish_needs`, by `Revocation.p521` | The step exists | The machine does not use the key derivation of rule KY1, so nothing here says the signature under `revocation_pubkey` can be made from the secret. `PqChain.Ecc.revocation_signs` says it outside the machine. The hybrid leaf checks the secret itself |
@@ -1122,14 +1138,16 @@ axiom.
 
 ### What this layer does not do
 
-- **Knowledge and forgery.** There is no model of what a party knows, and
-  no assumption that a signature cannot be forged. No theorem says "only
-  this node can take this step".
-- **Existence of a step.** No theorem says that from a published
-  commitment each output has a step that spends it. A step exists when
-  material makes a witness the rule accepts, and who has that material is
-  not modelled. `fire_path` says what a step is when it exists, and the
-  runs take each step on the toy channel.
+- **Knowledge and forgery.** This layer has no model of what a party
+  knows and no assumption that a signature cannot be forged. Since
+  2026-12-14 `PqChain.Know` adds both above it: which party has a step for
+  each output, and, under named no-forgery hypotheses, who else can have
+  made a spend. See [what each party knows](#what-each-party-knows-and-that-a-step-exists).
+- **Existence of a step.** In this layer no theorem says that from a
+  published commitment each output has a step that spends it. `fire_path`
+  says what a step is when it exists, and the runs take each step on the
+  toy channel. `PqChain.Know` proves that a step exists for each output,
+  for the party that holds the material, in [what each party knows](#what-each-party-knows-and-that-a-step-exists).
 - **The chain and time.** There are no blocks in this layer. A step
   checks a lock against its own transaction's fields, as the script does.
   The blocks, the confirmation of those locks and the revocation race are
@@ -1524,6 +1542,191 @@ btclean's CompactSize codec as well. libp521 adds no axiom to any of them.
 - **The state machine.** `PqChain.Flow` still runs on the toy channel. Its
   theorems hold for any rule, so they hold for one built from
   `Ecc.schemes`, but no run of it uses real signatures.
+
+## What each party knows, and that a step exists
+
+Added on 2026-12-14. `PqChain.Know` is the layer above the state machine
+and the P-521 and SHRINCS layers. `PqChain.Flow` moves an output with
+signing material given as a function and says nothing about where the
+material comes from. This layer says where: a party's view is what it holds
+and what it has received, and the material of a view is computed from it
+with libp521's P-521 signer and btclean's reference SHRINCS signer. It then
+states, for every output of a published commitment, which party has a step
+that spends it, under which condition, and that the base-layer rule accepts
+the step's witness.
+
+**Nothing here says the channel is secure.** That a party has a step is
+proved. That no other party has one is not: it needs that signatures
+cannot be forged, which this layer takes as a named hypothesis for each key
+it needs and ties by hand to the reductions of
+[`../vcvio`](../vcvio/README.md). The base layer is a proposal with no BIP
+text.
+
+### The files of `PqChain.Know`
+
+| File | What it holds |
+|---|---|
+| `PqChain/Know/Leaf.lean` | When a leaf's satisfier returns items that fit a witness (`Ready`), and one lemma for each leaf of every tree saying which material and which lock make it so. |
+| `PqChain/Know/Build.lean` | A one-input spend through a ready leaf is assembled by `spendTx` and `spendPlan` (`assemble_spendPlan`). |
+| `PqChain/Know/View.lean` | `Holds`, `Received`, `View`, the candidates a view puts forward for a key on a leaf, and `View.material`. |
+| `PqChain/Know/Exists.lean` | For each step that spends an output of a published commitment, the step returns a move when its leaf is ready (`ReadyOn`), and `fire_one`, which makes the move a step of the machine. |
+| `PqChain/Know/Who.lean` | For each output, the party whose view makes the leaf ready, and the condition. |
+| `PqChain/Know/Exclusive.lean` | Who else can have made an accepted spend, under `NoForgeryP521` and `NoForgeryShrincs`. |
+| `PqChain/Know/Run.lean` | The state machine run from each party's view with libp521's signatures, checked by `#guard`. |
+| `PqChain/Know/Axioms.lean` | The axiom audit. |
+
+### A party's view
+
+`Holds` is a party's secrets: P-521 secret scalars, auxiliary randomness
+for the signer, SHRINCS secrets (the 48-byte seed, the layout and mode it
+was generated with, and the counter the next signature uses), its
+revocation basepoint secrets, preimages and adaptor scalars. `Received` is
+what it was sent: signatures by key, adaptor pre-signatures by key, the
+counterparty's revealed per-commitment secrets, and preimages learnt from
+the chain. `View.p521Secrets` adds, for each revocation basepoint secret
+held and each per-commitment secret received, the revocation private key
+of KY1, so a node that has the counterparty's secret can sign for the
+revocation key without being given that key.
+
+`View.material` is the `Mat` of a view. For each key it puts forward the
+first candidate that the leaf's checker accepts and that fits a witness:
+its own P-521 and SHRINCS signatures on the leaf's signature hash, the
+signatures it received for the key, and each pre-signature it received for
+the key completed with each adaptor scalar it holds. As secrets it puts
+forward the 32-byte ones held or received.
+
+The two signers can refuse: libp521's checked signer returns `none` when
+its nonce hash is zero, and the SHRINCS signer refuses when its mode
+disables the path, its counter selects no leaf, or grinding on the
+stateful path finds no counter that fits. Both depend on the message, so
+a key need not sign every message; that is argued here, not proved. `HoldsP521 key M` and `HoldsShrincs key M` say
+the view holds the key's secret and the signer returns a signature on the
+messages `M` admits, and every theorem below takes `M` to be
+`StepSighash`, the one signature hash of the step's own spend.
+
+### Which party has a step
+
+Each theorem of `Who.lean` concludes `Steps`: from any published state in
+which the output is unspent and its outpoint was not spent before, `fire`
+takes the step and returns a move, and the rule accepts the move's witness
+for the output. The rule is one whose verification is libp521's and the
+reference SHRINCS verifier (`Real`).
+
+| Theorem | Output | Who | Condition |
+|---|---|---|---|
+| `toLocal_owner` | `to_local`, second-level | owner | the input's sequence is `to_self_delay`, version 2 or more |
+| `toLocal_revoked` | `to_local`, second-level | remote | the owner's per-commitment secret received, and the remote node's revocation basepoint secret held |
+| `toRemote_remote` | `to_remote`, PTLC claim output | remote | none |
+| `entry_revoked` | HTLC or PTLC | remote | as for `toLocal_revoked` |
+| `offeredHtlc_remote` | offered HTLC | remote | the payment preimage known |
+| `receivedEntry_remote` | received HTLC or PTLC | remote | the lock time at or past `cltv_expiry`, and the input not final |
+| `secondLevel_owner` | HTLC or PTLC | owner | the counterparty's second-level signatures held (`Countersigned`); for a received HTLC, the preimage known |
+| `offeredPtlc_remote` | offered PTLC | remote | the owner's signature on the claim held, as a received signature or the owner's pre-signature completed with the adaptor scalar |
+
+The anchor is not in the table. `bump_exists` in `Exists.lean` says that
+`step` returns a move spending the anchor and a wallet coin when the wallet
+coin's leaf is ready, and that readiness is a hypothesis; the move is not
+lifted to `fire`, and the anchor has no tree for the rule to check.
+
+Each comes in an ECC form and, where the leaf has one, a hybrid form, which
+takes the SHRINCS secret as well. `holdsP521_revocation` says the remote
+node holds the revocation key of a commitment exactly when it holds its own
+revocation basepoint secret and has received the owner's per-commitment
+secret. `countersigned_received` and `countersigned_adaptor` give
+`Countersigned` from a received signature and from a received pre-signature
+completed with a held scalar.
+
+The lower theorems, of `Exists.lean`, say the same at the level of the
+step function for any material that makes the leaf ready:
+`sweepLocal_exists`, `sweepRemote_exists`, `secondLevel_exists`,
+`remoteSuccess_exists`, `remoteTimeout_exists`, `ptlcClaim_exists`,
+`punishLocal_exists` and `punishEntry_exists`, with `fire_one` lifting a
+step's move to `fire`, and `bump_exists` for the anchor, which stays at the
+step function because the move also spends a wallet coin.
+
+### Exclusivity, under named hypotheses
+
+`NoForgeryP521 rule key signed` says every signature the rule's P-521
+verification accepts under `key` is on a message in `signed`, the messages
+the key's holder signed, and `NoForgeryShrincs` says the same of SHRINCS.
+Under them, `carries_signed` and `carries_signedPq` say a spend that
+carries a signature under a key was signed by the key's holder, and
+`toLocal_taken`, `toRemote_taken` and `entry_taken`, with their `_pq` forms
+for ECC leaves disabled, say whose signing each accepted spend of an output
+rests on.
+
+As a statement about every signature the hypothesis is false of any real
+scheme, since a forger that guesses the key wins. What `../vcvio` proves is
+a bound on the probability that an adversary of its channel game breaks it:
+`PqVcv.Channel.channel_ecc` for P-521, `PqVcv.Channel.channel_pq` for the
+SHRINCS stateless path, and `PqVcv.Channel.channel_reduction` for both. The
+VCVio workspace runs on a newer Lean and cannot import this package, so the
+tie is by hand: the game's rule restates the shape of the leaf checks, and
+a spend that carries the holder's signature and falsifies `SignedSpend` for
+the holder's signing oracle's
+messages is a win of the game. `channel_pq` does not count forgeries on
+SHRINCS's stateful path, and the game's other limits are listed in
+[`../vcvio/README.md`](../vcvio/README.md#what-is-not-covered).
+
+### The run with real signatures
+
+`Run.lean` publishes node A's commitment of `Ecc/Tests.lean`, with two
+offered and two received HTLCs and one offered and one received PTLC,
+through the funding output with a MuSig2 signature. From the published
+state it takes every output, each by the party `Who.lean` names and with
+that party's view only, signed by libp521's signer: 13 transactions, each
+input accepted by the rule with libp521's verifier, and every output spent.
+A second run, after node A revealed its per-commitment secret, has node B
+take `to_local` and every entry through the revocation leaves, with the key
+its material derives, in 9 transactions. Before the secret is revealed node
+B's view has no step through the revocation leaf, node A's view has none
+for `to_remote`, a view without node B's signature has none to the second
+level, and a sweep of `to_local` at version 1 has none.
+
+What the run does not use: every leaf spent is an ECC leaf, so the SHRINCS
+verifier is never called, since real SHRINCS signing is too slow for
+`#guard` in the interpreter; `lake exe pqchain-shrincs` runs SHRINCS
+signatures in a compiled run. The counterparty's signatures are made on
+`SIGHASH_DEFAULT` rather than `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY` as HT6
+asks, which the rule accepts as well. The hash to a scalar is the test
+hash of `Ecc/Tests.lean`, since open point 3 is not decided.
+
+### The hypotheses this layer names
+
+| Hypothesis | Where | What it stands for |
+|---|---|---|
+| `SignsP521`, `SignsShrincs`, through `HoldsP521` and `HoldsShrincs` | `View.lean`, `Who.lean` | the signer returns a signature on the one signature hash of the step's spend (`StepSighash`); libp521's refuses on a zero nonce hash, SHRINCS's when the mode or counter rules the path out or grinding finds no counter |
+| `Countersigned` | `Who.lean` | the counterparty's signatures for the second-level and claim transactions are held, as `commitment_signed` hands them over; given from received items by `countersigned_received` and `countersigned_adaptor` |
+| `NoForgeryP521`, `NoForgeryShrincs` | `Exclusive.lean` | no accepted signature on a message the holder did not sign; bounded by the VCVio reductions above, tied by hand |
+| the outpoint not spent before | every `Steps` | `fire` checks it, and a run does not prove transaction ids unique |
+| the lock conditions | `toLocal_owner`, `receivedEntry_remote` | on the spending transaction's fields; that the chain has reached them is `PqChain.Chain`'s |
+| `HashToScalar` | `View.lean`, `Who.lean` | the hash to a 521-bit scalar of KY1, a parameter, since open point 3 is not decided |
+| the step's own terms | every theorem of `Who.lean` | the output's value covers the spend's output (`hout`), ECC leaves are enabled for a spend that is not hybrid (`hen`), and `to_self_delay` and `cltv_expiry` are not zero |
+
+### The axioms of `PqChain.Know`
+
+`PqChain/Know/Axioms.lean` prints the axioms of 29 theorems of this layer
+and fails the build if a list changes. Each list is a subset of Lean's three
+and the `bv_decide` certificate inherited from btclean's CompactSize codec. The
+hypotheses above are in the statements and are not axioms. This layer adds
+none.
+
+### What `PqChain.Know` does not do
+
+- **Exclusivity without a hypothesis.** That only the named party has a
+  step rests on `NoForgeryP521` and `NoForgeryShrincs`, which are bounded
+  in a separate workspace and tied by hand.
+- **SHRINCS keys from their derivation.** A SHRINCS secret is held as a
+  seed and a layout; KY4 to KY11, which derive them, are not modelled, and
+  nothing tracks a counter across signatures.
+- **The protocol's signing.** Which messages a node signs is `signed`, a
+  parameter. That an honest node signs only what the protocol asks, and
+  that `commitment_signed` hands over every signature `Countersigned`
+  needs, is not derived from the message flows, which are not modelled.
+- **Time.** The conditions are on the spending transaction. The chain
+  reaching them is the layer below.
+- **Two nodes.** The views are given. Nothing derives node B's view from a
+  run of the protocol with node A.
 
 ## The channel on a chain
 

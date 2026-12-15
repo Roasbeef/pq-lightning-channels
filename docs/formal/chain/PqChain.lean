@@ -57,6 +57,14 @@ import PqChain.Ecc.Derive
 import PqChain.Ecc.MuSig
 import PqChain.Ecc.Tests
 import PqChain.Ecc.Axioms
+import PqChain.Know.Leaf
+import PqChain.Know.Build
+import PqChain.Know.View
+import PqChain.Know.Exists
+import PqChain.Know.Who
+import PqChain.Know.Exclusive
+import PqChain.Know.Run
+import PqChain.Know.Axioms
 import PqChain.Chain.Block
 import PqChain.Chain.Timing
 import PqChain.Chain.Policy
