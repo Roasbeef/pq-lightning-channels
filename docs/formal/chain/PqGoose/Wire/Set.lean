@@ -30,11 +30,12 @@ def SprintfContract : Prop :=
 
 /-- The error variables of package `pqwire` and the packages its decoders
 call, as the package's unproved initialiser leaves them: each variable holds
-some error, and the two that a decoder returns as they are, `ErrShort` and
-`ErrNotCanonical`, are not nil, which is what `errors.New` returns. -/
+some error, and the three that a decoder returns as they are, `ErrShort`,
+`ErrNotCanonical` and `ErrTooMany`, are not nil, which is what `errors.New`
+returns. -/
 noncomputable def WireEnv : IProp GF :=
   iprop(□ ∃ (eShort eNon eOrd eUnk eMiss eBad eCanon eMany : GoInterface),
-    ⌜eShort ≠ interface.nil ∧ eCanon ≠ interface.nil⌝ ∗
+    ⌜eShort ≠ interface.nil ∧ eCanon ≠ interface.nil ∧ eMany ≠ interface.nil⌝ ∗
     globalAddr pqwire.ErrShort ↦□ eShort ∗ globalAddr pqwire.ErrNonMinimal ↦□ eNon ∗
     globalAddr pqwire.ErrOrder ↦□ eOrd ∗ globalAddr pqwire.ErrUnknownEven ↦□ eUnk ∗
     globalAddr pqwire.ErrMissing ↦□ eMiss ∗ globalAddr pqwire.ErrBadValue ↦□ eBad ∗
@@ -573,7 +574,7 @@ theorem wpCheckCanonical [bytes.Assumptions] (a : GoSlice) (ads : List pqwire.Re
     wp_auto
     iapply HΦ
     ipureintro
-    exact ⟨fun e => absurd e Hne.2, fun e => absurd e h⟩
+    exact ⟨fun e => absurd e Hne.2.1, fun e => absurd e h⟩
 
 
 /-- What `readSet` returns, against `readSetL`. The records are given back

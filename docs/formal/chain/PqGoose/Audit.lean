@@ -3,6 +3,7 @@ import PqGoose.Wire.Encode
 import PqGoose.Wire.Shutdown
 import PqGoose.Wire.ChannelReady
 import PqGoose.Wire.Values
+import PqGoose.Wire.Lists
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -233,6 +234,8 @@ run_cmd do
       ``Perennial.PqGoose.wpPqKeysEncode,
       ``Perennial.PqGoose.wpPqKeysEncodePtr,
       ``Perennial.PqGoose.wpPqKeysDecode,
+      ``Perennial.PqGoose.wpEncodeFundingNonces,
+      ``Perennial.PqGoose.wpDecodeFundingNonces,
       ``PqGoose.Wire.decode_eq_readSetL,
       ``PqGoose.Wire.decodeLenient_eq_readSetL,
       ``PqGoose.Wire.decodeBy_eq,
