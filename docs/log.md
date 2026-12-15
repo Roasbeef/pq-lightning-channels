@@ -1885,3 +1885,17 @@ they had converted a slice to an array, which Perennial's semantics does
 not model. Not proved: `commitment_signed` and the value codecs only it
 uses. Updated `docs/formal/README.md`, `docs/formal/chain/README.md` and
 the wiki page `pqwire`.
+
+## [2026-12-15] change | Rebase of the pqwire Goose proofs onto the tree, pqtx and SigHash proofs
+
+Rebased the `pqwire` TLV set proofs onto main after the `pqscript` tree
+builder, `pqtx` builder and `pqtx.SigHash` proofs. Merged the rows of
+`docs/formal/README.md` and `docs/formal/chain/README.md` from both sides,
+kept every theorem of the four changes in `PqGoose/Audit.lean`, and
+regenerated the Goose snapshot from the merged source. Updated
+`docs/next.md` and the wiki pages `overview`, `verification-layers` and
+`chain-vectors`, which still said the message codecs were not proved: the
+encoders and strict and lenient decoders of eight of the nine TLV sets are
+proved, and `commitment_signed` and the value codecs only it uses
+(pre-signatures, the P-521 HTLC signature list by shape, the SHRINCS
+signature list) are tied by the vectors only.
