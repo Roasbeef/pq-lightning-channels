@@ -121,9 +121,10 @@ emitter only builds inputs and calls the definitions; it changes nothing in
 ## The Go code
 
 `PqGoose` is a library of this package, not a default target, that proves
-Go triples about the Go packages `pqwire` and `pqscript`: that the function
-Goose translated from the Go source returns what a definition of this
-package, or of btclean, returns. The proofs are checked by the same kernel
+Go triples about the Go packages `pqwire`, `pqscript` and `ledger`: that the
+function Goose translated from the Go source returns what a definition of
+this package, of btclean, or of the Lean ledger model `PqChannels.Ledger`
+returns. The proofs are checked by the same kernel
 that checks those definitions, with no second workspace and no replay
 between kernels. The approach and the Perennial commit are btclean's
 (`Verification/Btcd` in btclean): Perennial
@@ -131,12 +132,13 @@ between kernels. The approach and the Perennial commit are btclean's
 pins, gives the translator, the Go semantics and the standard library
 models.
 
-`gen/goose` writes the snapshot: Goose's translation of the three packages
+`gen/goose` writes the snapshot: Goose's translation of the four packages
 under `PqGoose/Code` and proofgen's struct instances under
 `PqGoose/GeneratedProof`, verbatim. `make goose` runs it first in check
 mode, so the gate fails if the snapshot is older than the Go source, and
 `make goose-snapshot` rewrites it on purpose. `pqtx` is in the snapshot,
-but nothing about it is proved yet.
+but nothing about it is proved yet. The ledger translated as it is, with no
+Go rewritten.
 
 ### What is proved
 
@@ -151,6 +153,28 @@ but nothing about it is proved yet.
 | `wpRoot` | `pqscript.Tree.Root` | For a tree of `n` leaves, `1 ≤ n < 2^62`, returns `rootRange` of the leaf hashes over all of them. |
 | `rootRange_balanced` | none | `rootRange` of the TapLeaf hashes of leaves `0` to `n - 1` is the root of btclean's `TapTree.balanced` of those leaves, the shape a `merkleroot` block of `PqChain.Script` builds. |
 
+The ledger's triples relate Go values to the Lean model through
+`PqGoose/Ledger/Abs.lean`. `TableRel f gm t` says the Go table's map `gm`
+holds, for each party and each id below 2^64, exactly the entry that the
+Lean table `t` and the amounts `f : Funding` give it (status, lock kind and
+`f.amt` of the key), and nothing for an absent HTLC. `ownTable` is read
+access to a table's map, which is persistent because every write of the
+ledger clones the map first. `UpdRel f p` relates a Go update to a Lean one,
+`LimRel` and `FundRel` the Go limits and opening balances to Lean's.
+
+| Theorem | Go function | Statement |
+|---|---|---|
+| `wpSum`, `wpPaid`, `wpOut`, `wpLocked` | `ledger.Table.sum`, `paid`, `out`, `locked` | Under `TableRel`, return `Funding.paid`, `out` and `locked` of the Lean table, modulo 2^64. The map loop visits keys in an order the proof does not fix; `keys_sum` shows any order gives the Lean column sum. |
+| `wpLiveCount`, `wpNextID` | `Table.liveCount`, `Table.NextID` | Return the number of live entries, and of held entries, of the party's Lean column, modulo 2^64. |
+| `wpSet`, `wpWith` | `Table.set`, `Table.with` | Return a table whose map is the old one with the key's entry written, leaving the old map unchanged; a nil map is handled as Go's `make` does. |
+| `wpApply` | `Table.apply` | Under `TableRel f gm t`, with each Go update related to the Lean one by `UpdRel` and each removal naming an HTLC the table holds when it is applied (`RemOk`), returns a table related to `t.apply p us`. `TableRel.add` and `TableRel.with` are the steps of its loop. |
+| `wpCovers` | `ledger.covers` | Returns whether `used + amt + keep ≤ have` on naturals; no subtraction it makes wraps. |
+| `wpOther`, `wpOf`, `wpInit` | `Party.Other`, `PerParty.Of`, `Funding.Init` | Return the other party, and one party's limit and opening balance. |
+| `wpOfferOK` | `Ledger.offerOK` | **Returns the Lean model's `offerOk lim f p t us u`**, where `t` is the table of the node's own commitment, given the relations above, that an add's id is not yet held, and that the Go sums it forms do not wrap (see below). |
+| `wpOfferOK_valid` | `Ledger.offerOK` | The same, with `RemOk` and the freshness of the add derived from the turn being `Valid`, the update passing `OkUpd` and the base table being `Clean`, the facts the Lean model has where `execA` tests an offer (`remOk_of_valid`, `fresh_of_okUpd`). |
+| `offerOk_add` | none | For an add of a fresh id, `offerOk` is five tests on the table before the add, the form Go's `offerOK` computes. |
+| `TableRel.empty` | none | The relation holds of a new ledger's table: a nil map and `Table.empty`. |
+
 ### Named hypotheses and preconditions
 
 None of these is an axiom. Each is a parameter of the theorems that use it,
@@ -164,6 +188,10 @@ so it appears in their types.
 | the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. | the three `pqwire` theorems |
 | `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot` |
 | `isPkgInit pkg_id.fmt` | The `fmt` package is initialised, as `ErrorfContract` asks. | the three `pqwire` theorems |
+| `maps.Assumptions` | The class of Perennial's translated `maps` package, a typeclass parameter like `ledger.Assumptions`. The `maps.Clone` spec that `wpSet` uses is Perennial's proof, not a contract of this package. | the ledger triples that write a table |
+| `TableRel`, `LimRel`, `FundRel`, `UpdRel` | The Go values stand for the Lean ones, as above. Satisfiable: `TableRel.empty` shows the relation of a new ledger's table, and `LimRel` and `FundRel` hold when the Lean limits and balances are read off the Go ones. | the ledger triples |
+| `RemOk` and freshness | Each removal of the turn names an HTLC the table holds, and an add's id is not held. Derived from `Valid`, `OkUpd` and `Clean` in `wpOfferOK_valid`; the Lean model proves `Clean` of every reachable table. | `wpApply`, `wpOfferOK` |
+| no wrap | For an add, `Init(p)` plus `paid` of the other party, `out` of the sender and the sender's live count are each below 2^64. It holds of a new ledger whose opening balance fits in 64 bits, since the table is empty. It does not hold of every reachable state: a table keeps its fulfilled entries, so `paid` and `out` grow with everything the channel has settled and pass 2^64 millisatoshis after enough of it, and then Go's `offerOK` can answer differently from `offerOk`. The comment on `Funding` in `ledger/amounts.go` said no sum overflows; it is corrected. | `wpOfferOK`, `wpOfferOK_valid` |
 
 The slices the `pqwire` decoders read are given with read access only, so
 the specifications say the decoders do not write to their input.
@@ -174,7 +202,13 @@ The encoders of `pqwire` (`AppendBigSize`, `AppendRecord`, `EncodeStream`),
 the message codecs built on the stream layer, `pqscript.TapLeafHash` and
 `appendCompactSize`, the leaf scripts (`Leaf.Script` and the builders of
 `trees.go`), `Tree.LeafHash` and `Tree.Proof`, and every function of
-`pqtx`, the signature hashes and the transaction builders among them. The
+`pqtx`, the signature hashes and the transaction builders among them. Of
+`ledger`, everything above `offerOK`: `Add` and `receiveUpdate`, which call
+it, the turn steps (`Sign`, `receiveSig`, `receiveRevocation`), the digest,
+`Restore` and `Reestablish`. A proof of `Add` would need a spec of
+`holderUpdates`, a type switch over the `Turn` interface, and of
+`appendUpdate`. The recorded calls of the differential check remain the
+only tie between those and `exec`. The
 vectors of [the section above](#vectors-for-the-go-packages) remain the
 only check on those.
 
@@ -216,6 +250,13 @@ timed. With a `sorry` in place of the end of `wpRoot`, the audit failed
 the build with `wpRoot uses unexpected axioms [sorryAx]`, and with one
 line added to a snapshot file the generator failed with the snapshot
 stale.
+
+Rerun on 2026-12-14 with the ledger proofs, on the same machine and in the
+same way: `make goose` exited 0 after 141 seconds, with the last line
+`Build completed successfully (3606 jobs).`, and a second run with nothing
+changed exited 0 after 13 seconds. With the proof of `wpOfferOK_valid`
+replaced by `sorry`, the audit failed the build with
+`Perennial.PqGoose.wpOfferOK_valid uses unexpected axioms [sorryAx]`.
 
 ## Layout
 

@@ -1537,3 +1537,38 @@ has no model of `fmt`, which is false, that `wpSubtree`'s target was
 described as outside the range where the theorem asks for a negative one,
 and that `make goose` ran the generator before Lake had fetched Perennial.
 All were fixed.
+
+## [2026-12-14] change | Goose proof that Go offerOK refines the Lean offerOk
+
+Package `ledger` joins the Goose snapshot; it translated with no Go
+rewritten. `PqGoose/Ledger/Abs.lean` fixes the abstraction `TableRel` from
+a Go table's map to a Lean table and the amounts of `Funding`, and proves
+that the Go writes of an add and a removal keep it (`TableRel.add`,
+`TableRel.with`), that it holds of a new ledger (`TableRel.empty`), that a
+sum over the map's keys in any order is the Lean column sum (`keys_sum`),
+that `offerOk` of a fresh add is five tests on the table before it
+(`offerOk_add`), and that a valid turn meets the preconditions `RemOk` and
+freshness (`remOk_of_valid`, `fresh_of_okUpd`). `Ledger/Table.lean` proves
+Go triples for `Table.sum`, `liveCount`, `NextID`, `set`, `with`, `apply`
+and `Party.Other`; `Ledger/Offer.lean` for `covers`, `paid`, `out`,
+`locked`, `PerParty.Of`, `Funding.Init` and `Ledger.offerOK`, which
+`wpOfferOK` and `wpOfferOK_valid` show returns `offerOk lim f p t us u`.
+
+The proof takes as a precondition that the Go sums `offerOK` forms do not
+wrap past 2^64. That is not true of every reachable state: a table keeps
+its fulfilled entries, so `paid` and `out` grow with everything the channel
+has settled. The comment on `Funding` in `ledger/amounts.go`, which said no
+sum over a reachable table overflows, is corrected; the code is not
+changed, and whether to change it is left to the owner. Not proved: `Add`,
+`receiveUpdate`, the turn steps, the digest, `Restore` and `Reestablish`.
+
+Gates on 2026-12-14: `make goose` exited 0 after 141 seconds with
+Perennial's build output deleted (`Build completed successfully (3606
+jobs).`) and after 13 seconds with nothing changed; the audit failed the
+build when `wpOfferOK_valid` was replaced by `sorry`. `make check`,
+`make chain` and `make lean` exited 0.
+
+Pages changed: the headline row, the gap rows "The Go code" and "Amounts"
+and the gates table in `docs/formal/README.md`; the section "The Go code"
+in `docs/formal/chain/README.md`; the handoff's Goose row and item 7; the
+verification layers page, the overview and the ledger page.

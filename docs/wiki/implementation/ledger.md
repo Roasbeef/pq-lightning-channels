@@ -2,7 +2,7 @@
 title: The ledger package
 type: implementation
 updated: 2026-12-14
-sources: [ledger/doc.go, ledger/amounts.go, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
+sources: [ledger/doc.go, ledger/amounts.go, docs/formal/chain/PqGoose/Ledger/Offer.lean, ledger/ledger.go, ledger/restore.go, ledger/harness_test.go, docs/next.md, docs/formal/lean/README.md, docs/formal/lean/PqChannels/Ledger/Bounds.lean]
 ---
 
 # The ledger package
@@ -67,3 +67,15 @@ failing when its test is removed (checked by removing each in turn on
 balance is negative and the total is conserved, over random small channels
 in `TestHarnessAmounts`. The recorded calls tie this code to `execA` in the
 [Lean README](../../formal/lean/README.md#amounts).
+
+Since 2026-12-14 one function of the package is also proved: Goose
+translates the package, and `wpOfferOK` in
+[the Goose proofs](../../formal/chain/README.md#the-go-code) shows that
+`offerOK` returns the Lean model's `offerOk`, through Go triples for
+`Table.apply`, `set`, `with`, the sums over a table and `covers`. The proof
+assumes the Go sums `offerOK` forms do not wrap past 2^64 millisatoshis.
+That is not true of every reachable state: a table keeps its fulfilled
+entries, so `paid` and `out` grow with everything the channel has settled.
+The comment on `Funding`, which said no sum overflows, is corrected; the
+code is unchanged. `Add`, `receiveUpdate` and the turn steps are not
+proved.
