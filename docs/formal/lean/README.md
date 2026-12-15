@@ -28,6 +28,10 @@ deleting `.lake`, once adds carried a lock kind: `make lean` exited 0 and its la
 `Build completed successfully (30 jobs).` The build printed no warning. A
 search of the sources for `sorry`, `admit` and `axiom` finds none.
 
+Run again on 2026-12-14 on the same toolchain, with `Bounds.lean` added, on a
+`.lake` directory that held the build of the files before it: `make lean`
+exited 0 and its last line was `Build completed successfully (32 jobs).`
+
 ## Files
 
 | File | What it holds |
@@ -41,6 +45,7 @@ search of the sources for `sorry`, `admit` and `axiom` finds none.
 | `PqChannels/Ledger/Invariants.lean` | The invariant `WF` and its corollaries. |
 | `PqChannels/Ledger/Properties.lean` | Properties of steps and traces, including the ledger-level leaf-reuse theorem. |
 | `PqChannels/Ledger/Amounts.lean` | An accounting of balances that the Go ledger does not have. |
+| `PqChannels/Ledger/Bounds.lean` | BOLT 2's bound on what a node offers, as a layer over the ledger's steps, and the theorems that with it no balance is negative and the total is conserved. |
 | `PqChannels/Vectors/Case.lean`, `Check.lean` | The differential check. |
 | `PqChannels/Vectors/Data.lean` | The recorded calls. Generated, do not edit. |
 | `PqChannels/Axioms.lean` | The axiom audit. |
@@ -181,26 +186,55 @@ Nothing is proved about `chanfsm`, the driver, `chansig` or `pqsig`.
 
 ### Amounts
 
-The brief for this work asked for balance conservation and for no negative
-balance. The Go ledger has neither: its package comment says it holds no
-amounts, and the spec leaves amounts out ([document 1, section
+The Go ledger holds no amounts: its package comment says so, and the spec
+leaves amounts out ([document 1, section
 11](../../spec/01-turn-protocol.md#11-not-specified-here), with the list in
 [appendix B, section
-3](../../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). `Amounts.lean` therefore
-states only what can be stated honestly. It fixes one accounting of a table,
-given an amount per HTLC and two opening balances: a live HTLC is taken from
-its offerer and locked, a fulfilled one is paid to the other party, a failed
-one returns.
+3](../../spec/appendix-open.md#3-not-specified-by-the-turn-protocol)). Two
+files add them to the model, and nothing in either is checked against Go.
+
+`Amounts.lean` fixes one accounting of a table, given an amount per HTLC in
+millisatoshis and two opening balances: a live HTLC is taken from its offerer
+and locked, a fulfilled one is paid to the other party, a failed one returns.
+
+`Bounds.lean` adds the rules of BOLT 2 that bound an `update_add_htlc`, as a
+layer over the ledger's steps: `Ledger.execA` runs the ledger's step and
+refuses it when an add the node sends or receives fails `offerOk`, and
+`ReachableA` is the states reachable that way. A node checks the add against
+the table the turn's updates so far give over its own commitment, which is
+the table both commitments hold when the turn ends. Each value of the bound
+is a field of `Limits`, a named parameter, because the spec does not give
+it:
+
+| BOLT 2 rule | In `offerOk` | What this channel type's spec says |
+|---|---|---|
+| `amount_msat` is greater than 0 | `0 < amt` | Nothing |
+| `amount_msat` is at least the receiver's `htlc_minimum_msat` | `Limits.minimum` | Nothing |
+| The sender can pay the amount at the current fee rate and keep `channel_reserve_satoshis` | `Limits.reserve`, with a fee of 0 | Nothing on the reserve. CT5 and MO5 set `feerate_per_kw` to 0, and CT9 pays the anchor from trimmed amounts, so an offer has no fee or anchor cost |
+| At most `max_accepted_htlcs` of the sender's HTLCs are live | `Limits.maxAccepted` | MO6 and MO8: at most 114; the value is open point 6 |
+| The sender's live HTLCs add up to at most `max_htlc_value_in_flight_msat` | `Limits.maxInFlight` | Nothing |
+
+The dust limit bounds no offer: an HTLC below it is trimmed (CT4), not
+refused. The BOLT 2 rules in this table are recalled; the spec's own sources
+table says BOLT 2 was not read for it.
 
 | Theorem | Statement |
 |---|---|
 | `conservation` | For every table, reachable or not, the two balances and the locked value add up to the two opening balances. |
-| `negative_balance_reachable` | There is a reachable state in which a balance is negative: with an opening balance of 0 and HTLCs worth 1, the lesser node adds, signs and receives the revocation, and its balance in the peer's commitment is -1. |
+| `negative_balance_reachable` | Under the ledger's rules alone there is a reachable state in which a balance is negative: with an opening balance of 0 and HTLCs worth 1, the lesser node adds, signs and receives the revocation, and its balance in the peer's commitment is -1. This is the mutant of `Bounds.lean` with the bound removed. |
+| `ReachableA.reachable` | Every state reachable with the bound is reachable by the ledger alone, so every theorem about `Reachable` holds of it. |
+| `balance_snoc` | An update that passes the ledger's checks lowers no balance but the sender's, and only an add lowers that, by its amount. |
+| `nonneg_reachableA` | **No balance is negative** in the node's commitment, its record of the peer's or its in-flight commitment, in every state reachable with the bound. |
+| `conserved_reachableA` | **The total is conserved** in those three commitments: the two balances, as natural numbers, and the locked value add up to the opening balances. |
+| `refuses_negative`, `refuses_negative_received` | The first step of the run of `negative_balance_reachable` is refused by the bound, sent or received, with no reserve and no minimum. |
+| `accepts_add`, `refuses_zero`, `refuses_below_minimum`, `refuses_reserve`, `refuses_count`, `refuses_in_flight` | Each test of `offerOk` refuses an add that the other tests accept. |
 
-The first is a property of the accounting, not of the protocol. The second
-says that no rule of the ledger bounds what a node offers, which is by design
-at this stage, and that non-negative balances will need a rule the ledger does
-not have yet.
+The proof follows the ledger's own invariant: `WF` says the turn's updates
+passed the ledger's checks (`Valid`), so a fulfill or a fail names an entry
+that is live, which is why neither lowers a balance. The bound is a layer
+and not part of `Ledger.exec`, so the differential check against Go is
+unchanged. The Go ledger would apply it in `Add` and in `receiveUpdate`,
+with an amount on each add and in the digest; that is not done.
 
 ### Where the model differs from the Go code
 
@@ -260,7 +294,9 @@ run reaches; and any input the generator's distribution does not draw.
 
 Each of these was done on a scratch copy of this directory, one change at a
 time, with `lake build PqChannels.Vectors.Check` and then
-`lake build PqChannels.Ledger.Amounts`, which builds every proof.
+`lake build PqChannels.Ledger.Amounts`, which builds every proof. The rows
+after the line were done on 2026-12-14 with `lake build
+PqChannels.Ledger.Bounds`.
 
 | Change | Differential check | Proofs |
 |---|---|---|
@@ -275,6 +311,11 @@ time, with `lake build PqChannels.Vectors.Check` and then
 | a revocation for any height is accepted | fails | fail in `exec_trans` |
 | `receiveUpdate` does not check the id of an add | fails | fail in `exec_takeUpdate` |
 | an add's lock kind is dropped: `apply1` writes `hash` | fails | pass |
+| `offerOk` drops the test that the amount is positive | not run | fail in `refuses_zero` |
+| `offerOk` drops the minimum | not run | fail in `refuses_below_minimum` |
+| `offerOk` drops the reserve | not run | fail in `nonneg_snoc`, `refuses_negative`, `refuses_negative_received`, `refuses_reserve` |
+| `offerOk` drops the count of live HTLCs | not run | fail in `refuses_count` |
+| `offerOk` drops the value in flight | not run | fail in `refuses_in_flight` |
 
 The lemmas named are those under `exec_trans` in `Trans.lean`, where the
 model's methods are tied to the list of transitions. A proof that fails after a

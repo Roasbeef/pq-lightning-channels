@@ -217,8 +217,9 @@ proof about the Go code or the security of the channel type. They show that
 `pqsig.Signer` holds no state, so persist-before-sign is enforced by no
 production code
 ([issue 26](https://github.com/Roasbeef/pq-lightning-channels/issues/26)).
-The Go ledger has no amounts, so the conservation and negative-balance
-theorems are about the model's extension.
+The Go ledger has no amounts, so the theorems that balances stay
+non-negative under BOLT 2's bound on offers and that the total is conserved
+are about the model's extension, not the code.
 
 The Lean package in [docs/formal/chain](docs/formal/chain/README.md) is run by
 `make chain`, which is not part of `make check` either. It is built on

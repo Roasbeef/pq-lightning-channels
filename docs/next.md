@@ -270,10 +270,13 @@ Two findings from the Lean work are open (see the
   is a duty of the driver, checked only by the simulation's test signer. The
   Lean record model shows the leaf reuse that follows when the duty is not
   met.
-- The Go ledger has no amounts. `conservation` and
-  `negative_balance_reachable` are theorems about the Lean model's
-  extension (`Amounts.lean`), not about the code, and the second shows that
-  no rule bounds what a node offers.
+- The Go ledger has no amounts. The Lean model adds them in millisatoshis
+  and BOLT 2's bound on offers as a layer (`Bounds.lean`, 2026-12-14), and
+  proves no balance negative and the total conserved in every state
+  reachable with the bound (`nonneg_reachableA`, `conserved_reachableA`).
+  The bound's values are parameters. These are theorems about the model,
+  not the code: the Go ledger applies no bound, and carrying an amount on
+  each add would change its messages, digest and recorded calls.
 
 Owner call, not mine to make: whether to vendor `protofsm` or keep the lnd
 import (issue 22).
