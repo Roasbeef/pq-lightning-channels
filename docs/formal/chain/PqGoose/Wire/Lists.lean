@@ -360,6 +360,15 @@ theorem wpDecodeFundingNonces (Errorf : ErrorfContract GF) (s : GoSlice) (bs : L
       simp only [hbig, ↓reduceDIte]
       ipureintro; exact Hne.2.2
 
+/-- `decodeFundingNonces` on the bytes of a Lean value, as the set decoders
+call it on a record's value. -/
+theorem wpDecodeFundingNoncesU8 (Errorf : ErrorfContract GF) (s : GoSlice) (bs : List UInt8) :
+    {{ (WireEnv ∗ s ↦*□ ofU8 bs : IProp GF) }}
+      (App (Val #(functions pqwire.decodeFundingNonces [])) (Val #s))
+    {{ (nsl : GoSlice) (err : GoInterface), RET (PairV #nsl #err); FnsOut bs nsl err }} := by
+  have h := wpDecodeFundingNonces Errorf s (ofU8 bs)
+  rwa [toU8_ofU8] at h
+
 end
 
 end PqGoose
