@@ -922,7 +922,8 @@ func optPartialSig(rs []Record, t uint64) (*[PartialSigSize]byte, error) {
 	if len(r.Value) != PartialSigSize {
 		return nil, badLen("partial signature", len(r.Value))
 	}
-	p := [PartialSigSize]byte(r.Value)
+	var p [PartialSigSize]byte
+	copy(p[:], r.Value)
 
 	return &p, nil
 }
@@ -942,10 +943,10 @@ func optHybridCloseeSig(rs []Record, t uint64) (*HybridCloseeSig, error) {
 		return nil, err
 	}
 
-	return &HybridCloseeSig{
-		PartialSig: [PartialSigSize]byte(r.Value[:PartialSigSize]),
-		Shrincs:    s,
-	}, nil
+	h := &HybridCloseeSig{Shrincs: s}
+	copy(h.PartialSig[:], r.Value[:PartialSigSize])
+
+	return h, nil
 }
 
 // fromRecords reads the set from records by type.

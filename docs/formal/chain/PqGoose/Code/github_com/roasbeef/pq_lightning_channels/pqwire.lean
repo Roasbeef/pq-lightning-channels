@@ -4951,7 +4951,6 @@ noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte) (go.GoType.ArrayType 66 go.byte)))) (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Record.ty go!"Value"))) (Var "r"))))
   (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.ArrayType 66 go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.ArrayType 66 go.byte)))) (Val #())))
   (App (App (Val exceptionSeq) (Lam BAnon
   (Let "$r0" (Var "p")
@@ -4965,7 +4964,10 @@ noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Pair (Var "$res0") (Var "$r0")))))))))
   (App (Val doExecute)
-  (App (Val (GoInstruction (GoStore (go.GoType.ArrayType 66 go.byte)))) (Pair (Var "p") (Var "$r0")))))))))
+  (Let "$a0" (Let "$s" (Var "p")
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 66 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 66)))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Record.ty go!"Value"))) (Var "r")))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.int))) (Pair (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Record.ty go!"Value"))) (Var "r")))
   (App (App (Val (GoInstruction (FuncResolve go.len [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0"))) (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val PartialSigSize))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType (go.GoType.ArrayType 66 go.byte))))) (Val UntypedNil))
@@ -5005,7 +5007,7 @@ noncomputable def optPartialSig.impl [GooseExts] [GoGlobalContext] : val :=
 /-- optHybridCloseeSig reads an optional closee's hybrid set: 66 bytes, then a
     SHRINCS signature to the end of the value.
 
-    go: messages.go:932:6 -/
+    go: messages.go:933:6 -/
 noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "rs"
   (Lam "t"
@@ -5039,10 +5041,12 @@ noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
-  (Let "$r0" (App (Val (GoInstruction (GoAlloc HybridCloseeSig.ty))) (Let "$v0" (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte) (go.GoType.ArrayType 66 go.byte)))) (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Record.ty go!"Value"))) (Var "r")))
-  (App (Val (GoInstruction (Slice (go.GoType.SliceType go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val PartialSigSize))))))
-  (Let "$v1" (App (Val (GoInstruction (GoLoad ShrincsSig.ty))) (Var "s"))
-  (App (Val (GoInstruction (CompositeLiteral HybridCloseeSig.ty))) (LiteralValue [(KeyedElement (some (KeyField go!"PartialSig")) (ElementExpression (go.GoType.ArrayType 66 go.byte) (Var "$v0"))), (KeyedElement (some (KeyField go!"Shrincs")) (ElementExpression ShrincsSig.ty (Var "$v1")))])))))
+  (Let "$r0" (App (Val (GoInstruction (GoAlloc HybridCloseeSig.ty))) (Let "$v0" (App (Val (GoInstruction (GoLoad ShrincsSig.ty))) (Var "s"))
+  (App (Val (GoInstruction (CompositeLiteral HybridCloseeSig.ty))) (LiteralValue [(KeyedElement (some (KeyField go!"Shrincs")) (ElementExpression ShrincsSig.ty (Var "$v0")))]))))
+  (Let "h" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType HybridCloseeSig.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType HybridCloseeSig.ty)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h"))
   (Let "$r1" (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (App (Val exceptionSeq) (Lam BAnon
@@ -5052,6 +5056,14 @@ noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
   (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "$res0") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (StructFieldRef HybridCloseeSig.ty go!"PartialSig"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType HybridCloseeSig.ty)))) (Var "h")))
+  (App (Val (GoInstruction (Slice (go.GoType.ArrayType 66 go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (Val #(W64 66)))))
+  (Let "$a1" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Record.ty go!"Value"))) (Var "r")))
+  (App (Val (GoInstruction (Slice (go.GoType.SliceType go.byte)))) (Pair (Pair (Var "$s") (Val #(W64 0))) (App (Val (GoInstruction (Convert go.untypedInt go.int))) (Val PartialSigSize)))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.PointerType HybridCloseeSig.ty)))) (Pair (Var "h") (Var "$r0")))))))))
   (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
   (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.PointerType HybridCloseeSig.ty)))) (Val UntypedNil))
   (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
@@ -5107,7 +5119,7 @@ noncomputable def optHybridCloseeSig.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- fromRecords reads the set from records by type.
 
-    go: messages.go:952:26 -/
+    go: messages.go:953:26 -/
 noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "rs"
@@ -5388,7 +5400,7 @@ noncomputable def ClosingSigTlvs.fromRecords.impl [GooseExts] [GoGlobalContext] 
 
 /-- DecodeClosingSigTlvs is the strict decoder of the set.
 
-    go: messages.go:1005:6 -/
+    go: messages.go:1006:6 -/
 noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5414,7 +5426,7 @@ noncomputable def DecodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val 
 
 /-- DecodeClosingSigTlvsLenient is the lenient decoder of the set.
 
-    go: messages.go:1010:6 -/
+    go: messages.go:1011:6 -/
 noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType ClosingSigTlvs.ty)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.PointerType ClosingSigTlvs.ty)))) (Val #())))
@@ -5440,7 +5452,7 @@ noncomputable def DecodeClosingSigTlvsLenient.impl [GooseExts] [GoGlobalContext]
 
 /-- decodeClosingSigTlvs decodes the set strictly or leniently.
 
-    go: messages.go:1015:6 -/
+    go: messages.go:1016:6 -/
 noncomputable def decodeClosingSigTlvs.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "lenient"
