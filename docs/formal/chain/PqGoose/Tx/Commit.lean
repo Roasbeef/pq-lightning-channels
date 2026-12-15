@@ -96,6 +96,7 @@ def trimSum (c : _root_.PqChain.Tx.Commitment) (es : List _root_.PqChain.Tx.Entr
   ((es.filter c.trimmed).map (·.amount.toNat)).sum
 
 omit [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext] [go.Semantics] [pqtx.Assumptions] in
+/-- One more entry adds its amount to the sum when it is trimmed. -/
 theorem trimSum_take_succ (c : _root_.PqChain.Tx.Commitment) (es : List _root_.PqChain.Tx.Entry)
     (k : Nat) (hk : k < es.length) :
     trimSum c (es.take (k + 1)) =
@@ -105,6 +106,7 @@ theorem trimSum_take_succ (c : _root_.PqChain.Tx.Commitment) (es : List _root_.P
   split <;> simp_all
 
 omit [GooseExts] [GooseSemantics] [GooseInterp] [GoGlobalContext] [go.Semantics] [pqtx.Assumptions] in
+/-- The sum over a prefix is at most the sum over the whole list. -/
 theorem trimSum_mono (c : _root_.PqChain.Tx.Commitment) (es : List _root_.PqChain.Tx.Entry)
     (k : Nat) : trimSum c (es.take k) ≤ trimSum c es := by
   unfold trimSum

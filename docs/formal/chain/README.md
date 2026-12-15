@@ -206,8 +206,12 @@ Since 2026-12-15 the builders that assemble a transaction are proved too, in
 `PqGoose/Tx/Build.lean`, `Assemble.lean` and `Spend.lean`. Their results are
 stated through the same predicates and the Lean builders of `PqChain.Tx`.
 They read a tree only through `ScriptPubKey` and a witness only through the
-plan's `Witnesser`, and both stay hypotheses (`TreeAssume`, `WitnesserSpec`
+plan's `Witnesser`, and both are hypotheses (`TreeAssume`, `WitnesserSpec`
 below), so these theorems hold for any Go tree and witnesser that meet them.
+`PqGoose/Tx/Join.lean` proves `TreeAssume` and `FundingTreeSpec` of the
+trees PR 67's builders return, and states the `Rep` corollaries without
+them; `WitnesserSpec` stays a hypothesis. `PqGoose/Tx/Commit.lean` proves
+the commitment's methods that read only its numbers.
 
 | Theorem | Go function | Statement |
 |---|---|---|
@@ -217,6 +221,12 @@ below), so these theorems hold for any Go tree and witnesser that meet them.
 | `wpCoinPlan` | `Coin.Plan` | Returns a plan holding `PqChain.Tx.Coin.plan rule c`, apart from the witness producer, whose witnesser is the coin's `LeafSpend`. |
 | `wpSpendTx` | `pqtx.SpendTx` | **Returns what `assemble` returns over the coins' plans**, which is `PqChain.Tx.spendTx` by its definition, given `CoinRep`, `TreeAssume` and `WitnesserSpec` for each coin. |
 | `wpFundingOut`, `wpFundingTx` | `pqtx.FundingOut`, `FundingTx` | Return `PqChain.Tx.fundingOut`, and what `spendTx` returns with the funding output first and then the change, which is `PqChain.Tx.fundingTx`, given `FundingTreeSpec` of the funding keys and the hypotheses of `wpSpendTx`. |
+| `treeAssume_of_treeRep` | `pqscript.Tree.ScriptPubKey` | **Joins PR 67's tree proofs to the builders**: a Go tree under `TreeRep` for a Lean output `d`, with a rule under `RuleRep`, meets `TreeAssume` for `d`, given that `bytes` and `encoding/binary` are initialised, the `Sum256` contract, and that `d` has fewer than 2^62 leaves, each with a script shorter than 2^62 bytes. The owned slice `wpScriptPubKeyTreeRep` returns is made read-only. |
+| `fundingTreeSpec_of` | `pqscript.FundingKeys.Tree` | Funding keys under `FundingKeysRep` meet `FundingTreeSpec`, from `wpFundingKeysTreeRep` and `treeAssume_of_treeRep`; the funding output's size bounds are proved (`funding_small`). |
+| `wpTxOutForRep`, `wpSpendTxRep`, `wpFundingTxRep` | `pqtx.TxOutFor`, `SpendTx`, `FundingTx` | `wpTxOutFor`, `wpSpendTx` and `wpFundingTx` with no `TreeAssume` or `FundingTreeSpec` hypothesis: each coin's tree is under `TreeRep` (`CoinTrees`), with the size bounds of each coin's Lean output, and the funding keys under `FundingKeysRep`. `WitnesserSpec` stays a hypothesis. |
+| `wpLockTime`, `wpSequence` | `pqtx.Commitment.LockTime`, `Sequence` | Return `PqChain.Tx.Commitment.lockTime` and `sequence` (CT2), given `CommitNums`: the Go commitment's amounts, dust limit and obscured number are the Lean ones. |
+| `wpTrimmed` | `pqtx.Commitment.trimmed` | Returns `Commitment.trimmed` (CT4) for an entry whose Go amount is the Lean one (`EntryAmt`). |
+| `wpAnchorValue` | `pqtx.Commitment.AnchorValue` | Returns `Commitment.anchorValue` (CT9), given `EntryAmt` for each entry and a dust limit at most 2^64 - 240, so that Go's running sum cannot wrap before it reaches the 240-satoshi cap at which Go returns early. |
 
 The ledger's triples relate Go values to the Lean model through
 `PqGoose/Ledger/Abs.lean`. `TableRel f gm t` says the Go table's map `gm`
@@ -320,9 +330,10 @@ so it appears in their types.
 | `slices.Assumptions` | The class of Perennial's translated `slices` package. The `slices.Clone` and `slices.ContainsFunc` specs the steps use are Perennial's proofs. | `wpAppendUpdate`, `wpRemovable` and the steps above them |
 | `WF l` | The Lean model's well-formedness of the ledger: its own table is `Clean` and the turn's updates are `Valid`. `wf_reachable` proves it of every state the Lean model reaches; nothing proves it of the Go ledger's states. | `wpAdd`, `wpReceiveUpdate` |
 | `hfit` of a step | For `wpAdd` and for an add `wpReceiveUpdate` takes: `hfit` above for the sender, and that the next id of the sender's column is below 2^64, so Go's uint64 id is the Lean id. For `wpAdd`, also that the Go amount is `f.amt` of the new key: the Lean model's amounts are one function for the whole run, and this says the call offers that amount. It binds a refused add too, so with one `f` a refused `Add` retried at another amount for the same id is outside the theorems; nothing proves that `f` may be chosen again away from the held keys. `wpAdd` takes a Lean `LockKind`, so a Go call with a lock kind of 2 or more, which Go records, is outside it. | `wpAdd`, `wpReceiveUpdate` |
-| `TreeAssume`, `ScriptPubKeySpec` | `tree.ScriptPubKey(r)` returns, read-only, `d.scriptPubKey rule`, the output script of rule BL1 for a Lean output `d`, given a resource `P`. It is stated in `PqGoose/Tx/TreeAssume.lean`. `wpScriptPubKeyTreeRep` gives this fact for a tree under `TreeRep` and a rule under `RuleRep` (with the returned slice owned, so it is made read-only after the call), but the join is not yet stated as a theorem, so the builder theorems keep it as a hypothesis. | `wpTxOutFor`, `wpSpendPlan`, `wpCoinPlan`, `wpSpendTx`, `wpFundingTx` |
-| `FundingTreeSpec` | `f.Tree()` on the Go funding keys returns a tree that meets `TreeAssume` for the Lean `FundingKeys.output`. The builder triples give a `TreeRep` of what `Tree()` returns, and `wpScriptPubKeyTreeRep` its `ScriptPubKey`; the join is not yet stated as a theorem. | `wpFundingOut`, `wpFundingTx` |
-| `WitnesserSpec` | A plan's `Witnesser` is a non-nil interface whose `Witness` method, on a Go `SpendContext` holding a btclean spend (`SpendCtxRep`), returns the nil error and a witness stack of the items a Lean witness producer `f` returns on it, or a non-nil error when `f` returns nothing. For a coin, `f` is the witness of `PqChain.Tx.Coin.plan`, which is `leafWitness`. Not proved for `LeafSpend`: Go's `LeafWitness` is not equal to `leafWitness`, see below. | `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
+| `TreeAssume`, `ScriptPubKeySpec` | `tree.ScriptPubKey(r)` returns, read-only, `d.scriptPubKey rule`, the output script of rule BL1 for a Lean output `d`, given a resource `P`. It is stated in `PqGoose/Tx/TreeAssume.lean`. Since 2026-12-15 it is proved for a tree under `TreeRep` and a rule under `RuleRep` (`treeAssume_of_treeRep`), and the `Rep` corollaries carry no `TreeAssume` hypothesis. | `wpTxOutFor`, `wpSpendPlan`, `wpCoinPlan`, `wpSpendTx`, `wpFundingTx` |
+| `FundingTreeSpec` | `f.Tree()` on the Go funding keys, given a persistent resource `R`, returns a tree that meets `TreeAssume` for the Lean `FundingKeys.output` under a persistent resource it returns. Since 2026-12-15 it is proved for keys under `FundingKeysRep` (`fundingTreeSpec_of`), and `wpFundingTxRep` carries no `FundingTreeSpec` hypothesis. | `wpFundingOut`, `wpFundingTx` |
+| `CommitNums`, `EntryAmt` | The Go commitment's funding value, balances, dust limit and obscured number, and a Go entry's amount, are the Lean ones. | `wpLockTime`, `wpSequence`, `wpTrimmed`, `wpAnchorValue` |
+| `WitnesserSpec` | A plan's `Witnesser` is a non-nil interface whose `Witness` method, on a Go `SpendContext` holding a btclean spend (`SpendCtxRep`), returns the nil error and a witness stack of the items a Lean witness producer `f` returns on it, or a non-nil error when `f` returns nothing. For a coin, `f` is the witness of `PqChain.Tx.Coin.plan`, which is `leafWitness`. Not proved for `LeafSpend`: Go's `LeafWitness` is not equal to `leafWitness`, see below. | `wpAssemble`, `wpSpendTx`, `wpFundingTx`, `wpSpendTxRep`, `wpFundingTxRep` |
 | `PlanRep`, `CoinRep`, `SpendCtxRep`, `TxRep` | A Go plan holds a Lean plan's outpoint, sequence and spent output; a Go coin its outpoint, value and sequence; a Go `SpendContext` the spent outputs, index and unsigned body of a btclean spend; a returned `Tx` pointer a btclean `Tx` (body and witnesses), read-only. | the builder theorems |
 | `ErrNoInputs`, `ErrNoWitness` | The two error variables hold fixed non-nil values, as persistent points-to facts. | `wpAssemble`, `wpSpendTx`, `wpFundingTx` |
 | `UpdRel f .remote` of a received update | The update in the peer's message is a Lean update: its kind is 1, 2 or 3, and for an add its lock kind is 0 or 1 and its amount is `f.amt` of its key. A message with another kind or lock kind is outside the theorem; Go answers an unknown kind with `ErrOutOfTurn` and records an unknown lock kind, neither of which the Lean model, whose kinds are those three, states. The amount condition binds an add whose id is wrong as well, so an add replaying a held id at another amount, which Go answers with `ErrBadHtlcID`, is outside the theorem, although the Lean model never reads that amount. | `wpReceiveUpdate` |
@@ -347,21 +358,28 @@ leaves `leafScript` describes. The builder theorems relate Go keys to
 PqChain's by `CommitKeysRep` and its siblings; nothing proves that a Go
 caller's keys are the ones PqChain derives. Of
 `pqtx`, `LeafWitness`, and the builders of `channel.go` other
-than those above: the commitment's methods (`Ordered`, `trimmed`,
-`AnchorValue`, `ObscuringFactor`, `LockTime`, `Sequence`, `Outputs`,
-`IndexOf`, `Tx`), `Entry.Tree`, `AnchorOut`, `AnchorPlan`, and the
-second-level, claim, closing, sweep and fee-child builders. `LeafWitness`
-is not `PqChain.Tx.leafWitness`, so `WitnesserSpec` cannot be proved of
+than those above: the commitment's methods `Ordered`, `ObscuringFactor`,
+`Outputs`, `IndexOf` and `Tx`, `Entry.Tree`, `AnchorOut`, `AnchorPlan`,
+`AnchorSpend`, `SecondLevelTx`, `PtlcClaimTx`, `ClosingTx`, `ToLocalSweep`,
+`ToRemoteSweep` and `FeeChild`. `LeafWitness` is not
+`PqChain.Tx.leafWitness`, so `WitnesserSpec` cannot be proved of
 `LeafSpend` as stated: Go's `pqscript.Rule` has no `eccDisabled` field, so
 `LeafWitness` does not refuse an ECC leaf under a rule that disables ECC,
 which the Lean function does; it does not refuse a witness whose stack
 with the leaf's peak exceeds 1,000 items; and it does not verify the
-signatures the signer returns, which its doc comment states. Where the
-signer's signatures verify, the rule enables ECC and the stack fits, the
-two should agree, but that is not proved. The `pqtx` builder theorems take
-`TreeAssume` and `FundingTreeSpec` as hypotheses; `wpScriptPubKeyTreeRep`
-gives the `ScriptPubKey` fact they need for a tree under `TreeRep`, but no
-theorem yet joins the two.
+signatures the signer returns. Its doc comment names the three
+differences since 2026-12-15. The owner's provisional ruling is to keep
+Go's behaviour and prove a refinement: when `leafWitness` returns a
+witness and the signer's items are the material's signature items, Go
+returns the same witness. That refinement is not proved. `wpSigHash`
+gives the signature hash `sigItem` reads; what is missing is a Go-side
+satisfier over a leaf's `Reqs` related to btclean's `Leaf.satisfy`, which
+is defined over the leaf's fragments, while `TreeRep` relates Go leaves
+to PqChain's only by their scripts, and triples for `sigItem`,
+`findPreimage`, `checkLockTime`, `checkSequence` and the loop of
+`LeafWitness`. The builder theorems keep `TreeAssume` and
+`FundingTreeSpec` as hypotheses, and since 2026-12-15 their `Rep`
+corollaries discharge both from `TreeRep` and `FundingKeysRep`.
 `wpSigHash` covers only the script-path message `SigHash` writes: no annex
 and key version 0. It says Go and btclean compute the same bytes, not that
 they are what BIP 341 intends, which is btclean's statement to make.

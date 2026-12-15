@@ -16,6 +16,8 @@ import PqGoose.Script.Builders
 import PqGoose.Tx.Serialize
 import PqGoose.Tx.Spend
 import PqGoose.Tx.SigHash
+import PqGoose.Tx.Join
+import PqGoose.Tx.Commit
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -376,7 +378,16 @@ run_cmd do
       ``Perennial.PqGoose.layout_length,
       ``Perennial.PqGoose.wpTxTaggedHash,
       ``Perennial.PqGoose.wpValidHashType,
-      ``Perennial.PqGoose.wpSigHash] do
+      ``Perennial.PqGoose.wpSigHash,
+      ``Perennial.PqGoose.treeAssume_of_treeRep,
+      ``Perennial.PqGoose.fundingTreeSpec_of,
+      ``Perennial.PqGoose.wpTxOutForRep,
+      ``Perennial.PqGoose.wpSpendTxRep,
+      ``Perennial.PqGoose.wpFundingTxRep,
+      ``Perennial.PqGoose.wpLockTime,
+      ``Perennial.PqGoose.wpSequence,
+      ``Perennial.PqGoose.wpTrimmed,
+      ``Perennial.PqGoose.wpAnchorValue] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do

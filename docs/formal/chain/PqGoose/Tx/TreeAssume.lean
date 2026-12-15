@@ -6,23 +6,24 @@ import PqChain.Script.Core
   The builders of `channel.go` and `witness.go` take a `pqscript.Tree` and
   read it only through its methods. This module states, as hypotheses, what
   each builder needs those methods to return, so that the builders' triples
-  hold for any Go tree that meets them. Whether the translated tree
-  builders of `pqscript` produce trees that meet them is a separate
-  question, not answered here.
+  hold for any Go tree that meets them. `PqGoose/Tx/Join.lean` proves
+  that the translated tree builders of `pqscript` produce trees that meet
+  them.
 
   * `ScriptPubKeySpec`: `tree.ScriptPubKey(r)` returns a slice, held
     read-only, of `d.scriptPubKey rule`, the 34-byte output script of rule
     BL1 for the Lean output `d`.
   * `TreeAssume`: a Go tree holds a Lean output under a resource `P`, for
     now the `ScriptPubKey` fact alone.
-  * `FundingTreeSpec`: `f.Tree()` on Go funding keys returns a tree that
-    holds the Lean funding output `FundingKeys.output`.
+  * `FundingTreeSpec`: `f.Tree()` on Go funding keys, given a persistent
+    resource `R`, returns a tree that holds the Lean funding output
+    `FundingKeys.output` under some persistent resource it also returns.
 
-  `wpScriptPubKeyTreeRep` in `PqGoose/Script/TreeRep.lean` gives the
-  `ScriptPubKey` fact for a tree under `TreeRep` and a rule under
-  `RuleRep`, with the returned slice owned rather than read-only. No
-  theorem yet joins it to `TreeAssume`, so `ScriptPubKeySpec` stays a
-  hypothesis of the builder theorems.
+  `treeAssume_of_treeRep` in `PqGoose/Tx/Join.lean` gives `TreeAssume`
+  for a tree under `TreeRep` and a rule under `RuleRep`, and
+  `fundingTreeSpec_of` gives `FundingTreeSpec` for funding keys under
+  `FundingKeysRep`. The builder theorems keep the two as hypotheses, and
+  the `Rep` corollaries there discharge them.
 -/
 
 namespace Perennial

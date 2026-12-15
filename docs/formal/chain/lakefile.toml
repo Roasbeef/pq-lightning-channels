@@ -51,8 +51,10 @@ globs = ["Vectors.+"]
 # PqChannels.Ledger definitions return, checked by the same kernel as those
 # definitions. Of pqtx the serializers, the txid, the weight, the virtual
 # size, SigHash and the builders TxOutFor, SpendPlan, Assemble, Coin.Plan,
-# SpendTx, FundingOut and FundingTx are covered; nothing is proved about
-# LeafWitness or the other builders. PqGoose/Code and
+# SpendTx, FundingOut and FundingTx are covered, with the tree hypotheses
+# discharged from TreeRep, and the commitment's LockTime, Sequence, trimmed
+# and AnchorValue; nothing is proved about LeafWitness or the other
+# builders. PqGoose/Code and
 # PqGoose/GeneratedProof are the snapshot that gen/goose writes. Not a
 # default target: Perennial has no build cache, so the first build compiles
 # its imported modules from source. `make goose` at the repository root builds

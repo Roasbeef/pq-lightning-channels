@@ -52,12 +52,23 @@ Lean plan's witness producer returns. The second is not proved of
 `LeafSpend`, because `LeafWitness` is not the Lean `leafWitness`: it does
 not refuse an ECC leaf under a rule that disables ECC (Go's `Rule` has no
 such field), does not check that the stack fits in 1,000 items, and does
-not verify the signer's signatures. `wpSigHash` proves `SigHash` returns
+not verify the signer's signatures. Its doc comment names these three
+differences. The owner's provisional ruling keeps Go's behaviour and asks
+for a refinement proof, that Go returns the Lean witness when the Lean
+function returns one and the signer's items are the material's signature
+items; that proof is not done. The first hypothesis is proved of the trees
+`pqscript`'s builders return: `treeAssume_of_treeRep` and
+`fundingTreeSpec_of`, with corollaries of the `TxOutFor`, `SpendTx` and
+`FundingTx` theorems that take `TreeRep` and `FundingKeysRep` in its place.
+`Commitment.LockTime`, `Sequence`, `trimmed` and `AnchorValue` are proved
+against PqChain's, `AnchorValue` for a dust limit at most 2^64 - 240.
+`wpSigHash` proves `SigHash` returns
 the value held in `ErrSigHash` (which `errors.New` makes non-nil, by the
 package initialisation the proofs do not cover) exactly when btclean's BIP 341 preimage (no
 annex, the BIP 342 extension of the leaf) is undefined, and otherwise its
-`TapSighash` hash, for every hash type. `LeafWitness` and the other
-builders are not proved; the vectors are their only tie
+`TapSighash` hash, for every hash type. `LeafWitness`, the commitment's
+`Ordered`, `ObscuringFactor`, `Outputs`, `IndexOf` and `Tx`, `Entry.Tree`
+and the other builders are not proved; the vectors are their only tie
 ([The Go code](../../formal/chain/README.md#the-go-code)).
 Unit tests cover what the vectors do not reach: the satisfier's signature,
 preimage and lock rules, the assembler's refusals, the hash types BIP 341

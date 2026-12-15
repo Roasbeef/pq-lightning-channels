@@ -1911,3 +1911,29 @@ are linked at the pinned revision `79d6c2a`; the other four are in
 `PqChain/Script/Trees.lean`. The leaf listings are copied from the
 `#guard_msgs` blocks of those files, which the build checks. Linked from
 the formal README's table of where to go next and from the index.
+
+## [2026-12-15] change | Goose: tree hypotheses discharged, commitment numbers
+
+`PqGoose/Tx/Join.lean` joins PR 67's tree proofs to the `pqtx` builders.
+`treeAssume_of_treeRep` proves `TreeAssume` for a Go tree under `TreeRep`
+and a rule under `RuleRep`, given the `Sum256` contract, `bytes` and
+`encoding/binary` initialised, and fewer than 2^62 leaves with scripts
+shorter than 2^62 bytes; `fundingTreeSpec_of` proves `FundingTreeSpec`
+for funding keys under `FundingKeysRep`. `FundingTreeSpec` now takes a
+persistent resource and returns one, and the tree hypotheses of
+`wpSpendTx` and `wpFundingTx` share the witnessers' resource, so that
+`wpTxOutForRep`, `wpSpendTxRep` and `wpFundingTxRep` state the builders
+with `TreeRep` and `FundingKeysRep` in place of the two hypotheses.
+`WitnesserSpec` stays a hypothesis. `PqGoose/Tx/Commit.lean` proves
+`Commitment.LockTime`, `Sequence`, `trimmed` and `AnchorValue` against
+PqChain's, the last for a dust limit at most 2^64 - 240. The doc comment
+of `pqtx.LeafWitness`, which said it is the Lean `leafWitness`, now names
+the three differences and says the refinement is not proved; the Goose
+snapshot is regenerated. Not done: the `LeafWitness` refinement (it needs
+a Go-side satisfier over a leaf's `Reqs` tied to btclean's `Leaf.satisfy`;
+`wpSigHash` gives the signature hash it reads), the
+commitment's `Ordered`, `ObscuringFactor`, `Outputs`, `IndexOf` and `Tx`,
+`Entry.Tree`, and the anchor, second-level, claim, closing, sweep and
+fee-child builders. The nine new theorems are in the `pqtx` audit list.
+Updated `formal/README.md`, `formal/chain/README.md`, the lakefile comment
+and `wiki/implementation/pqtx.md`.
