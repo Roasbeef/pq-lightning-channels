@@ -2,6 +2,7 @@ import PqGoose.Wire.Stream
 import PqGoose.Wire.Encode
 import PqGoose.Wire.Shutdown
 import PqGoose.Wire.ChannelReady
+import PqGoose.Wire.Values
 import PqGoose.Script.Tree
 import PqGoose.Script.Proof
 import PqGoose.Script.Builders
@@ -219,6 +220,15 @@ run_cmd do
       ``Perennial.PqGoose.wpDecodeShutdownTlvsLenient,
       ``Perennial.PqGoose.wpChannelReadyRecords,
       ``Perennial.PqGoose.wpChannelReadyEncode,
+      ``Perennial.PqGoose.wpPswnEncode,
+      ``Perennial.PqGoose.wpPswnEncodePtr,
+      ``Perennial.PqGoose.wpPswnDecode,
+      ``Perennial.PqGoose.wpP521KeysEncode,
+      ``Perennial.PqGoose.wpP521KeysEncodePtr,
+      ``Perennial.PqGoose.wpP521KeysDecode,
+      ``Perennial.PqGoose.wpPqKeysEncode,
+      ``Perennial.PqGoose.wpPqKeysEncodePtr,
+      ``Perennial.PqGoose.wpPqKeysDecode,
       ``PqGoose.Wire.decode_eq_readSetL,
       ``PqGoose.Wire.decodeLenient_eq_readSetL,
       ``PqGoose.Wire.decodeBy_eq,
