@@ -89,7 +89,8 @@ run_cmd do
       ``PqVcv.Channel.Derived.signHashQueryBound_untweak,
       ``PqVcv.Channel.Derived.runtime_eq_rom,
       ``PqVcv.Channel.Derived.advantage_untweak_ecc,
-      ``PqVcv.Channel.Derived.channel_derived] do
+      ``PqVcv.Channel.Derived.channel_derived,
+      ``PqVcv.Channel.Derived.channel_power_derived] do
     let deps ← liftCoreM (collectAxioms name)
     let extra := deps.filter fun ax => !([``propext, ``Classical.choice, ``Quot.sound].contains ax)
     unless extra.isEmpty do

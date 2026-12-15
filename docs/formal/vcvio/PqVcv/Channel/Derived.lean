@@ -63,11 +63,12 @@ queries.
 * **The hash to a scalar.** `tw` is a parameter. How the per-commitment point
   and the basepoint become the tweak is open point 3; the reduction sees the
   tweak and uses no property of the hash.
-* **One key for both.** A basepoint whose untweaked key also signs (such as
+* **Several basepoints at once** are covered when they are independent:
+  `channel_power_derived` is `Keys.channel_power` over `N` basepoints, each
+  with its derived keys, with each of the `N` terms rewritten by
+  `advantage_untweak`. A basepoint whose untweaked key also signs (such as
   `payment_basepoint` as `remotepubkey`) is the case `tw pk m = 0` for those
-  messages. Several basepoints are not composed here; `channel_power` composes
-  independent keys of one scheme, and its product with `tweaked` is not
-  stated.
+  messages.
 * The byte-level hash, as for `channel_ecc`.
 -/
 
@@ -393,6 +394,28 @@ theorem channel_derived {Ctx : Type} (tw : Point → P521.Bytes → Scalar)
   · exact PqVcv.P521.channel_euf_cma _ updates perUpdate extra _ fun pk =>
       signHashQueryBound_untweak keyGen _ pk
         ⟨(isQueryBoundP_map_iff _ _ _).mpr (hQ pk).1, (isQueryBoundP_map_iff _ _ _).mpr (hQ pk).2⟩
+
+/-- **Several basepoints, each with derived keys (random oracle model).** For
+a rule over `N` independent basepoints, each signing under the keys derived
+from it by `tw`, the channel advantage is at most the sum over `i < N` of the
+EUF-CMA advantages against P-521 of the named forgers
+`untweak (embed (EccDerived tw) i (reduction r adv))`, plus the collision
+term. This is `Keys.channel_power` with each term rewritten by
+`advantage_untweak`; each forger composes with libp521's reduction as in
+`channel_derived`. -/
+theorem channel_power_derived {Ctx : Type} (tw : Point → P521.Bytes → Scalar) {N : ℕ}
+    (r : Rule (Fin N × P521.Bytes) (Fin N → Point) (Option XOnly × Scalar) Ctx)
+    (adv : Adversary (Keys.power (EccDerived tw) N) Ctx) :
+    channelAdvantage r (FiatShamir.runtime (Commit := Option XOnly) (Chal := Scalar) P521.Bytes)
+        adv ≤
+      ∑ i, unforgeableAdvantage (FiatShamir.runtime (Commit := Option XOnly) (Chal := Scalar)
+          P521.Bytes) (untweak keyGen P521.Spec.generator tw
+            (Keys.embed (EccDerived tw) i (reduction r adv))) +
+        collisionAdvantage (FiatShamir.runtime (Commit := Option XOnly) (Chal := Scalar)
+          P521.Bytes) (collisionFinder r adv) := by
+  rw [runtime_eq_rom]
+  exact (Keys.channel_power _ r adv).trans (add_le_add_left
+    (Finset.sum_le_sum fun i _ => (advantage_untweak keyGen tweakLaws_p521 _).le) _)
 
 /-- **`Resample` for libp521's P-521 Schnorr**, from `Keys.resample_rom`. -/
 theorem resample_ecc (N : ℕ) : Keys.Resample
