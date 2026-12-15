@@ -2,7 +2,7 @@
 title: Keys, their derivation and what is exchanged
 type: concept
 updated: 2026-12-14
-sources: [docs/formal/chain/README.md, docs/spec/02-funding-and-messages.md, docs/spec/README.md, docs/design.md, pqsig/pqsig.go]
+sources: [docs/formal/chain/README.md, docs/formal/chain/PqChain/Shrincs/Keys.lean, docs/spec/02-funding-and-messages.md, docs/spec/README.md, docs/design.md, pqsig/pqsig.go]
 ---
 
 # Keys, their derivation and what is exchanged
@@ -19,8 +19,11 @@ KY1 to KY13 and the message requirements MO, MF, MR, MC and MV of [document
 provisional there. The P-521 derivations of KY1 to KY3 and the shachain are
 modelled in Lean, with the hash to a scalar as a parameter, and so is the
 nonce flow of KY12 and KY13 for one node ([P-521 in the Lean
-package](../implementation/p521-lean.md)). The SHRINCS keys' generation is
-not.
+package](../implementation/p521-lean.md)). Since 2026-12-14 so are the
+SHRINCS keys' generation and counters, KY3 to KY11, over btclean's
+transcription of btcd's signer, with the derivations the spec leaves open as
+named parameters ([the SHRINCS keys and their
+counters](../../formal/chain/README.md#the-shrincs-keys-and-their-counters)).
 
 ## The keys of one node
 
@@ -227,7 +230,14 @@ funding key are on [the cost of signing](cost-of-signing.md).
 ## What is not specified or checked
 
 The derivation functions are not specified: how a secret becomes a P-521
-scalar, and what a node hashes for either HTLC key. No model derives a key.
+scalar, and what a node hashes for either HTLC key. The Lean models take
+each as a named parameter and derive the keys from it, and the theorems that
+a fresh HTLC key shares no leaf with another assume, by name, that the
+derivations have no collision on the keys a node makes. Rule KY8's "exactly
+one leaf for each second-level transaction" cannot hold for a commitment with
+one HTLC output, since btcd's smallest tree with a stateful leaf has two
+leaves (`one_leaf_stateless`, a Lean theorem); the model asks for at least
+as many leaves as outputs.
 The Lean codecs check the lengths of the key fields and nothing about the
 keys themselves ([verification layers](verification-layers.md)). The depth of
 the owner's HTLC key is not settled: the size tables take depth 7, which
