@@ -19,6 +19,8 @@ import PqGoose.Tx.Spend
 import PqGoose.Tx.SigHash
 import PqGoose.Tx.Join
 import PqGoose.Tx.Commit
+import PqGoose.Tx.Builders2Tx
+import PqGoose.Tx.Commit2
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -411,7 +413,25 @@ run_cmd do
       ``Perennial.PqGoose.wpLockTime,
       ``Perennial.PqGoose.wpSequence,
       ``Perennial.PqGoose.wpTrimmed,
-      ``Perennial.PqGoose.wpAnchorValue] do
+      ``Perennial.PqGoose.wpAnchorValue,
+      ``Perennial.PqGoose.Builders2.wpAnchorOut,
+      ``Perennial.PqGoose.Builders2.wpAnchorPlan,
+      ``Perennial.PqGoose.Builders2.wpAnchorPlanRep,
+      ``Perennial.PqGoose.Builders2.anchorWitnesser_spec,
+      ``Perennial.PqGoose.Builders2.entryRep_fields,
+      ``Perennial.PqGoose.Builders2.wpEntryTree,
+      ``Perennial.PqGoose.Builders2.entryTree_small,
+      ``Perennial.PqGoose.Builders2.wpSecondLevelLeaf,
+      ``Perennial.PqGoose.Builders2.wpSpendPlanRep,
+      ``Perennial.PqGoose.Builders2.wpAssemble1,
+      ``Perennial.PqGoose.Builders2.wpSecondLevelTx,
+      ``Perennial.PqGoose.Builders2.wpPtlcClaimTx,
+      ``Perennial.PqGoose.Builders2.wpClosingTx,
+      ``Perennial.PqGoose.Builders2.wpToLocalSweep,
+      ``Perennial.PqGoose.Builders2.wpToRemoteSweep,
+      ``Perennial.PqGoose.Builders2.wpFeeChild,
+      ``Perennial.PqGoose.Builders2.obs_shl8_or,
+      ``Perennial.PqGoose.Builders2.wpObscuringFactor] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
