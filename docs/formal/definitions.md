@@ -2,8 +2,9 @@
 
 This page collects, in one place, the Lean definitions of the channel's keys,
 output scripts, transactions and wire messages, and of what adding, settling
-and failing an HTLC does, how the payment hash enters, and how a breach is
-answered, with the definitions themselves quoted and a link to each file.
+and failing an HTLC does, how the payment hash enters, and every on-chain
+step: the cooperative close, the second-level HTLC and PTLC transactions,
+the sweeps and timeouts, and breach handling, with the definitions themselves quoted and a link to each file.
 Quotes leave out `deriving` clauses and some doc comments. It is a map for readers who want
 to point at the formal form of a part of the channel. What is proved about
 these definitions is in [the formal README](README.md#headline-results), and
@@ -579,7 +580,7 @@ neither the owner's HTLC signature nor the revocation key's signature shows
 the preimage. `receivedHtlc_preimage` is the same for the owner's success
 spend of a received HTLC.
 
-## The channel on chain, and breaches
+## The channel on chain
 
 [`PqChain/Flow/Machine.lean`](chain/PqChain/Flow/Machine.lean) is the
 channel's life as transactions: its phases, and one action for each step,
@@ -629,9 +630,319 @@ The actions, from the table at the top of `Machine.lean`:
 | `punish` | `published` | `spendTx` through a revocation leaf | `Revocation` |
 | `bump` | `published` | `feeChild` on the anchor | |
 
-A revocation is checked against the commitment it revokes (`Channel.Reveals`
-in `Machine.lean`), and a breach is answered through a revocation leaf
-(`Revocation` in [`PqChain/Props/Paths.lean`](chain/PqChain/Props/Paths.lean)):
+Each action is a function of `Machine.lean` that returns the step's move,
+or `none` when the step is refused, and `step` is the table that dispatches
+on the phase and the action. `fire` adds the one check about the whole run:
+no outpoint is spent twice.
+
+```lean4
+def step (rule : Rule) : Phase → Action → Option Move
+  | .unfunded, .fund version lockTime coins keys value factor change opener acceptor =>
+    openChannel rule version lockTime coins keys value factor change opener acceptor
+  | .funded ch, .update opener acceptor openerSecret acceptorSecret =>
+    ch.updated opener acceptor openerSecret acceptorSecret
+  | .funded ch, .close version lockTime sequence leaf material outputs =>
+    ch.closed rule version lockTime sequence leaf material outputs
+  | .funded ch, .forceClose who leaf material =>
+    ch.publish rule (ch.current who) leaf material
+  | .funded ch, .publishRevoked index leaf material =>
+    ch.revoked[index]?.bind fun r => ch.publish rule r.commitment leaf material
+  | .published unspent, .sweepLocal i version lockTime hybrid material out =>
+    sweepLocal rule unspent i version lockTime hybrid material out
+  | .published unspent, .sweepRemote i version lockTime sequence hybrid material out =>
+    sweepRemote rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .secondLevel i hybrid material =>
+    secondLevel rule unspent i hybrid material
+  | .published unspent, .remoteSuccess i version lockTime sequence hybrid material out =>
+    remoteSuccess rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .remoteTimeout i version lockTime sequence hybrid material out =>
+    remoteTimeout rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .ptlcClaim i hybrid material =>
+    ptlcClaim rule unspent i hybrid material
+  | .published unspent, .punish i version lockTime sequence hybrid material out =>
+    punish rule unspent i version lockTime sequence hybrid material out
+  | .published unspent, .bump i lockTime coin out =>
+    bump rule unspent i lockTime coin out
+  | _, _ => none
+```
+
+A step takes its signatures and secrets as material, and nothing in the
+machine says who can produce them. A step that needs a lock checks it
+against the transaction's own fields, as the script does; the consensus
+rules that keep such a transaction out of a block until then are tied in
+by the chain theorems of
+[`PqChain/Chain/Timing.lean`](chain/PqChain/Chain/Timing.lean), listed in
+each section below.
+
+The theorems about whole runs, in
+[`PqChain/Flow/Run.lean`](chain/PqChain/Flow/Run.lean):
+
+| Theorem | What it says |
+|---|---|
+| `Run.value` | What the channel's outputs held at the start and what wallets added is what they hold at the end, what the run's transactions paid out of the channel, and what they left as fee |
+| `Run.whole` | In a run from the first state to a cooperatively closed or resolved channel, what wallets put in is what the transactions paid out and left as fee |
+| `Run.no_double_spend` | Along a run, the inputs of all the transactions are pairwise distinct outpoints |
+| `Run.accepted` | In a run from the first state, a channel output a step spends was created by an earlier step's transaction, at the amount and tree the step spends it as, and the base-layer rule accepts the input's witness for that tree's root |
+| `Kind.paths` ([`Resolution.lean`](chain/PqChain/Flow/Resolution.lean)) | Any accepted spend of a channel output, whoever built it, is on one of that output's paths |
+
+## Cooperative close
+
+The closing transaction spends the funding output through `funding_ecc`
+(leaf 0) while ECC leaves are enabled, or through `funding_hybrid` (leaf 1).
+Its version, lock time, sequence and outputs are parameters: the
+specification takes them from BOLTs PR 1330 and does not restate them. From
+[`PqChain/Tx/Channel.lean`](chain/PqChain/Tx/Channel.lean):
+
+```lean4
+def closingTx (rule : Rule) (version lockTime sequence : UInt32) (f : FundingKeys)
+    (funding : OutPoint) (value : UInt64) (leaf : Nat) (material : Mat)
+    (outputs : List TxOut) : Option Tx :=
+  assemble version lockTime [spendPlan rule f.output leaf funding sequence value material]
+    outputs
+```
+
+The machine's `close` step requires that neither commitment has a pending
+HTLC or PTLC, that the outputs do not exceed the funding amount, and that
+they pay the two balances as BOLT 2's simple close does: the closee's output
+is its balance exactly, and is left out only when that balance is below its
+dust limit, and the closer's output is at most its balance, the closer
+paying the fee. From
+[`Machine.lean`](chain/PqChain/Flow/Machine.lean):
+
+```lean4
+def closeSplit (closer closee closeeDust : UInt64) : List UInt64 → Bool
+  | [] => closee < closeeDust
+  | [x] => x == closee || (x ≤ closer && closee < closeeDust)
+  | [x, y] => (x ≤ closer && y == closee) || (x == closee && y ≤ closer)
+  | _ => false
+
+def ClosePays (outputs : List TxOut) : Bool :=
+  closeSplit ch.opener.toLocal ch.acceptor.toLocal ch.acceptor.dustLimit
+      (outputs.map (·.value)) ||
+    closeSplit ch.acceptor.toLocal ch.opener.toLocal ch.opener.dustLimit
+      (outputs.map (·.value))
+
+def closed (rule : Rule) (version lockTime sequence : UInt32) (leaf : Nat) (material : Mat)
+    (outputs : List TxOut) : Option Move :=
+  if ch.opener.entries.isEmpty ∧ ch.acceptor.entries.isEmpty ∧
+      outSum outputs ≤ ch.value.toNat ∧ ch.ClosePays outputs = true then
+    (closingTx rule version lockTime sequence ch.keys ch.funding ch.value leaf material
+      outputs).map fun t => ⟨some t, [ch.slot], [], [], .closed⟩
+  else none
+```
+
+The signatures travel in `shutdown`, `closing_complete` and `closing_sig`.
+`closing_complete` carries, for each of the three closing transactions the
+closer may sign, the ECC-leaf partial signature with its nonce and the
+hybrid set. From [`PqChain/Wire/Messages.lean`](chain/PqChain/Wire/Messages.lean):
+
+```lean4
+structure ClosingCompleteTlvs where
+  /-- Type 5, `closer_no_closee`. -/
+  closerNoClosee : Option (CloserSig 5)
+  /-- Type 6, `no_closer_closee`. -/
+  noCloserClosee : Option (CloserSig 6)
+  /-- Type 7, `closer_and_closee`. -/
+  closerAndClosee : Option (CloserSig 7)
+  /-- Type 45, `hybrid_closer_no_closee`. -/
+  hybridCloserNoClosee : Option (HybridCloserSigField 45)
+  /-- Type 46, `hybrid_no_closer_closee`. -/
+  hybridNoCloserClosee : Option (HybridCloserSigField 46)
+  /-- Type 47, `hybrid_closer_and_closee`. -/
+  hybridCloserAndClosee : Option (HybridCloserSigField 47)
+```
+
+`ClosingSigTlvs` in the same file is the closee's answer: its signatures for
+the one transaction it signs, and its next nonce for each funding leaf.
+
+| Theorem | File | What it says |
+|---|---|---|
+| `closingTx_accepted` | `Tx/Channel.lean` | The closing transaction's funding input is accepted for the funding root |
+| `closePays_le` | `Flow/Ledger.lean` | When the commitments are the two sides of a ledger commitment, a close that passes `ClosePays` pays at most the two ledger balances, rounded down to satoshis |
+| `funding_spent_once` | `Chain/Timing.lean` | On a valid chain, the transaction a run publishes to spend the funding output is the only transaction of the chain that spends it |
+
+## Second-level HTLC and PTLC transactions
+
+The owner of a published commitment takes an HTLC or PTLC output through
+its two-key leaf, which both nodes signed in advance: the timeout leaf of
+an offered output (HTLC-timeout and PTLC-timeout) and the success leaf of a
+received one (HTLC-success and PTLC-success). The transaction's output is
+the second-level output, which is the `to_local` tree over the same keys, so
+it is delayed by `to_self_delay` and revocable. From
+[`Tx/Channel.lean`](chain/PqChain/Tx/Channel.lean):
+
+```lean4
+def secondLevelLeaf (e : Entry) (hybrid : Bool) : Nat :=
+  match e.offered, hybrid with
+  | true, false => 1
+  | true, true => 4
+  | false, false => 2
+  | false, true => 5
+
+def secondLevelTx (rule : Rule) (k : CommitKeys) (e : Entry) (prevout : OutPoint)
+    (hybrid : Bool) (material : Mat) : Option Tx :=
+  assemble 3 (if e.offered then UInt32.ofNat e.expiry.1 else 0)
+    [spendPlan rule (e.tree k) (secondLevelLeaf e hybrid) prevout 0 e.amount material]
+    [txOut rule k.secondLevel e.amount]
+```
+
+The transaction is version 3, has lock time `cltv_expiry` for a timeout and
+0 for a success, one input with sequence 0, and one output of the entry's
+amount. It pays no fee: the node that broadcasts it adds inputs, which the
+remote node's `SIGHASH_SINGLE|SIGHASH_ANYONECANPAY` signature allows. For an
+offered PTLC the remote node has a PTLC-claim transaction instead, which
+pays the PTLC to its `to_remote` tree through the claim leaf:
+
+```lean4
+def ptlcClaimTx (rule : Rule) (k : CommitKeys) (amount : UInt64) (prevout : OutPoint)
+    (hybrid : Bool) (material : Mat) : Option Tx :=
+  assemble 3 0
+    [spendPlan rule k.offeredPtlc (if hybrid then 5 else 2) prevout 0 amount material]
+    [txOut rule k.toRemote.output amount]
+```
+
+The spending paths, from [`PqChain/Props/Paths.lean`](chain/PqChain/Props/Paths.lean):
+
+```lean4
+/-- **A spend through a two-key leaf**, the leaf a second-level
+transaction spends (HT6, PT11): both nodes' HTLC signatures, and in the
+hybrid leaf both per-commitment SHRINCS signatures as well. -/
+def TwoKey : Prop :=
+  (rule.eccDisabled = false ∧ SignedThrough rule ctx d wit k.timeoutEcc k.localHtlc.1 ∧
+    SignedThrough rule ctx d wit k.timeoutEcc k.remoteHtlc.1) ∨
+  (SignedThrough rule ctx d wit k.timeoutHybrid k.localHtlc.1 ∧
+    SignedThrough rule ctx d wit k.timeoutHybrid k.localPqHtlc.1 ∧
+    SignedThrough rule ctx d wit k.timeoutHybrid k.remoteHtlc.1 ∧
+    SignedThrough rule ctx d wit k.timeoutHybrid k.remotePqHtlc.1)
+
+/-- **The claim of an offered PTLC**, by the PTLC-claim transaction: both
+nodes' HTLC signatures, and in the hybrid leaf the remote node's SHRINCS
+signature under `pq_payment_key` as well. -/
+def Claim : Prop :=
+  (rule.eccDisabled = false ∧ SignedThrough rule ctx d wit k.claimEcc k.remoteHtlc.1 ∧
+    SignedThrough rule ctx d wit k.claimEcc k.localHtlc.1) ∨
+  (SignedThrough rule ctx d wit k.claimHybrid k.remoteHtlc.1 ∧
+    SignedThrough rule ctx d wit k.claimHybrid k.remotePqPayment.1 ∧
+    SignedThrough rule ctx d wit k.claimHybrid k.localHtlc.1)
+```
+
+`OwnerSuccess` in the same file is `TwoKey` over the received HTLC's success
+leaves with a 32-byte preimage of the payment hash.
+
+| Theorem | File | What it says |
+|---|---|---|
+| `secondLevelTx_accepted`, `secondLevelTx_fields` | `Tx/Channel.lean` | The input is accepted for the entry's tree root; the version, lock time, input and output are as above |
+| `TwoKey.output_of_presigned` | `Props/Sighash.lean` | Under the presigning hypotheses, a two-key spend's output at its input's index is the output the remote node signed: for a second-level transaction, the second-level tree and the entry's amount |
+| `TwoKey.lockTime_of_presigned` | `Props/Sighash.lean` | Under the same hypotheses, the spend has the version and lock time of the transaction the remote node signed, `cltv_expiry` for a timeout |
+| `htlcTimeoutTx_after_expiry` | `Chain/Timing.lean` | An HTLC-timeout or PTLC-timeout transaction is only in a block above `cltv_expiry` |
+| `htlcSuccessTx_final` | `Chain/Timing.lean` | An HTLC-success or PTLC-success transaction has lock time 0 and meets the finality rule at every height |
+| `secondLevel_delay`, `secondLevel_confirms_after_delay` | `Props/Delay.lean`, `Chain/Timing.lean` | A spend of a second-level output that does not carry the revocation key's signature carries the delayed key's and meets `to_self_delay`, and on chain is at least `to_self_delay` blocks above it |
+| `ptlcClaimTx_accepted`, `offeredPtlc_claim_reveals` | `Tx/Channel.lean`, `Ecc/Ptlc.lean` | The claim's input is accepted, and a claim of an offered PTLC reveals the payment scalar, under libp521's adaptor scheme |
+
+## Other on-chain spends
+
+After a commitment is published, its other outputs are spent as follows.
+The owner sweeps `to_local`, and a second-level output, after
+`to_self_delay`, through a delay leaf with the input's sequence set to the
+delay. The remote node sweeps `to_remote` and a PTLC-claim output. The
+remote node takes an offered HTLC with the preimage, and takes back a
+received HTLC or PTLC after `cltv_expiry`. A fee-paying child spends the
+anchor with a wallet coin. From [`Tx/Channel.lean`](chain/PqChain/Tx/Channel.lean):
+
+```lean4
+def toLocalSweep (rule : Rule) (version lockTime : UInt32) (k : CommitKeys)
+    (prevout : OutPoint) (value : UInt64) (hybrid : Bool) (material : Mat) (out : TxOut) :
+    Option Tx :=
+  spendTx rule version lockTime
+    [⟨prevout, value, k.toLocalOutput, if hybrid then 2 else 0,
+      UInt32.ofNat k.toSelfDelay.1, material⟩] [out]
+
+def toRemoteSweep (rule : Rule) (version lockTime sequence : UInt32) (p : PaymentKeys)
+    (prevout : OutPoint) (value : UInt64) (hybrid : Bool) (material : Mat) (out : TxOut) :
+    Option Tx :=
+  spendTx rule version lockTime
+    [⟨prevout, value, p.output, if hybrid then 1 else 0, sequence, material⟩] [out]
+
+def anchorPlan (prevout : OutPoint) (sequence : UInt32) (value : UInt64) : InputPlan :=
+  ⟨prevout, sequence, anchorOut value, fun _ => some []⟩
+
+def feeChild (rule : Rule) (lockTime : UInt32) (anchor : OutPoint) (anchorValue : UInt64)
+    (coin : Coin) (out : TxOut) : Option Tx :=
+  assemble 3 lockTime [anchorPlan anchor coin.sequence anchorValue, coin.plan rule] [out]
+```
+
+The remote node's success and timeout spends are `spendTx` over the offered
+or received tree through leaf 2 or 5 and leaf 1 or 4, in the machine's
+`remoteSuccess` and `remoteTimeout`. The paths they take, from
+[`Props/Paths.lean`](chain/PqChain/Props/Paths.lean):
+
+```lean4
+/-- **The owner's delayed spend** of output `d`: through
+`to_local_delay_ecc` with the delayed key's signature, or through
+`to_local_delay_hybrid` with that signature and the owner's SHRINCS
+signature; and the relative lock `to_self_delay` is met. -/
+def Delayed : Prop :=
+  ((rule.eccDisabled = false ∧
+      SignedThrough rule ctx d wit k.toLocal.delayEcc k.localDelayed.1) ∨
+    (SignedThrough rule ctx d wit k.toLocal.delayHybrid k.localDelayed.1 ∧
+      SignedThrough rule ctx d wit k.toLocal.delayHybrid k.localPqDelayed.1)) ∧
+  k.toSelfDelay.1 ≠ 0 ∧ SequenceMet ctx k.toSelfDelay.1
+
+/-- **The remote node's timeout spend** of a received HTLC or PTLC: its
+HTLC signature, in the hybrid leaf its SHRINCS signature under
+`pq_payment_key` as well; and the absolute lock `cltv_expiry` is met. -/
+def RemoteTimeout (expiry : LockTime) : Prop :=
+  ((rule.eccDisabled = false ∧
+      SignedThrough rule ctx d wit (k.receivedTimeoutEcc expiry) k.remoteHtlc.1) ∨
+    (SignedThrough rule ctx d wit (k.receivedTimeoutHybrid expiry) k.remoteHtlc.1 ∧
+      SignedThrough rule ctx d wit (k.receivedTimeoutHybrid expiry) k.remotePqPayment.1)) ∧
+  expiry.1 ≠ 0 ∧ LockTimeMet ctx expiry.1
+```
+
+`Payment` is the `to_remote` spend, and `RemoteSuccess` is quoted under
+[The payment hash](#the-payment-hash).
+
+| Theorem | File | What it says |
+|---|---|---|
+| `toLocal_delay` | `Props/Delay.lean` | Every accepted spend of `to_local` without the revocation key's signature carries the delayed key's signature and meets `to_self_delay`, which is not zero |
+| `toLocal_confirms_after_delay` | `Chain/Timing.lean` | On chain, such a spend is at least `to_self_delay` blocks above the coin |
+| `receivedHtlc_timeout_after_expiry`, `receivedPtlc_timeout_after_expiry` | `Chain/Timing.lean` | On chain, a spend of a received HTLC or PTLC without the owner's or the revocation key's signature is the remote node's timeout, in a block above `cltv_expiry` |
+| `offeredHtlc_preimage`, `receivedHtlc_preimage` | `Props/Htlc.lean` | A success spend shows the payment preimage |
+
+## Breach handling
+
+A breach is the publication of a revoked commitment. The machine allows it,
+as `publishRevoked`, because the chain cannot tell it from a current one,
+and answers it with `punish`: a spend of `to_local`, a second-level output,
+or an HTLC or PTLC output through a revocation leaf. From
+[`Machine.lean`](chain/PqChain/Flow/Machine.lean):
+
+```lean4
+def punish (rule : Rule) (unspent : List Slot) (i : Nat) (version lockTime sequence : UInt32)
+    (hybrid : Bool) (material : Mat) (out : TxOut) : Option Move :=
+  match unspent[i]? with
+  | some ⟨prevout, .toLocal k value⟩ =>
+    if out.value ≤ value then
+      (spendTx rule version lockTime
+        [⟨prevout, value, k.toLocalOutput, if hybrid then 3 else 1, sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .toLocal k value⟩ [])
+    else none
+  | some ⟨prevout, .entry k e⟩ =>
+    if out.value ≤ e.amount then
+      (spendTx rule version lockTime
+        [⟨prevout, e.amount, e.tree k, if hybrid then 3 else 0, sequence, material⟩]
+        [out]).map (resolve unspent i ⟨prevout, .entry k e⟩ [])
+    else none
+  | _ => none
+```
+
+The `to_remote` output of a revoked commitment already pays the other node,
+so `punish` does not cover it. A revocation is checked against the
+commitment it revokes when it is handed over (`Channel.Reveals` in
+`Machine.lean`), and the revocation leaves accept the revocation key's
+signature, with, in the hybrid leaf, the remote node's SHRINCS signature and
+the preimage of `per_commitment_hash` (`Revocation` in
+[`Props/Paths.lean`](chain/PqChain/Props/Paths.lean)):
 
 ```lean4
 /-- **A revocation the other node can check** (rule MV3): the secret hashes
@@ -650,7 +961,7 @@ def Revocation : Prop :=
     RevealsPreimage wit k.perCommitmentHash.1)
 ```
 
-The theorems that tie these together, in
+The breach theorems, in
 [`PqChain/Flow/Resolution.lean`](chain/PqChain/Flow/Resolution.lean) unless
 noted:
 
@@ -660,7 +971,6 @@ noted:
 | `publishRevoked_secret` | For a channel that satisfies the invariant `ch.Wf`, when a revoked commitment is published, every output of it with revocation leaves has the `per_commitment_hash` whose secret the channel holds |
 | `forceClose_unrevoked` | For a channel that satisfies `ch.Wf`, when a current commitment is published, no secret the channel holds hashes to its outputs' `per_commitment_hash` |
 | `punish_needs` | A `punish` step's witness verifies under `revocation_pubkey`, and through the hybrid leaf has a preimage of `per_commitment_hash` |
-| `Kind.paths` | Any accepted spend of a channel output, whoever built it, is on one of that output's paths |
 | `revocation_first` ([`PqChain/Chain/Timing.lean`](chain/PqChain/Chain/Timing.lean)) | On a valid chain, a revocation spend included before `to_self_delay` runs out takes `to_local` first, and every spend of it carries the revocation key's signature |
 
 What these do not say is listed in `Resolution.lean`'s header: nothing says a

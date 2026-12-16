@@ -2009,3 +2009,17 @@ The owner ruled that `pqtx.LeafWitness` keeps its behaviour, with no
 and that it is to be proved a one-way refinement of
 `PqChain.Tx.leafWitness`. The chain README and the `pqtx` page called this
 a provisional ruling; they now record it as the owner's.
+
+## [2026-12-15] change | The definitions page: close, second level, on chain, breaches
+
+Split the page's on-chain section into the machine's overview, with its
+transition table and the run theorems, and four sections: the cooperative
+close (`closingTx`, `closeSplit`, `ClosePays`, `Channel.closed`,
+`ClosingCompleteTlvs`, `closePays_le`, `funding_spent_once`); the
+second-level HTLC and PTLC transactions (`secondLevelLeaf`,
+`secondLevelTx`, `ptlcClaimTx`, `TwoKey`, `Claim` and their timing and
+presigning theorems); the other on-chain spends (the sweeps, the fee child,
+`Delayed`, `RemoteTimeout` and the delay and expiry theorems); and breach
+handling (`punish`, `Channel.Reveals`, `Revocation` and the breach
+theorems). Every quoted Lean line was checked by script against the
+sources.
