@@ -348,13 +348,15 @@ import (issue 22).
    `Sighash.Taproot.preimage` (2026-12-15, `wpSigHash`), `leafScript`
    against `PqChain.Script`'s leaves and every tree builder (`TreeRep`),
    and `TxOutFor`, `SpendPlan`, `Assemble`, `SpendTx`, `FundingTx` and
-   four `Commitment` methods (2026-12-15). In order next: the refinement
-   of `LeafWitness` to `PqChain.Tx.leafWitness`, which needs a Go-side
-   satisfier over a leaf's `Reqs` tied to btclean's `Leaf.satisfy` and
-   would discharge `WitnesserSpec`; then `Commitment`'s `Ordered`,
-   `ObscuringFactor`, `Outputs`, `IndexOf` and `Tx`, `Entry.Tree`, and
-   the anchor, second-level, claim, closing, sweep and fee-child
-   builders.
+   four `Commitment` methods (2026-12-15), and `ObscuringFactor`,
+   `Entry.Tree` and the anchor, second-level, claim, closing, sweep and
+   fee-child builders (2026-12-16, the leaf spends under
+   `LeafSpendSpec`). In order next: the refinement of `LeafWitness` to
+   `PqChain.Tx.leafWitness`, which needs a Go-side satisfier over a
+   leaf's `Reqs` tied to btclean's `Leaf.satisfy` and would discharge
+   `WitnesserSpec` and `LeafSpendSpec`; then `Commitment`'s `Ordered`,
+   which needs a stable-sort contract for `slices.SortStableFunc`, and
+   `Outputs`, `IndexOf` and `Tx` on top of it.
    For the ledger, `offerOK` is proved against `offerOk` (2026-12-14), and
    `New`, `Add`, `Fulfill`, `Fail`, `receiveUpdate` and
    `receiveRevocation` against `execA` (2026-12-15). Next: `Sign` and

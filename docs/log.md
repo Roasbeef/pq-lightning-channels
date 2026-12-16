@@ -2023,3 +2023,21 @@ presigning theorems); the other on-chain spends (the sweeps, the fee child,
 handling (`punish`, `Channel.Reveals`, `Revocation` and the breach
 theorems). Every quoted Lean line was checked by script against the
 sources.
+
+## [2026-12-16] change | Goose proofs of the remaining pqtx builders
+
+`make goose` now proves, in `PqGoose/Tx/Builders2.lean`,
+`Builders2Tx.lean` and `Commit2.lean`, that `AnchorOut`, `AnchorPlan`,
+`Entry.Tree`, `ObscuringFactor`, `SecondLevelTx`, `PtlcClaimTx`,
+`ClosingTx`, `ToLocalSweep`, `ToRemoteSweep` and `FeeChild` return what
+PqChain's builders of the same name return. The transaction builders are
+stated through btclean's `assemble` with trees under `TreeRep`. The
+anchor's witnesser is proved to meet `WitnesserSpec`; the leaf spends take
+it as the new named hypothesis `LeafSpendSpec`, which is not proved, for
+the reasons `WitnesserSpec` is not proved of `LeafSpend`. Two other new
+hypotheses relate Go values to Lean ones: `EntryRep` for an entry and
+`AnchorRes` for the package variable `AnchorScript`. The commitment's
+`Ordered`, `Outputs`, `IndexOf` and `Tx` are still tied only by the
+vectors: `Ordered` sorts with `slices.SortStableFunc`, which Perennial
+does not specify. The chain README, the verification-layers table and the
+`pqtx` page record this.
