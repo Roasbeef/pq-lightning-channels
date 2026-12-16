@@ -2531,14 +2531,15 @@ noncomputable def checkSequence.impl [GooseExts] [GoGlobalContext] : val :=
     leaf's peak, fits in 1,000 items. And it does not verify the signatures
     it gets from the signer, which the Lean satisfier does. When the Lean
     function returns a witness and the signer's items are the material's
-    signature items, the two are meant to agree; that refinement is not yet
-    proved in docs/formal/chain.
+    signature items, the two agree. That one-way refinement is proved in
+    docs/formal/chain as leafSpend_witnesserSpecOn, for spends whose input
+    index is in range.
 
     A lock is satisfied only when the transaction meets it and its value is
     not zero: `0 OP_CHECKSEQUENCEVERIFY` as the last opcode leaves a false
     result.
 
-    go: witness.go:165:6 -/
+    go: witness.go:166:6 -/
 noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "r"
   (Lam "tree"
@@ -2768,7 +2769,7 @@ noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the leaf's witness.
 
-    go: witness.go:239:20 -/
+    go: witness.go:240:20 -/
 noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "s"
   (Lam "ctx"
@@ -2799,7 +2800,7 @@ noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the empty witness.
 
-    go: witness.go:247:20 -/
+    go: witness.go:248:20 -/
 noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV BAnon
   (Lam BAnon
@@ -2824,7 +2825,7 @@ noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :
     cannot be made, or when no input has witness data. It is btclean's
     assemble.
 
-    go: witness.go:272:6 -/
+    go: witness.go:273:6 -/
 noncomputable def Assemble.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "version"
   (Lam "lockTime"
