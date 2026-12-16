@@ -62,7 +62,8 @@ items. Since 2026-12-16 that refinement is proved
 walk, `leafWitness_go` proves the walk returns the Lean witness whenever
 the Lean function returns one, and `leafSpend_witnesserSpecOn` proves
 `LeafSpend` meets `WitnesserSpecOn`, the witnesser hypothesis on the
-spends whose input index is in range (Go panics on the others), given a
+spends that meet `SpendOk` (input index in range, spent scripts under 2^62
+bytes), given a
 signer that returns a sound keyring's signatures and a leaf that is not a
 disabled ECC leaf. `wpSpendTxRepOn` and `wpFundingTxRepOn` take that
 weaker hypothesis. The first hypothesis is proved of the trees

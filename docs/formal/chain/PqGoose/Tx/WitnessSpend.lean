@@ -10,12 +10,14 @@ import PqGoose.Tx.Join
   `wpLeafWitness`, the Go loop against the pure walk `goLeafWitness`, with
   `leafWitness_eq_go`, the pure walk against PqChain's.
 
-  It is a one-way refinement. When the Lean function returns a witness, Go
-  returns the same one. Go also returns witnesses where the Lean function
-  returns none: it does not refuse an ECC leaf when ECC is disabled, does
-  not check the 1,000-item stack bound, and does not verify the signatures
-  its signer returns. The hypotheses `SatAgree`, `KeyringSound` and the ECC
-  condition are what make the two agree.
+  `leafWitness_go` is the one-way refinement: when the Lean function
+  returns a witness, the pure walk returns the same one, given `SatAgree`
+  alone. Go also returns witnesses where the Lean function returns none: it
+  does not refuse an ECC leaf when ECC is disabled, does not check the
+  1,000-item stack bound, and does not verify the signatures its signer
+  returns. `KeyringSound` and the ECC condition make the two equal
+  (`leafWitness_eq_go`), and `leafSpend_witnesserSpecOn`, which takes them,
+  is that equality for the Go code.
 
   `spendOk_plans` discharges `SpendOk` for the spends that `assemble` hands
   the witnessers of coin plans, so `wpSpendTxRepOn` and `wpFundingTxRepOn`

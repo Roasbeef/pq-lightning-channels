@@ -45,7 +45,9 @@ encoders, `TapLeafHash`, `Leaf.Script` and every tree builder against
 `pqtx`'s `TxOutFor`, `SpendPlan`, `Assemble`, `SpendTx`, `FundingTx` and
 four `Commitment` methods (the spend builders under `WitnesserSpec`), and
 `pqtx`'s serializers, `TxID`, `Weight` and `VSize` for the SegWit form,
-and `pqtx.SigHash`, and the encoders and strict and lenient decoders of
+and `pqtx.SigHash`, since 2026-12-16 `LeafWitness` (one way, on spends
+that meet `SpendOk`) and the second-level, PTLC-claim, closing, sweep and
+fee-child builders (under `LeafSpendSpec`), and the encoders and strict and lenient decoders of
 all nine message TLV sets, and the whole `commitment_signed`.
-For the rest, `LeafWitness` and the transaction builders not listed,
-the vectors are still the only check.
+For the rest, `Commitment.Ordered`, `Outputs`, `IndexOf` and
+`Commitment.Tx`, the vectors are still the only check.

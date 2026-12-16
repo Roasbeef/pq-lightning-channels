@@ -21,6 +21,8 @@ var (
 
 // Signer makes the signatures of a spend. It is the Lean package's
 // Keyring: one signing oracle per scheme and the hash type for each key.
+// The proofs take it to be deterministic: one key and hash give one
+// signature.
 type Signer interface {
 	// SignP521 returns the 132-byte P-521 signature of key on a signature
 	// hash, or false if it will not sign.
@@ -156,9 +158,13 @@ func checkSequence(ctx SpendContext, n uint32) bool {
 // leaf's peak, fits in 1,000 items. And it does not verify the signatures
 // it gets from the signer, which the Lean satisfier does. When the Lean
 // function returns a witness and the signer's items are the material's
-// signature items, the two agree. That one-way refinement is proved in
-// docs/formal/chain as leafSpend_witnesserSpecOn, for spends whose input
-// index is in range.
+// signature items, Go returns the same witness: docs/formal/chain proves
+// this one-way refinement as wpLeafWitness with leafWitness_go, for spends
+// whose input index is in range and whose spent scripts are under 2^62
+// bytes, over leaves whose requirement lists agree with the output's
+// (SatAgree, proved for the channel's outputs). With a sound signer and a
+// leaf that is not a disabled ECC leaf the two are equal, which is
+// leafSpend_witnesserSpecOn.
 //
 // A lock is satisfied only when the transaction meets it and its value is
 // not zero: `0 OP_CHECKSEQUENCEVERIFY` as the last opcode leaves a false

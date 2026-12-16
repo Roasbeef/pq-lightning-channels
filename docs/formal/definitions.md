@@ -759,7 +759,7 @@ the one transaction it signs, and its next nonce for each funding leaf.
 |---|---|---|
 | `closingTx_accepted` | `Tx/Channel.lean` | The closing transaction's funding input is accepted for the funding root |
 | `closePays_le` | `Flow/Ledger.lean` | When the commitments are the two sides of a ledger commitment, a close that passes `ClosePays` pays at most the two ledger balances, rounded down to satoshis |
-| `funding_spent_once` | `Chain/Timing.lean` | On a valid chain, the transaction a run publishes to spend the funding output is the only transaction of the chain that spends it |
+| `funding_spent_once` | `Chain/Timing.lean` | On a valid chain, under the freshness hypotheses (`Fresh`), the transaction a run publishes to spend the funding output is the only transaction of the chain that spends it |
 
 ## Second-level HTLC and PTLC transactions
 
@@ -906,8 +906,8 @@ def RemoteTimeout (expiry : LockTime) : Prop :=
 |---|---|---|
 | `toLocal_delay` | `Props/Delay.lean` | Every accepted spend of `to_local` without the revocation key's signature carries the delayed key's signature and meets `to_self_delay`, which is not zero |
 | `toLocal_confirms_after_delay` | `Chain/Timing.lean` | On chain, such a spend is at least `to_self_delay` blocks above the coin |
-| `receivedHtlc_timeout_after_expiry`, `receivedPtlc_timeout_after_expiry` | `Chain/Timing.lean` | On chain, a spend of a received HTLC or PTLC without the owner's or the revocation key's signature is the remote node's timeout, in a block above `cltv_expiry` |
-| `offeredHtlc_preimage`, `receivedHtlc_preimage` | `Props/Htlc.lean` | A success spend shows the payment preimage |
+| `receivedHtlc_timeout_after_expiry`, `receivedPtlc_timeout_after_expiry` | `Chain/Timing.lean` | On chain, a spend of a received HTLC or PTLC without the owner's or the revocation key's signature is the remote node's timeout, in a block above `cltv_expiry`, for a `cltv_expiry` that is a nonzero height below 500,000,000 |
+| `offeredHtlc_preimage`, `receivedHtlc_preimage` | `Props/Htlc.lean` | A spend of an offered HTLC without the owner's or the revocation key's signature, and a spend of a received HTLC that is not the remote timeout and has no revocation signature, has a preimage of the payment hash in its witness |
 
 ## Breach handling
 

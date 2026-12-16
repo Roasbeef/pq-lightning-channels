@@ -2253,7 +2253,7 @@ noncomputable def Tx.VSize.impl [GooseExts] [GoGlobalContext] : val :=
     only when the hash type is not SIGHASH_DEFAULT; a SHRINCS signature
     always does (btclean's Keyring.item and sigItem).
 
-    go: witness.go:66:6 -/
+    go: witness.go:68:6 -/
 noncomputable def sigItem.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "r"
   (Lam "ctx"
@@ -2404,7 +2404,7 @@ noncomputable def sigItem.impl [GooseExts] [GoGlobalContext] : val :=
 /-- findPreimage returns the first secret whose SHA-256 is the digest, of
     32 bytes when sized is set.
 
-    go: witness.go:105:6 -/
+    go: witness.go:107:6 -/
 noncomputable def findPreimage.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "m"
   (Lam "digest"
@@ -2462,7 +2462,7 @@ noncomputable def findPreimage.impl [GooseExts] [GoGlobalContext] : val :=
 /-- checkLockTime is BIP 65's check of an operand against the spend: the same
     kind of lock as the transaction's, not past it, and a non-final input.
 
-    go: witness.go:123:6 -/
+    go: witness.go:125:6 -/
 noncomputable def checkLockTime.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "ctx"
   (Lam "n"
@@ -2492,7 +2492,7 @@ noncomputable def checkLockTime.impl [GooseExts] [GoGlobalContext] : val :=
     spend: version 2 or later, the input's disable bit clear, the same kind
     of lock, and not past it after masking.
 
-    go: witness.go:141:6 -/
+    go: witness.go:143:6 -/
 noncomputable def checkSequence.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "ctx"
   (Lam "n"
@@ -2531,15 +2531,19 @@ noncomputable def checkSequence.impl [GooseExts] [GoGlobalContext] : val :=
     leaf's peak, fits in 1,000 items. And it does not verify the signatures
     it gets from the signer, which the Lean satisfier does. When the Lean
     function returns a witness and the signer's items are the material's
-    signature items, the two agree. That one-way refinement is proved in
-    docs/formal/chain as leafSpend_witnesserSpecOn, for spends whose input
-    index is in range.
+    signature items, Go returns the same witness: docs/formal/chain proves
+    this one-way refinement as wpLeafWitness with leafWitness_go, for spends
+    whose input index is in range and whose spent scripts are under 2^62
+    bytes, over leaves whose requirement lists agree with the output's
+    (SatAgree, proved for the channel's outputs). With a sound signer and a
+    leaf that is not a disabled ECC leaf the two are equal, which is
+    leafSpend_witnesserSpecOn.
 
     A lock is satisfied only when the transaction meets it and its value is
     not zero: `0 OP_CHECKSEQUENCEVERIFY` as the last opcode leaves a false
     result.
 
-    go: witness.go:166:6 -/
+    go: witness.go:172:6 -/
 noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "r"
   (Lam "tree"
@@ -2769,7 +2773,7 @@ noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the leaf's witness.
 
-    go: witness.go:240:20 -/
+    go: witness.go:246:20 -/
 noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "s"
   (Lam "ctx"
@@ -2800,7 +2804,7 @@ noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the empty witness.
 
-    go: witness.go:248:20 -/
+    go: witness.go:254:20 -/
 noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV BAnon
   (Lam BAnon
@@ -2825,7 +2829,7 @@ noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :
     cannot be made, or when no input has witness data. It is btclean's
     assemble.
 
-    go: witness.go:273:6 -/
+    go: witness.go:279:6 -/
 noncomputable def Assemble.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "version"
   (Lam "lockTime"

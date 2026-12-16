@@ -2066,3 +2066,22 @@ proved for the eight output builders' requirement lists. The doc comment
 of `LeafWitness` now names the theorem, and the Goose snapshot was
 regenerated. Updated the formal README, the chain README, the `pqtx` page
 and the handoff.
+
+## [2026-12-16] lint | Wave 6 review: refinement wording and stale pages
+
+An independent review of PRs 77 to 79 found no misstated theorem and no
+vacuous hypothesis. It found wording to correct, done here. The
+`LeafWitness` comment in `pqtx/witness.go` and the header of
+`WitnessSpend.lean` now separate the one-way refinement (`wpLeafWitness`
+with `leafWitness_go`) from the equality under a sound signer
+(`leafSpend_witnesserSpecOn`). The chain README and the pqtx page no longer
+say Go panics on an out-of-range index for the channel's leaves: every
+channel leaf has a signature requirement before any lock, and `SigHash`
+returns `ErrSigHash` first; the obstacles to `LeafSpendSpec` are the
+2^62-byte script bound, whose status off `SpendOk` is not established, and
+its quantifier over any tree. The `SignerSpec` row says the signer must be
+deterministic per key and hash. The `wpLeafWitness` row says a non-nil
+error, not `ErrNoLeaf`, for a bad leaf index. On the definitions page,
+`funding_spent_once` names `Fresh`, the timeout rows the height bound, and
+the preimage row its premises. The overview, verification layers, chain
+vectors and next pages now list PR 78's builders and PR 79's refinement.
