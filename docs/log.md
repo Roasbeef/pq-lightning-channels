@@ -2041,3 +2041,28 @@ hypotheses relate Go values to Lean ones: `EntryRep` for an entry and
 vectors: `Ordered` sorts with `slices.SortStableFunc`, which Perennial
 does not specify. The chain README, the verification-layers table and the
 `pqtx` page record this.
+
+## [2026-12-16] change | Goose refinement of pqtx's LeafWitness
+
+`make goose` now proves that Go's `pqtx.LeafWitness` and
+`LeafSpend.Witness` return the witness `PqChain.Tx.leafWitness` returns,
+with Go's behaviour unchanged, as the owner ruled. `PqGoose/Tx/WitnessPure.lean`
+states Go's loop as the pure walk `goLeafWitness` and proves
+`leafWitness_go`, the one-way refinement, and `leafWitness_eq_go`, equality
+for a sound keyring (`KeyringSound`) and a leaf that is not an ECC leaf
+under a rule that disables ECC. `Witness.lean` proves `checkLockTime`,
+`checkSequence`, `findPreimage` and `sigItem`, `WitnessLeaf.lean` proves
+`wpLeafWitness`, and `WitnessSpend.lean` proves
+`leafSpend_witnesserSpecOn` and `coin_witnesserSpecOn`. `WitnesserSpec` is
+stated for every spend and Go panics on an input index out of range, so
+`Assemble.lean` adds `WitnesserSpecOn` and `wpAssembleOn`, and `Spend.lean`
+and `Join.lean` add `On` forms of the four transaction theorems; the old
+statements are unchanged and follow from the new ones. `spendOk_plans`
+proves `SpendOk` of every spend `assemble` makes of coin plans.
+`LeafSpendSpec` of the Builders2 theorems is not discharged: it asks for
+every spend and for any tree under `TreeRep`. New named hypotheses:
+`ArrayEq32Contract`, `SignerSpec`, `KeyringSound`, and `SatAgree`, which is
+proved for the eight output builders' requirement lists. The doc comment
+of `LeafWitness` now names the theorem, and the Goose snapshot was
+regenerated. Updated the formal README, the chain README, the `pqtx` page
+and the handoff.

@@ -48,15 +48,24 @@ btclean's `assemble` returns, that `SpendTx` and `FundingTx` return what
 `SpendPlan`, `Coin.Plan` and `FundingOut` return the Lean outputs and
 plans. Those theorems take, as named hypotheses, what each tree's
 `ScriptPubKey` returns and that each plan's witnesser returns what the
-Lean plan's witness producer returns. The second is not proved of
-`LeafSpend`, because `LeafWitness` is not the Lean `leafWitness`: it does
+Lean plan's witness producer returns. The second, `WitnesserSpec`, is
+false of `LeafSpend` on some spends, because `LeafWitness` is not the Lean
+`leafWitness`: it does
 not refuse an ECC leaf under a rule that disables ECC (Go's `Rule` has no
 such field), does not check that the stack fits in 1,000 items, and does
 not verify the signer's signatures. Its doc comment names these three
 differences. The owner ruled on 2026-12-15 to keep Go's behaviour, adding
 none of the three checks, and to prove a refinement, that Go returns the Lean witness when the Lean
 function returns one and the signer's items are the material's signature
-items; that proof is not done. The first hypothesis is proved of the trees
+items. Since 2026-12-16 that refinement is proved
+(`PqGoose/Tx/Witness*.lean`): `wpLeafWitness` states Go's loop as a pure
+walk, `leafWitness_go` proves the walk returns the Lean witness whenever
+the Lean function returns one, and `leafSpend_witnesserSpecOn` proves
+`LeafSpend` meets `WitnesserSpecOn`, the witnesser hypothesis on the
+spends whose input index is in range (Go panics on the others), given a
+signer that returns a sound keyring's signatures and a leaf that is not a
+disabled ECC leaf. `wpSpendTxRepOn` and `wpFundingTxRepOn` take that
+weaker hypothesis. The first hypothesis is proved of the trees
 `pqscript`'s builders return: `treeAssume_of_treeRep` and
 `fundingTreeSpec_of`, with corollaries of the `TxOutFor`, `SpendTx` and
 `FundingTx` theorems that take `TreeRep` and `FundingKeysRep` in its place.
@@ -67,12 +76,13 @@ Since 2026-12-16 `AnchorOut`, `AnchorPlan`, `Entry.Tree`,
 `ToLocalSweep`, `ToRemoteSweep` and `FeeChild` are proved against
 PqChain's builders of the same name. The anchor's empty witness is proved
 outright; the leaf spends take the witnesser hypothesis above, as
-`LeafSpendSpec`, so they inherit the gap of `LeafWitness`.
+`LeafSpendSpec`, which the refinement does not discharge: it asks for
+every spend and for any tree under `TreeRep`.
 `wpSigHash` proves `SigHash` returns
 the value held in `ErrSigHash` (which `errors.New` makes non-nil, by the
 package initialisation the proofs do not cover) exactly when btclean's BIP 341 preimage (no
 annex, the BIP 342 extension of the leaf) is undefined, and otherwise its
-`TapSighash` hash, for every hash type. `LeafWitness` and the
+`TapSighash` hash, for every hash type. The
 commitment's `Ordered`, `Outputs`, `IndexOf` and `Tx` are not proved; the
 vectors are their only tie
 ([The Go code](../../formal/chain/README.md#the-go-code)).
