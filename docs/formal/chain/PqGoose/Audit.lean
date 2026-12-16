@@ -21,6 +21,7 @@ import PqGoose.Tx.Join
 import PqGoose.Tx.Commit
 import PqGoose.Tx.Builders2Tx
 import PqGoose.Tx.Commit2
+import PqGoose.Tx.WitnessSpend
 import PqGoose.Ledger.Offer
 import PqGoose.Ledger.New
 import PqGoose.Ledger.Revoke
@@ -410,6 +411,33 @@ run_cmd do
       ``Perennial.PqGoose.wpTxOutForRep,
       ``Perennial.PqGoose.wpSpendTxRep,
       ``Perennial.PqGoose.wpFundingTxRep,
+      ``Perennial.PqGoose.wpAssembleOn,
+      ``Perennial.PqGoose.witnesserSpecOn_of,
+      ``Perennial.PqGoose.witnesserSpecOn_mono,
+      ``Perennial.PqGoose.wpSpendTxOn,
+      ``Perennial.PqGoose.wpFundingTxOn,
+      ``Perennial.PqGoose.wpSpendTxRepOn,
+      ``Perennial.PqGoose.wpFundingTxRepOn,
+      ``Perennial.PqGoose.checkLockTime_go,
+      ``Perennial.PqGoose.checkSequence_go,
+      ``Perennial.PqGoose.wpCheckLockTime,
+      ``Perennial.PqGoose.wpCheckSequence,
+      ``Perennial.PqGoose.wpFindPreimage,
+      ``Perennial.PqGoose.wpSigItem,
+      ``Perennial.PqGoose.wpLeafWitness,
+      ``Perennial.PqGoose.spendOk_plans,
+      ``Perennial.PqGoose.leafSpend_witnesserSpecOn,
+      ``Perennial.PqGoose.coin_witnesserSpecOn,
+      ``PqGoose.Wit.leafWitness_go,
+      ``PqGoose.Wit.leafWitness_eq_go,
+      ``PqGoose.Wit.funding_agree,
+      ``PqGoose.Wit.toRemote_agree,
+      ``PqGoose.Wit.toLocal_agree,
+      ``PqGoose.Wit.secondLevel_agree,
+      ``PqGoose.Wit.offeredHtlc_agree,
+      ``PqGoose.Wit.receivedHtlc_agree,
+      ``PqGoose.Wit.offeredPtlc_agree,
+      ``PqGoose.Wit.receivedPtlc_agree,
       ``Perennial.PqGoose.wpLockTime,
       ``Perennial.PqGoose.wpSequence,
       ``Perennial.PqGoose.wpTrimmed,
