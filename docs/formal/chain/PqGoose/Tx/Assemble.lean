@@ -52,6 +52,27 @@ def WitnesserSpec (R : IProp GF) (w : GoInterface)
         (App (Val #(methods ii.ty go!"Witness" ii.v)) (Val #cv))
       {{ (ws : GoSlice) (err : GoInterface), RET (PairV #ws #err); WitnessOut f ctx ws err }}
 
+variable (GF) in
+/-- `WitnesserSpec` on the spends that meet `P`: the `Witness` method
+returns what `f` returns on any Go spend that holds a btclean spend that
+meets `P`. A witnesser whose Go code panics on some spends (an input index
+out of range, say) can meet this where it cannot meet `WitnesserSpec`. -/
+def WitnesserSpecOn (R : IProp GF) (P : BtcLean.Script.SpendContext → Prop) (w : GoInterface)
+    (f : BtcLean.Script.SpendContext → Option (List (List UInt8))) : Prop :=
+  ∃ ii : GoInterfaceOk, w = interface.ok ii ∧
+    ∀ (cv : pqtx.SpendContext) (ctx : BtcLean.Script.SpendContext), P ctx →
+      {{ (□ R ∗ SpendCtxRep cv ctx : IProp GF) }}
+        (App (Val #(methods ii.ty go!"Witness" ii.v)) (Val #cv))
+      {{ (ws : GoSlice) (err : GoInterface), RET (PairV #ws #err); WitnessOut f ctx ws err }}
+
+/-- `WitnesserSpec` is `WitnesserSpecOn` every spend. -/
+theorem witnesserSpecOn_of {R : IProp GF} {w : GoInterface}
+    {f : BtcLean.Script.SpendContext → Option (List (List UInt8))}
+    (H : WitnesserSpec GF R w f) (P : BtcLean.Script.SpendContext → Prop) :
+    WitnesserSpecOn GF R P w f := by
+  obtain ⟨ii, hii, hs⟩ := H
+  exact ⟨ii, hii, fun cv ctx _ => hs cv ctx⟩
+
 /-- A Go `InputPlan` holds the outpoint, sequence and spent output of a
 btclean plan. Its witnesser is related by `WitnesserSpec`. -/
 noncomputable def PlanRep (g : pqtx.InputPlan) (p : LeanScript.InputPlan) : IProp GF :=
@@ -89,13 +110,19 @@ theorem bigSepL_zip_map_mono {A B C D : Type} (f : A → C) (g : B → D) (l1 : 
   rw [List.zip_map, BigSepL.bigSepL_map]
   exact BigSepL.bigSepL_mono_of_forall (fun {_ x} => h x.1 x.2)
 
-theorem wpAssemble (Errorf : ErrorfContract GF) (R : IProp GF) (ver lkt : w32)
+/-- `Assemble(version, lockTime, plans, outputs)` returns what btclean's
+`assemble` returns, for witnessers that meet `WitnesserSpecOn` a property
+`P` of the spends `assemble` hands them, when every such spend meets `P`. -/
+theorem wpAssembleOn (Errorf : ErrorfContract GF) (R : IProp GF) (ver lkt : w32)
     (ps : GoSlice) (gplans : List pqtx.InputPlan) (lplans : List LeanScript.InputPlan)
     (os : GoSlice) (gouts : List pqtx.TxOut) (louts : List BtcLean.TxOut)
     (eNoIn eNoWit : GoInterface) (hNoIn : eNoIn ≠ interface.nil)
-    (hNoWit : eNoWit ≠ interface.nil)
+    (hNoWit : eNoWit ≠ interface.nil) (P : BtcLean.Script.SpendContext → Prop)
+    (hP : ∀ (k : Nat) (tx : BtcLean.Tx), k < lplans.length →
+      tx.body.inputs.1.length = lplans.length →
+      P ⟨lplans.map LeanScript.InputPlan.spent, k, tx⟩)
     (hW : ∀ k (h1 : k < gplans.length) (h2 : k < lplans.length),
-      WitnesserSpec GF R gplans[k].Witnesser' lplans[k].witness) :
+      WitnesserSpecOn GF R P gplans[k].Witnesser' lplans[k].witness) :
     {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
         globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ R ∗
         ps ↦*□ gplans ∗ ⌜gplans.length = lplans.length⌝ ∗
@@ -321,7 +348,9 @@ theorem wpAssemble (Errorf : ErrorfContract GF) (R : IProp GF) (ver lkt : w32)
     wp_auto
     set ctx : BtcLean.Script.SpendContext := ⟨lplans.map LeanScript.InputPlan.spent, k, unsU⟩
       with hctx
-    wp_apply (hspec ⟨sp, iv, unsigned_ptr⟩ ctx) as %ws %err Hout
+    have hPk : P ctx := hP k unsU hkl (by simp [unsU, _root_.PqGoose.Tx.unsignedOf,
+      _root_.PqGoose.Tx.bodyOf, BtcLean.Tx.body])
+    wp_apply (hspec ⟨sp, iv, unsigned_ptr⟩ ctx hPk) as %ws %err Hout
     · isplitr
       · iexact HR
       iunfold SpendCtxRep
@@ -531,6 +560,30 @@ theorem wpAssemble (Errorf : ErrorfContract GF) (R : IProp GF) (ver lkt : w32)
       · ipureintro; omega
       · rw [show n = gins.length from hgl.symm, List.take_length]
         iexact Hws
+
+/-- `Assemble(version, lockTime, plans, outputs)` returns what btclean's
+`assemble` returns, given `WitnesserSpec` for each plan's witnesser. -/
+theorem wpAssemble (Errorf : ErrorfContract GF) (R : IProp GF) (ver lkt : w32)
+    (ps : GoSlice) (gplans : List pqtx.InputPlan) (lplans : List LeanScript.InputPlan)
+    (os : GoSlice) (gouts : List pqtx.TxOut) (louts : List BtcLean.TxOut)
+    (eNoIn eNoWit : GoInterface) (hNoIn : eNoIn ≠ interface.nil)
+    (hNoWit : eNoWit ≠ interface.nil)
+    (hW : ∀ k (h1 : k < gplans.length) (h2 : k < lplans.length),
+      WitnesserSpec GF R gplans[k].Witnesser' lplans[k].witness) :
+    {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
+        globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ R ∗
+        ps ↦*□ gplans ∗ ⌜gplans.length = lplans.length⌝ ∗
+        ([∗list] p ∈ gplans.zip lplans, PlanRep p.1 p.2) ∗
+        os ↦*□ gouts ∗ ⌜gouts.length = louts.length⌝ ∗
+        ([∗list] p ∈ gouts.zip louts, TxOutRep p.1 p.2) : IProp GF) }}
+      (App (App (App (App (Val #(functions pqtx.Assemble [])) (Val #ver)) (Val #lkt))
+        (Val #ps)) (Val #os))
+    {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
+        AssembleOut ⟨ver⟩ ⟨lkt⟩ lplans louts tp err }} :=
+  wpAssembleOn Errorf R ver lkt ps gplans lplans os gouts louts eNoIn eNoWit hNoIn hNoWit
+    (fun _ => True) (fun _ _ _ _ => trivial)
+    (fun k h1 h2 => witnesserSpecOn_of (hW k h1 h2) _)
+
 end
 
 end PqGoose

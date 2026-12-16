@@ -112,6 +112,21 @@ theorem witnesserSpec_mono {R R' : IProp GF} {w : GoInterface}
   iapply HΦ
   iexact Hout
 
+/-- `WitnesserSpecOn` holds under a stronger persistent resource. -/
+theorem witnesserSpecOn_mono {R R' : IProp GF} {P : BtcLean.Script.SpendContext → Prop}
+    {w : GoInterface} {f : BtcLean.Script.SpendContext → Option (List (List UInt8))}
+    (H : WitnesserSpecOn GF R P w f) (h : (□ R' : IProp GF) ⊢ □ R) :
+    WitnesserSpecOn GF R' P w f := by
+  obtain ⟨ii, hii, hs⟩ := H
+  refine ⟨ii, hii, fun cv ctx hp => ?_⟩
+  wp_start_folded as ⟨#HR, #Hc⟩
+  wp_apply (hs cv ctx hp) $$ [] as %ws %err Hout
+  · isplitl []
+    · iapply h; iexact HR
+    · iexact Hc
+  iapply HΦ
+  iexact Hout
+
 /-- `FundingTreeSpec` holds under a stronger persistent resource. -/
 theorem fundingTreeSpec_mono {R R' : IProp GF} {fv : pqscript.FundingKeys} {rv : pqscript.Rule}
     {rule : BtcLean.Script.Pq.Rule} {f : _root_.PqChain.Script.FundingKeys}
@@ -172,6 +187,59 @@ theorem coinTrees_res (Rw : IProp GF) (gcoins : List pqtx.Coin)
   · iexact He
   · iexact Hk
 
+/-- `wpSpendTxRep` for witnessers that meet `WitnesserSpecOn` a property
+`P` of the spends, when every spend of the coins' plans meets `P`. -/
+theorem wpSpendTxRepOn (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (Rw : IProp GF)
+    (rv : pqscript.Rule) (rule : BtcLean.Script.Pq.Rule) (hr : RuleRep rv rule) (ver lkt : w32)
+    (cs : GoSlice) (gcoins : List pqtx.Coin) (lcoins : List _root_.PqChain.Tx.Coin)
+    (os : GoSlice) (gouts : List pqtx.TxOut) (louts : List BtcLean.TxOut)
+    (eNoIn eNoWit : GoInterface) (hNoIn : eNoIn ≠ interface.nil)
+    (hNoWit : eNoWit ≠ interface.nil) (P : BtcLean.Script.SpendContext → Prop)
+    (hP : ∀ (k : Nat) (tx : BtcLean.Tx), k < lcoins.length →
+      tx.body.inputs.1.length = lcoins.length →
+      P ⟨(lcoins.map (_root_.PqChain.Tx.Coin.plan rule)).map LeanScript.InputPlan.spent, k, tx⟩)
+    (hC : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length), CoinRep gcoins[k] lcoins[k])
+    (hsize : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      (∀ l ∈ lcoins[k].tree.leaves, l.script.length < 2 ^ 62) ∧
+        lcoins[k].tree.leaves.length < 2 ^ 62)
+    (hW : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      WitnesserSpecOn GF Rw P (coinWitnesser rv gcoins[k]) (lcoins[k].plan rule).witness) :
+    {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
+        globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ Rw ∗ □ CoinTrees gcoins lcoins ∗
+        cs ↦*□ gcoins ∗ ⌜gcoins.length = lcoins.length⌝ ∗
+        os ↦*□ gouts ∗ ⌜gouts.length = louts.length⌝ ∗
+        ([∗list] p ∈ gouts.zip louts, TxOutRep p.1 p.2) : IProp GF) }}
+      (App (App (App (App (App (Val #(functions pqtx.SpendTx [])) (Val #rv)) (Val #ver))
+        (Val #lkt)) (Val #cs)) (Val #os))
+    {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
+        AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule)) louts tp err }} := by
+  have hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      TreeAssume GF iprop(□ (Rw ∗ CoinTrees gcoins lcoins)) gcoins[k].Tree' rv rule
+        lcoins[k].tree := fun k h1 h2 =>
+    treeAssume_mono (treeAssume_of_treeRep Sum _ rv rule hr _ (hsize k h1 h2).1 (hsize k h1 h2).2)
+      (coinTrees_res Rw gcoins lcoins k h1 h2)
+  have hW' : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      WitnesserSpecOn GF iprop(Rw ∗ CoinTrees gcoins lcoins) P (coinWitnesser rv gcoins[k])
+        (lcoins[k].plan rule).witness := fun k h1 h2 =>
+    witnesserSpecOn_mono (hW k h1 h2) (by iintro #⟨H, -⟩; imodintro; iexact H)
+  wp_start_folded as ⟨#HeI, #HeW, #HR, #HT, #Hcs, %hcl, #Hos, %hol, #Hor⟩
+  wp_apply (wpSpendTxOn Errorf iprop(Rw ∗ CoinTrees gcoins lcoins) rv rule ver lkt cs gcoins
+    lcoins os gouts louts eNoIn eNoWit hNoIn hNoWit P hP hC hT hW') $$ [] as %tp %err Hout
+  · isplitl []; · iexact HeI
+    isplitl []; · iexact HeW
+    isplitl []
+    · imodintro
+      isplitr
+      · iexact HR
+      · iexact HT
+    isplitl []; · iexact Hcs
+    isplitl []; · ipureintro; exact hcl
+    isplitl []; · iexact Hos
+    isplitl []; · ipureintro; exact hol
+    iexact Hor
+  iapply HΦ
+  iexact Hout
+
 /-- `SpendTx` returns what `PqChain.Tx.spendTx` returns, with each coin's
 tree given as its PqChain output (`CoinTrees`) in place of `TreeAssume`.
 Each coin's witnesser stays a hypothesis (`WitnesserSpec`). -/
@@ -195,19 +263,58 @@ theorem wpSpendTxRep (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (Rw 
       (App (App (App (App (App (Val #(functions pqtx.SpendTx [])) (Val #rv)) (Val #ver))
         (Val #lkt)) (Val #cs)) (Val #os))
     {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
-        AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule)) louts tp err }} := by
+        AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule)) louts tp err }} :=
+  wpSpendTxRepOn Errorf Sum Rw rv rule hr ver lkt cs gcoins lcoins os gouts louts eNoIn eNoWit
+    hNoIn hNoWit (fun _ => True) (fun _ _ _ _ => trivial) hC hsize
+    (fun k h1 h2 => witnesserSpecOn_of (hW k h1 h2) _)
+
+/-- `wpFundingTxRep` for witnessers that meet `WitnesserSpecOn` a property
+`P` of the spends, when every spend of the coins' plans meets `P`. -/
+theorem wpFundingTxRepOn (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (Rw : IProp GF)
+    (rv : pqscript.Rule) (rule : BtcLean.Script.Pq.Rule) (hr : RuleRep rv rule) (ver lkt : w32)
+    (cs : GoSlice) (gcoins : List pqtx.Coin) (lcoins : List _root_.PqChain.Tx.Coin)
+    (fv : pqscript.FundingKeys) (f : _root_.PqChain.Script.FundingKeys)
+    (hf : FundingKeysRep fv f) (value : w64)
+    (chs : GoSlice) (gch : List pqtx.TxOut) (lch : List BtcLean.TxOut)
+    (eNoIn eNoWit : GoInterface) (hNoIn : eNoIn ≠ interface.nil)
+    (hNoWit : eNoWit ≠ interface.nil) (P : BtcLean.Script.SpendContext → Prop)
+    (hP : ∀ (k : Nat) (tx : BtcLean.Tx), k < lcoins.length →
+      tx.body.inputs.1.length = lcoins.length →
+      P ⟨(lcoins.map (_root_.PqChain.Tx.Coin.plan rule)).map LeanScript.InputPlan.spent, k, tx⟩)
+    (hC : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length), CoinRep gcoins[k] lcoins[k])
+    (hsize : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      (∀ l ∈ lcoins[k].tree.leaves, l.script.length < 2 ^ 62) ∧
+        lcoins[k].tree.leaves.length < 2 ^ 62)
+    (hW : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
+      WitnesserSpecOn GF Rw P (coinWitnesser rv gcoins[k]) (lcoins[k].plan rule).witness) :
+    {{ (isPkgInit pkg_id.fmt ∗ globalAddr pqtx.ErrNoInputs ↦□ eNoIn ∗
+        globalAddr pqtx.ErrNoWitness ↦□ eNoWit ∗ □ Rw ∗ □ CoinTrees gcoins lcoins ∗
+        cs ↦*□ gcoins ∗ ⌜gcoins.length = lcoins.length⌝ ∗
+        chs ↦*□ gch ∗ ⌜gch.length = lch.length⌝ ∗
+        ([∗list] p ∈ gch.zip lch, TxOutRep p.1 p.2) : IProp GF) }}
+      (App (App (App (App (App (App (App (Val #(functions pqtx.FundingTx [])) (Val #rv))
+        (Val #ver)) (Val #lkt)) (Val #cs)) (Val #fv)) (Val #value)) (Val #chs))
+    {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
+        AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule))
+          (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) tp err }} := by
   have hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
       TreeAssume GF iprop(□ (Rw ∗ CoinTrees gcoins lcoins)) gcoins[k].Tree' rv rule
         lcoins[k].tree := fun k h1 h2 =>
     treeAssume_mono (treeAssume_of_treeRep Sum _ rv rule hr _ (hsize k h1 h2).1 (hsize k h1 h2).2)
       (coinTrees_res Rw gcoins lcoins k h1 h2)
   have hW' : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
-      WitnesserSpec GF iprop(Rw ∗ CoinTrees gcoins lcoins) (coinWitnesser rv gcoins[k])
+      WitnesserSpecOn GF iprop(Rw ∗ CoinTrees gcoins lcoins) P (coinWitnesser rv gcoins[k])
         (lcoins[k].plan rule).witness := fun k h1 h2 =>
-    witnesserSpec_mono (hW k h1 h2) (by iintro #⟨H, -⟩; imodintro; iexact H)
-  wp_start_folded as ⟨#HeI, #HeW, #HR, #HT, #Hcs, %hcl, #Hos, %hol, #Hor⟩
-  wp_apply (wpSpendTx Errorf iprop(Rw ∗ CoinTrees gcoins lcoins) rv rule ver lkt cs gcoins lcoins
-    os gouts louts eNoIn eNoWit hNoIn hNoWit hC hT hW') $$ [] as %tp %err Hout
+    witnesserSpecOn_mono (hW k h1 h2) (by iintro #⟨H, -⟩; imodintro; iexact H)
+  have hF : FundingTreeSpec GF iprop(Rw ∗ CoinTrees gcoins lcoins) fv rv rule f :=
+    fundingTreeSpec_mono (fundingTreeSpec_of Sum fv f hf rv rule hr)
+      (by unfold CoinTrees; iintro #⟨-, Hb, He, -⟩; imodintro; isplitr
+          · iexact Hb
+          · iexact He)
+  wp_start_folded as ⟨#HeI, #HeW, #HR, #HT, #Hcs, %hcl, #Hch, %hchl, #Hchr⟩
+  wp_apply (wpFundingTxOn Errorf iprop(Rw ∗ CoinTrees gcoins lcoins) rv rule ver lkt cs gcoins
+    lcoins fv f value chs gch lch eNoIn eNoWit hNoIn hNoWit P hP hC hT hW' hF)
+    $$ [] as %tp %err Hout
   · isplitl []; · iexact HeI
     isplitl []; · iexact HeW
     isplitl []
@@ -217,9 +324,9 @@ theorem wpSpendTxRep (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (Rw 
       · iexact HT
     isplitl []; · iexact Hcs
     isplitl []; · ipureintro; exact hcl
-    isplitl []; · iexact Hos
-    isplitl []; · ipureintro; exact hol
-    iexact Hor
+    isplitl []; · iexact Hch
+    isplitl []; · ipureintro; exact hchl
+    iexact Hchr
   iapply HΦ
   iexact Hout
 
@@ -250,38 +357,10 @@ theorem wpFundingTxRep (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (R
         (Val #ver)) (Val #lkt)) (Val #cs)) (Val #fv)) (Val #value)) (Val #chs))
     {{ (tp : Loc) (err : GoInterface), RET (PairV #tp #err);
         AssembleOut ⟨ver⟩ ⟨lkt⟩ (lcoins.map (_root_.PqChain.Tx.Coin.plan rule))
-          (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) tp err }} := by
-  have hT : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
-      TreeAssume GF iprop(□ (Rw ∗ CoinTrees gcoins lcoins)) gcoins[k].Tree' rv rule
-        lcoins[k].tree := fun k h1 h2 =>
-    treeAssume_mono (treeAssume_of_treeRep Sum _ rv rule hr _ (hsize k h1 h2).1 (hsize k h1 h2).2)
-      (coinTrees_res Rw gcoins lcoins k h1 h2)
-  have hW' : ∀ k (h1 : k < gcoins.length) (h2 : k < lcoins.length),
-      WitnesserSpec GF iprop(Rw ∗ CoinTrees gcoins lcoins) (coinWitnesser rv gcoins[k])
-        (lcoins[k].plan rule).witness := fun k h1 h2 =>
-    witnesserSpec_mono (hW k h1 h2) (by iintro #⟨H, -⟩; imodintro; iexact H)
-  have hF : FundingTreeSpec GF iprop(Rw ∗ CoinTrees gcoins lcoins) fv rv rule f :=
-    fundingTreeSpec_mono (fundingTreeSpec_of Sum fv f hf rv rule hr)
-      (by unfold CoinTrees; iintro #⟨-, Hb, He, -⟩; imodintro; isplitr
-          · iexact Hb
-          · iexact He)
-  wp_start_folded as ⟨#HeI, #HeW, #HR, #HT, #Hcs, %hcl, #Hch, %hchl, #Hchr⟩
-  wp_apply (wpFundingTx Errorf iprop(Rw ∗ CoinTrees gcoins lcoins) rv rule ver lkt cs gcoins
-    lcoins fv f value chs gch lch eNoIn eNoWit hNoIn hNoWit hC hT hW' hF) $$ [] as %tp %err Hout
-  · isplitl []; · iexact HeI
-    isplitl []; · iexact HeW
-    isplitl []
-    · imodintro
-      isplitr
-      · iexact HR
-      · iexact HT
-    isplitl []; · iexact Hcs
-    isplitl []; · ipureintro; exact hcl
-    isplitl []; · iexact Hch
-    isplitl []; · ipureintro; exact hchl
-    iexact Hchr
-  iapply HΦ
-  iexact Hout
+          (_root_.PqChain.Tx.fundingOut rule f ⟨value⟩ :: lch) tp err }} :=
+  wpFundingTxRepOn Errorf Sum Rw rv rule hr ver lkt cs gcoins lcoins fv f hf value chs gch lch
+    eNoIn eNoWit hNoIn hNoWit (fun _ => True) (fun _ _ _ _ => trivial) hC hsize
+    (fun k h1 h2 => witnesserSpecOn_of (hW k h1 h2) _)
 
 end
 
