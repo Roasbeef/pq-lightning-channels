@@ -1,7 +1,7 @@
 ---
 title: "Spec appendix B: provisional choices and open points"
 type: spec
-updated: 2026-12-12
+updated: 2026-12-18
 sources: [docs/spec/channel.md, docs/spec/turn-protocol.md, docs/wiki/open-questions.md]
 ---
 
@@ -125,8 +125,10 @@ while writing or revising the specification and has not been filed.
     reserve is not assigned to it here. Issue
     [#1](https://github.com/Roasbeef/pq-lightning-channels/issues/1).
 13. **pq-lightning-gossip's funding-key proof** is stated against three
-    funding leaves and needs revising for two. It is another repository. No
-    issue here.
+    funding leaves and needs revising for two. Gossip's ADR-004 (accepted
+    2026-12-18) hides `P_agg`, which under FO3 needs `funding_hybrid` to
+    commit to `SHA256(P_agg)` instead of `P_agg`. Issue
+    [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83).
 14. **Fee bumping once ECC leaves are disabled.** Issue
     [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 15. **Whether a per-commitment HTLC key may reuse one stateless component**
