@@ -1,7 +1,7 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-14
+updated: 2026-12-18
 sources: [docs/formal/chain/README.md, docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md, pqsig/closing.go]
 ---
 
@@ -187,9 +187,9 @@ Blocks: the cooperative close once ECC leaves are disabled. Discussed in: [spec 
 
 **pq-lightning-gossip's funding-key proof is stated against three leaves**
 
-The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves. The gossip repository was not changed.
+The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves. Gossip's ADR-004, accepted 2026-12-18, publishes no P-521 funding key, but the only PQC leaf here, `funding_hybrid`, contains `P_agg`. The proposed fix, which the owner leans toward, is for `funding_hybrid` to commit to `SHA256(P_agg)` and take `P_agg` from the witness, 36 more bytes per spend through that leaf (arithmetic).
 
-Blocks: a channel announcement that verifies against the funding output. Discussed in: [spec document 3](../spec/03-transactions-and-scripts.md) rule FO5; [funding tree](concepts/funding-tree.md).
+Blocks: a channel announcement that verifies against the funding output. Discussed in: [spec document 3](../spec/03-transactions-and-scripts.md) rule FO5; [funding tree](concepts/funding-tree.md). Tracked in [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83).
 
 **Where the P-521 and SHRINCS values travel**
 

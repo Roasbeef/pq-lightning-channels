@@ -2085,3 +2085,13 @@ error, not `ErrNoLeaf`, for a bad leaf index. On the definitions page,
 `funding_spent_once` names `Fresh`, the timeout rows the height bound, and
 the preimage row its premises. The overview, verification layers, chain
 vectors and next pages now list PR 78's builders and PR 79's refinement.
+
+## [2026-12-18] change | Gossip's funding proof and `funding_hybrid`
+
+pq-lightning-gossip accepted its ADR-004, which publishes no P-521 funding
+key in gossip. Under the two-leaf tree of FO3 that needs `funding_hybrid` to
+commit to `SHA256(P_agg)` rather than `P_agg`, since gossip must reveal that
+leaf to recompute the root. Filed as issue 83 with the reserved announcement
+leaves (issue 1) and fresh P-521 keys after a spend through `funding_ecc`.
+Open point 13 and the handoff now point to it. No script, code or model
+changed.
