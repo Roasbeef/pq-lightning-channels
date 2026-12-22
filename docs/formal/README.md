@@ -142,15 +142,19 @@ merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
       sig remotePqHtlc
 ```
 
-The funding block is one of three that btclean defines and this package
-imports. In btclean's `LeanScript/Examples/PqFunding.lean`, at the pinned
-commit, it is:
+The funding block, in the same file:
 
 ```lean4
 merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
-  | ecc    funding_ecc    => sig pAgg
-  | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
+  | ecc funding_ecc    => sig pAgg
+  | pqc funding_hybrid => sigByHash pAgg, sig pq1, sig pq2
 ```
+
+`sigByHash` is a word this package adds: the script holds the SHA-256 of the
+key, and the witness gives the key. The `hybrid` word counts the keys of `sig`
+alone, so the leaf is written `pqc`, which is the same kind of leaf.
+`OP_UNKNOWN_118` is `OP_DUP`, opcode 118, which btclean's printer has no name
+for.
 
 After each block `Trees.lean` prints the scripts of its leaves, and the
 build fails if the output changes. For the funding output:
@@ -158,7 +162,7 @@ build fails if the output changes. For the funding output:
 ```lean4
 /--
 info: leaf funding_ecc (ECC): <pAgg> OP_CHECKSIG
-leaf funding_hybrid (PQC): <pAgg> OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
+leaf funding_hybrid (PQC): OP_UNKNOWN_118 OP_SHA256 <Sha256.sha256 ↑pAgg> OP_EQUALVERIFY OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
 -/
 #guard_msgs in
 #script funding

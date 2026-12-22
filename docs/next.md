@@ -295,31 +295,28 @@ Two findings from the Lean work are open (see the
 Owner call, not mine to make: whether to vendor `protofsm` or keep the lnd
 import (issue 22).
 
-**Gossip's funding proof needs a change to `funding_hybrid` (issue 83,
-2026-12-18).** pq-lightning-gossip accepted its ADR-004 on 2026-12-18: an
-announcement must not publish any P-521 funding key. It was written against
-the three-leaf tree of 2026-12-07, but under this repository's two-leaf tree
-(spec section 3, FO3) the only PQC leaf, `funding_hybrid`, contains `P_agg`,
-so revealing it publishes the key. The owner leans toward the fix in issue
-83: `funding_hybrid` checks `OP_DUP OP_SHA256 <SHA256(P_agg)>
-OP_EQUALVERIFY OP_CHECKSIGVERIFY` and the witness carries `P_agg`, which
-costs 36 bytes per spend through that leaf (arithmetic, not measured).
-`funding_ecc` is unchanged. The issue also asks for reserved announcement
-leaves (issue 1) and fresh P-521 funding keys after a spend through
-`funding_ecc`. Nothing in this repository has changed yet; open point 13
-tracks it.
+**`funding_hybrid` commits to `SHA256(P_agg)` (issue 83, part 1, ruled and
+done 2026-12-21).** pq-lightning-gossip's ADR-004 says an announcement must
+not publish any P-521 funding key, and the announcement reveals
+`funding_hybrid`. The leaf now checks `OP_DUP OP_SHA256 <SHA256(P_agg)>
+OP_EQUALVERIFY OP_CHECKSIGVERIFY` before the two SHRINCS keys, and the witness
+carries `P_agg`. The spec (FO3 to FO5), `pqscript`, `pqtx`, the Lean packages
+and the vectors changed together. The script is 137 bytes, was 168, and the
+hybrid funding witness is 36 bytes longer (2,087 stateful). `funding_ecc` is
+unchanged. Two parts of the issue are open and nothing here implements them:
+the reserved announcement leaves (issue 1), and whether a new funding output
+made after a spend through `funding_ecc` should use fresh `funding_pubkey`s.
+pq-lightning-gossip still has to restate its proof against the two-leaf tree
+(open point 13).
 
 ## What to do next
 
-0a. **Hash `P_agg` in `funding_hybrid` (issue 83).** Once the owner
-   confirms the script, change spec FO3 and FO5, the leaf builders in
-   `chansig` and `chanfsm/sigadapter.go`, and the Lean `PqChain.Script`
-   trees, outputs and sizes, with the files under `PqChain.Tx`, `Flow` and
-   `Know` that name the leaf, together with the vectors. Exit: the spec,
-   Go and Lean build the same script, `make check` and `make lean` exit 0,
-   size tables quote the tool, and pq-lightning-gossip's A4 can cite FO3.
-   Then settle issue 1 (announcement leaves) in the same layout as the
-   closing leaves of pull request 38.
+0a. **Settle the announcement leaves (issues 1 and 83).** The hash of
+   `P_agg` in `funding_hybrid` is done, so pq-lightning-gossip's A4 can cite
+   FO3. Left: which reserved leaves of `pq_funding_key` sign an announcement,
+   in the same layout as the closing leaves of pull request 38, and a ruling
+   on fresh P-521 funding keys after a spend through `funding_ecc`. Exit: the
+   spec states both, and open point 13 is closed.
 0. **Decide issue 26.** Whether `pqsig.Signer` or `chansig` should take a
    record of persistence, so that signing without a prior write is a type
    or run-time error. Exit: a ruling, and either code and a test that fails

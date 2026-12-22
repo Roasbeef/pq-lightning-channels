@@ -1,7 +1,7 @@
 ---
 title: "Spec 3: transactions and scripts"
 type: spec
-updated: 2026-12-12
+updated: 2026-12-21
 sources: [docs/spec/channel.md, docs/design.md, docs/raw/2026-12-11-owner-rulings.md]
 ---
 
@@ -86,8 +86,8 @@ specification.
   hybrid leaves have the second.
 - **BL3.** In a leaf of either version, script evaluation is BIP 342's, with
   the opcodes used below: `OP_CHECKSIG`, `OP_CHECKSIGVERIFY`,
-  `OP_CHECKSEQUENCEVERIFY`, `OP_CHECKLOCKTIMEVERIFY`, `OP_SHA256`, `OP_SIZE`,
-  `OP_EQUAL` and `OP_EQUALVERIFY`.
+  `OP_CHECKSEQUENCEVERIFY`, `OP_CHECKLOCKTIMEVERIFY`, `OP_DUP`, `OP_SHA256`,
+  `OP_SIZE`, `OP_EQUAL` and `OP_EQUALVERIFY`.
 - **BL4.** In an ECC leaf, `OP_CHECKSIG` and `OP_CHECKSIGVERIFY` check a P-521
   Schnorr signature against a P-521 key.
 - **BL5.** In a PQC leaf, the same opcodes check a SHRINCS signature when the
@@ -163,14 +163,16 @@ The funding tree has exactly two leaves, both at depth 1 (an owner's ruling,
 flowchart TD
     root["Funding output: merkle_root"]
     ecc["funding_ecc, ECC leaf<br/>P_agg OP_CHECKSIG"]
-    hyb["funding_hybrid, hybrid leaf<br/>P_agg OP_CHECKSIGVERIFY<br/>pq_funding_1 OP_CHECKSIGVERIFY<br/>pq_funding_2 OP_CHECKSIG"]
+    hyb["funding_hybrid, hybrid leaf<br/>OP_DUP OP_SHA256 SHA256(P_agg)<br/>OP_EQUALVERIFY OP_CHECKSIGVERIFY<br/>pq_funding_1 OP_CHECKSIGVERIFY<br/>pq_funding_2 OP_CHECKSIG"]
     root --> ecc
     root --> hyb
 ```
 
 - **FO1.** `P_agg` is the 66-byte aggregate key
   `KeyAgg(KeySort(funding_pubkey_a, funding_pubkey_b))` of the two nodes'
-  P-521 `funding_pubkey`s, untweaked. Both leaves hold the same `P_agg`.
+  P-521 `funding_pubkey`s, untweaked. Both leaves check a signature under the
+  same `P_agg`: `funding_ecc` holds the key, and `funding_hybrid` holds only
+  its SHA-256, over the 66 bytes.
 - **FO2.** `pq_funding_1` and `pq_funding_2` are the two nodes'
   `pq_funding_key`s, ordered as byte strings, lesser first. Provisional: BOLT 3
   orders the two funding keys of its script the same way.
@@ -181,10 +183,15 @@ flowchart TD
       <P_agg> OP_CHECKSIG
 
   funding_hybrid:
-      <P_agg> OP_CHECKSIGVERIFY
+      OP_DUP OP_SHA256 <SHA256(P_agg)> OP_EQUALVERIFY OP_CHECKSIGVERIFY
       <pq_funding_1> OP_CHECKSIGVERIFY
       <pq_funding_2> OP_CHECKSIG
   ```
+
+  `funding_hybrid` takes `P_agg` from the witness and compares its hash before
+  it checks the signature (an owner's ruling, 2026-12-21, issue
+  [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83)). The
+  two SHRINCS keys stay in the clear.
 
 - **FO4.** `funding_ecc` is an ECC leaf. `funding_hybrid` is a PQC leaf, under
   assumption BL5.
@@ -195,10 +202,31 @@ flowchart TD
   ```
 
   The tree has no other leaf, so the root follows from the four funding keys
-  alone. pq-lightning-gossip's funding-key proof recomputes the root from those
-  keys, and it is stated against the earlier three-leaf tree, so it needs
-  revising (open point 13).
+  alone.
 - **FO6.** The funding output script is `<pq_version> <funding_root>`.
+
+**What this gives gossip.** A channel announcement must show that its keys are
+those of the funding output, and `P_agg` must not be published while the
+channel is open: a published P-521 key is what an attacker with a quantum
+computer needs, and `funding_ecc` is spent with that key alone. A verifier can
+rebuild the root without the key. It builds the script of `funding_hybrid`
+from `SHA256(P_agg)`, 32 bytes, and the two `pq_funding_key`s, ordered as in
+FO2, takes its PQC leaf hash, and combines that with the 32-byte leaf hash of
+`funding_ecc`:
+
+```text
+funding_root = branch(funding_ecc_leaf_hash, pqc(funding_hybrid))
+```
+
+So an announcement needs the two SHRINCS keys and two hashes, and no P-521
+funding key. That the hash hides the key is an assumption about SHA-256. In
+Lean, `FundingKeys.root_of_hash` states that the root is a function of the four
+values. The verifier learns that `funding_hybrid` is a leaf of the output. It
+cannot check that the other hash is an ECC leaf, or that `P_agg` is the
+aggregate of the two nodes' keys. Any spend of the funding
+output publishes `P_agg`: through `funding_ecc` in the script, and through
+`funding_hybrid` in the witness. pq-lightning-gossip's own specification of
+the proof is still stated against the earlier three-leaf tree (open point 13).
 
 ## 4. The commitment transaction
 
@@ -485,12 +513,15 @@ sizes are in [appendix A](appendix-sizes.md#2-witness-sizes).
 | Spend | Leaf | Witness items before the script |
 |---|---|---|
 | ECC | `funding_ecc` | `<musig2_sig>` |
-| Hybrid | `funding_hybrid` | `<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig>` |
+| Hybrid | `funding_hybrid` | `<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig> <P_agg>` |
 
 `musig2_sig` and `musig2_hybrid_sig` are the 132-byte aggregates of the two
 partial signatures of the two sessions described in the
 [README](README.md#nonces). `pq_sig_1` and `pq_sig_2` are the SHRINCS
-signatures of `pq_funding_1` and `pq_funding_2`.
+signatures of `pq_funding_1` and `pq_funding_2`. `P_agg` is the 66-byte key of
+FO1. It is last before the script, so it is on top of the stack when
+`funding_hybrid` hashes it, and the script fails when its SHA-256 is not the
+one the leaf holds.
 
 ### 6.2 Commitment outputs
 
@@ -640,8 +671,8 @@ two are reconciled is open (open point 3).
   hybrid leaf.
 
 What each of these spends costs is in [appendix A](appendix-sizes.md): a
-funding spend through the hybrid leaf, for example, is 2,051 bytes of witness
-with stateful signatures, 6,974 with one node stateless and 11,897 with both
+funding spend through the hybrid leaf, for example, is 2,087 bytes of witness
+with stateful signatures, 7,010 with one node stateless and 11,933 with both
 (arithmetic).
 
 ## 9. ECC leaves enabled and disabled
@@ -693,7 +724,7 @@ of 2026-12-11.
 | Rules | Design draft section, or rulings | Turn protocol | Code today |
 |---|---|---|---|
 | BL1 to BL8 | "What the base layer gives us", "Witness sizes for each spend" (the proof), rulings for BL5 to BL7 | none | `pqscript` for the leaf scripts and proofs, `pqtx` for the signature hash and witnesses |
-| FO1 to FO6 | "The funding output", rulings | none | `pqscript.FundingKeys.Tree`, `pqtx.FundingTx`; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree. FO1 and FO2 are built in Lean by `PqChain.Ecc.fundingKeys` |
+| FO1 to FO6 | "The funding output", rulings, and the ruling of 2026-12-21 on FO3 | none | `pqscript.FundingKeys.Tree`, `pqtx.FundingTx`; pq-lightning-gossip's `FundingRoot` is stated against the earlier three-leaf tree. FO1 and FO2 are built in Lean by `PqChain.Ecc.fundingKeys` |
 | CT1 to CT9 | "Starting point: PR 1330", "Commitment outputs", rulings | G3 for CT5 | `pqscript` for the output trees, `pqtx.Commitment` for the transaction |
 | HT1 to HT7 | "Commitment outputs", "What is signed on each update", rulings | none | `pqscript` for the HTLC trees, `pqtx.SecondLevelTx` |
 | SG1 to SG4 | "What is signed on each update", rulings | C1, C2, C6, C7, C8, R1, R2, S2, E8, P3 | `chansig.Node.Verify`, `pqsig.Verify` |

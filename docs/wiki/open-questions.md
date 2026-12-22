@@ -1,7 +1,7 @@
 ---
 title: Open questions
 type: questions
-updated: 2026-12-18
+updated: 2026-12-21
 sources: [docs/formal/chain/README.md, docs/formal/lean/README.md, docs/design.md, docs/spec/README.md, docs/next.md, docs/stack-handoff.md, docs/spec/01-turn-protocol.md, chanfsm/README.md, chansig/README.md, pqsig/README.md, pmodel/README.md, pqsig/closing.go]
 ---
 
@@ -187,9 +187,9 @@ Blocks: the cooperative close once ECC leaves are disabled. Discussed in: [spec 
 
 **pq-lightning-gossip's funding-key proof is stated against three leaves**
 
-The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves. Gossip's ADR-004, accepted 2026-12-18, publishes no P-521 funding key, but the only PQC leaf here, `funding_hybrid`, contains `P_agg`. The proposed fix, which the owner leans toward, is for `funding_hybrid` to commit to `SHA256(P_agg)` and take `P_agg` from the witness, 36 more bytes per spend through that leaf (arithmetic).
+The proof recomputes the funding root from the four funding keys with the channel type's own function. That function now has two leaves, and gossip's text needs revising for it. Gossip's ADR-004, accepted 2026-12-18, publishes no P-521 funding key. Since the owner's ruling of 2026-12-21 this repository allows that: `funding_hybrid` holds `SHA256(P_agg)`, so a verifier rebuilds the root from that hash, both `pq_funding_key`s and the leaf hash of `funding_ecc`. Still open in the same issue: the reserved leaves that sign an announcement ([#1](https://github.com/Roasbeef/pq-lightning-channels/issues/1)), and whether a new funding output made after a spend through `funding_ecc` should use fresh `funding_pubkey`s, since any spend of the funding output publishes `P_agg`.
 
-Blocks: a channel announcement that verifies against the funding output. Discussed in: [spec document 3](../spec/03-transactions-and-scripts.md) rule FO5; [funding tree](concepts/funding-tree.md). Tracked in [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83).
+Blocks: a channel announcement that verifies against the funding output. Discussed in: [spec document 3](../spec/03-transactions-and-scripts.md) rules FO3 and FO5; [funding tree](concepts/funding-tree.md). Tracked in [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83).
 
 **Where the P-521 and SHRINCS values travel**
 

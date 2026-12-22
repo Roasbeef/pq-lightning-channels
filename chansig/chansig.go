@@ -4,9 +4,11 @@
 //
 // The funding output has two leaves (docs/spec/03-transactions-and-scripts.md,
 // section 3). The ECC leaf funding_ecc is <P_agg> OP_CHECKSIG, and the hybrid
-// leaf funding_hybrid is <P_agg> OP_CHECKSIGVERIFY <pq_funding_1>
-// OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG, where P_agg is the untweaked
-// two-of-two MuSig2 aggregate of the two nodes' P-521 funding keys, sorted.
+// leaf funding_hybrid is OP_DUP OP_SHA256 <SHA256(P_agg)> OP_EQUALVERIFY
+// OP_CHECKSIGVERIFY <pq_funding_1> OP_CHECKSIGVERIFY <pq_funding_2>
+// OP_CHECKSIG, where P_agg is the untweaked two-of-two MuSig2 aggregate of the
+// two nodes' P-521 funding keys, sorted. The hybrid leaf holds only the hash of
+// P_agg, and the witness that spends it carries the key.
 // For the receiver's commitment, commitment_signed carries three signatures
 // (section 7 of the same document): a MuSig2 partial signature with the
 // signer's public nonce for funding_ecc, the same for funding_hybrid, and a
@@ -93,8 +95,8 @@ const (
 	// aggregation takes the full point.
 	FundingKeySize = p521.PubKeyBytesLenCompressed
 
-	// AggregateKeySize is the size of P_agg as the funding tree's scripts
-	// hold it: the x-only aggregate key.
+	// AggregateKeySize is the size of P_agg, the x-only aggregate key, as
+	// funding_ecc holds it and as funding_hybrid hashes it.
 	AggregateKeySize = schnorr.PubKeyBytesLen
 
 	// NonceSeedSize is the size of a node's secret nonce seed.
@@ -288,7 +290,7 @@ func New(own NodeKeys, peer PeerKeys) (*Node, error) {
 }
 
 // AggregateKey returns P_agg, the x-only aggregate of the two funding keys
-// that both leaves of the funding tree hold. Both nodes compute the same key.
+// that both leaves of the funding tree check. Both nodes compute the same key.
 // A completed signature verifies under it.
 func (n *Node) AggregateKey() [AggregateKeySize]byte {
 	return n.agg

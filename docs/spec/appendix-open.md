@@ -1,7 +1,7 @@
 ---
 title: "Spec appendix B: provisional choices and open points"
 type: spec
-updated: 2026-12-18
+updated: 2026-12-21
 sources: [docs/spec/channel.md, docs/spec/turn-protocol.md, docs/wiki/open-questions.md]
 ---
 
@@ -40,7 +40,7 @@ are documents 2, 3 and 4.
 | 16 | The obscured commitment number uses the 67-byte `payment_basepoint`s | BOLT 3 | CT2 |
 | 17 | `announce_channel` is allowed when pq-lightning-gossip is in use, and duplicate `pq_funding_key`s are refused | none | MO5, MO9 |
 | 18 | The per-commitment point is the secret times the P-521 generator | BOLT 3 | KY2 |
-| 19 | The hybrid leaf scripts, each key check followed by the matching SHRINCS key check (forms given with the rulings of 2026-12-11) | PR 1330's version 3 scripts | KY6, D3 sections 4.1 to 4.5 |
+| 19 | The hybrid leaf scripts, each key check followed by the matching SHRINCS key check (forms given with the rulings of 2026-12-11; that `funding_hybrid` holds `SHA256(P_agg)` in place of `P_agg` is the owner's ruling of 2026-12-21, not provisional) | PR 1330's version 3 scripts | KY6, D3 sections 4.1 to 4.5 |
 | 20 | A second MuSig2 session for `funding_hybrid`, with its own nonces and TLV types 58 to 64 | types 2, 4, 22 and 54 | [README, nonces](README.md#nonces), D2 section 4 |
 | 21 | The reserve is 1,024 leaves, and a depth below 11 is refused (the value given with the ruling) | one bottom subtree of the SHRINCS node cache | LF3, LF4, MO10 |
 | 22 | `pq_htlc_key` is derived from the seed, the commitment number and a hash of the commitment's contents other than the SHRINCS HTLC keys (the owner's direction to close the gap) | none | KY9 |
@@ -125,10 +125,17 @@ while writing or revising the specification and has not been filed.
     reserve is not assigned to it here. Issue
     [#1](https://github.com/Roasbeef/pq-lightning-channels/issues/1).
 13. **pq-lightning-gossip's funding-key proof** is stated against three
-    funding leaves and needs revising for two. Gossip's ADR-004 (accepted
-    2026-12-18) hides `P_agg`, which under FO3 needs `funding_hybrid` to
-    commit to `SHA256(P_agg)` instead of `P_agg`. Issue
-    [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83).
+    funding leaves and needs revising for two. Since the owner's ruling of
+    2026-12-21 FO3 gives it what gossip's ADR-004 needs: `funding_hybrid`
+    commits to `SHA256(P_agg)`, so the root can be rebuilt without a P-521
+    funding key ([document 3, section
+    3](03-transactions-and-scripts.md#3-the-funding-output)). Two parts of
+    issue [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83)
+    are open here: which reserved leaves of `pq_funding_key` sign an
+    announcement (point 12), and whether a new funding output made after a
+    spend through `funding_ecc`, such as a splice, should use fresh
+    `funding_pubkey`s, since any spend of the funding output publishes
+    `P_agg`.
 14. **Fee bumping once ECC leaves are disabled.** Issue
     [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 15. **Whether a per-commitment HTLC key may reuse one stateless component**
@@ -372,9 +379,10 @@ tables add these figures to the byte.
 
 **What it changed.** The README's encodings; LF6; the signed-fields table of
 document 3 and the sentence under it; appendix A throughout; the design
-draft; two wiki pages. The funding spend through the hybrid leaf is 2,051
-bytes of witness, was 2,049; a cooperative close through it is 651 vB, was
-650; the commitment 664, was 663. In `commitment_signed` each HTLC adds 910
+draft; two wiki pages. The funding spend through the hybrid leaf went from
+2,049 to 2,051 bytes of witness, a cooperative close through it from 650 to
+651 vB, and the commitment from 663 to 664. (The ruling of 2026-12-21 on
+`funding_hybrid` has since made them 2,087, 660 and 673.) In `commitment_signed` each HTLC adds 910
 bytes, was 911, and the rest is 1,424, was 1,423; 70 HTLCs still fit, in
 65,124 bytes, and 54 PTLCs the sender offered, in 65,044. The Lean theorems
 of `Sizes.lean` are restated for 854 and 644, and `csLen_htlcs_855` and
