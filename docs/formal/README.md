@@ -142,15 +142,19 @@ merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
       sig remotePqHtlc
 ```
 
-The funding block is one of three that btclean defines and this package
-imports. In btclean's `LeanScript/Examples/PqFunding.lean`, at the pinned
-commit, it is:
+The funding block, in the same file:
 
 ```lean4
 merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
-  | ecc    funding_ecc    => sig pAgg
-  | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
+  | ecc funding_ecc    => sig pAgg
+  | pqc funding_hybrid => sigByHash pAgg, sig pq1, sig pq2
 ```
+
+`sigByHash` is a word this package adds: the script holds the SHA-256 of the
+key, and the witness gives the key. The `hybrid` word counts the keys of `sig`
+alone, so the leaf is written `pqc`, which is the same kind of leaf.
+`OP_UNKNOWN_118` is `OP_DUP`, opcode 118, which btclean's printer has no name
+for.
 
 After each block `Trees.lean` prints the scripts of its leaves, and the
 build fails if the output changes. For the funding output:
@@ -158,7 +162,7 @@ build fails if the output changes. For the funding output:
 ```lean4
 /--
 info: leaf funding_ecc (ECC): <pAgg> OP_CHECKSIG
-leaf funding_hybrid (PQC): <pAgg> OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
+leaf funding_hybrid (PQC): OP_UNKNOWN_118 OP_SHA256 <Sha256.sha256 ↑pAgg> OP_EQUALVERIFY OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
 -/
 #guard_msgs in
 #script funding
@@ -256,7 +260,7 @@ where each number comes from.
 | A stateful signature that `pqsig`'s `VerifyClosing` accepts for a closing leaf is refused by `VerifyWithClosing` at every height, and the reverse | `1 ≤ c ≤ 64` closing leaves and commitment leaves of depth at most 30, the bounds `pqsig` enforces | `verifyClosing_not_commitment`, `verifyCommitment_not_closing` | Lean theorem |
 | The Lean signer reproduces 43 signatures from 10 keys of btcd's Go byte for byte, keys included, for balanced, unbalanced, joined, closing-leaf and one-sided keys, with leaves up to 13 deep, and verifies each | the vectors in `data/shrincs.csv` | `lake exe pqchain-shrincs` | Lean check of vectors generated from Go |
 | The channel's transactions, built with real SHRINCS signatures and checked by the rule with the reference's verification, are accepted: the 19 spends of the toy channel's run and a close with one stateless signature. A signature by the wrong key or with one byte changed is refused | small keys, each signing at successive leaves, which `#guard` checks of the run's schedule. P-521 is the toy scheme | `PqChain/Shrincs/Run.lean`, run by `lake exe pqchain-shrincs` | Lean check, compiled |
-| The script of every leaf has the length appendix A gives, for every choice of keys, for example 68 and 168 bytes for the two funding leaves | none for most. A three-byte `cltv_expiry` or a two-byte `to_self_delay` for the lock-time leaves | `FundingKeys.script_lengths` and the others of [the table](chain/README.md#outputs) | Lean theorem |
+| The script of every leaf has the length appendix A gives, for every choice of keys, for example 68 and 137 bytes for the two funding leaves | none for most. A three-byte `cltv_expiry` or a two-byte `to_self_delay` for the lock-time leaves | `FundingKeys.script_lengths` and the others of [the table](chain/README.md#outputs) | Lean theorem |
 | For each output tree, the witnesses the base-layer rule accepts are exactly the listed spends of its leaves | binding, `Active` | `offeredHtlc_spend_iff`, `receivedHtlc_spend_iff`, `PaymentKeys.spend_iff` and the others | Lean theorem |
 | With ECC leaves disabled, the accepted spends of each tree are exactly its hybrid ones | ECC leaves disabled, binding, `Active` | `offeredHtlc_disabled_spend_iff` and the others, `ecc_leaf_rejected` | Lean theorem |
 | If a transaction builder returns a transaction, the rule accepts the witness of its base-layer input | the builder returns a transaction | `Commitment.tx_accepted`, `secondLevelTx_accepted`, `ptlcClaimTx_accepted`, `closingTx_accepted`, `spendTx_accepted` | Lean theorem |
@@ -312,7 +316,7 @@ where each number comes from.
 
 ### Where the numbers come from
 
-The sizes 854, 644, 65,535, 70, 68 and 168, the transaction counts 2, 11, 12
+The sizes 854, 644, 65,535, 70, 68 and 137, the transaction counts 2, 11, 12
 and 10 and the nineteen refused steps are copied from
 [`chain/README.md`](chain/README.md). So are the SHRINCS figures 531 + ceil(d/8) + 16 d,
 5,777 and 870, the 43 vectors and the 20 spends of the run with real SHRINCS

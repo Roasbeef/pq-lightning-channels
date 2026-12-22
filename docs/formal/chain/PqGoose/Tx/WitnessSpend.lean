@@ -91,7 +91,7 @@ theorem leafSpend_witnesserSpecOn (Sum : Sum256Contract GF) (Errorf : ErrorfCont
     WitnesserSpecOn GF (LeafSpendRes Rs tv ks rss mv pre eNo eSig eU) SpendOk
       (interface.mkOk pqtx.LeafSpend.ty #(pqtx.LeafSpend.mk rv tv i mv))
       (_root_.PqChain.Tx.leafWitness rule d (sint.Z i).toNat (ring.material rule pre)) := by
-  have hrsl : ∀ rs ∈ rss, rs.length < 2 ^ 62 := by
+  have hrsl : ∀ rs ∈ rss, rs.length < 2 ^ 61 := by
     intro rs hrs
     obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hrs
     have := hagree.room j hj (by rw [← hagree.length]; exact hj)

@@ -13,8 +13,9 @@ describes them: a MuSig2 partial signature with the signer's nonce for the
 ECC leaf `funding_ecc`, the same for the hybrid leaf `funding_hybrid`, and a
 SHRINCS signature of the signer's `pq_funding_key` with leaf *n* over the
 `funding_hybrid` message. The two partial signatures are 200 bytes each (66
-and a 134-byte nonce). Both leaves hold `P_agg`, the untweaked MuSig2
-aggregate of the two nodes' P-521 funding keys, sorted. It replaced, on
+and a 134-byte nonce). Both leaves check a signature under `P_agg`, the
+untweaked MuSig2 aggregate of the two nodes' P-521 funding keys, sorted;
+`funding_hybrid` holds only its SHA-256. It replaced, on
 2026-12-14, the earlier package of three signature modes with a secp256k1
 stand-in for the ECC half ([signature modes](../concepts/signature-modes.md)).
 

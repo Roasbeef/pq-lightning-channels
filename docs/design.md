@@ -1,6 +1,7 @@
 # pq-lightning-channels: design draft
 
-Date: 2026-12-07, revised 2026-12-11. Status: draft for the owner to rule on.
+Date: 2026-12-07, revised 2026-12-11 and, for the hybrid funding leaf,
+2026-12-21. Status: draft for the owner to rule on.
 The owner's ruling of 2026-12-07 on the funding key's leaf index is applied.
 The owner's rulings of 2026-12-11 are applied throughout: no leaf is spent by
 SHRINCS signatures alone, the funding tree has two leaves, both sets of
@@ -112,7 +113,8 @@ Changed, because there is no key path:
   the HTLC outputs, and spends `to_remote` by key path. Here each of those
   becomes a leaf.
 - PR 1330's funding output is a MuSig2 key spent by key path. Here it is a
-  MuSig2 key in an ECC leaf, and the same key again in the hybrid leaf.
+  MuSig2 key in an ECC leaf, and the SHA-256 of the same key in the hybrid
+  leaf, whose witness carries the key.
 
 ## The funding output
 
@@ -124,14 +126,17 @@ third leaf that two SHRINCS signatures spent alone.
 flowchart TD
     root["Funding output: Merkle root"]
     ecc["funding_ecc, ECC leaf<br/>P_agg OP_CHECKSIG<br/>P_agg = MuSig2 of both P-521 funding keys"]
-    hyb["funding_hybrid, hybrid leaf<br/>P_agg OP_CHECKSIGVERIFY<br/>pq_funding_1 OP_CHECKSIGVERIFY<br/>pq_funding_2 OP_CHECKSIG"]
+    hyb["funding_hybrid, hybrid leaf<br/>OP_DUP OP_SHA256 SHA256(P_agg)<br/>OP_EQUALVERIFY OP_CHECKSIGVERIFY<br/>pq_funding_1 OP_CHECKSIGVERIFY<br/>pq_funding_2 OP_CHECKSIG"]
     root --> ecc
     root --> hyb
 ```
 
 The ECC leaf is one P-521 Schnorr signature made with MuSig2. The hybrid leaf
 needs a MuSig2 signature under the same aggregate key and one SHRINCS
-signature from each node. The scripts, the leaf versions and the leaf hashes
+signature from each node. It holds the SHA-256 of the key and takes the key
+from the witness (an owner's ruling, 2026-12-21), because a channel
+announcement reveals this leaf and must not publish `P_agg` while the channel
+is open. The scripts, the leaf versions and the leaf hashes
 are assumptions, since the base layer has no BIP text. In particular the
 hybrid leaf assumes that one PQC leaf can check a P-521 key and SHRINCS keys
 with separate checks; the proposal describes a hybrid as a kind of signature
@@ -139,8 +144,9 @@ in a PQC leaf, not as separate checks. If the base layer gives its own hybrid
 key type, the leaf takes that form.
 
 The tree has no other leaf, so its root follows from the four funding keys
-alone. A channel announcement reveals the leaves and the funding keys sign
-it, as BOLTs PR 1371 does with `merkle_root_hash`. That proof is specified
+alone. A channel announcement reveals the hybrid leaf and the hash of the ECC
+leaf, which is enough to rebuild the root, and the funding keys sign it, as
+BOLTs PR 1371 does with `merkle_root_hash`. That proof is specified
 in pq-lightning-gossip (`docs/spec/pq-gossip.md`, "The funding-key proof"),
 where it is still stated against the earlier tree and needs revising.
 
@@ -154,8 +160,8 @@ exists in the libp521 repository (`docs/wiki/specs/musig2.md`, read
 66-byte x-only key, a 134-byte nonce pair, a 66-byte partial signature and a
 132-byte final signature. It is unreviewed and makes no claim that the BIP 327
 security argument carries over. This design depends on that work and does not
-attempt it. Since the hybrid leaf holds the MuSig2 key, the dependence lasts
-for the life of the channel, not only until ECC leaves are disabled.
+attempt it. Since the hybrid leaf checks a MuSig2 signature too, the dependence
+lasts for the life of the channel, not only until ECC leaves are disabled.
 
 A signature is assumed to commit to the leaf it is in, as BIP 342 extends BIP
 341's signature message with the leaf hash (recalled, not re-read). The
@@ -747,7 +753,7 @@ tables below):
 
 | Spend | Witness |
 |---|---:|
-| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of 854, a 168-byte script, a proof: about 2.1 KB |
+| Funding output | a MuSig2 signature of 132, the 66-byte `P_agg`, two SHRINCS signatures of 854, a 137-byte script, a proof: about 2.1 KB |
 | `to_local` after the delay | a P-521 signature of 132, a SHRINCS signature of 548 or a little more, script, proof: about 0.9 KB |
 | HTLC second level | two P-521 signatures, 644 from the remote, 644 local, script, proof: about 1.9 KB |
 
@@ -763,7 +769,8 @@ stateless the funding spend is about 7.0 KB of witness, and with both about
 The tables below give every spend, through each kind of leaf. All of it is
 arithmetic on assumed scripts and encodings; no transaction has been built.
 They were computed on 2026-12-11 by a script that is not in the repository,
-recomputed on 2026-12-12 with the SHRINCS sizes below, and replace the tables of the earlier edition, which had rows for leaves
+recomputed on 2026-12-12 with the SHRINCS sizes below and on 2026-12-21, by
+Lean, for the hybrid funding rows, and replace the tables of the earlier edition, which had rows for leaves
 spent by SHRINCS alone and assumed a 67-byte key. Sizes are in bytes. The
 witness total is the signatures, any other stack items, the script and the
 Merkle proof, with their length prefixes and the item count. The last column
@@ -786,14 +793,15 @@ SHA-256 check in place of the 160-bit one, and the hybrid scripts are those
 of the [spec](spec/03-transactions-and-scripts.md). The spec's [appendix
 A](spec/appendix-sizes.md) holds the same tables.
 
-Funding output:
+Funding output. The hybrid rows also carry the 66-byte `P_agg`, which is in
+the total and not in the signature column:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | ECC leaf (MuSig2) | 132 | 68 | 33 | 237 | 60 |
-| Hybrid leaf, stateful | 1,840 | 168 | 33 | 2,051 | 513 |
-| Hybrid leaf, one node stateless | 6,763 | 168 | 33 | 6,974 | 1,744 |
-| Hybrid leaf, both stateless | 11,686 | 168 | 33 | 11,897 | 2,975 |
+| Hybrid leaf, stateful | 1,840 | 137 | 33 | 2,087 | 522 |
+| Hybrid leaf, one node stateless | 6,763 | 137 | 33 | 7,010 | 1,753 |
+| Hybrid leaf, both stateless | 11,686 | 137 | 33 | 11,933 | 2,984 |
 
 Balance outputs:
 

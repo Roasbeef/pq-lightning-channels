@@ -1,5 +1,4 @@
 import PqChain.Script.Frags
-import LeanScript.Examples.PqFunding
 import LeanScript.Examples.PqToLocal
 import LeanScript.Examples.PqOfferedHtlc
 import LeanScript.Surface.Views
@@ -19,10 +18,15 @@ import LeanScript.Surface.Views
   relative and the absolute lock time. `sha256 h` is the hash lock with the
   32-byte size check and `sha256Unsized h` the one without. A `hybrid` leaf
   is a PQC leaf that the block checks to have a P-521 key and a SHRINCS key.
+  `sigByHash k` is a signature under a key the script holds only the SHA-256
+  of. The check of a `hybrid` leaf counts the keys of `sig` alone, so
+  `funding_hybrid`, whose P-521 key is given by its hash, is a `pqc` leaf in
+  its block. The two words give the same kind of leaf, and
+  `FundingKeys.disabled_spend_iff` states the three signatures it takes.
 
   | Output | Spec | Block |
   |---|---|---|
-  | Funding | document 3, section 3, FO3 to FO5 | `funding`, from btclean |
+  | Funding | document 3, section 3, FO3 to FO5 | `funding` |
   | `to_local` | section 4.1, CT6 | `toLocal`, from btclean |
   | `to_remote`, a wallet output | section 4.2, CT7 | `toRemote` |
   | Offered HTLC | section 4.4, HT1 | `offeredHtlc`, from btclean |
@@ -35,14 +39,10 @@ import LeanScript.Surface.Views
   The anchor is not a base-layer output and has no tree. It is
   `PqChain.Tx.anchorOut`.
 
-  Three of the blocks are btclean's worked examples, used by import and
+  Two of the blocks are btclean's worked examples, used by import and
   quoted here so the file reads whole:
 
   ```lean
-  merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
-    | ecc    funding_ecc    => sig pAgg
-    | hybrid funding_hybrid => sig pAgg, sig pq1, sig pq2
-
   merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
       (delay : LockValue) (revHash : Hash256) where
     | ecc    delay_ecc     => sig delayed, older delay
@@ -86,6 +86,8 @@ import LeanScript.Surface.Views
   `X.spend_eccDisabled`, `X.spend_of_eval` and `X.witness_sound`. Each
   `#script` below prints the scripts of a block's leaves from the
   elaborated terms, and `#guard_msgs` fails the build if they change.
+  btclean's printer has no name for `OP_DUP`, opcode 0x76, and prints it as
+  `OP_UNKNOWN_118`.
 
   `PqChain/Script/Core.lean` applies each block to the keys of a
   commitment and gives every leaf and tree in core constructors, equal by
@@ -105,18 +107,34 @@ when it is not last, one byte more than the script of
 def sha256EqualVerify {kind : LeafKind} (digest : Hash256) : Verify kind :=
   PqChain.Script.Frag.sizedHashVerify .sha256 digest.val (by rw [digest.property]; decide)
 
+/-- A signature under a P-521 key of which the script holds only the
+SHA-256: `OP_DUP OP_SHA256 <SHA256(key)> OP_EQUALVERIFY OP_CHECKSIGVERIFY`.
+btclean's words each put their key in the script, so the channel adds this
+word for its own fragment `PqChain.Script.Frag.sigByHash`. It has no form
+that ends a leaf. -/
+def sigByHash {kind : LeafKind} (key : P521Key) : Verify kind :=
+  PqChain.Script.Frag.sigByHash key.val (P521Key.ne_nil key)
+
 end LeanScript.Pq.Verify
 
 namespace PqChain.Script
 
 open BtcLean BtcLean.Script BtcLean.Script.Pq LeanScript LeanScript.Pq
-open LeanScript.Examples (funding toLocal offeredHtlc)
+open LeanScript.Examples (toLocal offeredHtlc)
 
 /-! ## The funding output (document 3, section 3) -/
 
+/-- The funding output (document 3, section 3, FO3 to FO5): the aggregate
+P-521 key alone in an ECC leaf, and with both nodes' SHRINCS funding keys in
+a PQC leaf. The PQC leaf holds the SHA-256 of the aggregate key and not the
+key, so revealing that leaf's script does not publish `P_agg`. -/
+merkleroot funding (pAgg : P521Key) (pq1 pq2 : ShrincsKey) where
+  | ecc funding_ecc    => sig pAgg
+  | pqc funding_hybrid => sigByHash pAgg, sig pq1, sig pq2
+
 /--
 info: leaf funding_ecc (ECC): <pAgg> OP_CHECKSIG
-leaf funding_hybrid (PQC): <pAgg> OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
+leaf funding_hybrid (PQC): OP_UNKNOWN_118 OP_SHA256 <Sha256.sha256 ↑pAgg> OP_EQUALVERIFY OP_CHECKSIGVERIFY <pq1> OP_CHECKSIGVERIFY <pq2> OP_CHECKSIG
 -/
 #guard_msgs in
 #script funding

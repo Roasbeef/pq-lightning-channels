@@ -64,11 +64,11 @@ the size under today's rules, from rule LF6.
 
 A cooperative close through the hybrid leaf carries one funding-key signature
 from each node, and
-[appendix A](../../spec/appendix-sizes.md) puts that transaction at 651
+[appendix A](../../spec/appendix-sizes.md) puts that transaction at 660
 virtual bytes with 854-byte signatures. If both nodes sign with their first
 closing leaf, each signature is 290 bytes smaller, which is 580 witness bytes
 or 145 virtual bytes (arithmetic, not measured on a transaction). The close
-would be about 506 virtual bytes.
+would be about 515 virtual bytes.
 
 The cost is 16 bytes on every commitment signature. Those bytes are sent in
 every `commitment_signed`, and reach the chain only in a force close through

@@ -448,7 +448,7 @@ theorem wpClosingTx (Errorf : ErrorfContract GF) (Sum : Sum256Contract GF) (Rw :
   wp_auto
   rw [method_unfold]
   wp_auto
-  wp_apply (wpFundingKeysTreeRep fv f hf) as %tv #Htv
+  wp_apply (wpFundingKeysTreeRep Sum fv f hf) as %tv #Htv
   try wp_auto
   wp_apply (wpSpendPlanRep Sum rv rule hr tv f.output (funding_small' f) leaf funding o ho
     sequence value m j lm) $$ [] as %p ⟨%hp, #Hp⟩

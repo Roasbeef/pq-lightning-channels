@@ -40,7 +40,8 @@ with the changes the spec makes to it.
 
 ```text
 funding output:  root( ECC leaf: MuSig2 P-521 key
-                     | hybrid leaf: MuSig2 key and both SHRINCS pq_funding_keys )
+                     | hybrid leaf: SHA-256 of the MuSig2 key,
+                       and both SHRINCS pq_funding_keys )
 chansig's hybrid signature:  ecc_len (2) | ecc | pqc_len (2) | pqc
 ```
 
@@ -322,7 +323,8 @@ The other repositories in this stack are
 handshake and [pq-lightning-gossip](https://github.com/Roasbeef/pq-lightning-gossip)
 for gossip and invoice signatures. This repository is the channel state
 machine. The gossip repository specifies how the funding keys sign the
-channel announcement over the revealed leaves.
+channel announcement over the revealed hybrid leaf, which holds the hash of
+the MuSig2 key and not the key.
 
 ## License
 

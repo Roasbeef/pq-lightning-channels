@@ -34,7 +34,8 @@ open BtcLean BtcLean.Script BtcLean.Script.Pq LeanScript LeanScript.Pq PqChain.S
 /-- The requirements of `FundingKeys.Tree`'s leaves: `funding_ecc` and
 `funding_hybrid`. -/
 def fundingReqs (f : FundingKeys) : List (List Req) :=
-  [[.sig f.pAgg.1], [.sig f.pAgg.1, .sig f.pq1.1, .sig f.pq2.1]]
+  [[.sig f.pAgg.1],
+    [.sigByHash f.pAgg.1 (Sha256.sha256 f.pAgg.1), .sig f.pq1.1, .sig f.pq2.1]]
 
 /-- The requirements of `PaymentKeys.Tree`'s leaves: `to_remote_ecc` and
 `to_remote_hybrid`. -/
@@ -103,7 +104,8 @@ variable (f : FundingKeys) (p : PaymentKeys) (k : CommitKeys) (h : Hash256) (e :
 theorem leafScript_fundingEcc : leafScript [.sig f.pAgg.1] = f.ecc.script := rfl
 
 theorem leafScript_fundingHybrid :
-    leafScript [.sig f.pAgg.1, .sig f.pq1.1, .sig f.pq2.1] = f.hybrid.script := rfl
+    leafScript [.sigByHash f.pAgg.1 (Sha256.sha256 f.pAgg.1), .sig f.pq1.1, .sig f.pq2.1] =
+      f.hybrid.script := rfl
 
 theorem leafScript_toRemoteEcc : leafScript [.sig p.key.1] = p.ecc.script := rfl
 
@@ -251,13 +253,14 @@ theorem root_balanced {α : Type} (key : α → UInt8 × List UInt8) {xs : List 
 /-! ## Script lengths -/
 
 /-- A requirement the Go code can hold: a key or digest of at most 75
-bytes, a direct push, and a lock below 2^31. -/
+bytes that the script pushes directly, and a lock below 2^31. -/
 def ReqSmall : Req → Prop
   | .sig k => k.length ≤ 75
   | .hash d => d.length ≤ 75
   | .hashUnsized d => d.length ≤ 75
   | .older n => n < 2 ^ 31
   | .after n => n < 2 ^ 31
+  | .sigByHash _ d => d.length ≤ 75
 
 /-- One requirement's bytes are at most 82. -/
 theorem reqTokens_length (last : Bool) (r : Req) (h : ReqSmall r) :
@@ -275,6 +278,8 @@ theorem reqTokens_length (last : Bool) (r : Req) (h : ReqSmall r) :
     simp only [ReqSmall] at h
     have := pushNum_data_length h
     simp [reqTokens, encodeTokens_length, opToken]; omega
+  | sigByHash k d =>
+    simp only [ReqSmall] at h; simp [reqTokens, encodeTokens_length, pushToken, opToken]; omega
 
 /-- A leaf's script is at most 82 bytes per requirement. -/
 theorem leafTokensFrom_length (n : Nat) :
@@ -312,7 +317,7 @@ theorem Matches.small {rss : List (List Req)} {ks : List LeafKind} {d : Output}
 leaves' scripts are under 2^62 bytes. -/
 macro "small_tac" : tactic => `(tactic| (
   simp [fundingReqs, paymentReqs, toLocalReqs, offeredHtlcReqs, receivedHtlcReqs,
-    offeredPtlcReqs, receivedPtlcReqs, revokeEccReqs, revokeHybridReqs, ReqSmall]
+    offeredPtlcReqs, receivedPtlcReqs, revokeEccReqs, revokeHybridReqs, ReqSmall, Sha256.sha256_length]
   all_goals first
     | omega
     | simp_all

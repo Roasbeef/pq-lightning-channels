@@ -360,7 +360,7 @@ so it appears in their types.
 | `CsigRep`, `CsMsgRep` | A Go `CommitmentSignedTlvs` holds a Lean one for a shape: the partial signatures and the HTLC key as in `FundRep`, the SHRINCS signature's slice read-only, each HTLC signature list's entries holding the Lean tuple (`HtlcRep`), the SHRINCS list's entries its signatures (`ShRep`) and each claim list's entries its pre-signatures (`PreSigRep`). `CsMsgRep` adds the channel id and signature arrays of the whole message. | the `commitment_signed` triples |
 | the shape slice | The Go `Shape` passed in gives read access to `htlcKindByte` of each kind of the Lean shape, and the shape has fewer than 2^16 kinds, as `Shape` states. | `wpDecodeSigs`, `wpCheckShape` and the `commitment_signed` triples |
 | the message's length | `wpCsMsgEncode` takes that the whole encoding is shorter than 2^63 bytes, so that Go's capacity `100 + len(tlvs)` does not overflow. | `wpCsMsgEncode` |
-| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`, `wpRootTreeRep`, `wpScriptPubKeyTreeRep`), and `wpTxID`, `wpTxTaggedHash` and `wpSigHash`; since 2026-12-16 `wpObscuringFactor` and, through `treeAssume_of_treeRep`, the transaction builders of `Builders2Tx.lean`. The builder triples of `Build.lean`, `Assemble.lean` and `Spend.lean` do not hash and take no contract |
+| `Sum256Contract` | `crypto/sha256.Sum256` returns btclean's `sha256` of the slice's bytes and gives the slice back. Perennial's model of the package does not compute the digest. | the `pqscript` theorems that hash (`wpTaggedHash`, `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpTapLeafHash`, `wpLeafHash`, `wpRootLeaves`, `wpSubtreePath`, `wpProof`, `wpRootTreeRep`, `wpScriptPubKeyTreeRep`), and `wpTxID`, `wpTxTaggedHash` and `wpSigHash`; since 2026-12-16 `wpObscuringFactor` and, through `treeAssume_of_treeRep`, the transaction builders of `Builders2Tx.lean`; since 2026-12-21 `wpFundingKeysTree` and `wpFundingKeysTreeRep`, since `FundingKeys.Tree` hashes `P_agg`, and what uses them. The other builder triples of `Build.lean`, `Assemble.lean` and `Spend.lean` do not hash and take no contract |
 | `LeafHashSpec` | `Tree.LeafHash(r, i)` returns a given 32-byte hash for each leaf index, given a resource `P` that `wpSubtree` and `wpRoot` take under `□` in their preconditions. `LeafHash` reads the leaves from the heap, so `P` stands for read access to them. The hash is a parameter of those two; `wpLeafHash` proves the hypothesis for the translated `LeafHash`, with `leafScript` as the script, and `wpRootLeaves` and `wpProof` use it. | `wpSubtree`, `wpRoot`, `wpSubtreePath` |
 | the error variables | `ErrShort`, `ErrNonMinimal` and `ErrOrder` hold fixed values, `ErrShort`'s non-nil, as persistent points-to facts in the precondition, in place of proving the package's initialisation. `ErrSigHash` holds a value `eSig` the same way; `wpSigHash` says `SigHash` returns that value and does not assume it is non-nil, which `errors.New` makes it, by the package initialisation the proofs do not cover. | the three `pqwire` decoders, `wpEncodeDecodeStream`, and `wpSigHash` for `ErrSigHash` |
 | `isPkgInit pkg_id.bytes` | The `bytes` package is initialised, the precondition of Perennial's proof of `bytes.Compare`. | `wpTapBranchHash`, `wpSubtree`, `wpRoot`, `wpRootLeaves`, `wpSubtreePath`, `wpProof` |
@@ -752,7 +752,7 @@ ordinary signatures and the point lock is not modelled.
 
 | File | What it holds |
 |---|---|
-| `PqChain/Script/Frags.lean` | The hash lock with a size check, `OP_SIZE 32 OP_EQUALVERIFY OP_SHA256 <h> OP_EQUALVERIFY`, as a fragment with its run proofs, and `Signed`. |
+| `PqChain/Script/Frags.lean` | The hash lock with a size check, `OP_SIZE 32 OP_EQUALVERIFY OP_SHA256 <h> OP_EQUALVERIFY`, as a fragment with its run proofs, `Frag.sigByHash`, a signature under a key given by its SHA-256, `KeyHashBinding`, and `Signed`. |
 | `PqChain/Script/Trees.lean` | **Every output tree, as a `merkleroot` block, with the scripts of its leaves printed and checked.** |
 | `PqChain/Script/Keys.lean` | The records `FundingKeys`, `CommitKeys`, `PaymentKeys` over btclean's key types. |
 | `PqChain/Script/Core.lean` | The blocks applied to the records: the name of each leaf and tree that the theorems use, each with a lemma by `rfl` that it is the term in core constructors. |
@@ -793,7 +793,7 @@ merkleroot receivedHtlc (localHtlc remoteHtlc revocation : P521Key)
       sig remotePqHtlc
 ```
 
-and one of the three that are btclean's worked examples, used by import:
+and one of the two that are btclean's worked examples, used by import:
 
 ```lean4
 merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : ShrincsKey)
@@ -806,7 +806,7 @@ merkleroot toLocal (delayed revocation : P521Key) (pqDelayed pqRevocation : Shri
 
 | Block | From | Output |
 |---|---|---|
-| `funding` | btclean | the funding output |
+| `funding` | this package, since 2026-12-21 | the funding output |
 | `toLocal` | btclean | `to_local` and the second-level output |
 | `offeredHtlc` | btclean | the offered HTLC output |
 | `toRemote` | this package | `to_remote`, a wallet output and the PTLC-claim output |
@@ -831,6 +831,20 @@ OP_EQUALVERIFY OP_SHA256 <payment_hash> OP_EQUALVERIFY`, and btclean's
 requirement, one byte more (btclean issue 61). The word is the fragment of
 `Frags.lean` under a name in the vocabulary's namespace, so the block
 takes it as it takes `sig`.
+
+`sigByHash` is a second such word, added on 2026-12-21 for `funding_hybrid`
+(FO3): `OP_DUP OP_SHA256 <SHA256(key)> OP_EQUALVERIFY OP_CHECKSIGVERIFY`. It
+takes two witness items, the key above its signature. Its meaning is what the
+script checks: a non-empty key with the SHA-256 of the block's key, and an
+item signed for the key supplied. `FundingKeys.spend_iff` and
+`disabled_spend_iff` say that much. That the key supplied is `P_agg` needs
+`KeyHashBinding`, that no other string has the SHA-256 of `P_agg`, which is a
+named hypothesis and not proved; `disabled_spend_agg` and `Funding.agg` take
+it. `FundingKeys.root_of_hash` says two sets of funding keys with the same
+`SHA256(P_agg)`, SHRINCS keys and `funding_ecc` leaf hash have the same root,
+which is what a gossip verifier uses. The `hybrid` word counts only the keys of
+`sig`, so the block writes this leaf as `pqc`, the same kind of leaf, and
+btclean's printer shows opcode 118, `OP_DUP`, as `OP_UNKNOWN_118`.
 
 For each block the command generates the branch names, each branch's leaf,
 the output, a witness builder and four theorems: `spend` (an accepted
@@ -874,7 +888,7 @@ rule with `eccDisabled`, where only the hybrid spends remain.
 
 | Output | Rule | Definition | Spend theorem | ECC disabled |
 |---|---|---|---|---|
-| Funding | FO3 to FO5 | `FundingKeys.output` | btclean's `funding_spend_iff` | `FundingKeys.disabled_spend_iff` |
+| Funding | FO3 to FO5 | `FundingKeys.output` | `FundingKeys.spend_iff` | `FundingKeys.disabled_spend_iff` |
 | `to_local` | CT6 | `CommitKeys.toLocalOutput` | btclean's `ToLocal.spend_iff` | `CommitKeys.toLocal_disabled_spend_iff` |
 | `to_remote`, PTLC-claim output | CT7, PT12 | `PaymentKeys.output` | `PaymentKeys.spend_iff` | `PaymentKeys.disabled_spend_iff` |
 | Offered HTLC | HT1 | `CommitKeys.offeredHtlc` | `offeredHtlc_spend_iff` | `offeredHtlc_disabled_spend_iff` |
@@ -891,7 +905,7 @@ figure of appendix A. The two received timeout leaves take the hypothesis that
 
 | Leaf | Spec | Lean | Theorem |
 |---|---:|---:|---|
-| `funding_ecc`, `funding_hybrid` | 68, 168 | 68, 168 | `FundingKeys.script_lengths` |
+| `funding_ecc`, `funding_hybrid` | 68, 137 | 68, 137 | `FundingKeys.script_lengths` |
 | `to_local` delay, ECC and hybrid | 72, 122 | 72, 122 | btclean's `delayEcc_script_length`, `delayHybrid_script_length` |
 | Revocation, ECC and hybrid | 68, 153 | 68, 153 | `revokeEcc_script_length`, `revokeHybrid_script_length` |
 | `to_remote`, ECC and hybrid | 68, 118 | 68, 118 | `PaymentKeys.ecc_script_length`, `PaymentKeys.hybrid_script_length` |
@@ -927,9 +941,9 @@ The two columns differ for two reasons, and no figure was adjusted:
 | Spend | Spec | Model | Difference |
 |---|---:|---:|---|
 | Funding, ECC | 237 | 237 | |
-| Funding, hybrid, stateful | 2,051 | 2,053 | 2 SHRINCS |
-| Funding, hybrid, one stateless | 6,974 | 6,976 | 2 SHRINCS |
-| Funding, hybrid, both stateless | 11,897 | 11,899 | 2 SHRINCS |
+| Funding, hybrid, stateful | 2,087 | 2,089 | 2 SHRINCS |
+| Funding, hybrid, one stateless | 7,010 | 7,012 | 2 SHRINCS |
+| Funding, hybrid, both stateless | 11,933 | 11,935 | 2 SHRINCS |
 | `to_local` or second-level delay, ECC | 273 | 273 | |
 | `to_local` or second-level delay, hybrid | 874 | 875 | 1 SHRINCS |
 | `to_remote`, ECC | 237 | 237 | |
@@ -1003,15 +1017,15 @@ difference in the other two columns is the SHRINCS hash-type byte.
 | Transaction | ECC | Stateful, spec | Stateful, model | Stateless, spec | Stateless, model |
 |---|---:|---:|---:|---:|---:|
 | Funding | 297 | 598 | 598 | 3,212 | 3,213 |
-| Cooperative close | 197 | 651 | 651 | 3,112 | 3,113 |
-| Commitment, no HTLCs | 210 | 664 | 664 | 3,125 | 3,126 |
+| Cooperative close | 197 | 660 | 660 | 3,121 | 3,122 |
+| Commitment, no HTLCs | 210 | 673 | 673 | 3,134 | 3,135 |
 | Fee-paying child | 195 | 346 | 346 | 1,653 | 1,653 |
 | `to_local` sweep | 163 | 313 | 314 | 1,621 | 1,621 |
 | `to_remote` sweep | 154 | 304 | 305 | 1,612 | 1,612 |
-| Open, then cooperative close | 494 | 1,249 | 1,249 | 6,324 | 6,326 |
-| Open, then force close | 1,019 | 2,225 | 2,227 | 11,223 | 11,225 |
-| Force close alone | 722 | 1,627 | 1,629 | 8,011 | 8,012 |
-| Cooperative close, one node stateless | | 1,881 | 1,882 | | |
+| Open, then cooperative close | 494 | 1,258 | 1,258 | 6,333 | 6,335 |
+| Open, then force close | 1,019 | 2,234 | 2,236 | 11,232 | 11,234 |
+| Force close alone | 722 | 1,636 | 1,638 | 8,020 | 8,021 |
+| Cooperative close, one node stateless | | 1,890 | 1,891 | | |
 
 A row with one or two more witness bytes keeps its virtual size when the
 rounding absorbs them.
@@ -1273,7 +1287,9 @@ definitions of this layer. Each list is a subset of Lean's three and the one
 - **The funding output and the message flows.** No property of the funding
   output, the closing transaction or the anchor is stated in this layer, and
   nothing is said about the order of messages. `PqChain.Flow` adds the
-  paths of the funding output (`funding_paths`).
+  paths of the funding output (`funding_paths`). A path through
+  `funding_hybrid` names a key with the SHA-256 of `P_agg`, and
+  `Funding.agg` makes it `P_agg` under `KeyHashBinding`.
 
 ### What the properties showed about the specification
 
@@ -1526,6 +1542,7 @@ What the runs instantiate, and what they do not:
 | The channel's invariant | Yes | Every state of a run from the first state has it, and the runs are such runs (`runFrom_run`) |
 | The existence of each step | Yes, on the toy channel only | Each of the thirteen steps is taken in some run, with schemes anyone can sign under |
 | A tree's binding hypothesis, of `Kind.paths` and `funding_paths` | No | `Output.Binding` says no tagged-hash input of the tree has a second preimage. No concrete hash function meets it, since collisions exist. It is an idealisation, as in `PqChain.Props` |
+| `KeyHashBinding`, of `Funding.agg` and `FundingKeys.disabled_spend_agg` | No | It says no string but `P_agg` has the SHA-256 of `P_agg`. Nothing here proves it of any key, and it probably fails, since there are more strings than digests. It is an idealisation that stands for "no other one is found" |
 | The wallet-coin depth bound of `Run.accepted` | Yes | The toy wallet tree has two leaves |
 
 These checks show that the guards refuse something and that the listed
@@ -2423,8 +2440,8 @@ outputs:
 | Leaves | Commitment (vB) | Fee-paying child (vB) | A package with the commitment |
 |---|---|---|---|
 | ECC | 382 | 195 | yes, at 1 sat/vB |
-| Hybrid, stateful | 836 | 346 | yes, at 1 sat/vB |
-| Hybrid, stateless | 3298 | 1653 | no: the child is over 1,000 |
+| Hybrid, stateful | 845 | 346 | yes, at 1 sat/vB |
+| Hybrid, stateless | 3307 | 1653 | no: the child is over 1,000 |
 
 The three child sizes, 195, 346 and 1,653, equal the child column of
 appendix A, section 3, as `Tx/Sizes.lean` reproduces it. Every second-level transaction is version 3

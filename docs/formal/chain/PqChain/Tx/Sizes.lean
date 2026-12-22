@@ -96,15 +96,15 @@ def stateless : Table :=
     (toRemoteHybrid shrincsStateless p521Sig) (delayHybrid shrincsStateless p521Sig)
 
 #guard ecc == ⟨297, 197, 210, 195, 163, 154⟩
-#guard stateful == ⟨598, 651, 664, 346, 313, 304⟩
-#guard stateless == ⟨3212, 3112, 3125, 1653, 1621, 1612⟩
+#guard stateful == ⟨598, 660, 673, 346, 313, 304⟩
+#guard stateless == ⟨3212, 3121, 3134, 1653, 1621, 1612⟩
 
-#guard ecc.openClose == 494 && stateful.openClose == 1249 && stateless.openClose == 6324
-#guard ecc.openForce == 1019 && stateful.openForce == 2225 && stateless.openForce == 11223
-#guard ecc.force == 722 && stateful.force == 1627 && stateless.force == 8011
+#guard ecc.openClose == 494 && stateful.openClose == 1258 && stateless.openClose == 6333
+#guard ecc.openForce == 1019 && stateful.openForce == 2234 && stateless.openForce == 11232
+#guard ecc.force == 722 && stateful.force == 1636 && stateless.force == 8020
 
 -- A cooperative close in which one node signs statelessly.
-#guard txVsize [fundingHybrid shrincsStateless shrincsFunding p521Sig] [outSize, outSize] == 1881
+#guard txVsize [fundingHybrid shrincsStateless shrincsFunding p521Sig] [outSize, outSize] == 1890
 
 end Spec
 
@@ -133,16 +133,16 @@ def mixedClose : Nat :=
   txVsize [fundingHybrid (item shrincsStateless) (item shrincsFunding) p521Sig]
     [outSize, outSize]
 
--- The appendix has 598, 651, 664, 346, 313 and 304.
-#guard stateful == ⟨598, 651, 664, 346, 314, 305⟩
--- The appendix has 3,212, 3,112, 3,125, 1,653, 1,621 and 1,612.
-#guard stateless == ⟨3213, 3113, 3126, 1653, 1621, 1612⟩
--- The appendix has 1,249, 2,225 and 1,627.
-#guard stateful.openClose == 1249 && stateful.openForce == 2227 && stateful.force == 1629
--- The appendix has 6,324, 11,223 and 8,011.
-#guard stateless.openClose == 6326 && stateless.openForce == 11225 && stateless.force == 8012
--- The appendix has 1,881.
-#guard mixedClose == 1882
+-- The appendix has 598, 660, 673, 346, 313 and 304.
+#guard stateful == ⟨598, 660, 673, 346, 314, 305⟩
+-- The appendix has 3,212, 3,121, 3,134, 1,653, 1,621 and 1,612.
+#guard stateless == ⟨3213, 3122, 3135, 1653, 1621, 1612⟩
+-- The appendix has 1,258, 2,234 and 1,636.
+#guard stateful.openClose == 1258 && stateful.openForce == 2236 && stateful.force == 1638
+-- The appendix has 6,333, 11,232 and 8,020.
+#guard stateless.openClose == 6335 && stateless.openForce == 11234 && stateless.force == 8021
+-- The appendix has 1,890.
+#guard mixedClose == 1891
 
 end Model
 

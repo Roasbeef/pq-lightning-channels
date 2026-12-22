@@ -1,7 +1,7 @@
 ---
 title: "Spec appendix A: sizes"
 type: spec
-updated: 2026-12-12
+updated: 2026-12-21
 sources: [docs/spec/channel.md, docs/design.md, docs/formal/chain/README.md]
 ---
 
@@ -19,7 +19,11 @@ Sizes are in bytes unless a column says vB.
 The witness tables were computed on 2026-12-11 (the PTLC rows on 2026-12-12)
 and recomputed on 2026-12-12 with the SHRINCS sizes below. The script was
 first run with the earlier sizes, where it gave every figure of the earlier
-tables, and then with these. The same tables are in the design draft's section
+tables, and then with these. The hybrid funding rows, and every transaction
+size that contains one, were replaced on 2026-12-21, when `funding_hybrid`
+began to hold `SHA256(P_agg)`: the script is 31 bytes shorter and the witness
+carries `P_agg` and its length, 67 bytes, so the witness is 36 bytes longer.
+Those figures are the output of the Lean functions named below. The same tables are in the design draft's section
 "Witness sizes for each spend". The witness total is the signatures, any other
 stack items, the script and the proof, with their length prefixes and the item
 count. The vB column is the witness total divided by four, rounded up, so it
@@ -61,21 +65,22 @@ bytes, and rules HT6 and PT13 require such a flag for the remote node's
 second-level signature and the owner's PTLC-claim signature. No ECC-leaf
 transaction size changes. The largest differences are 3 bytes of witness
 (the hybrid second-level spends, 1,896 against 1,899) and 2 vB (open then
-force close, stateful: 2,225 against 2,227). The package's README has both
+force close, stateful: 2,234 against 2,236). The package's README has both
 columns for every row. Whether the tables should move to the model's figures
 is open, since it depends on the base layer's sighash encoding (open point
 1).
 
 ## 2. Witness sizes
 
-Funding output:
+Funding output. The hybrid rows also carry the 66-byte `P_agg`, which is in the
+total and not in the signature column:
 
 | Spend | Signatures | Script | Proof | Witness total | vB |
 |---|---:|---:|---:|---:|---:|
 | ECC leaf (MuSig2) | 132 | 68 | 33 | 237 | 60 |
-| Hybrid leaf, stateful | 1,840 | 168 | 33 | 2,051 | 513 |
-| Hybrid leaf, one node stateless | 6,763 | 168 | 33 | 6,974 | 1,744 |
-| Hybrid leaf, both stateless | 11,686 | 168 | 33 | 11,897 | 2,975 |
+| Hybrid leaf, stateful | 1,840 | 137 | 33 | 2,087 | 522 |
+| Hybrid leaf, one node stateless | 6,763 | 137 | 33 | 7,010 | 1,753 |
+| Hybrid leaf, both stateless | 11,686 | 137 | 33 | 11,933 | 2,984 |
 
 Balance outputs:
 
@@ -138,7 +143,8 @@ a second place.
 
 These add up whole transactions, in virtual bytes, from the witness sizes of
 section 2. They are arithmetic, computed on 2026-12-11, and are in the
-specification only. They were recomputed on 2026-12-12 with the witness sizes.
+specification only. They were recomputed on 2026-12-12 with the witness sizes,
+and the rows with a hybrid funding spend again on 2026-12-21.
 
 Every output of the new type is 43 bytes (a value, a length and a 34-byte
 script under rule BL1), every input is 41 bytes plus its witness, the anchor
@@ -155,8 +161,8 @@ hybrid leaf with stateful SHRINCS signatures (854 bytes for the funding key,
 | Transaction | Inputs and outputs | ECC leaves | Hybrid, stateful | Hybrid, stateless |
 |---|---|---:|---:|---:|
 | Funding | 2 wallet inputs, funding output and change | 297 | 598 | 3,212 |
-| Cooperative close | funding input, 2 outputs | 197 | 651 | 3,112 |
-| Commitment, no HTLCs | funding input, `to_local`, `to_remote`, anchor | 210 | 664 | 3,125 |
+| Cooperative close | funding input, 2 outputs | 197 | 660 | 3,121 |
+| Commitment, no HTLCs | funding input, `to_local`, `to_remote`, anchor | 210 | 673 | 3,134 |
 | Fee-paying child | anchor and 1 wallet input, 1 output | 195 | 346 | 1,653 |
 | `to_local` sweep after the delay | 1 input, 1 output | 163 | 313 | 1,621 |
 | `to_remote` sweep | 1 input, 1 output | 154 | 304 | 1,612 |
@@ -165,13 +171,13 @@ Over the life of a channel:
 
 | Path | ECC leaves | Hybrid, stateful | Hybrid, stateless |
 |---|---:|---:|---:|
-| Open, then cooperative close | 494 | 1,249 | 6,324 |
-| Open, then force close | 1,019 | 2,225 | 11,223 |
-| Force close alone: commitment, child and both sweeps | 722 | 1,627 | 8,011 |
+| Open, then cooperative close | 494 | 1,258 | 6,333 |
+| Open, then force close | 1,019 | 2,234 | 11,232 |
+| Force close alone: commitment, child and both sweeps | 722 | 1,636 | 8,020 |
 
 The stateless column is a worst case, a node that has lost every counter, and
 not an expected path. A cooperative close in which one node signs statelessly
-and the other statefully is 1,881. The stateless fee-paying child, at 1,653,
+and the other statefully is 1,890. The stateless fee-paying child, at 1,653,
 is over the 1,000 virtual byte limit on the child of a version 3 transaction
 (open point 14).
 

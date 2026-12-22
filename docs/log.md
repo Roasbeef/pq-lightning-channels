@@ -2095,3 +2095,34 @@ leaf to recompute the root. Filed as issue 83 with the reserved announcement
 leaves (issue 1) and fresh P-521 keys after a spend through `funding_ecc`.
 Open point 13 and the handoff now point to it. No script, code or model
 changed.
+
+## [2026-12-21] change | `funding_hybrid` commits to the hash of `P_agg`
+
+The owner ruled on part 1 of issue 83: `funding_hybrid` is `OP_DUP OP_SHA256
+<SHA256(P_agg)> OP_EQUALVERIFY OP_CHECKSIGVERIFY <pq_funding_1>
+OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG`, and the witness is
+`<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig> <P_agg>` before the script and the
+proof. A gossip announcement reveals this leaf, and `P_agg` must not be
+published while the channel is open. `funding_ecc` and the two SHRINCS keys in
+the clear are unchanged. The script is 137 bytes, was 168. The hybrid funding
+witness is 2,087 bytes with stateful signatures, was 2,051; 7,010 with one
+node stateless, was 6,974; and 11,933 with both, was 11,897, 36 more in each
+case, as computed by `PqChain.Script.Sizes`. A cooperative close through the
+leaf is 660 vB, was 651, and the commitment 673, was 664.
+
+Changed together: FO1, FO3, FO5, BL3 and the witness table of document 3, with
+a note on what a gossip verifier rebuilds; appendix A; open point 13; the
+design draft; `pqscript` (`ReqSigByHash`) and `pqtx`; `testdata/vectors`; and
+the Lean packages. The funding block is now this package's, with a new word
+`sigByHash` (`Frag.sigByHash`), since btclean has no word for a key given by
+its hash; btclean is unchanged. The statements about the hybrid leaf now say
+the witness holds a non-empty key with the SHA-256 of `P_agg` and a signature
+for that key (`FundingKeys.spend_iff`, `disabled_spend_iff`, `funding_paths`),
+and `disabled_spend_agg` and `Funding.agg` recover `P_agg` under
+`KeyHashBinding`, a named hypothesis that is not proved.
+`FundingKeys.root_of_hash` backs the gossip note. The Goose triples of
+`FundingKeys.Tree` now take `Sum256Contract`. Parts 2 and 3 of issue 83 are
+open, and part 3 now asks about every splice, since either leaf publishes
+`P_agg`. The random funding cases of `script.json` now have their SHRINCS keys
+in FO2's order. Six of thirteen did not, so a verifier that sorts the keys, as
+gossip's does, would have computed another root.

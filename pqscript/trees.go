@@ -3,7 +3,7 @@ package pqscript
 // This file holds every output tree of the channel, one constructor for each
 // merkleroot block of PqChain.Script.Trees, and the key bundles of
 // PqChain.Script.Keys they are applied to. Leaf names are the blocks' branch
-// names: the three blocks btclean defines (funding, toLocal, offeredHtlc) drop
+// names: the two blocks btclean defines (toLocal, offeredHtlc) drop
 // the prefix the spec gives a leaf, so their delay_ecc is the spec's
 // to_local_delay_ecc and their revoke_ecc is to_local_revoke_ecc or
 // htlc_revoke_ecc.
@@ -28,15 +28,16 @@ type FundingKeys struct {
 }
 
 // Tree returns the funding output's tree (document 3, section 3, FO3 to
-// FO5): funding_ecc, `sig pAgg`, and funding_hybrid, `sig pAgg, sig pq1,
-// sig pq2`.
+// FO5): funding_ecc, `sig pAgg`, and funding_hybrid, `sigByHash pAgg, sig pq1,
+// sig pq2`. The hybrid leaf holds only the SHA-256 of P_agg, so that revealing
+// the leaf, as a gossip announcement does, does not publish the key.
 func (f FundingKeys) Tree() Tree {
 	return Tree{Leaves: []Leaf{
 		{Name: "funding_ecc", Kind: KindECC, Reqs: []Req{
 			sig(f.PAgg[:]),
 		}},
 		{Name: "funding_hybrid", Kind: KindPQC, Reqs: []Req{
-			sig(f.PAgg[:]), sig(f.PQ1[:]), sig(f.PQ2[:]),
+			sigByHash(f.PAgg[:]), sig(f.PQ1[:]), sig(f.PQ2[:]),
 		}},
 	}}
 }

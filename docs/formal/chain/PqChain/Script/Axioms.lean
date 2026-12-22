@@ -44,6 +44,24 @@ info: 'PqChain.Script.Tail.sizedHash' depends on axioms: [propext, Classical.cho
 #print axioms PqChain.Script.Tail.sizedHash
 
 /--
+info: 'PqChain.Script.sigByHash_run_eq_ok_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.sigByHash_run_eq_ok_iff
+
+/--
+info: 'PqChain.Script.Frag.sigByHash' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.Frag.sigByHash
+
+/--
+info: 'PqChain.Script.Leaf.eval_sigByHash_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.Leaf.eval_sigByHash_cons
+
+/--
 info: 'PqChain.Script.Leaf.eval_sizedHashVerify_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
@@ -413,6 +431,15 @@ info: 'PqChain.Script.FundingKeys.output_proofs' depends on axioms: [propext, Cl
 #print axioms PqChain.Script.FundingKeys.output_proofs
 
 /--
+info: 'PqChain.Script.FundingKeys.spend_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.FundingKeys.spend_iff
+
+/--
 info: 'PqChain.Script.FundingKeys.disabled_spend_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -420,6 +447,21 @@ info: 'PqChain.Script.FundingKeys.disabled_spend_iff' depends on axioms: [propex
 -/
 #guard_msgs in
 #print axioms PqChain.Script.FundingKeys.disabled_spend_iff
+
+/--
+info: 'PqChain.Script.FundingKeys.disabled_spend_agg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.FundingKeys.disabled_spend_agg
+
+/--
+info: 'PqChain.Script.FundingKeys.root_of_hash' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms PqChain.Script.FundingKeys.root_of_hash
 
 /--
 info: 'PqChain.Script.CommitKeys.toLocalOutput_proofs' depends on axioms: [propext, Classical.choice, Quot.sound]

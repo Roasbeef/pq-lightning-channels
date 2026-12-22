@@ -1,5 +1,4 @@
 import PqChain.Script.Frags
-import LeanScript.Examples.PqFunding
 import LeanScript.Examples.PqToLocalSpend
 
 /-!
@@ -49,6 +48,11 @@ abbrev LockTime := LockValue
 
 /-- `<key> OP_CHECKSIGVERIFY` for a P-521 key. -/
 abbrev _root_.LeanScript.Pq.P521Key.verify (k : P521Key) : Frag := Frag.p521 k.1 k.2
+
+/-- `OP_DUP OP_SHA256 <SHA256(key)> OP_EQUALVERIFY OP_CHECKSIGVERIFY` for a
+P-521 key. -/
+abbrev _root_.LeanScript.Pq.P521Key.verifyByHash (k : P521Key) : Frag :=
+  PqChain.Script.Frag.sigByHash k.1 (P521Key.ne_nil k)
 
 /-- `<key> OP_CHECKSIG` for a P-521 key, as the end of a script. -/
 abbrev _root_.LeanScript.Pq.P521Key.check (k : P521Key) : Tail := Tail.p521 k.1 k.2

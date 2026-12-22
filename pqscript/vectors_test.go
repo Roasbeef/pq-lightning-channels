@@ -1,6 +1,7 @@
 package pqscript
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -73,6 +74,10 @@ func keysOf(t *testing.T, c scriptCase) (FundingKeys, PaymentKeys,
 	unhex(t, c.Funding["pAgg"], f.PAgg[:])
 	unhex(t, c.Funding["pq1"], f.PQ1[:])
 	unhex(t, c.Funding["pq2"], f.PQ2[:])
+
+	// FO2 orders the SHRINCS funding keys. A gossip verifier sorts them, so
+	// a case out of order would give it another root.
+	require.Negative(t, bytes.Compare(f.PQ1[:], f.PQ2[:]), "FO2 order")
 
 	var p PaymentKeys
 	unhex(t, c.Payment["key"], p.Key[:])

@@ -1,7 +1,7 @@
 ---
 title: The pqscript package
 type: implementation
-updated: 2026-12-15
+updated: 2026-12-21
 sources: [docs/formal/chain/README.md, docs/formal/chain/PqGoose/Script/Builders.lean, docs/formal/chain/PqGoose/Script/TreeRep.lean, pqscript/doc.go, pqscript/script.go, pqscript/tree.go, pqscript/trees.go, pqscript/vectors_test.go, docs/formal/chain/PqChain/Script/Trees.lean, testdata/vectors/script.json]
 ---
 
@@ -17,6 +17,8 @@ each with its ECC half and its hybrid half and its leaves in the same
 order.
 
 A leaf is a list of requirements in script order: a signature under a key,
+a signature under a key the script holds only the SHA-256 of (`funding_hybrid`'s
+`P_agg`, since 2026-12-21),
 a hash lock with or without the size check, or a relative or absolute lock,
 which is always last. The script is assembled from them as btclean's words
 are, and the satisfier of [package pqtx](pqtx.md) reads the same list. The
@@ -47,7 +49,8 @@ make is proved equal to the script of the matching `LeanScript.Pq.Leaf` of
 funding and payment keys, `ToLocal`, `SecondLevel` and the four HTLC and
 PTLC builders return a `Tree` that is the PqChain output (`TreeRep`),
 leaf for leaf in PqChain's order, given that the Go keys, payment hash and
-expiry hold PqChain's; `ToRemote` returns PqChain's payment keys, and the
+expiry hold PqChain's, and for the funding keys the same hypothesis on
+`sha256.Sum256`; `ToRemote` returns PqChain's payment keys, and the
 two revocation helpers return its revocation leaves. Through
 `TreeRep`, `Tree.Root` and `Tree.ScriptPubKey` of such a tree return
 PqChain's root and output script. `Tree.Proof` is not restated through

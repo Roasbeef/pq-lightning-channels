@@ -273,20 +273,30 @@ theorem ecc_ready (h : Able env m f.pAgg.1) : Ready f.ecc env m :=
     (by exact (tailOk_p521Key h)) (by leaf_simp)
 
 /-- `funding_hybrid` is ready when the material can sign for `P_agg` and the
-two SHRINCS funding keys. -/
+two SHRINCS funding keys. Its first fragment gives two items, `P_agg` and the
+signature, so `satisfy_ready` does not apply. -/
 theorem hybrid_ready (h : Able env m f.pAgg.1) (h1 : Able env m f.pq1.1)
-    (h2 : Able env m f.pq2.1) : Ready f.hybrid env m :=
-  show Ready ⟨.pqc, [f.pAgg.verify, f.pq1.verify], f.pq2.check⟩ env m from satisfy_ready (by exact (one_cons (one_p521Key h) (one_cons (one_shrincsKey h1) one_nil)))
-    (by exact (tailOk_shrincsKey h2))
-    (by leaf_simp)
+    (h2 : Able env m f.pq2.1) : Ready f.hybrid env m := by
+  obtain ⟨s0, hs0, ⟨n0, k0⟩, hf0⟩ := h
+  obtain ⟨s1, hs1, ⟨n1, k1⟩, hf1⟩ := h1
+  obtain ⟨s2, hs2, ⟨n2, k2⟩, hf2⟩ := h2
+  show Ready ⟨.pqc, [f.pAgg.verifyByHash, f.pq1.verify], f.pq2.check⟩ env m
+  have hf : Know.Short f.pAgg.1 := by show _ < _; rw [f.pAgg.2]; decide
+  refine ⟨[f.pAgg.1, s0, s1, s2], ?_, ?_, List.forall_mem_cons.mpr ⟨hf,
+    List.forall_mem_cons.mpr ⟨hf0, List.forall_mem_cons.mpr ⟨hf1,
+      List.forall_mem_cons.mpr ⟨hf2, by simp⟩⟩⟩⟩⟩
+  · simp [Pq.Leaf.satisfy, bodySatisfy, Frag.sigByHash, Frag.shrincs, Frag.sigVerify,
+      Tail.shrincs, Tail.sig, hs0, hs1, hs2, n0, n1, n2, k0, k1, k2]
+  · simp [Pq.Leaf.peak, bodyPeak, Frag.sigByHash, Frag.shrincs, Frag.sigVerify, Tail.shrincs,
+      Tail.sig]
 
 /-- The funding leaves' scripts fit a witness. -/
 theorem ecc_script_short : Know.Short f.ecc.script := by
-  show _ < _; rw [LeanScript.Examples.fundingEcc_script_length]; decide
+  show _ < _; rw [f.script_lengths.1]; decide
 
 /-- The funding leaves' scripts fit a witness. -/
 theorem hybrid_script_short : Know.Short f.hybrid.script := by
-  show _ < _; rw [LeanScript.Examples.fundingHybrid_script_length]; decide
+  show _ < _; rw [f.script_lengths.2]; decide
 
 end FundingKeys
 

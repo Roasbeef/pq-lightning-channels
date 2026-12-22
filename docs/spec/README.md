@@ -145,7 +145,7 @@ draft omits key tweaks, which this channel type does not need, since the
 aggregate key sits in a leaf and is not tweaked. The draft is experimental and
 unreviewed, and makes no claim that the BIP 327 security argument carries over.
 This channel type depends on that work for its whole life, since the hybrid
-funding leaf holds the MuSig2 key (open point 3).
+funding leaf checks a MuSig2 signature too (open point 3).
 
 A partial signature with its signing nonce is the type
 `partial_signature_with_nonce`: the 66-byte partial signature, then the

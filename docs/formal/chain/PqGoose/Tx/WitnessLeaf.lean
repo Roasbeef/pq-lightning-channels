@@ -282,7 +282,7 @@ theorem wpLeafWitness (Sum : Sum256Contract GF) (Errorf : ErrorfContract GF)
     (tv : pqscript.Tree) (d : LeanScript.Pq.Output) (ks : List BtcLean.Script.Pq.LeafKind)
     (rss : List (List _root_.PqGoose.Script.Req)) (hm : _root_.PqGoose.Script.Matches rss ks d)
     (hsl : ∀ l ∈ d.leaves, l.script.length < 2 ^ 62) (hn : d.leaves.length < 2 ^ 56)
-    (hrsl : ∀ rs ∈ rss, rs.length < 2 ^ 62) (i : w64) (hi0 : 0 ≤ sint.Z i)
+    (hrsl : ∀ rs ∈ rss, rs.length < 2 ^ 61) (i : w64) (hi0 : 0 ≤ sint.Z i)
     (mv : pqtx.Material) (Rs : IProp GF) (ring : _root_.PqChain.Tx.Keyring)
     (hsig : SignerSpec GF Rs mv.Signer' ring) (pre : List (List UInt8))
     (cv : pqtx.SpendContext) (ctx : BtcLean.Script.SpendContext) (hok : SpendOk ctx)
@@ -404,7 +404,7 @@ theorem wpLeafWitness (Sum : Sum256Contract GF) (Errorf : ErrorfContract GF)
     have hbnd : 0 ≤ sint.Z (iv + W64 1) ∧ sint.Z (iv + W64 1) ≤ sint.Z lvs[k].Reqs'.len :=
       ⟨by word, by word⟩
     have hstep := goItems_step hj' Hi.2.2
-    rcases hrj : rs[j] with key | dg | dg | n | n
+    rcases hrj : rs[j] with key | dg | dg | n | n | ⟨key, dg⟩
     · have hzj' : (gs.zip rs)[j]? = some (gs[j], .sig key) := by rw [hzj, hrj]
       ihave #Hrj := BigSepL.bigSepL_lookup (Φ := fun _ p => ReqRep (GF := GF) p.1 p.2) hzj' $$ Hgz
       iunfold ReqRep at Hrj
@@ -744,6 +744,99 @@ theorem wpLeafWitness (Sum : Sum256Contract GF) (Errorf : ErrorfContract GF)
           refine ⟨hbnd.1, hbnd.2, ?_⟩
           rw [hnext, hstep, hrj]
           simp [_root_.PqGoose.Wit.reqItems, hcs, hn0]
+    · have hzj' : (gs.zip rs)[j]? = some (gs[j], .sigByHash key dg) := by rw [hzj, hrj]
+      ihave #Hrj := BigSepL.bigSepL_lookup (Φ := fun _ p => ReqRep (GF := GF) p.1 p.2) hzj' $$ Hgz
+      iunfold ReqRep at Hrj
+      icases Hrj with ⟨%hkn, #Hkey⟩
+      obtain ⟨hkn, -, -⟩ := hkn
+      rw [hkn]
+      wp_auto
+      wp_apply (wpSigItem Sum Errorf rv rule hr cv ctx hok.2 lvs[k] l gs rs hlk hls hlsl
+        gs[j].Key' key mv Rs ring hsig eSig eU heSig) as %sv %err Hso
+      · isplitr
+        · iexact HR
+        isplitr
+        · iexact Hc
+        isplitr
+        · iexact Hgs
+        isplitr
+        · iunfold ReqsRep
+          isplitr
+          · ipureintro; exact hgr
+          iexact Hgz
+        isplitr
+        · iexact Hkey
+        isplitr
+        · iexact HeS
+        isplitr
+        · iexact HeU
+        isplitr
+        · iexact Hfmt
+        isplitr
+        · iexact Hbytes
+        iexact Hbin
+      cases hit : ring.item rule ctx l key with
+      | none =>
+        ihave %hne := sigOut_none sv err $$ Hso
+        cases err with
+        | nil => exact absurd rfl hne
+        | ok ie =>
+        wp_auto
+        wp_for_post
+        iapply HΦ
+        have hn : _root_.PqGoose.Wit.goItems rule ring pre ctx l rs = none := by
+          apply goItems_none (n := j + 1)
+          rw [hstep, hrj]
+          simp [_root_.PqGoose.Wit.reqItems, hit]
+        simp only [WitnessOut, hgo_none hn]
+        ipureintro; exact hne
+      | some sig =>
+        by_cases hs0 : sig = []
+        · subst hs0
+          ihave %hne := sigOut_empty sv err $$ Hso
+          cases err with
+          | nil => exact absurd rfl hne
+          | ok ie =>
+          wp_auto
+          wp_for_post
+          iapply HΦ
+          have hn : _root_.PqGoose.Wit.goItems rule ring pre ctx l rs = none := by
+            apply goItems_none (n := j + 1)
+            rw [hstep, hrj]
+            simp [_root_.PqGoose.Wit.reqItems, hit]
+          simp only [WitnessOut, hgo_none hn]
+          ipureintro; exact hne
+        · ihave Hso2 := sigOut_some hs0 sv err $$ Hso
+          icases Hso2 with ⟨%he, #Hsv⟩
+          subst he
+          wp_auto
+          wp_apply wp_slice_literal (V := GoSlice) [gs[j].Key', sv]
+          isplitr
+          · ipureintro; rfl
+          iintro %lit ⟨Hlit, -⟩
+          try wp_auto
+          wp_apply (wp_slice_append (V := GoSlice) (t := go.byte.SliceType) isl gis _ _
+            (DFrac.own 1)) $$ [Hit Hic Hlit] as %s' ⟨Hs', Hcap', -⟩
+          · iframe
+          try wp_auto
+          wp_for_post
+          iframe
+          iexists (iv + W64 1), _, s', gis ++ [gs[j].Key', sv], xs ++ [key, sig]
+          iframe
+          isplitr
+          · rw [show gis ++ [gs[j].Key', sv] = (gis ++ [gs[j].Key']) ++ [sv] by simp,
+              show xs ++ [key, sig] = (xs ++ [key]) ++ [sig] by simp]
+            iapply itemsRep_snoc
+            isplitl []
+            · iapply itemsRep_snoc
+              isplitl []
+              · iexact Hirep
+              iexact Hkey
+            iexact Hsv
+          ipureintro
+          refine ⟨hbnd.1, hbnd.2, ?_⟩
+          rw [hnext, hstep, hrj]
+          simp [_root_.PqGoose.Wit.reqItems, hit, hs0]
   · simp only [decide_eq_false live, Bool.false_eq_true, ↓reduceIte]
     have hiv : (sint.Z iv).toNat = rs.length := by
       rw [← hgr, Hgsl.1]
@@ -752,8 +845,8 @@ theorem wpLeafWitness (Sum : Sum256Contract GF) (Errorf : ErrorfContract GF)
     have hall : _root_.PqGoose.Wit.goItems rule ring pre ctx l rs = some xs := by
       have h := Hi.2.2
       rwa [hiv, List.take_length] at h
-    have hxl : xs.length ≤ rs.length := _root_.PqGoose.Wit.reqsItems_length hall
-    have hrsk : rs.length < 2 ^ 62 := hrsl rs (List.getElem_mem hkr)
+    have hxl : xs.length ≤ 2 * rs.length := _root_.PqGoose.Wit.reqsItems_length hall
+    have hrsk : rs.length < 2 ^ 61 := hrsl rs (List.getElem_mem hkr)
     ihave %Hgl := ownSlice_len $$ Hit
     ihave %hgx := itemsRep_length gis xs $$ Hirep
     have hisl : sint.Z isl.len = xs.length := by

@@ -18,7 +18,9 @@ import PqGoose.Script.TreeRep
   `toRemote`. With `wpRootTreeRep` and `wpScriptPubKeyTreeRep` this gives the
   root and output script of each tree.
 
-  No builder hashes, so no triple here takes a contract.
+  `FundingKeys.Tree` hashes `P_agg` for its hybrid leaf, so its triples take
+  the `Sum256Contract`. No other builder hashes, so no other triple here takes
+  a contract.
 -/
 
 set_option linter.unusedSectionVars false
@@ -83,6 +85,21 @@ theorem wpAfter (l : pqscript.LockValue) :
     {{ RET #(pqscript.Req.mk (W8 4) (zero_val _) (zero_val _) l); True }} := by
   wp_start as -
   wp_auto
+  iapply HΦ
+  itrivial
+
+omit [encoding.binary.Assumptions] [bytes.Assumptions] in
+/-- `sigByHash(key)` holds the key's slice and its SHA-256. -/
+theorem wpSigByHash (Sum : Sum256Contract GF) (key : GoSlice) (k : List w8) :
+    {{ (key ↦*□ k : IProp GF) }}
+      (App (Val #(functions pqscript.sigByHash [])) (Val #key))
+    {{ RET #(pqscript.Req.mk (W8 5) key
+        (array.mk 32 (ofU8 (BtcLean.Sha256.sha256 (toU8 k)))) (zero_val _)); True }} := by
+  wp_start as #Hk
+  wp_auto
+  wp_apply (Sum key k DFrac.discard) $$ [] as -
+  · iexact Hk
+  try wp_auto
   iapply HΦ
   itrivial
 
@@ -163,6 +180,8 @@ macro "req_one" : tactic => `(tactic| first
   | (iapply reqRep_hashUnsized
      exact ⟨rfl, by first | rw [← hph] | rw [← hk.perCommitmentHash],
        Subtype.property (p := fun bs : List UInt8 => bs.length = 32) _⟩)
+  | (iapply reqRep_sigByHash _ _ _ ⟨rfl, by rw [toU8_ofU8],
+       BtcLean.Sha256.sha256_length _⟩; iassumption)
   | (iapply reqRep_older; exact ⟨rfl, by first | exact hk.toSelfDelay | exact hexp⟩)
   | (iapply reqRep_after; exact ⟨rfl, by first | exact hk.toSelfDelay | exact hexp⟩))
 
@@ -189,7 +208,7 @@ structure FundingKeysRep (fv : pqscript.FundingKeys) (f : PqChain.Script.Funding
   pq1 : fv.PQ1'.arr = ofU8 f.pq1.1
   pq2 : fv.PQ2'.arr = ofU8 f.pq2.1
 
-theorem wpFundingKeysTree (fv : pqscript.FundingKeys) (f : PqChain.Script.FundingKeys)
+theorem wpFundingKeysTree (Sum : Sum256Contract GF) (fv : pqscript.FundingKeys) (f : PqChain.Script.FundingKeys)
     (hf : FundingKeysRep fv f) :
     {{ (True : IProp GF) }}
       (App (Val (fv @!! pqscript.FundingKeys.ty @!! go!"Tree")) (Val #()))
@@ -204,7 +223,10 @@ theorem wpFundingKeysTree (fv : pqscript.FundingKeys) (f : PqChain.Script.Fundin
   key_field (pqscript.FundingKeys.FundingKeys_access_load_PQ2 (GF := GF) f_ptr fv) 48 hf.pq2 Hs3
   req_step
   lit_step pqscript.Req Hr1
-  req_step
+  rw [slice_arrayIndexRef_zero]
+  wp_apply (wpSigByHash Sum _ _) $$ [] as -
+  · iexact Hs1
+  try wp_auto
   req_step
   req_step
   lit_step pqscript.Req Hr2
@@ -568,12 +590,13 @@ theorem toRemote_rep (kv : pqscript.CommitKeys) (k : PqChain.Script.CommitKeys)
 /-! ## The trees are PqChain's outputs -/
 
 /-- The tree the builder returns is the funding output. -/
-theorem wpFundingKeysTreeRep (fv : pqscript.FundingKeys) (f : PqChain.Script.FundingKeys) (hf : FundingKeysRep fv f) :
+theorem wpFundingKeysTreeRep (Sum : Sum256Contract GF) (fv : pqscript.FundingKeys)
+    (f : PqChain.Script.FundingKeys) (hf : FundingKeysRep fv f) :
     {{ (True : IProp GF) }}
       (App (Val (fv @!! pqscript.FundingKeys.ty @!! go!"Tree")) (Val #()))
     {{ (tv : pqscript.Tree), RET #tv; TreeRep tv f.output }} := by
   wp_start_folded as -
-  wp_apply (wpFundingKeysTree fv f hf) as %tv #Htv
+  wp_apply (wpFundingKeysTree Sum fv f hf) as %tv #Htv
   iapply HΦ
   iapply (treeRep_of_leavesOf tv _ _ _ (_root_.PqGoose.Script.funding_matches f))
   iexact Htv

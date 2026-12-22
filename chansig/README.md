@@ -11,8 +11,8 @@ The funding tree has two leaves (rules FO1 to FO3):
 
 ```text
 funding_ecc:     <P_agg> OP_CHECKSIG
-funding_hybrid:  <P_agg> OP_CHECKSIGVERIFY <pq_funding_1> OP_CHECKSIGVERIFY
-                 <pq_funding_2> OP_CHECKSIG
+funding_hybrid:  OP_DUP OP_SHA256 <SHA256(P_agg)> OP_EQUALVERIFY OP_CHECKSIGVERIFY
+                 <pq_funding_1> OP_CHECKSIGVERIFY <pq_funding_2> OP_CHECKSIG
 ```
 
 `P_agg` is the untweaked two-of-two MuSig2 aggregate of the two nodes' P-521
@@ -52,7 +52,7 @@ not a point or equals the node's own, an all-zero seed, a missing
 
 | Method | Used by | Does |
 |---|---|---|
-| `AggregateKey()` | both | returns the 66-byte x-only `P_agg` the scripts hold; both nodes compute the same |
+| `AggregateKey()` | both | returns the 66-byte x-only `P_agg` that `funding_ecc` holds and a hybrid spend's witness carries; both nodes compute the same |
 | `FundingKey()` | both | returns the node's 67-byte compressed funding key, the peer's `PeerKeys.FundingKey` |
 | `VerificationNonces(h)` | the owner of commitment *h* | returns its two public verification nonces for *h*, one per leaf, sent to the peer ahead of time |
 | `Sign(h, msgs, nonces)` | the signer of the peer's commitment *h* | returns the two partial signatures with signing nonces and the SHRINCS signature of leaf *h* |

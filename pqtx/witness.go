@@ -209,6 +209,16 @@ func LeafWitness(r pqscript.Rule, tree pqscript.Tree, i int, m Material,
 				return nil, fmt.Errorf("%w: absolute lock %d",
 					ErrUnsatisfied, n)
 			}
+
+		case pqscript.ReqSigByHash:
+			sig, err := sigItem(r, ctx, leaf, req.Key, m)
+			if err != nil {
+				return nil, err
+			}
+
+			// The script hashes the key before it checks the
+			// signature, so the key is above the signature.
+			items = append(items, req.Key, sig)
 		}
 	}
 

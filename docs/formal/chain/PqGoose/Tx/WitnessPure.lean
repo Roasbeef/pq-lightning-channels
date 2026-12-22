@@ -45,8 +45,8 @@ open PqGoose.Script
 
 /-- The items one requirement adds, top first: a non-empty signature item
 for the key, the first secret that hashes to the digest (of 32 bytes for a
-sized hash), or nothing for a lock that the spend meets and that is not
-zero. -/
+sized hash), nothing for a lock that the spend meets and that is not zero, or
+the key above its non-empty signature item for a signature by hash. -/
 def reqItems (sigOf : List UInt8 → Option (List UInt8)) (pre : List (List UInt8))
     (lockOk seqOk : Int → Bool) : Req → Option (List (List UInt8))
   | .sig k => (sigOf k).bind fun s => if s ≠ [] then some [s] else none
@@ -54,6 +54,7 @@ def reqItems (sigOf : List UInt8 → Option (List UInt8)) (pre : List (List UInt
   | .hashUnsized d => (pre.find? fun x => HashFn.sha256.apply x == d).map ([·])
   | .older n => if seqOk n = true ∧ n ≠ 0 then some [] else none
   | .after n => if lockOk n = true ∧ n ≠ 0 then some [] else none
+  | .sigByHash k _ => (sigOf k).bind fun s => if s ≠ [] then some [k, s] else none
 
 /-- The items of a requirement list, top first, if every requirement has
 them. -/
@@ -86,6 +87,19 @@ theorem sigItems_eq (env : Env) (m : Material) (key : List UInt8) :
     ((m.signature key).bind fun s =>
         if s ≠ [] ∧ env.sigOk s key = true then some [s] else none) =
       reqItems (envSig env m) m.preimages env.lockTimeOk env.sequenceOk (.sig key) := by
+  simp only [reqItems, envSig]
+  cases m.signature key with
+  | none => rfl
+  | some s =>
+    by_cases hs : s = []
+    · subst hs
+      by_cases hok : env.sigOk [] key = true <;> simp [hok]
+    · by_cases hok : env.sigOk s key = true <;> simp [hs, hok]
+
+theorem sigByHashItems_eq (env : Env) (m : Material) (key d : List UInt8) :
+    ((m.signature key).bind fun s =>
+        if s ≠ [] ∧ env.sigOk s key = true then some [key, s] else none) =
+      reqItems (envSig env m) m.preimages env.lockTimeOk env.sequenceOk (.sigByHash key d) := by
   simp only [reqItems, envSig]
   cases m.signature key with
   | none => rfl
@@ -185,8 +199,8 @@ theorem leaf_satisfy_reqs {l : Leaf} {rs : List Req} (h : ReqFrags l rs) (env : 
 /-! ## The leaves of the channel -/
 
 /-- Each leaf of `d` is satisfied as its requirement list says, and has
-room on the stack: the list's length with the leaf's peak is at most
-1,000 items. -/
+room on the stack: twice the list's length, since a requirement adds at most
+two items, with the leaf's peak is at most 1,000 items. -/
 structure SatAgree (rss : List (List Req)) (d : Output) : Prop where
   /-- One list per leaf. -/
   length : rss.length = d.leaves.length
@@ -194,11 +208,11 @@ structure SatAgree (rss : List (List Req)) (d : Output) : Prop where
   frags : ∀ i (h1 : i < rss.length) (h2 : i < d.leaves.length), ReqFrags d.leaves[i] rss[i]
   /-- The stack bound. -/
   room : ∀ i (h1 : i < rss.length) (h2 : i < d.leaves.length),
-    rss[i].length + d.leaves[i].peak ≤ 1000
+    2 * rss[i].length + d.leaves[i].peak ≤ 1000
 
 /-- `SatAgree` from the leaves listed one by one. -/
 theorem satAgree_of {rss : List (List Req)} {d : Output} {ls : List Leaf} (hd : d.leaves = ls)
-    (h : List.Forall₂ (fun l rs => ReqFrags l rs ∧ rs.length + l.peak ≤ 1000) ls rss) :
+    (h : List.Forall₂ (fun l rs => ReqFrags l rs ∧ 2 * rs.length + l.peak ≤ 1000) ls rss) :
     SatAgree rss d := by
   subst hd
   refine ⟨(List.Forall₂.length_eq h).symm, fun i h1 h2 => ?_, fun i h1 h2 => ?_⟩
@@ -213,6 +227,7 @@ macro "req_leaf" : tactic => `(tactic| (
       | refine List.Forall₂.cons ?_ ?_
       | (intro env m; rfl)
       | (intro env m; exact sigItems_eq env m _)
+      | (intro env m; exact sigByHashItems_eq env m _ _)
   · first
       | (intro env m; rfl)
       | (intro env m; exact sigItems_eq env m _)
@@ -382,6 +397,10 @@ theorem reqsItems_mono {sig sig' : List UInt8 → Option (List UInt8)}
       simp only [reqItems, Option.bind_eq_some_iff] at ha ⊢
       obtain ⟨s, hs, hs2⟩ := ha
       exact ⟨s, h k s hs, hs2⟩
+    | sigByHash k d =>
+      simp only [reqItems, Option.bind_eq_some_iff] at ha ⊢
+      obtain ⟨s, hs, hs2⟩ := ha
+      exact ⟨s, h k s hs, hs2⟩
     | _ => exact ha
 
 /-- Two signature-item functions give the same walk when they agree on
@@ -395,7 +414,7 @@ theorem reqsItems_congr {sig sig' : List UInt8 → Option (List UInt8)}
     simp only [reqsItems, reqsItems_congr h pre lockOk seqOk rs]
     congr 1
     cases r with
-    | sig k =>
+    | sig k | sigByHash k d =>
       simp only [reqItems]
       cases h1 : sig' k with
       | none =>
@@ -416,17 +435,18 @@ theorem reqsItems_congr {sig sig' : List UInt8 → Option (List UInt8)}
         · rw [(h k s hs).1 h1]
     | _ => rfl
 
-/-- A walk returns at most one item per requirement. -/
+/-- A walk returns at most two items per requirement: a signature by hash
+adds its key and its signature, and every other requirement at most one. -/
 theorem reqsItems_length {sig : List UInt8 → Option (List UInt8)} {pre : List (List UInt8)}
     {lockOk seqOk : Int → Bool} :
     ∀ {rs : List Req} {st : List (List UInt8)}, reqsItems sig pre lockOk seqOk rs = some st →
-      st.length ≤ rs.length
+      st.length ≤ 2 * rs.length
   | [], st, hs => by simp only [reqsItems, Option.some.injEq] at hs; subst hs; simp
   | r :: rs, st, hs => by
     simp only [reqsItems, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
     obtain ⟨a, ha, b, hb, rfl⟩ := hs
     have := reqsItems_length hb
-    have ha1 : a.length ≤ 1 := by
+    have ha1 : a.length ≤ 2 := by
       cases r with
       | sig k =>
         simp only [reqItems, Option.bind_eq_some_iff] at ha
@@ -444,6 +464,10 @@ theorem reqsItems_length {sig : List UInt8 → Option (List UInt8)} {pre : List 
       | after n =>
         simp only [reqItems] at ha
         split at ha <;> cases ha; simp
+      | sigByHash k d =>
+        simp only [reqItems, Option.bind_eq_some_iff] at ha
+        obtain ⟨s, -, hs⟩ := ha
+        split at hs <;> cases hs; simp
     simp only [List.length_append, List.length_cons]
     omega
 
@@ -575,7 +599,7 @@ theorem leafWitness_eq_go {rss : List (List Req)} {d : Output} (hagree : SatAgre
         ctx.checkSequence rss[i] with
     | none => rfl
     | some st =>
-      have hlen : st.length ≤ rss[i].length := reqsItems_length hgo
+      have hlen : st.length ≤ 2 * rss[i].length := reqsItems_length hgo
       have hroom := hagree.room i hir hi
       simp only [Option.map_some]
       rw [ite_eq_left (by omega)]

@@ -1,7 +1,7 @@
 ---
 title: The funding tree and the output trees
 type: concept
-updated: 2026-12-14
+updated: 2026-12-21
 sources: [docs/formal/chain/README.md, docs/design.md, docs/spec/03-transactions-and-scripts.md, docs/raw/2026-12-11-owner-rulings.md, docs/stack-handoff.md]
 ---
 
@@ -18,7 +18,7 @@ and no identity leaf:
 | Leaf | Spent with |
 |---|---|
 | `funding_ecc` | one P-521 Schnorr signature, a MuSig2 of both funding keys |
-| `funding_hybrid` | a MuSig2 signature under the same key, and one SHRINCS signature from each node |
+| `funding_hybrid` | the same key, whose SHA-256 the leaf holds, a MuSig2 signature under it, and one SHRINCS signature from each node |
 
 This replaces the tree of the ruling of 2026-12-07, which had a third leaf
 that two SHRINCS signatures spent alone. The reason given with the new
@@ -43,10 +43,16 @@ flowchart TD
 
 A signature is assumed to commit to its leaf, so the MuSig2 signature for
 `funding_ecc` and the one for `funding_hybrid` are separate, each with its own
-nonces. The funding keys sign the channel announcement over the revealed
-leaves, as BOLTs pull request 1371 does with `merkle_root_hash`; the proof is
-specified in pq-lightning-gossip, where it is still stated against the earlier
-tree. Every script here is an assumption about a proposal with no BIP text,
+nonces.
+
+Since the owner's ruling of 2026-12-21 (issue 83) `funding_hybrid` holds
+`SHA256(P_agg)` and not `P_agg`, which the witness supplies above the MuSig2
+signature. A channel announcement reveals this leaf, and `P_agg` must not be
+published while the channel is open. A verifier rebuilds the leaf from the hash
+and both `pq_funding_key`s, and the root from that leaf and the hash of
+`funding_ecc`. The script is 137 bytes, was 168, and a spend through the leaf
+costs 36 more bytes of witness. The proof itself is specified in
+pq-lightning-gossip, where it is still stated against the earlier tree. Every script here is an assumption about a proposal with no BIP text,
 and every hybrid leaf additionally assumes that one PQC leaf can check a P-521
 key and a SHRINCS key with separate checks.
 
