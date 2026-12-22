@@ -2745,8 +2745,48 @@ noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
   (Val #())))))
   (App (Val doExecute)
   (App (Val (GoInstruction (GoStore go.uint32))) (Pair (Var "n") (Var "$r0")))))))
+  (If (App (Val (GoInstruction (GoOp GoEquals _root_.Perennial.github_com.roasbeef.pq_lightning_channels.pqscript.ReqKind.ty))) (Pair (Var "$sw") (Val #(W8 5))))
+  (Let "__p" (Let "$a0" (App (Val (GoInstruction (GoLoad _root_.Perennial.github_com.roasbeef.pq_lightning_channels.pqscript.Rule.ty))) (Var "r"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad SpendContext.ty))) (Var "ctx"))
+  (Let "$a2" (App (Val (GoInstruction (GoLoad _root_.Perennial.github_com.roasbeef.pq_lightning_channels.pqscript.Leaf.ty))) (Var "leaf"))
+  (Let "$a3" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef _root_.Perennial.github_com.roasbeef.pq_lightning_channels.pqscript.Req.ty go!"Key"))) (Var "req")))
+  (Let "$a4" (App (Val (GoInstruction (GoLoad Material.ty))) (Var "m"))
+  (App (App (App (App (App (App (Val (GoInstruction (FuncResolve sigItem []))) (Val #())) (Var "$a0")) (Var "$a1")) (Var "$a2")) (Var "$a3")) (Var "$a4")))))))
+  (Let "$ret0" (Fst (Var "__p"))
+  (Let "$ret1" (Snd (Var "__p"))
+  (Let "$r0" (Var "$ret0")
+  (Let "$r1" (Var "$ret1")
+  (Let "err" (App (Val (GoInstruction (GoAlloc go.error))) (App (Val (GoInstruction (GoZeroVal go.error))) (Val #())))
+  (Let "sig" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Var "items"))
+  (Let "$a1" (Let "$sl0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef _root_.Perennial.github_com.roasbeef.pq_lightning_channels.pqscript.Req.ty go!"Key"))) (Var "req")))
+  (Let "$sl1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "sig"))
+  (App (Val (GoInstruction (CompositeLiteral (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (LiteralValue [(KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$sl0"))), (KeyedElement none (ElementExpression (go.GoType.SliceType go.byte) (Var "$sl1")))]))))
+  (App (App (App (Val (GoInstruction (FuncResolve go.append [(go.GoType.SliceType (go.GoType.SliceType go.byte))]))) (Val #())) (Var "$a0")) (Var "$a1"))))
   (App (Val doExecute)
-  (Val #())))))))))
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Pair (Var "items") (Var "$r0")))))))
+  (If (App (Val (GoInstruction (Convert go.untypedBool go.bool))) (App (Val (GoInstruction (GoUnOp GoNot go.bool))) (App (Val (GoInstruction (GoOp GoEquals go.error))) (Pair (App (Val (GoInstruction (GoLoad go.error))) (Var "err")) (App (Val (GoInstruction (Convert go.untypedNil go.error))) (Val UntypedNil))))))
+  (Let "$r0" (App (Val (GoInstruction (Convert go.untypedNil (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Val UntypedNil))
+  (Let "$r1" (App (Val (GoInstruction (GoLoad go.error))) (Var "err"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "$res1") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType (go.GoType.SliceType go.byte))))) (Pair (Var "$res0") (Var "$r0")))))))
+  (App (Val doExecute)
+  (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore go.error))) (Pair (Var "err") (Var "$r1")))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "sig") (Var "$r0"))))))))))))
+  (App (Val doExecute)
+  (Val #()))))))))))
   (App (Val doExecute)
   (Var "$key")))))
   (App (Val doExecute)
@@ -2773,7 +2813,7 @@ noncomputable def LeafWitness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the leaf's witness.
 
-    go: witness.go:246:20 -/
+    go: witness.go:256:20 -/
 noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "s"
   (Lam "ctx"
@@ -2804,7 +2844,7 @@ noncomputable def LeafSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Witness returns the empty witness.
 
-    go: witness.go:254:20 -/
+    go: witness.go:264:20 -/
 noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV BAnon
   (Lam BAnon
@@ -2829,7 +2869,7 @@ noncomputable def AnchorSpend.Witness.impl [GooseExts] [GoGlobalContext] : val :
     cannot be made, or when no input has witness data. It is btclean's
     assemble.
 
-    go: witness.go:279:6 -/
+    go: witness.go:289:6 -/
 noncomputable def Assemble.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "version"
   (Lam "lockTime"

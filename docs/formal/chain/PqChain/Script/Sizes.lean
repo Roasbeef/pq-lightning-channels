@@ -98,7 +98,7 @@ namespace Size
 def fundingEcc (sig : Nat) : Nat := witnessSize [sig] 68 33
 
 /-- `funding_hybrid`. -/
-def fundingHybrid (pq2 pq1 sig : Nat) : Nat := witnessSize [pq2, pq1, sig] 168 33
+def fundingHybrid (pq2 pq1 sig : Nat) : Nat := witnessSize [pq2, pq1, sig, 66] 137 33
 
 /-- `to_local_delay_ecc` and the second-level delay leaf
 (`delayEcc_script_length`, `toLocalOutput_proofs`). -/
@@ -202,12 +202,12 @@ local notation "p" => p521Sig
 
 -- Funding output.
 #guard fundingEcc p == 237 && vb (fundingEcc p) == 60
-#guard fundingHybrid shrincsFunding shrincsFunding p == 2051
-#guard vb (fundingHybrid shrincsFunding shrincsFunding p) == 513
-#guard fundingHybrid shrincsStateless shrincsFunding p == 6974
-#guard vb (fundingHybrid shrincsStateless shrincsFunding p) == 1744
-#guard fundingHybrid shrincsStateless shrincsStateless p == 11897
-#guard vb (fundingHybrid shrincsStateless shrincsStateless p) == 2975
+#guard fundingHybrid shrincsFunding shrincsFunding p == 2087
+#guard vb (fundingHybrid shrincsFunding shrincsFunding p) == 522
+#guard fundingHybrid shrincsStateless shrincsFunding p == 7010
+#guard vb (fundingHybrid shrincsStateless shrincsFunding p) == 1753
+#guard fundingHybrid shrincsStateless shrincsStateless p == 11933
+#guard vb (fundingHybrid shrincsStateless shrincsStateless p) == 2984
 
 -- Balance outputs.
 #guard delayEcc p == 273 && vb (delayEcc p) == 69
@@ -275,11 +275,11 @@ def p521Flagged : Nat := p521Sig + 1
 /-- A SHRINCS item: the signature and its hash-type byte. -/
 def item (sig : Nat) : Nat := sig + 1
 
--- Funding output. The appendix has 237, 2,051, 6,974 and 11,897.
+-- Funding output. The appendix has 237, 2,087, 7,010 and 11,933.
 #guard fundingEcc p == 237
-#guard fundingHybrid (item shrincsFunding) (item shrincsFunding) p == 2053
-#guard fundingHybrid (item shrincsStateless) (item shrincsFunding) p == 6976
-#guard fundingHybrid (item shrincsStateless) (item shrincsStateless) p == 11899
+#guard fundingHybrid (item shrincsFunding) (item shrincsFunding) p == 2089
+#guard fundingHybrid (item shrincsStateless) (item shrincsFunding) p == 7012
+#guard fundingHybrid (item shrincsStateless) (item shrincsStateless) p == 11935
 
 -- Balance outputs. The appendix has 273, 874, 237 and 838.
 #guard delayEcc p == 273

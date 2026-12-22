@@ -1,6 +1,7 @@
 package pqscript
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 )
@@ -12,6 +13,7 @@ import (
 const (
 	opFalse               = 0x00
 	op1                   = 0x51
+	opDup                 = 0x76
 	opEqual               = 0x87
 	opEqualVerify         = 0x88
 	opSize                = 0x82
@@ -97,6 +99,12 @@ const (
 	// ReqAfter is the absolute lock Lock: `<lock>
 	// OP_CHECKLOCKTIMEVERIFY`. It is always last.
 	ReqAfter
+
+	// ReqSigByHash is a signature under Key, where the script holds only
+	// Digest, the SHA-256 of Key: `OP_DUP OP_SHA256 <digest>
+	// OP_EQUALVERIFY OP_CHECKSIGVERIFY`. The witness supplies the key above
+	// the signature. It is never last.
+	ReqSigByHash
 )
 
 // Req is one requirement of a leaf, in script order.
@@ -104,10 +112,12 @@ type Req struct {
 	// Kind is the requirement's kind.
 	Kind ReqKind
 
-	// Key is the key of a ReqSig.
+	// Key is the key of a ReqSig or ReqSigByHash. The script of a
+	// ReqSigByHash does not hold it.
 	Key []byte
 
-	// Digest is the digest of a ReqHash or ReqHashUnsized.
+	// Digest is the digest of a ReqHash or ReqHashUnsized, and the SHA-256
+	// of Key in a ReqSigByHash.
 	Digest [32]byte
 
 	// Lock is the lock of a ReqOlder or ReqAfter.
@@ -116,8 +126,9 @@ type Req struct {
 
 // Leaf is one leaf of a tree: its name in the Lean block, its kind and its
 // requirements in script order. A leaf is built only by the tree
-// constructors of this package, which keep two invariants: a lock is always
-// the last requirement, and an unsized hash never is.
+// constructors of this package, which keep three invariants: a lock is always
+// the last requirement, an unsized hash and a signature by hash never are, and
+// the digest of a signature by hash is the SHA-256 of its key.
 type Leaf struct {
 	// Name is the branch name of the leaf in its Lean merkleroot block.
 	Name string
@@ -132,6 +143,12 @@ type Leaf struct {
 // sig is the requirement of a signature under key.
 func sig(key []byte) Req {
 	return Req{Kind: ReqSig, Key: key}
+}
+
+// sigByHash is the requirement of a signature under key, of which the script
+// holds only the SHA-256.
+func sigByHash(key []byte) Req {
+	return Req{Kind: ReqSigByHash, Key: key, Digest: sha256.Sum256(key)}
 }
 
 // hash is the requirement of a 32-byte preimage of d, with the size check.
@@ -238,6 +255,11 @@ func (l Leaf) Script() []byte {
 		case ReqAfter:
 			b = appendNum(b, r.Lock.n)
 			b = append(b, opCheckLockTimeVerify)
+
+		case ReqSigByHash:
+			b = append(b, opDup, opSha256)
+			b = appendPush(b, r.Digest[:])
+			b = append(b, opEqualVerify, opCheckSigVerify)
 		}
 	}
 

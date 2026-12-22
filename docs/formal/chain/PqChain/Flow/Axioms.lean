@@ -89,6 +89,15 @@ info: 'PqChain.Tx.Commitment.slots_backed' depends on axioms: [propext, Classica
 #print axioms PqChain.Tx.Commitment.slots_backed
 
 /--
+info: 'PqChain.Flow.Funding.agg' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ BtcLean.CompactSize.decode_encode._native.bv_decide.ax_1_5]
+-/
+#guard_msgs in
+#print axioms PqChain.Flow.Funding.agg
+
+/--
 info: 'PqChain.Flow.funding_paths' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,

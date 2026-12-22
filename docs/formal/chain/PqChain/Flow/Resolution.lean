@@ -93,29 +93,45 @@ variable {k : CommitKeys} {p : PaymentKeys} {f : FundingKeys} {rule : Rule} {fla
 /-! ## The funding output -/
 
 /-- **A spend of the funding output**: through `funding_ecc` with the
-signature of `P_agg`, or through `funding_hybrid` with that signature and
-a SHRINCS signature under each node's `pq_funding_key` (FO3). -/
+signature of `P_agg`, or through `funding_hybrid` with a key that has the
+SHA-256 of `P_agg`, the signature of that key, and a SHRINCS signature under
+each node's `pq_funding_key` (FO3). `Funding.agg` names the key. -/
 def Funding (f : FundingKeys) (rule : Rule) (ctx : SpendContext) (d : Output)
     (wit : List (List UInt8)) : Prop :=
   (rule.eccDisabled = false ∧ SignedThrough rule ctx d wit f.ecc f.pAgg.1) ∨
-  (SignedThrough rule ctx d wit f.hybrid f.pAgg.1 ∧ SignedThrough rule ctx d wit f.hybrid f.pq1.1 ∧
+  ((∃ key ∈ wit, key ≠ [] ∧ Sha256.sha256 key = Sha256.sha256 f.pAgg.1 ∧
+      SignedThrough rule ctx d wit f.hybrid key) ∧
+    SignedThrough rule ctx d wit f.hybrid f.pq1.1 ∧
     SignedThrough rule ctx d wit f.hybrid f.pq2.1)
 
+/-- **Every funding spend is signed for `P_agg`**, when SHA-256 has no second
+preimage at `P_agg`: through the ECC leaf, or through the hybrid leaf with
+`P_agg` in the witness and both nodes' SHRINCS signatures. -/
+theorem Funding.agg (hkey : KeyHashBinding f.pAgg.1) (h : Funding f rule ctx d wit) :
+    (rule.eccDisabled = false ∧ SignedThrough rule ctx d wit f.ecc f.pAgg.1) ∨
+    (f.pAgg.1 ∈ wit ∧ SignedThrough rule ctx d wit f.hybrid f.pAgg.1 ∧
+      SignedThrough rule ctx d wit f.hybrid f.pq1.1 ∧
+      SignedThrough rule ctx d wit f.hybrid f.pq2.1) := by
+  rcases h with h | ⟨⟨key, hmem, -, hd, hs⟩, h1, h2⟩
+  · exact .inl h
+  · obtain rfl := hkey key hd
+    exact .inr ⟨hmem, hs, h1, h2⟩
+
 /-- **The paths of the funding output.** Every accepted spend carries the
-signature of `P_agg`, through the ECC leaf, or through the hybrid leaf
-with both nodes' SHRINCS signatures.
+signature of `P_agg` through the ECC leaf, or, through the hybrid leaf, a key
+with the SHA-256 of `P_agg`, that key's signature and both nodes' SHRINCS
+signatures.
 
 Hypotheses: the tree's binding hypothesis and `Active`. -/
 theorem funding_paths (hbind : f.output.Binding rule) (hact : Active rule flags)
     (h : Accepts rule flags ctx wit f.output) : Funding f rule ctx f.output wit := by
-  rcases (LeanScript.Examples.funding_spend_iff rule hbind hact.cltv hact.csv hact.shrincsSize
-    ctx wit).mp h with ⟨hen, proof, sig, hmem, rfl, hne, hok⟩ |
-    ⟨proof, s0, s1, s2, hmem, rfl, n0, k0, n1, k1, n2, k2⟩
-  · exact .inl ⟨hen, .intro (items := [sig]) ⟨proof, hmem, rfl⟩ (by simp) ⟨hne, hok⟩⟩
-  · have hvia : Via rule f.output [s2, s1, s0, f.hybrid.script, proof] f.hybrid [s2, s1, s0] :=
-      ⟨proof, hmem, rfl⟩
-    exact .inr ⟨.intro hvia (by simp) ⟨n0, k0⟩, .intro hvia (by simp) ⟨n1, k1⟩,
-      .intro hvia (by simp) ⟨n2, k2⟩⟩
+  rcases (f.spend_iff rule hbind hact ctx wit).mp h with ⟨hen, sig, hvia, h0⟩ |
+    ⟨s2, s1, s0, key, hvia, hne, hd, h0, h1, h2⟩
+  · exact .inl ⟨hen, .intro hvia (by simp) h0⟩
+  · refine .inr ⟨⟨key, ?_, hne, hd, .intro hvia (by simp) h0⟩, .intro hvia (by simp) h1,
+      .intro hvia (by simp) h2⟩
+    obtain ⟨proof, -, rfl⟩ := hvia
+    simp
 
 /-! ## What any accepted spend of a channel output contains -/
 

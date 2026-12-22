@@ -496,6 +496,33 @@ def received : Output := k.receivedHtlc (digest preimage) expiry
 #guard tryLeaf rule received 4 499999 0
   (sigs [k.remotePqPayment.1, k.remoteHtlc.1]) == some false
 
+-- A wrong `P_agg`. The hybrid funding leaf holds only the SHA-256 of
+-- `P_agg`, and the witness supplies the key. It is accepted with `P_agg` and
+-- its signature. It is refused with another key and a signature valid under
+-- that key, which the leaf over that other key accepts, so what refuses the
+-- witness is the hash. It is refused with `P_agg` above another key's
+-- signature, with no key, and with an empty one.
+/-- The funding keys with another aggregate key. -/
+def otherAgg : FundingKeys := { fkeys 20 20 with pAgg := pk 9 }
+
+/-- `<pq_sig_2> <pq_sig_1> <sig> <key>` for the hybrid funding leaf, with
+the P-521 item signed for `signer`. -/
+def hybridItems (signer key : List UInt8) :=
+  sigsThen [(fkeys 20 20).pq2.1, (fkeys 20 20).pq1.1, signer] key
+
+#guard tryLeaf rule (fkeys 20 20).output 1 0 0
+  (hybridItems (fkeys 20 20).pAgg.1 (fkeys 20 20).pAgg.1) == some true
+#guard tryLeaf rule (fkeys 20 20).output 1 0 0
+  (hybridItems otherAgg.pAgg.1 otherAgg.pAgg.1) == some false
+#guard tryLeaf rule otherAgg.output 1 0 0
+  (hybridItems otherAgg.pAgg.1 otherAgg.pAgg.1) == some true
+#guard tryLeaf rule (fkeys 20 20).output 1 0 0
+  (hybridItems otherAgg.pAgg.1 (fkeys 20 20).pAgg.1) == some false
+#guard tryLeaf rule (fkeys 20 20).output 1 0 0
+  (sigs [(fkeys 20 20).pq2.1, (fkeys 20 20).pq1.1, (fkeys 20 20).pAgg.1]) == some false
+#guard tryLeaf rule (fkeys 20 20).output 1 0 0
+  (hybridItems (fkeys 20 20).pAgg.1 []) == some false
+
 -- A delay not yet served. `to_local` is accepted when the input's sequence
 -- is `to_self_delay` and refused one block short.
 #guard tryLeaf rule k.toLocalOutput 0 0 144 (sigs [k.localDelayed.1]) == some true
@@ -524,7 +551,8 @@ def received : Output := k.receivedHtlc (digest preimage) expiry
 #guard tryLeaf ruleOff offered 4 500000 0
   (sigs [k.remotePqHtlc.1, k.remoteHtlc.1, k.localPqHtlc.1, k.localHtlc.1]) == some true
 #guard tryLeaf ruleOff (fkeys 20 20).output 1 0 0
-  (sigs [(fkeys 20 20).pq2.1, (fkeys 20 20).pq1.1, (fkeys 20 20).pAgg.1]) == some true
+  (sigsThen [(fkeys 20 20).pq2.1, (fkeys 20 20).pq1.1, (fkeys 20 20).pAgg.1]
+    (fkeys 20 20).pAgg.1) == some true
 
 -- The builder refuses as well: with ECC leaves disabled it returns no
 -- witness for an ECC leaf.

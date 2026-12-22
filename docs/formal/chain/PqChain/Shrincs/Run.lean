@@ -473,7 +473,7 @@ def spends : List (String × Bool) :=
 /-- The signature hash the funding keys sign in a spend of the funding
 output through its hybrid leaf, and the first funding key's signature in
 the witness, without its hash-type byte. The hybrid leaf's witness is the
-second funding key's item, the first's, then the P-521 item. -/
+second funding key's item, the first's, the P-521 item, then `P_agg`. -/
 def fundingSig (tx : Tx) : Option (List UInt8 × List UInt8) := do
   let (l, _) ← (K.fkeys.output.proofs rule)[1]?
   let ctx : SpendContext := ⟨[K.fundingOutput], 0, tx⟩
@@ -507,15 +507,15 @@ def wrongKeyTable : Table :=
     K.f1.sfRoot⟩, some handMadeNumber) :: K.tableAt .handMade
 
 /-- The items of a spend through the funding output's hybrid leaf, the
-second funding key's, the first's and the P-521 item, from a table, with
-`f` applied to the first funding key's item. -/
+second funding key's, the first's and the P-521 item, from a table, then
+`P_agg`, with `f` applied to the first funding key's item. -/
 def fundingItems (t : Table) (f : List UInt8 → List UInt8) (ctx : SpendContext) (l : Leaf) :
     Option (List (List UInt8)) := do
   let r := ring t []
   let a ← r.item rule ctx l K.fkeys.pq2.1
   let b ← r.item rule ctx l K.fkeys.pq1.1
   let c ← r.item rule ctx l K.fkeys.pAgg.1
-  pure [a, f b, c]
+  pure [a, f b, c, K.fkeys.pAgg.1]
 
 /-- Flip the low bit of the byte at position 100 of a signature item. -/
 def flip (item : List UInt8) : List UInt8 := item.set 100 (item.getD 100 0 ^^^ 1)

@@ -537,6 +537,8 @@ noncomputable def ReqRep (g : pqscript.Req) : _root_.PqGoose.Script.Req → IPro
   | .hashUnsized d => iprop(⌜g.Kind' = W8 2 ∧ g.Digest' = array.mk 32 (ofU8 d) ∧ d.length = 32⌝)
   | .older n => iprop(⌜g.Kind' = W8 3 ∧ g.Lock'.n'.toNat = n⌝)
   | .after n => iprop(⌜g.Kind' = W8 4 ∧ g.Lock'.n'.toNat = n⌝)
+  | .sigByHash k d => iprop(⌜g.Kind' = W8 5 ∧ g.Digest' = array.mk 32 (ofU8 d) ∧ d.length = 32⌝ ∗
+      g.Key' ↦*□ ofU8 k)
 
 instance ReqRep_persistent (g : pqscript.Req) (r : _root_.PqGoose.Script.Req) :
     Persistent (ReqRep (GF := GF) g r) := by
@@ -559,6 +561,19 @@ theorem tok_step (P : List BtcLean.Script.Token) (lst : Bool) (r : _root_.PqGoos
       ofU8 (LeanScript.encodeTokens (P ++ _root_.PqGoose.Script.reqTokens lst r)) := by
   rw [h, LeanScript.encodeTokens, LeanScript.encodeTokens, LeanScript.encodeTokens,
     List.flatMap_append, ofU8_append]
+
+set_option hygiene false in
+/-- Append a slice literal of two bytes, as `app_lit1` does one. -/
+macro "app_lit2" : tactic => `(tactic| (
+  wp_apply wp_slice_literal (V := w8) [_, _]
+  isplitr
+  · ipureintro; rfl
+  iintro %lit ⟨Hlit, -⟩
+  try wp_auto
+  wp_apply (wp_slice_append (V := w8) (t := go.byte) _ _ _ _ (DFrac.own 1))
+    $$ [Hb Hbc Hlit] as %sb ⟨Hb, Hbc, -⟩
+  · iframe
+  try wp_auto))
 
 set_option hygiene false in
 /-- The end of one turn of the `Leaf.Script` loop: `e` says the bytes now in
@@ -719,6 +734,23 @@ theorem wpLeafScript (lv : pqscript.Leaf) (dq : DFrac) (gs : List pqscript.Req)
       try wp_auto
       app_lit1
       rw [hn] at *
+      req_post
+    | sigByHash k d =>
+      iunfold ReqRep at Hr
+      icases Hr with ⟨%hk, -⟩
+      obtain ⟨hk, hdg, hd⟩ := hk
+      simp only at hk hdg
+      rw [hk]
+      wp_auto
+      app_lit2
+      icases (pqscript.Req.Req_access_load_Digest (GF := GF) r_ptr g (DFrac.own 1)).access_strict $$ r
+        with ⟨Hdg, -⟩
+      rw [slice_arrayIndexRef_zero32, hdg]
+      ihave Hsd := slice_array (GF := GF) _ 32 (array.mk 32 (ofU8 d)) (by simp [hd]) $$ Hdg
+      wp_apply (wpAppendPush _ _ _ _ (DFrac.own 1)) $$ [Hb Hbc Hsd] as %s2 ⟨Hb, Hbc, -⟩
+      · iframe
+      try wp_auto
+      app_lit2
       req_post
   · simp only [decide_eq_false live, Bool.false_eq_true, ↓reduceIte]
     wp_auto

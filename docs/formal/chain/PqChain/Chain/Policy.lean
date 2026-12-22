@@ -218,8 +218,8 @@ def alone (r : Option Tx) : Bool := match r with
 
 -- Its sizes, under btclean's serialization.
 #guard commitVsize eccSetup == some 382
-#guard commitVsize statefulSetup == some 836
-#guard commitVsize statelessSetup == some 3298
+#guard commitVsize statefulSetup == some 845
+#guard commitVsize statelessSetup == some 3307
 
 -- The fee-paying child: within rule 5 through ECC leaves and with a
 -- stateful signature, over it with a stateless one.

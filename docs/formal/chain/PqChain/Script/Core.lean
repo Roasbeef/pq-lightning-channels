@@ -56,19 +56,19 @@ namespace FundingKeys
 variable (f : FundingKeys)
 
 /-- `funding_ecc` (FO3). -/
-abbrev ecc : Leaf := LeanScript.Examples.fundingEcc f.pAgg f.pq1 f.pq2
+abbrev ecc : Leaf := funding.branch f.pAgg f.pq1 f.pq2 .funding_ecc
 
 /-- `funding_hybrid` (FO3). -/
-abbrev hybrid : Leaf := LeanScript.Examples.fundingHybrid f.pAgg f.pq1 f.pq2
+abbrev hybrid : Leaf := funding.branch f.pAgg f.pq1 f.pq2 .funding_hybrid
 
-/-- The funding output (FO5): btclean's `funding` block over these keys. Its
-spend theorem is `LeanScript.Examples.funding_spend_iff`. -/
-abbrev output : Output := LeanScript.Examples.funding f.pAgg f.pq1 f.pq2
+/-- The funding output (FO5): the `funding` block over these keys. Its
+spend theorem is `FundingKeys.spend_iff`. -/
+abbrev output : Output := funding f.pAgg f.pq1 f.pq2
 
 /-- The funding output in core constructors. -/
 theorem output_eq_core :
     f.output = ⟨.branch (.leaf ⟨.ecc, [], f.pAgg.check⟩)
-      (.leaf ⟨.pqc, [f.pAgg.verify, f.pq1.verify], f.pq2.check⟩)⟩ := rfl
+      (.leaf ⟨.pqc, [f.pAgg.verifyByHash, f.pq1.verify], f.pq2.check⟩)⟩ := rfl
 
 end FundingKeys
 

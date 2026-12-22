@@ -72,7 +72,7 @@ theorem fundingTreeSpec_of (Sum : Sum256Contract GF) (fv : pqscript.FundingKeys)
   unfold FundingTreeSpec
   wp_start_folded as #HR
   icases HR with ⟨#Hb, #He⟩
-  wp_apply (wpFundingKeysTreeRep fv f hf) as %tv #Ht
+  wp_apply (wpFundingKeysTreeRep Sum fv f hf) as %tv #Ht
   iapply HΦ
   iexists (TreeRes tv f.output)
   isplitr

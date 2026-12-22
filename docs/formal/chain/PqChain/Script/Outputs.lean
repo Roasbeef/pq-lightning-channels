@@ -13,7 +13,7 @@ import PqChain.Script.HtlcTree
 
   | Output | Spec | Definition | Leaves |
   |---|---|---|---:|
-  | Funding | document 3, section 3, FO3 to FO6 | `FundingKeys.output`, btclean's `funding` | 2 |
+  | Funding | document 3, section 3, FO3 to FO6 | `FundingKeys.output` | 2 |
   | `to_local` | section 4.1, CT6 | `CommitKeys.toLocalOutput`, btclean's `ToLocal.output` | 4 |
   | `to_remote` | section 4.2, CT7 | `PaymentKeys.output` | 2 |
   | Anchor | section 4.3, CT9 | not a base-layer output, see `PqChain.Tx` | none |
@@ -24,11 +24,17 @@ import PqChain.Script.HtlcTree
   | Received PTLC | document 4, section 5.2, PT10 | `CommitKeys.receivedPtlc` | 6 |
   | PTLC-claim output | document 4, PT12 | `PaymentKeys.output` of the remote node | 2 |
 
-  The funding tree and the `to_local` tree are btclean's worked examples,
-  imported and not restated. Their spend theorems are
-  `LeanScript.Examples.funding_spend_iff` and
-  `LeanScript.Examples.ToLocal.spend_iff`; this module adds the statements
-  for the rule with ECC leaves disabled.
+  The `to_local` tree is btclean's worked example, imported and not
+  restated. Its spend theorem is `LeanScript.Examples.ToLocal.spend_iff`;
+  this module adds the statement for the rule with ECC leaves disabled.
+
+  `funding_hybrid` holds the SHA-256 of `P_agg`, and the witness supplies the
+  key. `FundingKeys.spend_iff` therefore gives a key with that SHA-256 and a
+  signature under it. `FundingKeys.disabled_spend_agg` concludes that the key
+  is `P_agg` under `KeyHashBinding`, the hypothesis that SHA-256 has no
+  second preimage at `P_agg`. `FundingKeys.root_of_hash` says the hybrid leaf
+  depends on `P_agg` through its SHA-256 alone, so a reader who holds that
+  hash, both SHRINCS keys and the hash of `funding_ecc` can compute the root.
 
   For each tree `*_proofs` gives the leaves in order with the length of each
   leaf's proof: 33 bytes at depth 1, 65 at depth 2 and 97 at depth 3, one
@@ -67,37 +73,153 @@ namespace FundingKeys
 
 variable (f : FundingKeys)
 
-/-- `funding_ecc` is 68 bytes and `funding_hybrid` is 168. -/
-theorem script_lengths : f.ecc.script.length = 68 ∧ f.hybrid.script.length = 168 :=
-  ⟨LeanScript.Examples.fundingEcc_script_length _ _ _,
-    LeanScript.Examples.fundingHybrid_script_length _ _ _⟩
+/-- `funding_ecc` in core constructors. -/
+theorem ecc_eq_core : f.ecc = ⟨.ecc, [], f.pAgg.check⟩ := rfl
+
+/-- `funding_hybrid` in core constructors. -/
+theorem hybrid_eq_core :
+    f.hybrid = ⟨.pqc, [f.pAgg.verifyByHash, f.pq1.verify], f.pq2.check⟩ := rfl
+
+/-- `funding_ecc` is 68 bytes and `funding_hybrid` is 137. -/
+theorem script_lengths : f.ecc.script.length = 68 ∧ f.hybrid.script.length = 137 := by
+  constructor
+  · simp [ecc_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.p521, Tail.sig,
+      encodeTokens_length, pushToken, sigToken, f.pAgg.2]
+  · simp [hybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, Tail.shrincs, Tail.sig,
+      Frag.sigByHash, sigByHashTokens, Frag.shrincs, Frag.sigVerify, encodeTokens_length,
+      pushToken, opToken, sigToken, Sha256.sha256_length, f.pq1.2, f.pq2.2]
 
 /-- Both funding leaves have a 33-byte proof. -/
 theorem output_proofs (rule : Rule) :
     (f.output.proofs rule).map (fun p => (p.1, p.2.length)) = [(f.ecc, 33), (f.hybrid, 33)] :=
   pair_proofs _ _ rule
 
+/-- `funding_ecc` accepts exactly one item signed for `P_agg`. -/
+theorem ecc_eval {env : Env} {w : List (List UInt8)} :
+    f.ecc.Eval env w ↔ ∃ sig, w = [sig] ∧ Signed env sig f.pAgg.1 :=
+  Leaf.eval_signed_nil
+
+/-- `funding_hybrid` accepts exactly four items, from the top: a non-empty
+key with the SHA-256 of `P_agg`, an item signed for that key, and one signed
+for each of `pq_funding_1` and `pq_funding_2`. -/
+theorem hybrid_eval {env : Env} {w : List (List UInt8)} :
+    f.hybrid.Eval env w ↔
+      ∃ key s0 s1 s2, w = [key, s0, s1, s2] ∧ key ≠ [] ∧
+        Sha256.sha256 key = Sha256.sha256 f.pAgg.1 ∧ Signed env s0 key ∧
+        Signed env s1 f.pq1.1 ∧ Signed env s2 f.pq2.1 := by
+  constructor
+  · intro h
+    obtain ⟨key, s0, wr, rfl, hne, hd, h0, h⟩ := Leaf.eval_sigByHash_cons.mp h
+    obtain ⟨s1, wr, rfl, h1, h⟩ := Leaf.eval_signed_cons.mp h
+    obtain ⟨s2, rfl, h2⟩ := Leaf.eval_signed_nil.mp h
+    exact ⟨key, s0, s1, s2, rfl, hne, hd, h0, h1, h2⟩
+  · rintro ⟨key, s0, s1, s2, rfl, hne, hd, h0, h1, h2⟩
+    exact Leaf.eval_sigByHash_cons.mpr ⟨key, s0, _, rfl, hne, hd, h0,
+      Leaf.eval_signed_cons.mpr ⟨s1, _, rfl, h1, Leaf.eval_signed_nil.mpr ⟨s2, rfl, h2⟩⟩⟩
+
+/-- The tree is within the proof depth of the base layer. -/
+theorem output_depth : f.output.tree.depth ≤ 128 := by
+  simp [output_eq_core, TapTree.depth]
+
+/-- **Who can spend the funding output.** Under the output's binding
+hypothesis the base-layer rule accepts a witness for the root exactly in two
+cases, each the items below followed by that leaf's script and proof:
+
+1. ECC leaves enabled, `funding_ecc`: `<musig2_sig>`, signed for `P_agg`.
+2. `funding_hybrid`: `<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig> <key>`,
+   where the key is not empty and has the SHA-256 of `P_agg`, the P-521 item
+   is signed for that key, and the two SHRINCS items for `pq_funding_1` and
+   `pq_funding_2`. -/
+theorem spend_iff (rule : Rule) (hbind : f.output.Binding rule) {flags : Flags}
+    (hact : Active rule flags) (ctx : SpendContext) (wit : List (List UInt8)) :
+    verifyOutput rule flags ctx wit (f.output.root rule) = .ok () ↔
+      (rule.eccDisabled = false ∧ ∃ sig,
+        Via rule f.output wit f.ecc [sig] ∧
+        Signed (Output.leafEnv rule ctx f.ecc) sig f.pAgg.1) ∨
+      ∃ pqSig2 pqSig1 sig key,
+        Via rule f.output wit f.hybrid [pqSig2, pqSig1, sig, key] ∧ key ≠ [] ∧
+        Sha256.sha256 key = Sha256.sha256 f.pAgg.1 ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) sig key ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) pqSig1 f.pq1.1 ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) pqSig2 f.pq2.1 := by
+  constructor
+  · intro h
+    obtain ⟨l, hl, hen, stack, hev, hvia⟩ :=
+      via_of_verifyOutput _ f.output_depth hbind hact ctx h
+    simp only [Output.leaves, output_eq_core, TapTree.leaves, List.cons_append, List.nil_append,
+      List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl
+    · obtain ⟨sig, rfl, h0⟩ := f.ecc_eval.mp hev
+      exact .inl ⟨by simpa using hen, sig, hvia, h0⟩
+    · obtain ⟨key, s0, s1, s2, rfl, hne, hd, h0, h1, h2⟩ := f.hybrid_eval.mp hev
+      exact .inr ⟨s2, s1, s0, key, hvia, hne, hd, h0, h1, h2⟩
+  · rintro (⟨hen, sig, hvia, h0⟩ | ⟨s2, s1, s0, key, hvia, hne, hd, h0, h1, h2⟩)
+    · exact verifyOutput_of_via _ f.output_depth hact ctx hvia (by simp [hen])
+        (by simp [Pq.Leaf.peak, bodyPeak, ecc_eq_core, Tail.p521, Tail.sig])
+        (f.ecc_eval.mpr ⟨sig, rfl, h0⟩)
+    · exact verifyOutput_of_via _ f.output_depth hact ctx hvia (by simp [hybrid_eq_core])
+        (by simp [Pq.Leaf.peak, bodyPeak, hybrid_eq_core, Tail.shrincs, Tail.sig, Frag.shrincs,
+          Frag.sigByHash, Frag.sigVerify])
+        (f.hybrid_eval.mpr ⟨key, s0, s1, s2, rfl, hne, hd, h0, h1, h2⟩)
+
 /-- **The funding output with ECC leaves disabled.** The rule accepts
-exactly `<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig>` with `funding_hybrid`'s
-script and proof, the three items accepted under `pq_funding_2`,
-`pq_funding_1` and `P_agg`. -/
+exactly `<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig> <key>` with
+`funding_hybrid`'s script and proof: a non-empty key with the SHA-256 of
+`P_agg`, the P-521 item accepted under that key, and the two SHRINCS items
+accepted under `pq_funding_2` and `pq_funding_1`. -/
 theorem disabled_spend_iff (rule : Rule) (hdis : rule.eccDisabled = true)
     (hbind : f.output.Binding rule) {flags : Flags} (hact : Active rule flags)
     (ctx : SpendContext) (wit : List (List UInt8)) :
     verifyOutput rule flags ctx wit (f.output.root rule) = .ok () ↔
+      ∃ pqSig2 pqSig1 sig key,
+        Via rule f.output wit f.hybrid [pqSig2, pqSig1, sig, key] ∧ key ≠ [] ∧
+        Sha256.sha256 key = Sha256.sha256 f.pAgg.1 ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) sig key ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) pqSig1 f.pq1.1 ∧
+        Signed (Output.leafEnv rule ctx f.hybrid) pqSig2 f.pq2.1 := by
+  rw [f.spend_iff rule hbind hact ctx wit]
+  simp [hdis]
+
+/-- **The same with the key named.** When SHA-256 has no second preimage at
+`P_agg`, the key in the witness is `P_agg` itself: the rule accepts exactly
+`<pq_sig_2> <pq_sig_1> <musig2_hybrid_sig> <P_agg>` with `funding_hybrid`'s
+script and proof, the three signature items accepted under `pq_funding_2`,
+`pq_funding_1` and `P_agg`. -/
+theorem disabled_spend_agg (rule : Rule) (hdis : rule.eccDisabled = true)
+    (hbind : f.output.Binding rule) (hkey : KeyHashBinding f.pAgg.1) {flags : Flags}
+    (hact : Active rule flags) (ctx : SpendContext) (wit : List (List UInt8)) :
+    verifyOutput rule flags ctx wit (f.output.root rule) = .ok () ↔
       ∃ pqSig2 pqSig1 sig,
-        Via rule f.output wit f.hybrid [pqSig2, pqSig1, sig] ∧
+        Via rule f.output wit f.hybrid [pqSig2, pqSig1, sig, f.pAgg.1] ∧
         Signed (Output.leafEnv rule ctx f.hybrid) sig f.pAgg.1 ∧
         Signed (Output.leafEnv rule ctx f.hybrid) pqSig1 f.pq1.1 ∧
         Signed (Output.leafEnv rule ctx f.hybrid) pqSig2 f.pq2.1 := by
-  rw [LeanScript.Examples.funding_spend_iff rule hbind hact.cltv hact.csv hact.shrincsSize ctx
-    wit]
-  simp only [hdis, Bool.true_eq_false, false_and, false_or, Via, Signed]
+  rw [f.disabled_spend_iff rule hdis hbind hact ctx wit]
   constructor
-  · rintro ⟨proof, s0, s1, s2, hmem, rfl, n0, k0, n1, k1, n2, k2⟩
-    exact ⟨s2, s1, s0, ⟨proof, hmem, rfl⟩, ⟨n0, k0⟩, ⟨n1, k1⟩, n2, k2⟩
-  · rintro ⟨s2, s1, s0, ⟨proof, hmem, rfl⟩, ⟨n0, k0⟩, ⟨n1, k1⟩, n2, k2⟩
-    exact ⟨proof, s0, s1, s2, hmem, rfl, n0, k0, n1, k1, n2, k2⟩
+  · rintro ⟨s2, s1, s0, key, hvia, -, hd, h0, h1, h2⟩
+    obtain rfl := hkey key hd
+    exact ⟨s2, s1, s0, hvia, h0, h1, h2⟩
+  · rintro ⟨s2, s1, s0, hvia, h0, h1, h2⟩
+    exact ⟨s2, s1, s0, _, hvia, P521Key.ne_nil f.pAgg, rfl, h0, h1, h2⟩
+
+/-- **What a gossip verifier needs.** Two funding outputs whose `P_agg`s have
+one SHA-256 and whose SHRINCS keys agree have the same `funding_hybrid`
+script. With the same `TapLeaf` hash of `funding_ecc` they have the same
+root. So the root can be computed from `SHA256(P_agg)`, both
+`pq_funding_key`s and `funding_ecc`'s leaf hash, without `P_agg`. -/
+theorem root_of_hash (g : FundingKeys) (rule : Rule)
+    (hd : Sha256.sha256 f.pAgg.1 = Sha256.sha256 g.pAgg.1) (h1 : f.pq1 = g.pq1)
+    (h2 : f.pq2 = g.pq2)
+    (hecc : tapleafHash (rule.leafVersion .ecc) f.ecc.script =
+      tapleafHash (rule.leafVersion .ecc) g.ecc.script) :
+    f.hybrid.script = g.hybrid.script ∧ f.output.root rule = g.output.root rule := by
+  have hs : f.hybrid.script = g.hybrid.script := by
+    simp only [hybrid_eq_core, Pq.Leaf.script, Pq.Leaf.tokens, bodyTokens, List.flatMap_cons,
+      List.flatMap_nil, Frag.sigByHash, hd, h1, h2]
+  refine ⟨hs, ?_⟩
+  have he := congrArg Subtype.val hecc
+  show Taproot.tapBranchHash _ _ = Taproot.tapBranchHash _ _
+  exact congrArg₂ _ he (congrArg (Taproot.tapLeafHash (rule.leafVersion .pqc)) hs)
 
 end FundingKeys
 

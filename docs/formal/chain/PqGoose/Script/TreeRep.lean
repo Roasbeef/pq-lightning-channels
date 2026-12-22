@@ -150,6 +150,16 @@ theorem reqRep_after (g : pqscript.Req) (n : Nat) (h : g.Kind' = W8 4 ∧ g.Lock
   ipureintro; exact h
 
 omit [encoding.binary.Assumptions] [pqscript.Assumptions] [bytes.Assumptions] in
+theorem reqRep_sigByHash (g : pqscript.Req) (k d : List UInt8)
+    (h : g.Kind' = W8 5 ∧ g.Digest' = array.mk 32 (ofU8 d) ∧ d.length = 32) :
+    (g.Key' ↦*□ ofU8 k : IProp GF) ⊢ ReqRep g (.sigByHash k d) := by
+  iintro #H
+  iunfold ReqRep
+  isplitr
+  · ipureintro; exact h
+  iexact H
+
+omit [encoding.binary.Assumptions] [pqscript.Assumptions] [bytes.Assumptions] in
 theorem leavesRep_nil : ⊢ (LeavesRep (GF := GF) [] [] : IProp GF) := by
   iunfold LeavesRep
   isplitr

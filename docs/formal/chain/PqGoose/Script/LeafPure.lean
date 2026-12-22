@@ -37,6 +37,10 @@ inductive Req where
   | older (n : Nat)
   /-- The absolute lock `<n> OP_CHECKLOCKTIMEVERIFY`. -/
   | after (n : Nat)
+  /-- A signature under the key, of which the script holds only the digest:
+  `OP_DUP OP_SHA256 <digest> OP_EQUALVERIFY OP_CHECKSIGVERIFY`. The builder
+  makes the digest the key's SHA-256. It is never last. -/
+  | sigByHash (key digest : List UInt8)
 
 /-- The tokens of one requirement, in its final form when `last`. -/
 def reqTokens (last : Bool) : Req → List Token
@@ -46,6 +50,7 @@ def reqTokens (last : Bool) : Req → List Token
   | .hashUnsized d => [opToken 0xa8, pushToken d, opToken 0x88]
   | .older n => [pushNum n, opToken 0xb2]
   | .after n => [pushNum n, opToken 0xb1]
+  | .sigByHash _ d => [opToken 0x76, opToken 0xa8, pushToken d, opToken 0x88, opToken 0xad]
 
 /-- The tokens of requirements whose indices start at `start`, in a leaf of
 `n` requirements: requirement `i` is last when `i + 1 = n`. -/
