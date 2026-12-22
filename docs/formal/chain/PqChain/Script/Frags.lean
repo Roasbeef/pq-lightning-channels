@@ -1,3 +1,4 @@
+import LeanScript.Pq.Key
 import LeanScript.Pq.Signers
 
 /-!
@@ -20,10 +21,26 @@ import LeanScript.Pq.Signers
     `Tail.sizedHash`, the library's standard hash-lock condition used as a
     final fragment through `Tail.ofCond`.
 
+  The hybrid leaf of the funding output (document 3, section 3, FO3) checks
+  a signature under a key the script holds only the SHA-256 of:
+
+  * `OP_DUP OP_SHA256 <SHA256(key)> OP_EQUALVERIFY OP_CHECKSIGVERIFY`. This
+    is `Frag.sigByHash`, a verify fragment that takes two witness items, the
+    key above its signature. btclean's fragments each hold their key in the
+    script, so it is defined here. The fragment accepts any key with the
+    same SHA-256. That there is no other such key is a property of SHA-256
+    at one input, `KeyHashBinding`, stated and not proved.
+
   Checked claims:
   * `size_run_eq_ok_iff`: every successful run of `OP_SIZE 32
     OP_EQUALVERIFY` from a ready state had a 32-byte top item and left the
     stack as it was, and nothing else.
+  * `sigByHash_run_eq_ok_iff`: every successful run of the five tokens from
+    a ready state popped a key with the SHA-256 the script holds and a
+    non-empty signature item the checker accepts under that key, and paid 50
+    units of validation weight.
+  * `Leaf.eval_sigByHash_cons`: the meaning of a leaf that starts with a
+    signature under a hashed key.
   * `Leaf.eval_sizedHashVerify_cons`, `Leaf.eval_sizedHash_nil`: the
     meaning of a leaf that starts or ends with the sized hash lock.
   * `Leaf.eval_sig_cons_nil`: the meaning of a leaf that is one signature
@@ -127,7 +144,214 @@ theorem size_run_eq_ok_iff {ctx : Context} (hctx : TapContext ctx) {s s' : ExecS
     rw [runTokens_cons, h₂]; simp only [bind, Except.bind]
     rw [runTokens_singleton, h₃]
 
+/-! ## A signature under a key given by its hash -/
+
+/-- `OP_DUP OP_SHA256 <digest> OP_EQUALVERIFY OP_CHECKSIGVERIFY`: a
+signature under a key of which the script holds only the SHA-256. -/
+def sigByHashTokens (digest : List UInt8) : List Token :=
+  [opToken 0x76, opToken 0xa8, pushToken digest, opToken 0x88, sigToken true]
+
+/-- No other byte string has the SHA-256 of this key: SHA-256 has no second
+preimage at the key. It is a hypothesis where it is used, and is not
+proved. -/
+def KeyHashBinding (key : List UInt8) : Prop :=
+  ∀ x, Sha256.sha256 x = Sha256.sha256 key → x = key
+
+/-- A base-layer signature opcode fails on an empty key. -/
+private theorem checkSigOp_nil {ctx : Context} {s : ExecState} {sig : List UInt8}
+    {rest : List (List UInt8)} (verify : Bool) (hst : s.stack = [] :: sig :: rest) :
+    ∃ e, checkSigOp ctx verify s = .error e := by
+  by_cases hw : ¬sig = [] ∧ (if sig = [] then s.validationWeight else s.validationWeight - 50) < 0
+  · exact ⟨.tapscriptValidationWeight, by simp [checkSigOp, checkKeyedSignature, hst, ite_eq_left hw]⟩
+  · exact ⟨.pubkeyType, by simp [checkSigOp, checkKeyedSignature, hst, ite_eq_right hw]⟩
+
+/-- Every successful run of `OP_CHECKSIGVERIFY` from a ready state, and
+nothing else: a non-empty key above a non-empty item the checker accepts
+under it, paid for with 50 units of validation weight. -/
+private theorem checkSigVerify_run_eq_ok_iff {ctx : Context} {s s' : ExecState} (hs : Ready s)
+    (hroom : s.stack.length + s.altStack.length ≤ 1000) :
+    leafRunTokens ctx [sigToken true] s = .ok s' ↔
+      ∃ key sig rest, s.stack = key :: sig :: rest ∧ key ≠ [] ∧ sig ≠ [] ∧
+        50 ≤ s.validationWeight ∧ ctx.checker.checkSchnorr sig key 0xFFFFFFFF = .ok () ∧
+        s' = { s with stack := rest, validationWeight := s.validationWeight - 50,
+                      opcodePosition := s.opcodePosition + 1 } := by
+  have hC : leafStep ctx (sigToken true) 0 s = checkSigOp ctx true s >>= checkStackSize :=
+    leafStep_checkSig true hs.1
+  rw [leafRunTokens_singleton, hC]
+  constructor
+  · intro h
+    obtain ⟨s₁, hop, hcheck⟩ := bind_eq_ok.mp h
+    obtain ⟨rfl, -⟩ := checkStackSize_eq_ok hcheck
+    rcases hstack : s.stack with _ | ⟨key, _ | ⟨sig, rest⟩⟩
+    · simp [checkSigOp, hstack] at hop
+    · simp [checkSigOp, hstack] at hop
+    by_cases hne : key = []
+    · subst hne
+      obtain ⟨e, he⟩ := checkSigOp_nil (ctx := ctx) true hstack
+      rw [he] at hop
+      cases hop
+    rw [checkSigOp_ready true hs.2 hne hstack] at hop
+    by_cases hsig : sig = []
+    · simp [hsig] at hop
+    by_cases hw : s.validationWeight - 50 < 0
+    · simp [hsig, hw] at hop
+    rcases hok : ctx.checker.checkSchnorr sig key 0xFFFFFFFF with e | ⟨⟩
+    · simp [hsig, hw, hok] at hop
+    simp only [hsig, hw, hok, ite_false, ite_true, Except.ok.injEq] at hop
+    subst hop
+    exact ⟨key, sig, rest, rfl, hne, hsig, by omega, hok, rfl⟩
+  · rintro ⟨key, sig, rest, hstack, hne, hsig, hw, hok, rfl⟩
+    have hlen := congrArg List.length hstack
+    simp only [List.length_cons] at hlen
+    rw [checkSigOp_ready true hs.2 hne hstack]
+    simp only [hsig, ite_false, ite_true, show ¬ s.validationWeight - 50 < 0 by omega, hok, bind,
+      Except.bind]
+    exact checkStackSize_of_le (by simp only; omega)
+
+/-- Every successful run of `OP_DUP` from a ready state, and nothing else:
+the top item is there twice, and there was room for it. -/
+private theorem dup_run_eq_ok_iff {ctx : Context} (hctx : TapContext ctx) {s s' : ExecState}
+    (hs : Ready s) :
+    leafRunTokens ctx [opToken 0x76] s = .ok s' ↔
+      ∃ x rest, s.stack = x :: rest ∧ s.stack.length + s.altStack.length + 1 ≤ 1000 ∧
+        s' = { s with stack := x :: x :: rest, opcodePosition := s.opcodePosition + 1 } := by
+  have hD : leafStep ctx (opToken 0x76) 0 s =
+      execute ctx [] 0 .dup s >>= checkStackSize := by
+    rw [leafStep_eq_step (by rfl), step_tapscript_exec hctx.1 hs.1 (by simp) (by rfl)]
+    rfl
+  rw [leafRunTokens_singleton, hD]
+  constructor
+  · intro h
+    obtain ⟨s₁, hx, hcheck⟩ := bind_eq_ok.mp h
+    obtain ⟨rfl, hroom⟩ := checkStackSize_eq_ok hcheck
+    cases hstack : s.stack with
+    | nil => simp [execute, applyShuffle, shuffle, hstack] at hx
+    | cons x rest =>
+      obtain rfl : s₁ = { s with stack := x :: x :: rest } := by
+        simpa [execute, applyShuffle, shuffle, hstack] using hx.symm
+      simp only [List.length_cons] at hroom ⊢
+      exact ⟨x, rest, rfl, by omega, rfl⟩
+  · rintro ⟨x, rest, hstack, hroom, rfl⟩
+    have hlen := congrArg List.length hstack
+    simp only [List.length_cons] at hlen
+    simp only [execute, applyShuffle, shuffle, hstack, bind, Except.bind]
+    exact checkStackSize_of_le (by simp only [List.length_cons]; omega)
+
+/-- Every successful run of `OP_DUP OP_SHA256 <digest> OP_EQUALVERIFY
+OP_CHECKSIGVERIFY` from a ready state, and nothing else: the top item is a
+non-empty key whose SHA-256 is the digest, the next is a non-empty item the
+checker accepts under that key, and 50 units of validation weight pay for
+it. -/
+theorem sigByHash_run_eq_ok_iff {ctx : Context} (hctx : TapContext ctx) {digest : List UInt8}
+    (hdig : digest.length ≤ 75) {s s' : ExecState} (hs : Ready s) :
+    leafRunTokens ctx (sigByHashTokens digest) s = .ok s' ↔
+      ∃ key sig rest, s.stack = key :: sig :: rest ∧
+        s.stack.length + s.altStack.length + 2 ≤ 1000 ∧ key ≠ [] ∧
+        Sha256.sha256 key = digest ∧ sig ≠ [] ∧ 50 ≤ s.validationWeight ∧
+        ctx.checker.checkSchnorr sig key 0xFFFFFFFF = .ok () ∧
+        s' = { s with stack := rest, validationWeight := s.validationWeight - 50,
+                      opcodePosition := s.opcodePosition + 5 } := by
+  have hsplit : sigByHashTokens digest =
+      [opToken 0x76] ++ ([opToken HashFn.sha256.opcode, pushToken digest, opToken 0x88] ++
+        [sigToken true]) := rfl
+  rw [hsplit]
+  constructor
+  · intro h
+    obtain ⟨s₁, h₁, h⟩ := leafRunTokens_append_eq_ok.mp h
+    obtain ⟨s₂, h₂, h₃⟩ := leafRunTokens_append_eq_ok.mp h
+    obtain ⟨key, rest₀, hstack, -, he₁⟩ := (dup_run_eq_ok_iff hctx hs).mp h₁
+    have hr₁ : Ready s₁ := by subst he₁; exact ⟨hs.1, hs.2⟩
+    obtain ⟨x, r, hst, hroom, hd, he₂⟩ := (hash_run_eq_ok_iff hctx .sha256 hdig hr₁).mp h₂
+    subst he₁
+    simp only [List.cons.injEq] at hst
+    obtain ⟨rfl, rfl⟩ := hst
+    have hr₂ : Ready s₂ := by subst he₂; exact ⟨hs.1, hs.2⟩
+    subst he₂
+    simp only [List.length_cons] at hroom
+    obtain ⟨k, sig, rest, hst, hne, hsig, hw, hok, rfl⟩ :=
+      (checkSigVerify_run_eq_ok_iff hr₂ (by simp only [List.length_cons]; omega)).mp h₃
+    simp only [List.cons.injEq] at hst
+    obtain ⟨rfl, rfl⟩ := hst
+    refine ⟨key, sig, rest, hstack, ?_, hne, hd, hsig, hw, hok, by simp⟩
+    rw [hstack]
+    simp only [List.length_cons] at hroom ⊢
+    omega
+  · rintro ⟨key, sig, rest, hstack, hroom, hne, hd, hsig, hw, hok, rfl⟩
+    have hlen := congrArg List.length hstack
+    simp only [List.length_cons] at hlen
+    set s₁ : ExecState := { s with stack := key :: key :: sig :: rest,
+                                   opcodePosition := s.opcodePosition + 1 } with hs₁
+    set s₂ : ExecState := { s with stack := key :: sig :: rest,
+                                   opcodePosition := s.opcodePosition + 4 } with hs₂
+    refine leafRunTokens_append_eq_ok.mpr ⟨s₁,
+      (dup_run_eq_ok_iff hctx hs).mpr ⟨key, sig :: rest, hstack, by omega, rfl⟩,
+      leafRunTokens_append_eq_ok.mpr ⟨s₂,
+        (hash_run_eq_ok_iff hctx .sha256 hdig (s := s₁) ⟨hs.1, hs.2⟩).mpr
+          ⟨key, key :: sig :: rest, rfl, by simp only [hs₁, List.length_cons]; omega, hd, by
+            simp [hs₁, hs₂]⟩,
+        (checkSigVerify_run_eq_ok_iff (s := s₂) ⟨hs.1, hs.2⟩
+          (by simp only [hs₂, List.length_cons]; omega)).mpr
+          ⟨key, sig, rest, rfl, hne, hsig, hw, hok, by simp [hs₂]⟩⟩⟩
+
 namespace Frag
+
+/-- A P-521 key is not empty. -/
+theorem _root_.LeanScript.Pq.P521Key.ne_nil (k : P521Key) : k.1 ≠ [] := fun h => by
+  have := k.2
+  simp [h] at this
+
+/-- `OP_DUP OP_SHA256 <SHA256(key)> OP_EQUALVERIFY OP_CHECKSIGVERIFY`: a
+signature under a key the script commits to by hash. It takes two items, top
+first: a non-empty key with the SHA-256 of `key`, and a non-empty signature
+item the spend accepts under the key supplied. The satisfier supplies `key`
+itself. -/
+def sigByHash (key : List UInt8) (hne : key ≠ []) : LeanScript.Pq.Frag where
+  tokens := sigByHashTokens (Sha256.sha256 key)
+  eval env w := ∃ k sig, w = [k, sig] ∧ k ≠ [] ∧ Sha256.sha256 k = Sha256.sha256 key ∧
+    sig ≠ [] ∧ env.sigOk sig k = true
+  peak := 2
+  satisfy env m :=
+    (m.signature key).bind fun sig =>
+      if sig ≠ [] ∧ env.sigOk sig key = true then some [key, sig] else none
+  direct := by
+    intro t ht
+    have hd : (Sha256.sha256 key).length ≤ 75 := by rw [Sha256.sha256_length]; decide
+    simp only [sigByHashTokens, List.mem_cons, List.not_mem_nil, or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl
+    · decide
+    · decide
+    · exact direct_of_plain (pushToken_plain hd)
+    · decide
+    · exact sigToken_direct true
+  satisfy_sound := by
+    intro env m w h
+    cases hsig : m.signature key with
+    | none => simp [hsig] at h
+    | some sig =>
+      simp only [hsig, Option.bind_some] at h
+      split at h
+      · rename_i hok
+        cases h
+        exact ⟨key, sig, rfl, hne, rfl, hok.1, hok.2⟩
+      · cases h
+  run_complete := by
+    rintro ctx s w rest hctx hweight ⟨k, sig, rfl, hk, hd, hsig, hok⟩ hs hstack hroom hw
+    have h50 := hweight _ _ hok
+    simp only [weightOf, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+      Nat.add_zero] at hw
+    refine ⟨_, (sigByHash_run_eq_ok_iff hctx (by rw [Sha256.sha256_length]; decide) hs).mpr
+      ⟨k, sig, rest, hstack, hroom, hk, hd, hsig, by push_cast at hw; omega,
+        Env.tapscript_sigOk_eq_true.mp hok, rfl⟩, ⟨rfl, rfl, rfl, rfl⟩, rfl, ?_⟩
+    simp only [weightOf, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    push_cast
+    omega
+  run_sound := by
+    intro ctx s s' hctx hs _ h
+    obtain ⟨k, sig, rest, hstack, -, hk, hd, hsig, -, hok, rfl⟩ :=
+      (sigByHash_run_eq_ok_iff hctx (by rw [Sha256.sha256_length]; decide) hs).mp h
+    exact ⟨[k, sig], rest, hstack,
+      ⟨k, sig, rfl, hk, hd, hsig, Env.tapscript_sigOk_eq_true.mpr hok⟩, rfl,
+      ⟨rfl, rfl, rfl, rfl⟩⟩
 
 /-- `OP_SIZE 32 OP_EQUALVERIFY fn <digest> OP_EQUALVERIFY`: one 32-byte item
 that hashes to the digest. -/
@@ -222,6 +446,23 @@ theorem eval_sizedHashVerify_cons {kind : LeafKind} {fn : HashFn} {digest : List
     exact ⟨x, wr, rfl, hx, hd, hr⟩
   · rintro ⟨x, wr, rfl, hx, hd, hr⟩
     exact ⟨[x], wr, rfl, ⟨x, rfl, hx, hd⟩, hr⟩
+
+/-- A leaf that starts with a signature under a hashed key holds exactly
+when the top item is a non-empty key with the SHA-256 the script holds, the
+next is signed for that key, and the rest of the leaf holds on the remaining
+items. -/
+theorem eval_sigByHash_cons {kind : LeafKind} {key : List UInt8} {hne : key ≠ []}
+    {fs : List LeanScript.Pq.Frag} {t : LeanScript.Pq.Tail} {env : Env}
+    {w : List (List UInt8)} :
+    (Leaf.mk kind (Frag.sigByHash key hne :: fs) t).Eval env w ↔
+      ∃ k sig wr, w = k :: sig :: wr ∧ k ≠ [] ∧ Sha256.sha256 k = Sha256.sha256 key ∧
+        Signed env sig k ∧ (Leaf.mk kind fs t).Eval env wr := by
+  rw [LeanScript.Pq.Leaf.eval_cons]
+  constructor
+  · rintro ⟨_, wr, rfl, ⟨k, sig, rfl, hk, hd, hs⟩, hr⟩
+    exact ⟨k, sig, wr, rfl, hk, hd, hs, hr⟩
+  · rintro ⟨k, sig, wr, rfl, hk, hd, hs, hr⟩
+    exact ⟨[k, sig], wr, rfl, ⟨k, sig, rfl, hk, hd, hs⟩, hr⟩
 
 /-- A leaf that is only the sized hash lock holds exactly on one 32-byte
 item that hashes to the digest. -/
