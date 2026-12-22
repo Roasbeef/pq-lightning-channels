@@ -304,8 +304,9 @@ carries `P_agg`. The spec (FO3 to FO5), `pqscript`, `pqtx`, the Lean packages
 and the vectors changed together. The script is 137 bytes, was 168, and the
 hybrid funding witness is 36 bytes longer (2,087 stateful). `funding_ecc` is
 unchanged. Two parts of the issue are open and nothing here implements them:
-the reserved announcement leaves (issue 1), and whether a new funding output
-made after a spend through `funding_ecc` should use fresh `funding_pubkey`s.
+the reserved announcement leaves (issue 1), and whether every splice must
+use fresh `funding_pubkey`s, which gossip's proof needs, since either leaf
+publishes `P_agg` when it is spent.
 pq-lightning-gossip still has to restate its proof against the two-leaf tree
 (open point 13).
 
@@ -315,7 +316,7 @@ pq-lightning-gossip still has to restate its proof against the two-leaf tree
    `P_agg` in `funding_hybrid` is done, so pq-lightning-gossip's A4 can cite
    FO3. Left: which reserved leaves of `pq_funding_key` sign an announcement,
    in the same layout as the closing leaves of pull request 38, and a ruling
-   on fresh P-521 funding keys after a spend through `funding_ecc`. Exit: the
+   on fresh P-521 funding keys for every splice. Exit: the
    spec states both, and open point 13 is closed.
 0. **Decide issue 26.** Whether `pqsig.Signer` or `chansig` should take a
    record of persistence, so that signing without a prior write is a type

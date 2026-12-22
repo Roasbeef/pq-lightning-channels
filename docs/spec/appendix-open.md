@@ -132,10 +132,10 @@ while writing or revising the specification and has not been filed.
     3](03-transactions-and-scripts.md#3-the-funding-output)). Two parts of
     issue [#83](https://github.com/Roasbeef/pq-lightning-channels/issues/83)
     are open here: which reserved leaves of `pq_funding_key` sign an
-    announcement (point 12), and whether a new funding output made after a
-    spend through `funding_ecc`, such as a splice, should use fresh
-    `funding_pubkey`s, since any spend of the funding output publishes
-    `P_agg`.
+    announcement (point 12), and whether every splice must use fresh
+    `funding_pubkey`s. Gossip's proof needs it, since a splice spends the old
+    funding output and either leaf publishes `P_agg`; the issue as filed names
+    only a spend through `funding_ecc`.
 14. **Fee bumping once ECC leaves are disabled.** Issue
     [#19](https://github.com/Roasbeef/pq-lightning-channels/issues/19).
 15. **Whether a per-commitment HTLC key may reuse one stateless component**

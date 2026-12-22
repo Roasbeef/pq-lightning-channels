@@ -225,8 +225,13 @@ values. The verifier learns that `funding_hybrid` is a leaf of the output. It
 cannot check that the other hash is an ECC leaf, or that `P_agg` is the
 aggregate of the two nodes' keys. Any spend of the funding
 output publishes `P_agg`: through `funding_ecc` in the script, and through
-`funding_hybrid` in the witness. pq-lightning-gossip's own specification of
-the proof is still stated against the earlier three-leaf tree (open point 13).
+`funding_hybrid` in the witness. A splice is such a spend, so a new funding
+output that keeps the same `funding_pubkey`s hides a key that is already on
+chain. And the hiding is best effort: both nodes know `P_agg`, and either can
+publish it. It keeps the key from an attacker who has only gossip and the
+chain, and only disabling ECC leaves removes the risk of a known `P_agg`.
+pq-lightning-gossip's own specification of the proof is being moved to this
+tree (open point 13).
 
 ## 4. The commitment transaction
 
