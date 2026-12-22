@@ -1,4 +1,5 @@
 import Vectors.Common
+import PqChain.Ecc.MuSig
 import PqChain.Tx.Tests
 /-!
   # Script and tree vectors
@@ -100,11 +101,14 @@ numbers, one-byte pushes with and without a sign byte, and the largest. -/
 def locks : List Nat :=
   [0, 1, 16, 17, 127, 128, 144, 255, 256, 32767, 32768, 65535, 500000, 2 ^ 31 - 1]
 
-/-- Random keys. -/
+/-- Random keys. The two SHRINCS funding keys are in FO2's order, since a gossip
+verifier sorts them before it rebuilds the funding root. -/
 def genCase (i : Nat) : Gen Json := do
   let p521 : Gen P521Key := do pure (fit 66 (← bytes 66))
   let shr : Gen ShrincsKey := do pure (fit 48 (← bytes 48))
-  let f : FundingKeys := ⟨← p521, ← shr, ← shr⟩
+  let pAgg ← p521
+  let (pq1, pq2) := PqChain.Ecc.pqOrder (← shr) (← shr)
+  let f : FundingKeys := ⟨pAgg, pq1, pq2⟩
   let p : PaymentKeys := ⟨← p521, ← shr⟩
   let k : CommitKeys := {
     localDelayed := ← p521, revocation := ← p521, remotePayment := ← p521,

@@ -60,6 +60,18 @@ func (s refusingSigner) SignShrincs([]byte, [32]byte) ([]byte, bool) {
 // HashType is SIGHASH_DEFAULT.
 func (refusingSigner) HashType([]byte) uint8 { return 0 }
 
+// noP521Signer is the toy signer without a P-521 key: it refuses the P-521
+// signature, or returns an empty one, and signs for every SHRINCS key.
+type noP521Signer struct {
+	toySigner
+	empty bool
+}
+
+// SignP521 refuses or returns nothing.
+func (s noP521Signer) SignP521([]byte, [32]byte) ([]byte, bool) {
+	return nil, s.empty
+}
+
 // toy is material from the toy signer.
 func toy(preimages ...[]byte) Material {
 	return Material{Signer: toySigner{}, Preimages: preimages}
@@ -98,8 +110,8 @@ func TestLeafWitnessSignatures(t *testing.T) {
 
 // TestLeafWitnessSigByHash checks the witness of the funding tree's hybrid leaf:
 // both SHRINCS signatures, the P-521 signature, then P_agg, which the leaf
-// commits to by hash (rules FO3 and FO4). The signature by hash fails, as a
-// plain one does, when the signer refuses.
+// commits to by hash (rules FO3 and FO4). The witness fails when only the
+// signature by hash is refused or empty.
 func TestLeafWitnessSigByHash(t *testing.T) {
 	ctx := oneInput(2, 0, 0)
 	var f pqscript.FundingKeys
@@ -122,7 +134,7 @@ func TestLeafWitnessSigByHash(t *testing.T) {
 		tree.Leaves[1].Script(), tree.Proof(testRule, 1),
 	}, w)
 
-	for _, s := range []refusingSigner{{}, {empty: true}} {
+	for _, s := range []noP521Signer{{}, {empty: true}} {
 		_, err = LeafWitness(testRule, tree, 1, Material{Signer: s}, ctx)
 		require.ErrorIs(t, err, ErrUnsatisfied)
 	}
