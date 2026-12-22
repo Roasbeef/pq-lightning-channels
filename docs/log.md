@@ -2122,4 +2122,7 @@ and `disabled_spend_agg` and `Funding.agg` recover `P_agg` under
 `KeyHashBinding`, a named hypothesis that is not proved.
 `FundingKeys.root_of_hash` backs the gossip note. The Goose triples of
 `FundingKeys.Tree` now take `Sum256Contract`. Parts 2 and 3 of issue 83 are
-open.
+open, and part 3 now asks about every splice, since either leaf publishes
+`P_agg`. The random funding cases of `script.json` now have their SHRINCS keys
+in FO2's order. Six of thirteen did not, so a verifier that sorts the keys, as
+gossip's does, would have computed another root.

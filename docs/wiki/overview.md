@@ -23,7 +23,7 @@ wallet, transaction or script. Nothing about its security is proven.
 The repository is one of four. pq-sphinx is the onion packet, with the KEM that
 blinds each hop. pq-bolt-noise is the transport handshake. pq-lightning-gossip
 is gossip and invoice signatures, including the proof that the funding keys sign
-a channel announcement over the revealed leaves. This repository is the channel
+a channel announcement that reveals the hybrid leaf. This repository is the channel
 itself, the layer between them: it signs commitments for the funds that the
 onion routes through and the gossip announces. [`docs/stack-handoff.md`](../stack-handoff.md)
 covers all four and the order of work across them.

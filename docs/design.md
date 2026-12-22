@@ -160,8 +160,8 @@ exists in the libp521 repository (`docs/wiki/specs/musig2.md`, read
 66-byte x-only key, a 134-byte nonce pair, a 66-byte partial signature and a
 132-byte final signature. It is unreviewed and makes no claim that the BIP 327
 security argument carries over. This design depends on that work and does not
-attempt it. Since the hybrid leaf holds the MuSig2 key, the dependence lasts
-for the life of the channel, not only until ECC leaves are disabled.
+attempt it. Since the hybrid leaf checks a MuSig2 signature too, the dependence
+lasts for the life of the channel, not only until ECC leaves are disabled.
 
 A signature is assumed to commit to the leaf it is in, as BIP 342 extends BIP
 341's signature message with the leaf hash (recalled, not re-read). The
@@ -753,7 +753,7 @@ tables below):
 
 | Spend | Witness |
 |---|---:|
-| Funding output | a MuSig2 signature of 132, two SHRINCS signatures of 854, a 168-byte script, a proof: about 2.1 KB |
+| Funding output | a MuSig2 signature of 132, the 66-byte `P_agg`, two SHRINCS signatures of 854, a 137-byte script, a proof: about 2.1 KB |
 | `to_local` after the delay | a P-521 signature of 132, a SHRINCS signature of 548 or a little more, script, proof: about 0.9 KB |
 | HTLC second level | two P-521 signatures, 644 from the remote, 644 local, script, proof: about 1.9 KB |
 

@@ -20,5 +20,5 @@ replaces the funding output, so it can move an existing channel onto this type
 and renew a funding key whose tree has run out (an unresolved point, see
 [open questions](../open-questions.md)). Pull request 1324's nonce fields are
 needed for the ECC half as they are. Pull request 1371's `merkle_root_hash` is
-the model for the channel announcement that the funding keys sign over the
-three revealed leaves; the proof itself is specified in pq-lightning-gossip.
+the model for the channel announcement, which reveals the hybrid leaf and the
+hash of the ECC leaf; the proof itself is specified in pq-lightning-gossip.
